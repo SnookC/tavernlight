@@ -1,0 +1,2 @@
+# Optional: the speaking Game Master (Kokoro, Apache-2.0, via kokoro-onnx, MIT).
+kokoro-onnx>=0.4.7

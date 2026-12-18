@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import json
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Campaign, GameEvent, Turn, WorldState
+from dndllm26.main import create_app
+from dndllm26.vault import MY_NOTES, npc_name, safe_name, sync_all
+
+
+def _campaign(client: TestClient, title: str = "The Lantern Watch") -> int:
+    hero = client.get("/api/heroes").json()[0]
+    response = client.post(
+        "/api/campaigns",
+        json={
+            "title": title,
+            "setting": "A frontier city above sealed ruins.",
+            "tone": "tense heroic fantasy",
+            "protagonist_id": hero["id"],
+            "companion_ids": [],
+            "lore_document_ids": [],
+        },
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def test_names_are_safe_for_windows_and_obsidian() -> None:
+    assert safe_name('Keep: "North" / Gate?') == "Keep North Gate"
+    assert safe_name("CON") == "CON note"
+    assert safe_name("...") == "Untitled"
+    assert npc_name("Mara, a nervous scribe") == "Mara"
+    assert npc_name("Old Tobin - the gate keeper") == "Old Tobin"
+
+
+def test_vault_writes_campaign_notes_and_keeps_player_notes(settings, tmp_path) -> None:
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client)
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            state = session.exec(
+                select(WorldState).where(WorldState.campaign_id == campaign_id)
+            ).first() or WorldState(campaign_id=campaign_id)
+            state.current_location = "Lantern Gate"
+            state.active_objective = "Get into the gatehouse"
+            state.npcs_json = json.dumps(["Mara, a nervous scribe", "Old Tobin - keeper"])
+            state.facts_json = json.dumps(["The bell rings at dusk."])
+            session.add(state)
+            session.add(
+                GameEvent(
+                    campaign_id=campaign_id,
+                    event_type="choices_updated",
+                    payload_json=json.dumps(
+                        {"location": "Lantern Gate", "summary": "You reach the gate."}
+                    ),
+                )
+            )
+            session.add(Turn(campaign_id=campaign_id, speaker="Player", content="I knock."))
+            session.add(Turn(campaign_id=campaign_id, speaker="DM", content="The door creaks."))
+            session.commit()
+
+        since: dict = {}
+        assert sync_all(engine, vault, since) > 0
+        base = vault / "Campaigns" / "The Lantern Watch"
+        overview = (base / "The Lantern Watch.md").read_text(encoding="utf-8")
+        assert "[[Lantern Gate]]" in overview and "[[Mara]]" in overview
+        assert "The bell rings at dusk." in overview
+        assert (base / "NPCs" / "Old Tobin.md").exists()
+        assert "You reach the gate." in (base / "Places" / "Lantern Gate.md").read_text("utf-8")
+        party = list((base / "Party").glob("*.md"))
+        assert party and "**you**" in party[0].read_text("utf-8")
+        session_note = next((base / "Sessions").glob("*.md")).read_text("utf-8")
+        assert "I knock." in session_note and "The door creaks." in session_note
+        assert "[[The Lantern Watch]]" in (vault / "Home.md").read_text("utf-8")
+
+        # The player's own section survives a regeneration.
+        mara = base / "NPCs" / "Mara.md"
+        mara.write_text(
+            mara.read_text("utf-8").split(MY_NOTES)[0] + MY_NOTES + "\n\nOwes me 5 gp.\n",
+            encoding="utf-8",
+        )
+        with Session(engine) as session:
+            campaign = session.get(Campaign, campaign_id)
+            state = session.exec(
+                select(WorldState).where(WorldState.campaign_id == campaign_id)
+            ).one()
+            state.npcs_json = json.dumps(["Mara, now a trusted ally"])
+            campaign.title = "The Lantern Watch"
+            from dndllm26.db.models import now_utc
+
+            campaign.updated_at = now_utc()
+            session.add_all([state, campaign])
+            session.commit()
+        sync_all(engine, vault, since)
+        text = mara.read_text("utf-8")
+        assert "now a trusted ally" in text and "Owes me 5 gp." in text
+        # Unchanged campaigns are skipped on the next pass.
+        assert sync_all(engine, vault, since) == 0
+
+
+def test_vault_worker_runs_with_the_app(settings, tmp_path) -> None:
+    settings.vault_dir = tmp_path / "vault"
+    settings.vault_sync_seconds = 1.0
+    with TestClient(create_app(settings)) as client:
+        _campaign(client, "Two: Names?")
+    # The final pass on shutdown always writes the last state.
+    assert (tmp_path / "vault" / "Campaigns" / "Two Names" / "Two Names.md").exists()
+
+
+def test_fallen_heroes_become_history_in_the_vault(settings, tmp_path) -> None:
+    from dndllm26.db.models import Character
+    from dndllm26.game.history import record_fallen
+
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Ashes")
+        engine = client.app.state.resources.engine
+        sync_all(engine, vault)
+        with Session(engine) as session:
+            hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+            name = hero.name
+            record_fallen(session, hero, "Killed by wolves.")
+            campaign = session.get(Campaign, campaign_id)
+            from dndllm26.db.models import now_utc
+
+            campaign.updated_at = now_utc()
+            session.add(campaign)
+            session.commit()
+        sync_all(engine, vault, {})
+        base = vault / "Campaigns" / "Ashes"
+        note = (base / "Fallen" / f"{name} (fallen).md").read_text("utf-8")
+        assert "Killed by wolves." in note and "[[Ashes]]" in note
+        overview = (base / "Ashes.md").read_text("utf-8")
+        assert "## Fallen heroes" in overview and f"[[{name} (fallen)]]" in overview
+        assert "Killed by wolves." in overview
+        # The old party note stays as part of the record.
+        assert (base / "Party" / f"{name}.md").exists()

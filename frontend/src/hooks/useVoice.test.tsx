@@ -1,0 +1,111 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { VoiceButton } from "../components/VoiceButton";
+import type { Turn } from "../types";
+import { useVoice } from "./useVoice";
+
+class FakeAudio {
+  static instances: FakeAudio[] = [];
+  src: string;
+  paused = true;
+  onended: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(src: string) { this.src = src; FakeAudio.instances.push(this); }
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
+  finish() { this.paused = true; this.onended?.(); }
+}
+
+let voiceState = "ready";
+let canInstall = false;
+let fetchCalls: string[] = [];
+
+beforeEach(() => {
+  FakeAudio.instances = [];
+  fetchCalls = [];
+  voiceState = "ready";
+  canInstall = false;
+  window.localStorage.clear();
+  vi.stubGlobal("Audio", FakeAudio);
+  vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:clip", revokeObjectURL: () => undefined });
+  vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+    const url = String(input);
+    fetchCalls.push(`${init?.method ?? "GET"} ${url}`);
+    if (url.endsWith("/voice/status")) return Response.json({ state: voiceState, download_mb: 120, can_install: canInstall });
+    if (url.endsWith("/voice/install")) { voiceState = "needs_download"; return Response.json({ state: "installing" }, { status: 202 }); }
+    if (url.endsWith("/voice/download")) { voiceState = "downloading"; return Response.json({ state: "downloading" }, { status: 202 }); }
+    if (url.endsWith("/voice/segments")) {
+      return Response.json({ segments: [
+        { text: "The gate creaks.", speaker: "Narrator", voice: "bm_george" },
+        { text: "Who goes there?", speaker: "Mara", voice: "bf_emma" }] });
+    }
+    if (url.endsWith("/voice/speak")) return new Response("RIFF", { headers: { "Content-Type": "audio/wav" } });
+    return new Response("{}", { status: 404 });
+  }));
+});
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const dm = (id: number, content: string) => ({ id, speaker: "DM", content, created_at: "2026-12-18T00:00:00Z" }) as Turn;
+
+function Harness({ turns }: { turns: Turn[] }) {
+  const voice = useVoice(7, turns);
+  return <VoiceButton voice={voice} onNotice={() => undefined} />;
+}
+
+test("turning voice on reads each new GM turn aloud, segment by segment", async () => {
+  const { rerender } = render(<Harness turns={[dm(1, "Old scene.")]} />);
+  const toggle = await screen.findByRole("button", { name: /Turn voice on/ });
+  await userEvent.click(toggle);
+  expect(screen.getByRole("button", { name: /Turn voice off/ })).toBeInTheDocument();
+  // The scene already on screen is not read again on its own.
+  expect(fetchCalls.some((call) => call.includes("/voice/segments"))).toBe(false);
+
+  rerender(<Harness turns={[dm(1, "Old scene."), dm(2, 'The gate creaks. "Who goes there?"')]} />);
+  await waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
+  expect(fetchCalls.filter((call) => call.includes("/voice/speak")).length).toBeGreaterThanOrEqual(1);
+  await act(async () => { FakeAudio.instances[0]?.finish(); });
+  await waitFor(() => expect(FakeAudio.instances).toHaveLength(2));
+});
+
+test("stops talking when turned off", async () => {
+  window.localStorage.setItem("tavernlight.voice", "on");
+  const { rerender } = render(<Harness turns={[dm(1, "Old.")]} />);
+  await screen.findByRole("button", { name: /Turn voice off/ });
+  rerender(<Harness turns={[dm(1, "Old."), dm(2, "New scene.")]} />);
+  await waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
+  await userEvent.click(screen.getByRole("button", { name: /Turn voice off/ }));
+  expect(FakeAudio.instances[0]?.paused).toBe(true);
+  await act(async () => { FakeAudio.instances[0]?.finish(); });
+  expect(FakeAudio.instances).toHaveLength(1);
+});
+
+test("asks before downloading the voice the first time", async () => {
+  voiceState = "needs_download";
+  const confirm = vi.fn(() => true);
+  vi.stubGlobal("confirm", confirm);
+  render(<Harness turns={[]} />);
+  await userEvent.click(await screen.findByRole("button", { name: /Turn voice on/ }));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("120 MB"));
+  expect(fetchCalls).toContain("POST /api/voice/download");
+});
+
+test("explains when the voice add-on is missing", async () => {
+  voiceState = "missing_package";
+  render(<Harness turns={[]} />);
+  expect(await screen.findByRole("button", { name: /Voice not installed/ })).toBeInTheDocument();
+});
+
+test("offers to install the voice add-on, then downloads the voice", async () => {
+  voiceState = "missing_package";
+  canInstall = true;
+  vi.stubGlobal("confirm", vi.fn(() => true));
+  render(<Harness turns={[]} />);
+  await userEvent.click(await screen.findByRole("button", { name: /Turn voice on/ }));
+  expect(fetchCalls).toContain("POST /api/voice/install");
+  await waitFor(() => expect(fetchCalls).toContain("POST /api/voice/download"), { timeout: 4000 });
+});

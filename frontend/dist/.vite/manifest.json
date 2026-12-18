@@ -1,0 +1,62 @@
+{
+  "_trash-DaSYKPwV.js": {
+    "file": "assets/trash-DaSYKPwV.js",
+    "name": "trash",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "index.html": {
+    "file": "assets/index-WSl-z2DD.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/features/campaigns/CreateCampaignDialog.tsx",
+      "src/features/heroes/HeroManager.tsx",
+      "src/features/lore/LorePanel.tsx",
+      "src/features/settings/ModelSettingsPanel.tsx"
+    ],
+    "css": [
+      "assets/index-CsnHUMnL.css"
+    ]
+  },
+  "src/features/campaigns/CreateCampaignDialog.tsx": {
+    "file": "assets/CreateCampaignDialog-BNGjlXS4.js",
+    "name": "CreateCampaignDialog",
+    "src": "src/features/campaigns/CreateCampaignDialog.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/features/heroes/HeroManager.tsx": {
+    "file": "assets/HeroManager-B9gZA9Bg.js",
+    "name": "HeroManager",
+    "src": "src/features/heroes/HeroManager.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_trash-DaSYKPwV.js"
+    ]
+  },
+  "src/features/lore/LorePanel.tsx": {
+    "file": "assets/LorePanel-B1zNfgv0.js",
+    "name": "LorePanel",
+    "src": "src/features/lore/LorePanel.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_trash-DaSYKPwV.js"
+    ]
+  },
+  "src/features/settings/ModelSettingsPanel.tsx": {
+    "file": "assets/ModelSettingsPanel-B9BxLCUX.js",
+    "name": "ModelSettingsPanel",
+    "src": "src/features/settings/ModelSettingsPanel.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+"""What happens to a party that loses a fight: decided by who beat them, never a free rescue."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable
+from typing import Literal
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character, Combatant, Encounter, WorldState
+from dndllm26.game.dice import roll_formula
+
+Fate = Literal["killed", "captured", "robbed"]
+FATE_BY_ENEMY: dict[str, Fate] = {
+    "wolf": "killed",
+    "skeleton": "killed",
+    "ogre": "killed",
+    "goblin": "captured",
+    "cultist": "captured",
+    "bandit": "robbed",
+}
+_SEVERITY = {"killed": 3, "captured": 2, "robbed": 1}
+PLURAL = {
+    "wolf": "wolves",
+    "skeleton": "skeletons",
+    "ogre": "ogres",
+    "goblin": "goblins",
+    "cultist": "cultists",
+    "bandit": "bandits",
+}
+
+
+def _deadliest(keys: Iterable[str]) -> str:
+    known = [key for key in keys if key in FATE_BY_ENEMY] or ["bandit"]
+    return max(known, key=lambda key: _SEVERITY[FATE_BY_ENEMY[key]])
+
+
+def fate_for(enemy_keys: Iterable[str]) -> Fate:
+    return FATE_BY_ENEMY[_deadliest(enemy_keys)]
+
+
+def survives_death_saves(combatant: Combatant) -> bool:
+    """Roll the remaining death saves for someone left dying. True if they live."""
+    if combatant.current_hp > 0 or combatant.death_successes >= 3:
+        return True
+    while combatant.death_successes < 3 and combatant.death_failures < 3:
+        natural = roll_formula("1d20").rolls[0]
+        if natural == 20:
+            return True
+        if natural == 1:
+            combatant.death_failures += 2
+        elif natural >= 10:
+            combatant.death_successes += 1
+        else:
+            combatant.death_failures += 1
+    return combatant.death_successes >= 3
+
+
+def apply_defeat(session: Session, encounter: Encounter, events: list[str]) -> list[int]:
+    """The party lost. Returns the ids of characters who died."""
+    from dndllm26.game.combat import _clear_encounter_conditions, enemy_key
+    from dndllm26.game.history import record_fallen
+
+    combatants = list(
+        session.exec(select(Combatant).where(Combatant.encounter_id == encounter.id)).all()
+    )
+    key = _deadliest(enemy_key(item) for item in combatants if item.side == "enemy")
+    fate = FATE_BY_ENEMY[key]
+    foes = PLURAL[key]
+    encounter.status = "defeat"
+    _clear_encounter_conditions(session, encounter)
+    events.append(
+        {
+            "killed": f"The {foes} finish off the fallen.",
+            "captured": f"The {foes} drag the fallen away as captives.",
+            "robbed": f"The {foes} strip the fallen of everything and leave them for dead.",
+        }[fate]
+    )
+    dead: list[int] = []
+    for combatant in combatants:
+        if combatant.side != "party" or not combatant.character_id:
+            continue
+        character = session.get(Character, combatant.character_id)
+        if character is None:
+            continue
+        if fate == "killed" or not survives_death_saves(combatant):
+            cause = {
+                "killed": f"Killed by {foes}.",
+                "captured": f"Died of wounds as a captive of the {foes}.",
+                "robbed": f"Robbed and left for dead by {foes}.",
+            }[fate]
+            dead.append(character.id or 0)
+            combatant.defeated = True
+            session.add(combatant)
+            record_fallen(session, character, cause)
+            events.append(f"{character.name} dies.")
+            continue
+        conditions = set(json.loads(character.conditions_json))
+        conditions.add("wounded")
+        character.current_hp = combatant.current_hp = max(1, combatant.current_hp)
+        character.conditions_json = combatant.conditions_json = json.dumps(sorted(conditions))
+        character.inventory_json = "[]"
+        combatant.death_successes = combatant.death_failures = 0
+        session.add_all([character, combatant])
+        events.append(f"{character.name} survives, wounded and stripped of their gear.")
+    state = session.exec(
+        select(WorldState).where(WorldState.campaign_id == encounter.campaign_id)
+    ).first()
+    if state and fate != "killed":
+        if fate == "captured":
+            state.current_location = f"Captive of the {foes}"
+            state.active_objective = f"Escape the {foes}."
+        else:
+            state.active_objective = f"Recover from the ambush and track down the {foes}."
+        facts = list(json.loads(state.facts_json))
+        facts.append(events[-1] if fate == "captured" else f"The {foes} took everything we had.")
+        state.facts_json = json.dumps(facts[-20:])
+        session.add(state)
+    session.add(encounter)
+    session.flush()
+    return dead

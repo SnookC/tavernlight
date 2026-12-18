@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import logging
+
+from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
+from dndllm26.game import style
+from dndllm26.game.checks import recent_failed_checks, record_failed_check
+from dndllm26.game.prompts import build_roll_decision_messages
+from dndllm26.game.schemas import (
+    RollDecisionOutput,
+    fallback_roll_decision,
+    normalise_roll_decision,
+)
+from dndllm26.game.types import CampaignContext
+from dndllm26.llm.client import ModelService
+
+logger = logging.getLogger(__name__)
+
+__all__ = [
+    "REPEAT_FAILURE_EVENT",
+    "decide_roll",
+    "recent_failed_checks",
+    "record_failed_check",
+    "snap_dc",
+]
+
+DC_SCALE = (5, 10, 15, 20, 25)
+REPEAT_FAILURE_EVENT = "Nothing has changed since the last attempt failed, so it fails again."
+
+
+def snap_dc(dc: int) -> int:
+    """Nearest step on the standard DC scale; ties round up."""
+    return min(DC_SCALE, key=lambda step: (abs(step - dc), -step))
+
+
+def _apply_true_gm(decision: RollDecisionOutput, context: CampaignContext) -> RollDecisionOutput:
+    if decision.repeat_of_failed and decision.requires_roll and context.failed_checks:
+        return decision.model_copy(update={"requires_roll": False, "narration": ""})
+    update: dict[str, object] = {"repeat_of_failed": False}
+    if decision.requires_roll:
+        update["dc"] = snap_dc(decision.dc)
+    return decision.model_copy(update=update)
+
+
+async def decide_roll(
+    models: ModelService,
+    context: CampaignContext,
+    action: str,
+) -> RollDecisionOutput:
+    fallback = fallback_roll_decision(action, context.world.npcs)
+    system, user = build_roll_decision_messages(context, action)
+    try:
+        decision = await models.chat_structured(
+            system,
+            user,
+            RollDecisionOutput,
+            model=models.utility_model,
+            temperature=0.0,
+            num_predict=260,
+        )
+    except (ModelUnavailableError, ModelResponseError) as exc:
+        logger.warning("Utility roll decision fell back to deterministic rules: %s", exc)
+        decision = fallback
+    normalised = normalise_roll_decision(decision, action=action)
+    if style.is_true():
+        normalised = _apply_true_gm(normalised, context)
+    else:
+        normalised = normalised.model_copy(update={"repeat_of_failed": False})
+    if fallback.encounter_enemies and not normalised.encounter_enemies:
+        return normalised.model_copy(
+            update={
+                "requires_roll": False,
+                "encounter_enemies": fallback.encounter_enemies,
+                "encounter_names": fallback.encounter_names,
+            }
+        )
+    if normalised.encounter_enemies and not normalised.encounter_names:
+        return normalised.model_copy(update={"encounter_names": fallback.encounter_names})
+    return normalised
