@@ -31,6 +31,8 @@ async function createThreeDiceBox(container: HTMLElement): Promise<DiceBoxLike> 
 }
 
 const BANNER_MS = 3200;
+/** Longest a throw may take before the result is shown anyway, so a stuck throw never hides the story. */
+const MAX_THROW_MS = 6000;
 
 /**
  * Throws real 3D dice when the player's roll comes back. The server already rolled;
@@ -61,7 +63,10 @@ export function DiceTray({ roll, createBox = createThreeDiceBox, onLanded }: {
           box.current ??= createBox(container.current);
           const dice = await box.current;
           dice.clearDice();
-          await dice.roll(notation);
+          await Promise.race([
+            dice.roll(notation),
+            new Promise((resolve) => { window.setTimeout(resolve, MAX_THROW_MS); })
+          ]);
         } catch {
           box.current = null; // no 3D (e.g. WebGL off): the banner still tells the result
         }

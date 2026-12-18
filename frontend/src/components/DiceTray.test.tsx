@@ -47,3 +47,19 @@ test("dice settings only use table surfaces the dice library knows", async () =>
   const surface = (DICE_CONFIG as Record<string, unknown>).theme_surface;
   expect(surface === undefined || ["green-felt", "red-felt", "blue-felt", "wood_table"].includes(String(surface))).toBe(true);
 });
+
+test("reveals the result even if the 3D throw never finishes", async () => {
+  vi.useFakeTimers();
+  try {
+    const box = { roll: vi.fn(() => new Promise<unknown>(() => undefined)), clearDice: vi.fn() };
+    const create = vi.fn(async () => box);
+    const landed = vi.fn();
+    const { rerender } = render(<DiceTray roll={null} createBox={create} onLanded={landed} />);
+    await act(async () => { rerender(<DiceTray roll={roll(6, [9])} createBox={create} onLanded={landed} />); });
+    expect(landed).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_500); });
+    expect(landed).toHaveBeenCalledWith(6);
+  } finally {
+    vi.useRealTimers();
+  }
+});

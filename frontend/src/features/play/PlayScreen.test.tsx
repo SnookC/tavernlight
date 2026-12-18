@@ -279,4 +279,23 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getByRole("button", { name: "Long Rest" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Mark complete" })).toBeDisabled();
   });
+
+  test("keeps the roll outcome and the GM's story hidden until the dice land", () => {
+    const roll = { id: 20, pending_roll_id: 5, formula: "1d20+3", rolls: [7], modifier: 3, total: 10,
+      dc: 20, outcome: "failure", reason: "Climb the wall" };
+    const rollTurns = [...detail.turns,
+      { id: 2, campaign_id: 1, speaker: "Player" as const, content: "Climb the wall.", created_at: "2026-08-21T00:00:00Z" },
+      { id: 3, campaign_id: 1, speaker: "Roll" as const, content: "1d20+3 -> [7] +3 = 10 vs DC 20: failure", created_at: "2026-08-21T00:00:00Z" },
+      { id: 4, campaign_id: 1, speaker: "DM" as const, content: "You slip and fall hard.", created_at: "2026-08-21T00:00:00Z" }];
+    const rolling = { lastRoll: roll, rollResult: "1d20+3 = 10 vs DC 20: failure", draft: "You slip" };
+    renderScreen(null, true, rolling, null, { ...detail, turns: rollTurns });
+    expect(screen.queryByText(/You slip/)).toBeNull();
+    expect(screen.queryByText(/vs DC 20/)).toBeNull();
+    expect(screen.getByText("Rolling...")).toBeInTheDocument();
+    cleanup();
+
+    renderScreen(null, false, { ...rolling, draft: "", landedRollId: 20 }, null, { ...detail, turns: rollTurns });
+    expect(screen.getAllByText(/You slip and fall hard/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/vs DC 20/).length).toBeGreaterThan(0);
+  });
 });

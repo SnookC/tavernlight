@@ -60,7 +60,8 @@ class CombatAssessment:
 
 
 _COMMITTED_ACTION_RE = re.compile(
-    r"\b(?:attack|engage|strike|stab|slash|shoot|fire\s+(?:at|on)|kill|ambush|"
+    r"\b(?:attack|engage(?![^.]{0,40}\b(?:conversation|chat|talk|dialogue|discussion|banter))"
+    r"(?!\s+with\b)|strike|stab|slash|shoot|fire\s+(?:at|on)|kill|ambush|"
     r"grapple|tackle|punch|kick|charge|lunge|accept(?:ing|ed)?\b[^.]{0,40}\b"
     r"(?:duel|challenge|fight)|cast\s+(?:fire|bolt|missile|blast|ray))\b",
     re.IGNORECASE,

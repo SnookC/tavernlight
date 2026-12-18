@@ -1,4 +1,4 @@
 {
-  "version": "0.1.5",
-  "notes": "Updates no longer run from the Windows Temp folder (antivirus blocked them there). Includes 3D dice, the lasting roll result card, and a GM that tells the story instead of reading numbers."
+  "version": "0.1.6",
+  "notes": "Fixes fights crashing after they start, stops friendly talk (\"engage the guard in conversation\") from starting a fight, and keeps the roll result and the GM's story hidden until the 3D dice stop."
 }

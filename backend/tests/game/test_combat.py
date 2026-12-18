@@ -175,6 +175,10 @@ def test_duel_is_limited_to_named_opponent() -> None:
         "Challenge the soldier to a duel.",
         "Look for an opening to strike.",
         "Fight for the workers' rights.",
+        "Engage guard in conversation.",
+        "Engage the guard in friendly chat.",
+        "Engage with the guard and ask about the gate.",
+        "Try to talk to the guard.",
     ],
 )
 def test_preparatory_or_nonviolent_actions_remain_roleplay(action: str) -> None:

@@ -21,6 +21,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
+import { revealedView } from "./reveal";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
@@ -49,6 +50,7 @@ export function PlayScreen({
   mutationPending,
   maxActionChars,
   onOpenSettings,
+  onDiceLanded,
   successor
 }: {
   detail: CampaignDetail | null;
@@ -73,10 +75,10 @@ export function PlayScreen({
   mutationPending: string | null;
   maxActionChars: number;
   onOpenSettings?: () => void;
+  onDiceLanded?: (rollId: number) => void;
   successor?: { heroes: Hero[]; onChoose: (heroId: number) => Promise<void>; onOpenHeroes: () => void };
 }) {
   const actionInput = useRef<HTMLTextAreaElement>(null);
-  const [landedRollId, setLandedRollId] = useState<number | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -116,6 +118,7 @@ export function PlayScreen({
     );
   }
 
+  const view = revealedView(state, detail.turns);
   const activeEncounter = detail.encounter?.status === "active" ? detail.encounter : null;
   const openingGenerating = state.streaming && state.retry?.kind === "opening";
   const openingReady = detail.opening.status === "complete";
@@ -134,7 +137,7 @@ export function PlayScreen({
       <GameHud
         detail={detail}
         phase={state.phase}
-        rollResult={state.rollResult}
+        rollResult={view.rollResult}
         statusMessage={state.statusMessage}
       />
 
@@ -153,17 +156,17 @@ export function PlayScreen({
               onResolve={onResolvePendingRoll}
             />
           )}
-          {state.lastRoll && landedRollId === state.lastRoll.id && <RollResultCard roll={state.lastRoll} />}
+          {state.lastRoll && !view.rolling && <RollResultCard roll={state.lastRoll} />}
           {!openingReady ? (
             openingGenerating ? <OpeningGenerationState draft={state.draft} /> : (
               <OpeningCard opening={detail.opening} onGenerate={onGenerateOpening} />
             )
           ) : (
             <SceneViewport
-              draft={state.draft}
+              draft={view.draft}
               phase={state.phase}
               streaming={state.streaming}
-              turns={detail.turns}
+              turns={view.turns}
             />
           )}
           {openingReady && detail.needs_successor && successor && (
@@ -200,7 +203,7 @@ export function PlayScreen({
         </div>
 
       </div>
-      <DiceTray roll={state.lastRoll} onLanded={setLandedRollId} />
+      <DiceTray roll={state.lastRoll} onLanded={onDiceLanded} />
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []} />
       </Drawer>}
@@ -209,7 +212,7 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onCompleteQuest={onCompleteQuest} />
-          <AdventureLog draft={state.draft} streaming={state.streaming} turns={detail.turns}
+          <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}
             onLoadOlder={onLoadOlderTurns} />
         </div>

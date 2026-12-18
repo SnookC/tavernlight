@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Drawer } from "./components/Drawer";
+import { revealedView } from "./features/play/reveal";
 import { DesktopControls } from "./components/DesktopControls";
 import { VoiceButton } from "./components/VoiceButton";
 import { useVoice } from "./hooks/useVoice";
@@ -110,7 +111,8 @@ export default function App() {
   }, [refreshCampaigns, refreshMetadata]);
 
   const play = useCampaignPlay(activeId, refreshCampaigns);
-  const voice = useVoice(play.detail?.campaign.id ?? null, play.detail?.turns ?? null);
+  const voice = useVoice(play.detail?.campaign.id ?? null,
+    play.detail ? revealedView(play.state, play.detail.turns).turns : null);
 
   useEffect(() => {
     if (
@@ -249,6 +251,7 @@ export default function App() {
           onCloseUtilityDrawer={() => setDrawer(null)} mutationPending={play.mutationPending}
           maxActionChars={health?.request_max_chars ?? 2000}
           onOpenSettings={() => setDrawer("settings")}
+          onDiceLanded={(rollId) => play.dispatch({ type: "dice_landed", rollId })}
           successor={{ heroes, onChoose: play.chooseSuccessor, onOpenHeroes: () => setDrawer("heroes") }} />
       </main>
 

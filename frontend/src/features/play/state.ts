@@ -38,6 +38,8 @@ export type PlayState = {
   phase: PlayPhase;
   rollResult: string;
   lastRoll: RollResult | null;
+  /** Id of the last roll whose 3D dice have finished; results stay hidden until then. */
+  landedRollId: number | null;
   statusMessage: string;
   streaming: boolean;
   retry: RetryOperation | null;
@@ -52,6 +54,7 @@ export const initialPlayState: PlayState = {
   phase: "idle",
   rollResult: "No rolls yet",
   lastRoll: null,
+  landedRollId: null,
   statusMessage: "Select or create a campaign.",
   streaming: false,
   retry: null
@@ -72,6 +75,7 @@ export type PlayAction =
   | { type: "operation_started"; operation: RetryOperation }
   | { type: "phase"; phase: PlayPhase; message: string }
   | { type: "append_draft"; content: string }
+  | { type: "dice_landed"; rollId: number }
   | { type: "replace_draft"; content: string }
   | { type: "roll_required"; pendingRoll: PendingRoll }
   | { type: "roll_result"; text: string; roll?: RollResult }
@@ -141,6 +145,8 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
       };
     case "phase":
       return { ...state, phase: action.phase, statusMessage: action.message };
+    case "dice_landed":
+      return { ...state, landedRollId: action.rollId };
     case "append_draft":
       return { ...state, draft: state.draft + action.content };
     case "roll_required":
