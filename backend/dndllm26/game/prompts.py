@@ -202,6 +202,22 @@ def safe_second_person_narration(text: str, name: str) -> str:
         "you scrambles": "you scramble",
         "you attacks": "you attack",
         "you strikes": "you strike",
+        "you hits": "you hit",
+        "you misses": "you miss",
+        "you suffers": "you suffer",
+        "you stabilizes": "you stabilize",
+        "you fails": "you fail",
+        "you succeeds": "you succeed",
+        "you rolls": "you roll",
+        "you slips": "you slip",
+        "you tries": "you try",
+        "you uses": "you use",
+        "you restores": "you restore",
+        "you leads": "you lead",
+        "you comes": "you come",
+        "you dies": "you die",
+        "you takes": "you take",
+        "you falls": "you fall",
     }
     for source, target in replacements.items():
         rewritten = re.sub(rf"\b{re.escape(source)}\b", target, rewritten, flags=re.I)
@@ -212,6 +228,7 @@ def safe_second_person_narration(text: str, name: str) -> str:
         rewritten,
         flags=re.I,
     )
+    rewritten = re.sub(r"([.!?]\s+)you\b", r"\1You", rewritten)
     if rewritten:
         rewritten = rewritten[:1].upper() + rewritten[1:]
     return trim_dm_text(rewritten)

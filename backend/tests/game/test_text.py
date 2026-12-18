@@ -210,3 +210,16 @@ def test_prompt_marks_protagonist_as_player_and_hides_corrupt_npc_memory() -> No
     )
     assert "Known NPCs: Arena Guard" in world_prompt
     assert "Known NPCs: Mira Voss" not in world_prompt
+
+
+def test_fight_lines_about_the_hero_read_as_you() -> None:
+    lines = (
+        "Vex hits Guard for 10 damage. Guard hits Vex for 6 damage. Vex misses Guard. "
+        "Vex suffers 3 damage. Vex stabilizes. Vex fails a death save. Vex succeeds. "
+        "Vex rolls 12. Vex slips. Vex tries again. Vex uses Second Wind. Vex restores 7 HP. Vex dies."
+    )
+    assert safe_second_person_narration(lines, "Vex") == (
+        "You hit Guard for 10 damage. Guard hits you for 6 damage. You miss Guard. "
+        "You suffer 3 damage. You stabilize. You fail a death save. You succeed. "
+        "You roll 12. You slip. You try again. You use Second Wind. You restore 7 HP. You die."
+    )
