@@ -539,8 +539,9 @@ the stored outcome in story terms and never state dice numbers, totals, modifier
 reward progress. On failure, add a complication without blocking play.{" A failure is real: the attempt does not succeed and nothing rescues it." if _true_style() else ""} Write {word_range} words and
 stay under {MAX_DM_CHARS} characters. Never invent mechanical effects beyond the authoritative
 events. Address the player-controlled protagonist only as you/your, never as a separate named
-person. When authoritative events are present, begin with every event sentence above verbatim and
-in order, then add only compatible in-world description. The engine-selected target supersedes any
+person. When authoritative events are present, the game shows those event lines to the player
+right before your text, so do not repeat them: continue straight on with compatible in-world
+description. The engine-selected target supersedes any
 different target suggested by the player's earlier wording. Do not redirect an attack or effect to
 a bystander or known noncombat NPC. Output only complete in-world narration. Do not append choices
 or options, explain the rules, or use placeholders.
@@ -576,3 +577,24 @@ def combat_narration_is_grounded(
             if npc_name.casefold() in sentence.casefold() and violent_terms.search(sentence):
                 return False
     return True
+
+
+def ground_combat_narration(
+    context: CampaignContext,
+    narration: str,
+    authoritative_events: Sequence[str],
+) -> str | None:
+    """Put the engine's exact combat lines first and keep the GM's prose as the story after them.
+
+    The model is not trusted to copy mechanics word for word, so the game writes them itself.
+    Returns None when the prose attacks someone the engine did not target.
+    """
+    events = [" ".join(event.split()) for event in authoritative_events if event.strip()]
+    prose = " ".join(narration.split())
+    for event in events:
+        prose = re.sub(re.escape(event), "", prose, flags=re.IGNORECASE)
+    prose = " ".join(prose.split())
+    ledger = " ".join(events)
+    if prose and not combat_narration_is_grounded(context, f"{ledger} {prose}", events):
+        return None
+    return f"{ledger}\n\n{prose}" if prose else ledger

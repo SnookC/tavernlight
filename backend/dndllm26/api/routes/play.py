@@ -38,7 +38,7 @@ from dndllm26.game.prompts import (
     build_lore_query,
     build_roll_resolution_prompt,
     combat_transition_violations,
-    combat_narration_is_grounded,
+    ground_combat_narration,
     safe_combat_transition,
     safe_second_person_narration,
 )
@@ -469,16 +469,18 @@ async def resolve_roll_stream(
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             identity_changed = corrected != dm_text
             dm_text = corrected
-            if combat_events and not combat_narration_is_grounded(
-                preparation.context,
-                dm_text,
-                narrative_combat_events,
-            ):
+            grounded = (
+                ground_combat_narration(preparation.context, dm_text, narrative_combat_events)
+                if combat_events
+                else dm_text
+            )
+            if grounded is None:
                 raise ModelResponseError(
                     "The narrator did not preserve the authoritative combat outcome.",
                     detail="The saved dice result and combat effects are unchanged; retry narration safely.",
                 )
             elif combat_events:
+                dm_text = grounded
                 yield emitter.emit("narration", {"content": dm_text})
             elif identity_changed:
                 yield emitter.emit("narration_replace", {"content": dm_text})

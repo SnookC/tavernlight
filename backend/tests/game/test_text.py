@@ -5,6 +5,7 @@ from dndllm26.game.prompts import (
     build_dm_prompt,
     build_world_update_messages,
     combat_narration_is_grounded,
+    ground_combat_narration,
     combat_transition_violations,
     protagonist_identity_violations,
     safe_combat_transition,
@@ -71,8 +72,8 @@ def test_authoritative_narration_contract_forbids_choices() -> None:
     assert "end with" not in lower
 
 
-def test_combat_narration_requires_authoritative_ledger_and_rejects_redirected_attack() -> None:
-    context = CampaignContext(
+def _inn_context() -> CampaignContext:
+    return CampaignContext(
         campaign_id=1,
         title="The Gate",
         setting="A frontier inn",
@@ -88,6 +89,10 @@ def test_combat_narration_requires_authoritative_ledger_and_rejects_redirected_a
         ),
         lore_documents=(),
     )
+
+
+def test_combat_narration_requires_authoritative_ledger_and_rejects_redirected_attack() -> None:
+    context = _inn_context()
     events = ("Mira Voss hits Bandit for 6 damage.",)
     assert combat_narration_is_grounded(
         context,
@@ -104,6 +109,22 @@ def test_combat_narration_requires_authoritative_ledger_and_rejects_redirected_a
         "Mira Voss hits Bandit for 6 damage. You then stab the Bartender.",
         events,
     )
+
+
+def test_game_writes_the_fight_facts_and_the_gm_only_adds_story() -> None:
+    context = _inn_context()
+    events = ("You hit the Bandit for 6 damage.", "The Bandit misses you.")
+
+    told = ground_combat_narration(context, "The bandit reels into a table, snarling.", events)
+    assert told == "You hit the Bandit for 6 damage. The Bandit misses you.\n\nThe bandit reels into a table, snarling."
+
+    copied = ground_combat_narration(
+        context, "You hit the Bandit for 6 damage. The bandit reels into a table.", events
+    )
+    assert copied is not None and copied.count("6 damage") == 1
+
+    assert ground_combat_narration(context, "You then stab the Bartender.", events) is None
+    assert ground_combat_narration(context, "", events) == "You hit the Bandit for 6 damage. The Bandit misses you."
 
 
 def test_combat_transition_sanitizer_stops_before_resolved_exchange() -> None:
