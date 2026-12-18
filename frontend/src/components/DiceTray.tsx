@@ -36,7 +36,9 @@ const BANNER_MS = 3200;
  * Throws real 3D dice when the player's roll comes back. The server already rolled;
  * the dice are forced to land on its numbers, so the animation can't change a result.
  */
-export function DiceTray({ roll, createBox = createThreeDiceBox }: { roll: RollResult | null; createBox?: CreateBox }) {
+export function DiceTray({ roll, createBox = createThreeDiceBox, onLanded }: {
+  roll: RollResult | null; createBox?: CreateBox; onLanded?: (rollId: number) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const box = useRef<Promise<DiceBoxLike> | null>(null);
   const seen = useRef<number | null | undefined>(undefined);
@@ -67,13 +69,14 @@ export function DiceTray({ roll, createBox = createThreeDiceBox }: { roll: RollR
       if (cancelled) return;
       setThrowing(false);
       setHeadline(rollHeadline(roll));
+      onLanded?.(roll.id);
       hideTimer = window.setTimeout(() => {
         setHeadline(null);
         void box.current?.then((dice) => dice.clearDice()).catch(() => undefined);
       }, BANNER_MS);
     })();
     return () => { cancelled = true; window.clearTimeout(hideTimer); };
-  }, [roll, createBox]);
+  }, [roll, createBox]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={`dice-tray${throwing || headline ? " active" : ""}`} aria-hidden={!headline}>

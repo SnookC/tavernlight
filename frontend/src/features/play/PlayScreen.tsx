@@ -23,6 +23,7 @@ import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
+import { RollResultCard } from "../../components/RollResultCard";
 import type { CampaignDetail, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
 import type { PlayState } from "./state";
 
@@ -75,6 +76,7 @@ export function PlayScreen({
   successor?: { heroes: Hero[]; onChoose: (heroId: number) => Promise<void>; onOpenHeroes: () => void };
 }) {
   const actionInput = useRef<HTMLTextAreaElement>(null);
+  const [landedRollId, setLandedRollId] = useState<number | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -151,6 +153,7 @@ export function PlayScreen({
               onResolve={onResolvePendingRoll}
             />
           )}
+          {state.lastRoll && landedRollId === state.lastRoll.id && <RollResultCard roll={state.lastRoll} />}
           {!openingReady ? (
             openingGenerating ? <OpeningGenerationState draft={state.draft} /> : (
               <OpeningCard opening={detail.opening} onGenerate={onGenerateOpening} />
@@ -197,7 +200,7 @@ export function PlayScreen({
         </div>
 
       </div>
-      <DiceTray roll={state.lastRoll} />
+      <DiceTray roll={state.lastRoll} onLanded={setLandedRollId} />
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []} />
       </Drawer>}

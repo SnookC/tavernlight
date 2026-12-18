@@ -2060,3 +2060,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .dice-banner.critical-fail { border-color: #ef4444; box-shadow: 0 0 60px rgba(239, 68, 68, 0.5); }
 .dice-banner.critical-fail strong { color: #f87171; }
 @keyframes dice-pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+.roll-result-card { display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1.1rem; border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); animation: dice-pop 0.3s ease-out; }
+.roll-result-die { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 14px; flex: none;
+  background: linear-gradient(160deg, #ffd98a, #d9993b); color: #2b1606; box-shadow: 0 6px 22px rgba(240,170,80,0.35); }
+.roll-result-die strong { font-size: 1.7rem; line-height: 1; font-family: Georgia, serif; }
+.roll-result-die svg { margin-bottom: -0.2rem; opacity: 0.7; }
+.roll-result-copy { display: grid; gap: 0.15rem; }
+.roll-result-copy strong { font-family: Georgia, serif; font-size: 1.5rem; }
+.roll-result-copy span { opacity: 0.85; }
+.roll-result-copy small { opacity: 0.65; }
+.roll-result-card.success { border-color: rgba(134,239,172,0.45); } .roll-result-card.success .roll-result-copy strong { color: #86efac; }
+.roll-result-card.failure { border-color: rgba(252,165,165,0.45); } .roll-result-card.failure .roll-result-copy strong { color: #fca5a5; }
+.roll-result-card.critical { border-color: #f5c35b; box-shadow: 0 0 30px rgba(245,195,91,0.3); } .roll-result-card.critical .roll-result-copy strong { color: #fcd34d; }
+.roll-result-card.critical-fail { border-color: #ef4444; box-shadow: 0 0 30px rgba(239,68,68,0.3); } .roll-result-card.critical-fail .roll-result-copy strong { color: #f87171; }

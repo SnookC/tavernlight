@@ -1,4 +1,4 @@
 {
-  "version": "0.1.3",
-  "notes": "Real 3D dice: a gold d20 rolls across the screen and lands on your roll, with a Success/Failure banner. The Game Master tells the story instead of reading numbers, and the voice now reads the opening scene too."
+  "version": "0.1.4",
+  "notes": "Real 3D dice: a gold d20 rolls across the screen and lands on your roll. The result stays in a big card above the scene until your next move. The Game Master tells the story instead of reading numbers, and the voice now reads the opening scene too."
 }

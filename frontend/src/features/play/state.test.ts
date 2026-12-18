@@ -62,3 +62,11 @@ test("a roll result keeps the full roll for the dice tray", () => {
   expect(next.lastRoll).toEqual(roll);
   expect(initialPlayState.lastRoll).toBeNull();
 });
+
+test("taking a new action clears the last roll card", () => {
+  const roll = { id: 4, pending_roll_id: 2, formula: "1d20+3", rolls: [17], modifier: 3, total: 20, dc: 15,
+    outcome: "success", reason: "Climb" };
+  const rolled = playReducer(initialPlayState, { type: "roll_result", text: "", roll });
+  const next = playReducer(rolled, { type: "operation_started", operation: { kind: "action", idempotencyKey: "k", content: "Go" } as never });
+  expect(next.lastRoll).toBeNull();
+});

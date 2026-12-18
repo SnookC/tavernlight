@@ -128,6 +128,8 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         error: null,
         phase: action.operation.kind === "roll" ? "rolling" : "checking",
         rollResult: action.operation.kind === "roll" ? "Rolling..." : state.rollResult,
+        // A new action or fight move clears the previous roll card; a roll replaces it when it lands.
+        lastRoll: action.operation.kind === "roll" ? state.lastRoll : null,
         statusMessage:
           action.operation.kind === "roll"
             ? "Rolling and resolving the check..."
