@@ -77,34 +77,78 @@ def check_for_update(force: bool = False) -> dict[str, object]:
     return dict(result)
 
 
-def run_pending_update() -> None:
-    """Called by the launcher after the server stops. Starts the updater and returns."""
-    if not _pending_update:
-        return
-    updater = APP_DIR / "updater.py"
-    temp = Path(os.environ.get("TEMP", "/tmp")) / "tavernlight_updater.py"
-    temp.write_bytes(updater.read_bytes())  # run from outside the folder being replaced
+UPDATE_BLOCKED = (
+    "The update couldn't start. Your antivirus may have blocked Tavernlight's updater. "
+    "Your game is unchanged; you can also update by running the newest TavernlightSetup."
+)
+
+
+def _windowless_python() -> Path:
     pythonw = Path(sys.executable)
     if pythonw.name.lower() == "python.exe" and (pythonw.parent / "pythonw.exe").exists():
         pythonw = pythonw.parent / "pythonw.exe"
-    subprocess.Popen(
-        [
-            str(pythonw),
-            str(temp),
-            "--app",
-            str(APP_DIR),
-            "--repo",
-            UPDATE_REPO,
-            "--branch",
-            UPDATE_BRANCH,
-            "--wait-pid",
-            str(os.getpid()),
-        ],
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        | getattr(subprocess, "DETACHED_PROCESS", 0),
-        close_fds=True,
-        cwd=str(APP_DIR.parent),  # never hold the app folder open while it is replaced
-    )
+    return pythonw
+
+
+def _update_error_file() -> Path:
+    return APP_DIR.parent / "data" / "update-error.txt"
+
+
+def take_update_error() -> str | None:
+    """The last update failure, shown to the player once."""
+    path = _update_error_file()
+    try:
+        message = path.read_text(encoding="utf-8").strip()
+        path.unlink()
+    except OSError:
+        return None
+    return message or None
+
+
+def run_pending_update() -> None:
+    """Called by the launcher after the server stops. Starts the updater and returns.
+
+    The updater runs from Tavernlight's own folder (never Windows' Temp folder, which
+    antivirus treats as suspicious), outside the app folder it replaces. If it can't
+    start, Tavernlight reopens unchanged and tells the player why.
+    """
+    if not _pending_update:
+        return
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+    home = APP_DIR.parent
+    try:
+        runner = home / "updater" / "tavernlight_updater.py"
+        runner.parent.mkdir(parents=True, exist_ok=True)
+        runner.write_bytes((APP_DIR / "updater.py").read_bytes())
+        subprocess.Popen(
+            [
+                str(_windowless_python()),
+                str(runner),
+                "--app",
+                str(APP_DIR),
+                "--repo",
+                UPDATE_REPO,
+                "--branch",
+                UPDATE_BRANCH,
+                "--wait-pid",
+                str(os.getpid()),
+            ],
+            creationflags=flags,
+            close_fds=True,
+            cwd=str(home),  # never hold the app folder open while it is replaced
+        )
+    except OSError:
+        try:
+            _update_error_file().parent.mkdir(parents=True, exist_ok=True)
+            _update_error_file().write_text(UPDATE_BLOCKED, encoding="utf-8")
+        except OSError:
+            pass
+        subprocess.Popen(
+            [str(_windowless_python()), str(APP_DIR / "launcher.pyw")],
+            creationflags=flags,
+            close_fds=True,
+            cwd=str(APP_DIR),
+        )
 
 
 class ActivityTracker:
@@ -172,6 +216,7 @@ async def alive(request: Request) -> JSONResponse:
             "version": app_version(),
             "vault_dir": str(vault) if vault else None,
             "can_quit": bool(_shutdown_callback),
+            "update_error": take_update_error(),
         }
     )
 

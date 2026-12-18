@@ -1,4 +1,4 @@
 {
-  "version": "0.1.4",
-  "notes": "Real 3D dice: a gold d20 rolls across the screen and lands on your roll. The result stays in a big card above the scene until your next move. The Game Master tells the story instead of reading numbers, and the voice now reads the opening scene too."
+  "version": "0.1.5",
+  "notes": "Updates no longer run from the Windows Temp folder (antivirus blocked them there). Includes 3D dice, the lasting roll result card, and a GM that tells the story instead of reading numbers."
 }

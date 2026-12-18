@@ -61,3 +61,48 @@ def test_activity_tracker_counts_open_requests() -> None:
     assert tracker.idle_seconds() == 0.0
     tracker.end()
     assert tracker.idle_seconds() >= 0.0
+
+
+def _fake_install(tmp_path, monkeypatch):
+    home = tmp_path / "Tavernlight"
+    app = home / "app"
+    app.mkdir(parents=True)
+    (app / "updater.py").write_text("print('update')")
+    (app / "launcher.pyw").write_text("")
+    monkeypatch.setattr(desktop, "APP_DIR", app)
+    monkeypatch.setattr(desktop, "_pending_update", True)
+    launched: list[list[str]] = []
+    monkeypatch.setattr(
+        desktop.subprocess, "Popen", lambda command, **_kw: launched.append(command)
+    )
+    return home, app, launched
+
+
+def test_updater_runs_from_tavernlights_own_folder_not_temp(tmp_path, monkeypatch) -> None:
+    home, _app, launched = _fake_install(tmp_path, monkeypatch)
+    monkeypatch.setenv("TEMP", str(tmp_path / "Temp"))
+    desktop.run_pending_update()
+    copied = home / "updater" / "tavernlight_updater.py"
+    assert copied.read_text() == "print('update')"
+    assert launched and launched[0][1] == str(copied)
+    assert not (tmp_path / "Temp").exists()
+
+
+def test_blocked_updater_reopens_tavernlight_and_explains(tmp_path, monkeypatch, settings) -> None:
+    home, app, launched = _fake_install(tmp_path, monkeypatch)
+    (home / "updater").mkdir()
+    (home / "updater" / "tavernlight_updater.py").write_text("old")
+    (home / "updater" / "tavernlight_updater.py").chmod(0o444)
+    real_write = desktop.Path.write_bytes
+
+    def blocked(self, data):
+        if self.name == "tavernlight_updater.py":
+            raise PermissionError(13, "Permission denied")
+        return real_write(self, data)
+
+    monkeypatch.setattr(desktop.Path, "write_bytes", blocked)
+    desktop.run_pending_update()
+    assert launched and launched[0][-1] == str(app / "launcher.pyw")  # Tavernlight comes back
+    error = desktop.take_update_error()
+    assert error and "antivirus" in error
+    assert desktop.take_update_error() is None  # shown once

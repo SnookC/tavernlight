@@ -2,7 +2,7 @@ import { Download, NotebookPen, Power } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../lib/api";
 
-type Alive = { app: string; version: string; vault_dir: string | null; can_quit: boolean };
+type Alive = { app: string; version: string; vault_dir: string | null; can_quit: boolean; update_error?: string | null };
 type UpdateStatus = { current: string; latest: string; available: boolean; notes?: string; error?: string };
 
 /**
@@ -18,7 +18,11 @@ export function DesktopControls({ onNotice }: { onNotice: (message: string) => v
   useEffect(() => {
     let cancelled = false;
     const ping = () => getJson<Alive>("/desktop/alive")
-      .then((value) => { if (!cancelled) setAlive(value); })
+      .then((value) => {
+        if (cancelled) return;
+        setAlive(value);
+        if (value.update_error) onNotice(value.update_error);
+      })
       .catch(() => {});
     void ping();
     // Runs even when the window is minimised, unlike the health check.
