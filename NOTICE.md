@@ -17,3 +17,7 @@ The speaking Game Master uses the Kokoro-82M voice model (Apache License 2.0,
 https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT License,
 https://github.com/thewh1teagle/kokoro-onnx). No code or content from other AI
 game-master projects is included.
+
+3D dice use @3d-dice/dice-box-threejs and its dice-hit sounds (MIT License,
+Copyright (c) 2022 3D Dice, https://github.com/3d-dice/dice-box-threejs), with
+three.js and cannon-es (MIT). The dice only show results the game has already rolled.

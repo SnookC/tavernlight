@@ -1,4 +1,4 @@
-import type { PendingRoll } from "../../types";
+import type { PendingRoll, RollResult } from "../../types";
 
 export type PlayPhase =
   | "idle"
@@ -37,6 +37,7 @@ export type PlayState = {
   pendingRoll: PendingRoll | null;
   phase: PlayPhase;
   rollResult: string;
+  lastRoll: RollResult | null;
   statusMessage: string;
   streaming: boolean;
   retry: RetryOperation | null;
@@ -50,6 +51,7 @@ export const initialPlayState: PlayState = {
   pendingRoll: null,
   phase: "idle",
   rollResult: "No rolls yet",
+  lastRoll: null,
   statusMessage: "Select or create a campaign.",
   streaming: false,
   retry: null
@@ -72,7 +74,7 @@ export type PlayAction =
   | { type: "append_draft"; content: string }
   | { type: "replace_draft"; content: string }
   | { type: "roll_required"; pendingRoll: PendingRoll }
-  | { type: "roll_result"; text: string }
+  | { type: "roll_result"; text: string; roll?: RollResult }
   | { type: "choices"; choices: string[] }
   | { type: "operation_error"; message: string; retryable: boolean }
   | { type: "operation_done"; status: "complete" | "roll_required" | "failed" }
@@ -147,7 +149,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         statusMessage: "Dice check required. Roll to continue."
       };
     case "roll_result":
-      return { ...state, rollResult: action.text, pendingRoll: null };
+      return { ...state, rollResult: action.text, pendingRoll: null, lastRoll: action.roll ?? state.lastRoll };
     case "choices":
       return { ...state, choices: action.choices };
     case "operation_error":

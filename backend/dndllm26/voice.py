@@ -62,6 +62,36 @@ class Segment:
     voice: str
 
 
+# Spoken narration tells the story; the dice tray already showed the numbers.
+_MECHANICS_SENTENCE = re.compile(
+    r"\b\d*d(4|6|8|10|12|20|100)\b|\b(DC|AC)\s*\d+|\brolled?\s+(a|an)\s+\d+|"
+    r"\b\d+\s*(vs\.?|versus|against)\s*(DC|AC)?\s*\d+|\btotal(\s+of)?\s+\d+|\bmodifier\b",
+    re.I,
+)
+_MECHANICS_PHRASES = (
+    (re.compile(r"\s+for\s+\d+\s+(points?\s+of\s+)?damage", re.I), ""),
+    (re.compile(r"\brolls?\s+a\s+natural\s+\d+\s+and\s+", re.I), ""),
+    (re.compile(r"\s+with\s+\d+\s+HP\b", re.I), ""),
+    (re.compile(r"\brestores\s+\d+\s+HP\s+to\b", re.I), "heals"),
+)
+
+
+def speech_text(text: str) -> str:
+    """Drop dice math from what the voice says; keep the story and ordinary numbers."""
+    spoken_paragraphs = []
+    for paragraph in re.split(r"\n\s*\n", text):
+        sentences = re.split(r"(?<=[.!?…])\s+", paragraph.strip())
+        kept = []
+        for sentence in sentences:
+            for pattern, replacement in _MECHANICS_PHRASES:
+                sentence = pattern.sub(replacement, sentence)
+            if sentence and not _MECHANICS_SENTENCE.search(sentence):
+                kept.append(sentence)
+        if kept:
+            spoken_paragraphs.append(" ".join(kept))
+    return "\n\n".join(spoken_paragraphs)
+
+
 def guess_gender(*texts: str) -> str | None:
     text = " ".join(texts)
     female, male = len(_FEMALE_WORDS.findall(text)), len(_MALE_WORDS.findall(text))
@@ -436,4 +466,5 @@ class VoiceService:
             oldest.unlink(missing_ok=True)
 
     def segments(self, text: str, npcs: Sequence[str]) -> list[dict[str, str]]:
-        return [asdict(segment) for segment in split_segments(text, npcs, self.narrator)]
+        spoken = speech_text(text)
+        return [asdict(segment) for segment in split_segments(spoken, npcs, self.narrator)]

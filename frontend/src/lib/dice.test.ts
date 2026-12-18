@@ -1,0 +1,26 @@
+import { expect, test } from "vitest";
+import { diceNotation, rollHeadline } from "./dice";
+
+const roll = (formula: string, rolls: number[], extra: Partial<{ modifier: number; total: number; dc: number | null; outcome: string }> = {}) => ({
+  id: 1, pending_roll_id: 1, formula, rolls, modifier: 3, total: rolls[0]! + 3, dc: 15, outcome: "success", reason: "", ...extra
+});
+
+test("dice notation lands the dice on the server's numbers", () => {
+  expect(diceNotation(roll("1d20+3", [17]))).toBe("1d20@17");
+  expect(diceNotation(roll("2d20kh1+3", [4, 17]))).toBe("2d20@4,17");
+  expect(diceNotation(roll("1d8+2", [5]))).toBe("1d8@5");
+  expect(diceNotation(roll("3d6", [1, 2, 6]))).toBe("3d6@1,2,6");
+  expect(diceNotation(roll("1d7", [3]))).toBeNull();
+  expect(diceNotation(roll("1d20", [25]))).toBeNull();
+});
+
+test("headline names the outcome and natural 20s and 1s", () => {
+  expect(rollHeadline(roll("1d20+3", [17]))).toEqual({ title: "Success", tone: "success", math: "17 + 3 = 20 vs DC 15" });
+  expect(rollHeadline(roll("1d20+3", [20])).title).toBe("Natural 20!");
+  expect(rollHeadline(roll("1d20+3", [1], { outcome: "failure", total: 4 }))).toMatchObject({ title: "Natural 1", tone: "critical-fail" });
+  expect(rollHeadline(roll("1d20-1", [9], { modifier: -1, total: 8, outcome: "failure" })).math).toBe("9 − 1 = 8 vs DC 15");
+});
+
+test("plain rolls read naturally", () => {
+  expect(rollHeadline(roll("1d20", [10], { modifier: 0, total: 10, outcome: "failure" })).math).toBe("Rolled 10 vs DC 15");
+});

@@ -54,3 +54,11 @@ test("authoritative load restores a durable interrupted operation", () => {
   expect(loaded.retry).toEqual(retry);
   expect(loaded).toMatchObject({ phase: "error", streaming: false });
 });
+
+test("a roll result keeps the full roll for the dice tray", () => {
+  const roll = { id: 4, pending_roll_id: 2, formula: "1d20+3", rolls: [17], modifier: 3, total: 20, dc: 15,
+    outcome: "success", reason: "Climb" };
+  const next = playReducer(initialPlayState, { type: "roll_result", text: "17 + 3 = 20 vs DC 15: success", roll });
+  expect(next.lastRoll).toEqual(roll);
+  expect(initialPlayState.lastRoll).toBeNull();
+});

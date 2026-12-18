@@ -178,7 +178,7 @@ export function useCampaignPlay(
           dispatch({ type: "roll_required", pendingRoll: event.envelope.data });
           break;
         case "roll_result":
-          dispatch({ type: "roll_result", text: formatRollResult(event.envelope.data) });
+          dispatch({ type: "roll_result", text: formatRollResult(event.envelope.data), roll: event.envelope.data });
           break;
         case "choices_updated":
           applyChoiceUpdate(event.envelope.data);

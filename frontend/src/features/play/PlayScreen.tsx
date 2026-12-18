@@ -21,6 +21,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
+import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import type { CampaignDetail, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
 import type { PlayState } from "./state";
@@ -196,6 +197,7 @@ export function PlayScreen({
         </div>
 
       </div>
+      <DiceTray roll={state.lastRoll} />
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []} />
       </Drawer>}

@@ -226,3 +226,31 @@ def test_install_endpoint(settings, tmp_path) -> None:
                 break
             time.sleep(0.05)
         assert client.get("/api/voice/status").json()["state"] == "needs_download"
+
+
+def test_speech_skips_dice_math_but_keeps_the_story() -> None:
+    from dndllm26.voice import speech_text
+
+    text = (
+        "You rolled a 17 against DC 15. Your boot catches the ledge. "
+        "Ash hits Goblin 1 for 6 damage. Mira restores 4 HP to Ash. "
+        "Ash rolls a natural 20 and rises with 1 HP. Roll 1d20+3 for Athletics (total 20). "
+        "Twelve guards and 12 lanterns line the gate."
+    )
+    spoken = speech_text(text)
+    assert "17" not in spoken and "DC" not in spoken and "1d20" not in spoken
+    assert "Your boot catches the ledge." in spoken
+    assert "Ash hits Goblin 1." in spoken
+    assert "Mira heals Ash." in spoken
+    assert "Ash rises." in spoken
+    assert "12 lanterns" in spoken  # ordinary numbers in the story stay
+
+
+def test_segments_endpoint_speaks_without_dice_math(settings, tmp_path) -> None:
+    with TestClient(create_app(settings)) as client:
+        client.app.state.voice = _ready_service(tmp_path / "svc2")
+        response = client.post(
+            "/api/voice/segments",
+            json={"campaign_id": None, "text": "You rolled a 3 vs DC 10. The rope snaps."},
+        )
+        assert " ".join(s["text"] for s in response.json()["segments"]) == "The rope snaps."

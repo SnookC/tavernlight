@@ -534,7 +534,8 @@ Relevant lore:
 Authoritative game-engine events (must be reflected exactly; never contradict these):
 {chr(10).join(f"- {event}" for event in authoritative_events) or "No additional mechanical events."}
 
-Resolve the action as the Dungeon Master and reflect the stored dice result directly. On success,
+Resolve the action as the Dungeon Master. The player already watched the dice land, so reflect
+the stored outcome in story terms and never state dice numbers, totals, modifiers or the DC. On success,
 reward progress. On failure, add a complication without blocking play.{" A failure is real: the attempt does not succeed and nothing rescues it." if _true_style() else ""} Write {word_range} words and
 stay under {MAX_DM_CHARS} characters. Never invent mechanical effects beyond the authoritative
 events. Address the player-controlled protagonist only as you/your, never as a separate named

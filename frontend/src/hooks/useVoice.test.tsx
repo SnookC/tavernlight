@@ -109,3 +109,27 @@ test("offers to install the voice add-on, then downloads the voice", async () =>
   expect(fetchCalls).toContain("POST /api/voice/install");
   await waitFor(() => expect(fetchCalls).toContain("POST /api/voice/download"), { timeout: 4000 });
 });
+
+function CampaignHarness({ campaign, turns }: { campaign: number | null; turns: Turn[] | null }) {
+  const voice = useVoice(campaign, turns);
+  return <VoiceButton voice={voice} onNotice={() => undefined} />;
+}
+
+test("reads the opening scene of a new campaign", async () => {
+  window.localStorage.setItem("tavernlight.voice", "on");
+  const { rerender } = render(<CampaignHarness campaign={8} turns={null} />);
+  await screen.findByRole("button", { name: /Turn voice off/ });
+  rerender(<CampaignHarness campaign={8} turns={[]} />);
+  rerender(<CampaignHarness campaign={8} turns={[dm(10, "The opening scene.")]} />);
+  await waitFor(() => expect(fetchCalls.some((call) => call.includes("/voice/segments"))).toBe(true));
+});
+
+test("opening an existing campaign doesn't re-read its last scene", async () => {
+  window.localStorage.setItem("tavernlight.voice", "on");
+  const { rerender } = render(<CampaignHarness campaign={8} turns={null} />);
+  await screen.findByRole("button", { name: /Turn voice off/ });
+  rerender(<CampaignHarness campaign={9} turns={null} />);
+  rerender(<CampaignHarness campaign={9} turns={[dm(3, "Old scene.")]} />);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(fetchCalls.some((call) => call.includes("/voice/segments"))).toBe(false);
+});

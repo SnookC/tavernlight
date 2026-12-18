@@ -172,3 +172,13 @@ def test_repeat_flag_only_applies_to_actions_that_need_a_check(engine) -> None:
     context = _context(engine, failed=("Persuasion at Gate: Talk to the guard",))
     result = asyncio.run(decide_roll(_Referee(decision), context, "I say hello to the guard."))
     assert result.repeat_of_failed is False
+
+
+def test_roll_narration_describes_the_outcome_without_numbers() -> None:
+    import inspect
+
+    from dndllm26.game import prompts
+
+    text = inspect.getsource(prompts.build_roll_resolution_prompt)
+    assert "reflect the stored dice result directly" not in text
+    assert "never state dice numbers" in text

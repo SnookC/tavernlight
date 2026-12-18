@@ -1,0 +1,27 @@
+import type { RollResult } from "../types";
+
+const SIDES = new Set([4, 6, 8, 10, 12, 20, 100]);
+
+/** Notation that makes the 3D dice land on the server's roll, e.g. "1d20@17". */
+export function diceNotation(roll: RollResult): string | null {
+  const match = /(\d*)d(\d+)/i.exec(roll.formula);
+  if (!match || !roll.rolls.length) return null;
+  const sides = Number(match[2]);
+  if (!SIDES.has(sides) || roll.rolls.some((value) => value < 1 || value > sides)) return null;
+  return `${roll.rolls.length}d${sides}@${roll.rolls.join(",")}`;
+}
+
+export type RollHeadline = { title: string; tone: "success" | "failure" | "critical" | "critical-fail"; math: string };
+
+export function rollHeadline(roll: RollResult): RollHeadline {
+  const success = roll.outcome.toLowerCase().startsWith("success");
+  const d20 = /d20/i.test(roll.formula);
+  const kept = roll.rolls.length > 1 ? (success ? Math.max(...roll.rolls) : Math.min(...roll.rolls)) : roll.rolls[0];
+  const modifier = roll.modifier > 0 ? ` + ${roll.modifier}` : roll.modifier < 0 ? ` − ${Math.abs(roll.modifier)}` : "";
+  const dice = roll.rolls.length > 1 ? `(${roll.rolls.join(", ")})` : `${roll.rolls[0] ?? ""}`;
+  const versus = roll.dc === null ? "" : ` vs DC ${roll.dc}`;
+  const math = modifier ? `${dice}${modifier} = ${roll.total}${versus}` : `Rolled ${roll.total}${versus}`;
+  if (d20 && kept === 20) return { title: "Natural 20!", tone: "critical", math };
+  if (d20 && kept === 1) return { title: "Natural 1", tone: "critical-fail", math };
+  return { title: success ? "Success" : "Failure", tone: success ? "success" : "failure", math };
+}

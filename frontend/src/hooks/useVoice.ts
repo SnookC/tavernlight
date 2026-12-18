@@ -30,7 +30,7 @@ async function fetchClip(segment: Segment, signal: AbortSignal): Promise<string>
 }
 
 /** The speaking Game Master: reads each new GM turn aloud when switched on. */
-export function useVoice(campaignId: number | null, turns: Turn[]) {
+export function useVoice(campaignId: number | null, turns: Turn[] | null) {
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [enabled, setEnabled] = useState(storedOn);
   const [speaking, setSpeaking] = useState(false);
@@ -94,14 +94,16 @@ export function useVoice(campaignId: number | null, turns: Turn[]) {
 
   // Read each new GM turn once it lands, never the ones already on screen.
   useEffect(() => {
+    if (turns === null) return; // still loading
     const latest = [...turns].reverse().find((turn) => turn.speaker === "DM");
-    if (!latest) return;
     const seen = lastHeard.current;
     if (!seen || seen.campaign !== campaignId) {
-      lastHeard.current = { campaign: campaignId, id: latest.id };
+      // First look at this campaign: remember where it stands. A brand-new campaign has no GM
+      // turn yet, so its opening scene will count as new and be read.
+      lastHeard.current = { campaign: campaignId, id: latest?.id ?? 0 };
       return;
     }
-    if (latest.id <= seen.id) return;
+    if (!latest || latest.id <= seen.id) return;
     lastHeard.current = { campaign: campaignId, id: latest.id };
     if (enabled && status?.state === "ready") void readAloud(latest.content);
   }, [turns, campaignId, enabled, status?.state, readAloud]);
@@ -144,7 +146,7 @@ export function useVoice(campaignId: number | null, turns: Turn[]) {
   }, [enabled, status, stop]);
 
   const readLatest = useCallback(() => {
-    const latest = [...turns].reverse().find((turn) => turn.speaker === "DM");
+    const latest = [...(turns ?? [])].reverse().find((turn) => turn.speaker === "DM");
     if (latest) void readAloud(latest.content);
   }, [turns, readAloud]);
 

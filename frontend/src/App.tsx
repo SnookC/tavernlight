@@ -110,7 +110,7 @@ export default function App() {
   }, [refreshCampaigns, refreshMetadata]);
 
   const play = useCampaignPlay(activeId, refreshCampaigns);
-  const voice = useVoice(activeId, play.detail?.turns ?? []);
+  const voice = useVoice(play.detail?.campaign.id ?? null, play.detail?.turns ?? null);
 
   useEffect(() => {
     if (
