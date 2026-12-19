@@ -30,6 +30,7 @@ from dndllm26.game.campaigns import (
     touch_campaign,
 )
 from dndllm26.game.dice import RandomSource, outcome_for, roll_formula
+from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
 from dndllm26.game.schemas import RollDecisionOutput
 from dndllm26.game.types import (
@@ -360,6 +361,36 @@ def current_world_snapshot(session: Session, campaign_id: int) -> WorldSnapshot:
     return _world_snapshot(get_or_create_world_state(session, campaign_id))
 
 
+def _apply_inventory(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
+    """Put what the story says the hero gained or lost into their inventory."""
+    if not (world_update.items_gained or world_update.items_lost):
+        return
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    if hero is None:
+        return
+    hero.inventory_json = json.dumps(
+        apply_inventory_changes(
+            json.loads(hero.inventory_json), world_update.items_gained, world_update.items_lost
+        ),
+        ensure_ascii=False,
+    )
+    session.add(hero)
+    add_event(
+        session,
+        campaign_id,
+        "inventory_changed",
+        {
+            "character": hero.name,
+            "gained": list(world_update.items_gained),
+            "lost": list(world_update.items_lost),
+        },
+    )
+
+
 def persist_narrative(
     session: Session,
     *,
@@ -400,6 +431,7 @@ def persist_narrative(
     state.npcs_json = json.dumps(list(world_update.npcs), ensure_ascii=False)
     state.updated_at = now_utc()
     session.add(state)
+    _apply_inventory(session, request.campaign_id, world_update)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"

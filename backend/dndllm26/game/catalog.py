@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from dndllm26.game.inventory import starting_coins
 
 
 ABILITIES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
@@ -434,7 +435,7 @@ def build_hero_sheet(
         "speed": ancestry_data["speed"],
         "skills": list(class_data["skills"]),
         "saves": list(class_data["saves"]),
-        "inventory": list(class_data["equipment"]),
+        "inventory": [*class_data["equipment"], starting_coins(character_class)],
         "spells": [
             action
             for action in class_data["actions"]

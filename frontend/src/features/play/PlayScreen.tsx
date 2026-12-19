@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
 import { revealedView } from "./reveal";
+import { InventoryGrid } from "../../components/InventoryGrid";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
@@ -462,7 +463,7 @@ function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: F
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
             <details><summary>Inventory & resources</summary>
-              <p>{readStringList(character.inventory_json).join(", ") || "No inventory listed."}</p>
+              <InventoryGrid entries={readStringList(character.inventory_json)} />
               <p>{formatResources(character.resources_json)}</p>
             </details>
           </article>

@@ -2075,3 +2075,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .roll-result-card.failure { border-color: rgba(252,165,165,0.45); } .roll-result-card.failure .roll-result-copy strong { color: #fca5a5; }
 .roll-result-card.critical { border-color: #f5c35b; box-shadow: 0 0 30px rgba(245,195,91,0.3); } .roll-result-card.critical .roll-result-copy strong { color: #fcd34d; }
 .roll-result-card.critical-fail { border-color: #ef4444; box-shadow: 0 0 30px rgba(239,68,68,0.3); } .roll-result-card.critical-fail .roll-result-copy strong { color: #f87171; }
+
+/* Inventory icons (game-icons.net, CC BY 3.0) */
+.inventory-grid { position: relative; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; margin: 10px 0; padding: 0; }
+.inventory-slot { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid rgba(245, 216, 138, 0.3); border-radius: var(--radius); background: radial-gradient(circle at 50% 35%, rgba(245, 216, 138, 0.14), rgba(0, 0, 0, 0.45)); cursor: pointer; transition: border-color 120ms, box-shadow 120ms, transform 120ms; }
+.inventory-slot:hover, .inventory-slot:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245, 216, 138, 0.22); transform: translateY(-1px); outline: none; }
+.inventory-icon { width: 68%; height: 68%; background-color: var(--gold); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.inventory-slot[data-coin="pp"] .inventory-icon { background-color: #e8e6f0; }
+.inventory-slot[data-coin="gp"] .inventory-icon { background-color: #f6c544; }
+.inventory-slot[data-coin="ep"] .inventory-icon { background-color: #d8cc8e; }
+.inventory-slot[data-coin="sp"] .inventory-icon { background-color: #c3cad4; }
+.inventory-slot[data-coin="cp"] .inventory-icon { background-color: #cd7f45; }
+.inventory-count { position: absolute; right: 3px; bottom: 2px; padding: 0 4px; border-radius: 6px; background: rgba(0, 0, 0, 0.65); color: var(--text); font-size: 0.68rem; font-weight: 700; line-height: 1.35; }
+.inventory-tip { position: absolute; z-index: 30; box-sizing: border-box; max-width: 100%; display: grid; gap: 3px; padding: 9px 11px; border: 1px solid var(--gold-deep); border-radius: var(--radius); background: #17140f; box-shadow: var(--shadow); text-align: left; pointer-events: none; }
+.inventory-tip strong { color: var(--gold); font-family: ui-serif, Georgia, serif; }
+.inventory-tip span { color: var(--text); font-size: 0.85rem; }
+.inventory-tip small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, within, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -297,5 +297,24 @@ describe("PlayScreen recovery and accessibility", () => {
     renderScreen(null, false, { ...rolling, draft: "", landedRollId: 20 }, null, { ...detail, turns: rollTurns });
     expect(screen.getAllByText(/You slip and fall hard/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/vs DC 20/).length).toBeGreaterThan(0);
+  });
+
+  test("the party sheet shows inventory as icons", () => {
+    renderScreen(null, false, {}, "party", {
+      ...detail,
+      characters: [{
+        id: 2, campaign_id: 1, role: "protagonist", name: "Mira Voss",
+        ancestry: "Human", character_class: "Rogue", backstory: "A scout.", level: 1,
+        strength: 10, dexterity: 16, constitution: 12,
+        intelligence: 12, wisdom: 12, charisma: 10, max_hp: 9, current_hp: 9,
+        armor_class: 14, speed: 30, skills_json: "[]", saves_json: "[]", spells_json: "[]",
+        inventory_json: JSON.stringify(["shortbow", "healing potion (2)", "15 gp"]),
+        resources_json: "{}", conditions_json: "[]"
+      }]
+    });
+    const bag = screen.getByRole("list", { name: "Inventory" });
+    expect(within(bag).getAllByRole("button").map((item) => item.getAttribute("aria-label"))).toEqual([
+      "Gold pieces: 15", "Shortbow", "Healing potion: 2"
+    ]);
   });
 });

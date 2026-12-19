@@ -67,6 +67,8 @@ class WorldUpdateOutput(BaseModel):
     facts: list[str] = Field(default_factory=list, max_length=20)
     npcs: list[str] = Field(default_factory=list, max_length=20)
     resolved_facts: list[str] = Field(default_factory=list, max_length=20)
+    items_gained: list[str] = Field(default_factory=list)
+    items_lost: list[str] = Field(default_factory=list)
     location_changed: StrictBool = False
     objective_changed: StrictBool = False
 
@@ -99,6 +101,11 @@ class WorldUpdateOutput(BaseModel):
             if item and item.casefold() not in {existing.casefold() for existing in cleaned}:
                 cleaned.append(item)
         return cleaned[:20]
+
+    @field_validator("items_gained", "items_lost")
+    @classmethod
+    def bounded_items(cls, values: list[str]) -> list[str]:
+        return [item for value in values if (item := clean_choice_value(value)[:80])][:6]
 
 
 def concise_roll_reason(action: str, skill: str | None) -> str:

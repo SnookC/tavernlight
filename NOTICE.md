@@ -21,3 +21,8 @@ game-master projects is included.
 3D dice use @3d-dice/dice-box-threejs and its dice-hit sounds (MIT License,
 Copyright (c) 2022 3D Dice, https://github.com/3d-dice/dice-box-threejs), with
 three.js and cannon-es (MIT). The dice only show results the game has already rolled.
+
+Inventory icons are from game-icons.net (https://game-icons.net), licensed under
+Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Icons made by Lorc, Delapouite, Willdabeast, Carl Olsen, Lucas and SeregaCthtuf.
+The solid background squares were removed so the icons can be tinted.

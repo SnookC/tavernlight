@@ -1,4 +1,4 @@
 {
-  "version": "0.1.7",
-  "notes": "Suggested actions no longer repeat what was just offered or what you already did. Also includes 0.1.6: fights no longer crash, talking no longer starts fights, and roll results wait for the 3D dice."
+  "version": "0.1.8",
+  "notes": "Inventory icons: hover or tap an item to see what it is and how many you have. The game now tracks items and coins you gain or lose during the story, and heroes start with coins."
 }

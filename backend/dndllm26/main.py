@@ -27,7 +27,7 @@ from dndllm26.core.resources import AppResources
 from dndllm26.core.settings import Settings
 from dndllm26.db.models import Hero  # noqa: F401 - ensures SQLModel metadata is registered
 from dndllm26.db.session import initialise_database
-from dndllm26.game.campaigns import seed_default_heroes
+from dndllm26.game.campaigns import grant_missing_starting_coins, seed_default_heroes
 from dndllm26.game.openings import recover_openings
 from dndllm26.game.play import recover_stale_operations
 from dndllm26.llm.client import ModelService
@@ -71,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.resources = resources
         with Session(engine) as session:
             seed_default_heroes(session)
+            grant_missing_starting_coins(session)
         recovered = recover_stale_operations(engine)
         if recovered:
             logger.warning(

@@ -27,6 +27,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.checks import recent_failed_checks
+from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import encounter_detail
@@ -293,6 +294,31 @@ def seed_default_heroes(session: Session) -> None:
     session.commit()
 
 
+STARTING_COINS_EVENT = "starting_coins_granted"
+
+
+def grant_missing_starting_coins(session: Session) -> None:
+    """Once per campaign, give heroes made before money existed their class starting coins."""
+    granted = set(
+        session.exec(
+            select(GameEvent.campaign_id).where(GameEvent.event_type == STARTING_COINS_EVENT)
+        ).all()
+    )
+    for campaign_id in session.exec(select(Campaign.id)).all():
+        if campaign_id is None or campaign_id in granted:
+            continue
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id)
+        ).all():
+            items = json.loads(character.inventory_json)
+            updated = with_starting_coins(items, character.character_class)
+            if updated != items:
+                character.inventory_json = json.dumps(updated, ensure_ascii=False)
+                session.add(character)
+        add_event(session, campaign_id, STARTING_COINS_EVENT, {})
+    session.commit()
+
+
 def character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
     """A fresh, fully healed campaign character built from a roster hero."""
     return Character(
@@ -301,7 +327,10 @@ def character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
         ancestry=hero.ancestry,
         character_class=hero.character_class,
         backstory=hero.backstory,
-        inventory_json=hero.inventory_json,
+        inventory_json=json.dumps(
+            with_starting_coins(json.loads(hero.inventory_json), hero.character_class),
+            ensure_ascii=False,
+        ),
         role=role,
         level=hero.level,
         **{ability: getattr(hero, ability) for ability in ABILITIES},
@@ -392,6 +421,7 @@ def create_campaign(
         "campaign_created",
         {"title": title, "setting": setting, "tone": tone},
     )
+    add_event(session, campaign.id, STARTING_COINS_EVENT, {})
     session.commit()
     session.refresh(campaign)
     return campaign

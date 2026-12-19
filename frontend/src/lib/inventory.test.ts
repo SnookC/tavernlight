@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { inventorySlots } from "./inventory";
+
+describe("inventorySlots", () => {
+  it("puts money first with metal tints, then items in order", () => {
+    const slots = inventorySlots(["longsword", "healing potion (3)", "25 gp", "5 sp", "strange idol"]);
+    expect(slots.map((slot) => [slot.label, slot.quantity, slot.icon, slot.coin ?? null])).toEqual([
+      ["Gold pieces", 25, "two-coins", "gp"],
+      ["Silver pieces", 5, "two-coins", "sp"],
+      ["Longsword", 1, "broadsword", null],
+      ["Healing potion", 3, "standing-potion", null],
+      ["Strange idol", 1, "swap-bag", null]
+    ]);
+  });
+
+  it("describes known items and leaves unknown ones plain", () => {
+    const [sword, idol] = inventorySlots(["longsword", "strange idol"]);
+    expect(sword?.description).toMatch(/1d8 slashing/);
+    expect(idol?.description).toBe("");
+  });
+
+  it("merges the same item written different ways", () => {
+    const slots = inventorySlots(["torch", "Torch", "2 torches", "lockpicks x2"]);
+    expect(slots.map((slot) => [slot.label, slot.quantity])).toEqual([["Torch", 4], ["Lockpicks", 2]]);
+  });
+
+  it("matches common items to the right icons", () => {
+    const icon = (name: string) => inventorySlots([name])[0]?.icon;
+    expect(icon("shortbow")).toBe("pocket-bow");
+    expect(icon("chain mail")).toBe("chain-mail");
+    expect(icon("thieves' tools")).toBe("lockpicks");
+    expect(icon("silver dagger")).toBe("plain-dagger");
+    expect(icon("shield")).toBe("checked-shield");
+    expect(icon("ruby")).toBe("gems");
+  });
+
+  it("returns nothing for an empty bag", () => {
+    expect(inventorySlots([])).toEqual([]);
+  });
+});

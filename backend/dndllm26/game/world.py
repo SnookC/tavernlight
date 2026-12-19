@@ -106,7 +106,7 @@ async def analyse_world_update(
             WorldUpdateOutput,
             model=models.utility_model,
             temperature=0.0,
-            num_predict=300,
+            num_predict=450,
         )
     except (ModelUnavailableError, ModelResponseError) as exc:
         logger.warning("Utility world-state analysis fell back to deterministic parsing: %s", exc)
@@ -157,4 +157,6 @@ async def analyse_world_update(
             _remove_resolved(current.facts, extracted.resolved_facts), extracted.facts
         ),
         npcs=_merge_npcs(current.npcs, extracted.npcs, party_names),
+        items_gained=tuple(extracted.items_gained),
+        items_lost=tuple(extracted.items_lost),
     )

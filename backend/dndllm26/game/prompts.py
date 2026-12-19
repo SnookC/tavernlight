@@ -522,6 +522,12 @@ or creative option when plausible. Do not repeat the completed action, ask for d
 outcomes, return placeholders, or treat atmosphere as a durable fact. Never return a party character
 as an NPC. Suggested actions address the protagonist as the player and must never suggest speaking,
 signaling, approaching, or otherwise interacting with the protagonist as a separate person.
+Inventory: in items_gained list what the protagonist actually took, received, bought, stole or
+looted in this narration, and in items_lost what they used up, spent, gave away, sold, broke or
+had taken. Write each as a short item with its amount, e.g. "2 healing potions", "15 gold pieces",
+"silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
+include things that clearly changed hands, never things merely seen, offered or hoped for.
+Leave both lists empty when nothing changed.
 """.strip()
     return system, user
 
