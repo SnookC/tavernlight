@@ -1,0 +1,128 @@
+"""Suggested actions should not repeat what was just offered or what the player already did.
+
+The pairs below come from a real save where the same suggestions kept coming back.
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from sqlmodel import Session
+
+from dndllm26.db.models import Turn
+from dndllm26.game.campaigns import add_event, build_campaign_context
+from dndllm26.game.schemas import WorldUpdateOutput
+from dndllm26.game.text import fresh_choices, is_similar_choice
+from dndllm26.game.types import WorldSnapshot
+from dndllm26.game.world import analyse_world_update
+from tests.game.party import make_party
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Examine torn parchment for clues.", "Inspect torn parchment near wall."),
+        ("Follow footprints into quarter.", "Follow faint footprints."),
+        ("Wait for guard to pass.", "Wait for the guard to pass by."),
+        ("Listen at the door.", "Listen at the door"),
+        ("Open the splintered door.", "Open the door quietly."),
+    ],
+)
+def test_reworded_repeats_count_as_the_same_choice(first: str, second: str) -> None:
+    assert is_similar_choice(first, second)
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Talk to the guard.", "Sneak past the guard."),
+        ("Search alley for clues.", "Search ancient records."),
+        ("Attempt to persuade the guard.", "Try to sneak past the guard."),
+        ("Search alley for clues.", "Search alley for hidden paths."),
+    ],
+)
+def test_different_ideas_are_not_treated_as_repeats(first: str, second: str) -> None:
+    assert not is_similar_choice(first, second)
+
+
+def test_fresh_choices_drops_repeats_and_never_leaves_fewer_than_two() -> None:
+    recent = ["Follow footprints into quarter.", "Examine torn parchment for clues."]
+    result = fresh_choices(
+        [
+            "Follow faint footprints.",
+            "Inspect torn parchment near wall.",
+            "Climb the wall to scout.",
+        ],
+        recent,
+    )
+    assert result[0] == "Climb the wall to scout."
+    assert len(result) >= 2
+    assert not any(is_similar_choice(choice, old) for choice in result for old in recent)
+    assert len({choice.casefold() for choice in result}) == len(result)
+
+
+def test_fresh_choices_keeps_a_lone_choice_when_nothing_repeated() -> None:
+    assert fresh_choices(["Approach the guard"], ["Talk to the archivist."]) == [
+        "Approach the guard"
+    ]
+
+
+class RepeatingWorldModel:
+    utility_model = "test"
+
+    def __init__(self) -> None:
+        self.user = ""
+
+    async def chat_structured(
+        self, _system: str, user: str, *_args, **_kwargs
+    ) -> WorldUpdateOutput:
+        self.user = user
+        return WorldUpdateOutput(
+            location="Alley",
+            objective="Find the forger",
+            summary="The guard paces.",
+            choices=[
+                "Follow footprints into quarter.",
+                "Inspect torn parchment near wall.",
+                "Climb the wall.",
+            ],
+            facts=[],
+            npcs=[],
+        )
+
+
+def test_world_update_shows_history_to_the_model_and_filters_repeats() -> None:
+    current = WorldSnapshot(
+        current_location="Alley",
+        active_objective="Find the forger",
+        scene_summary="A guard paces.",
+        choices=("Follow footprints into quarter.", "Wait for guard to pass."),
+        recent_choices=("Follow footprints into quarter.", "Wait for guard to pass."),
+        recent_actions=("Examine torn parchment for clues.",),
+    )
+    model = RepeatingWorldModel()
+    result = asyncio.run(
+        analyse_world_update(model, "The guard paces.", current, action="Look around.")  # type: ignore[arg-type]
+    )
+    assert "Follow footprints into quarter." in model.user
+    assert "Examine torn parchment for clues." in model.user
+    assert result.choices[0] == "Climb the wall."
+    assert "Follow footprints into quarter." not in result.choices
+    assert len(result.choices) >= 2
+
+
+def test_context_carries_recent_suggestions_and_actions(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        for choices in (
+            ["Old idea one.", "Old idea two."],
+            ["Open the door.", "Listen at the door."],
+        ):
+            add_event(session, campaign_id, "choices_updated", {"choices": choices})
+        session.add(Turn(campaign_id=campaign_id, speaker="Player", content="Knock on the door."))
+        session.commit()
+        world = build_campaign_context(session, campaign_id, turn_limit=20).world
+    assert "Open the door." in world.recent_choices
+    assert "Old idea one." in world.recent_choices
+    assert world.recent_actions[-1] == "Knock on the door."

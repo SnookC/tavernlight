@@ -128,6 +128,53 @@ def clean_choice_list(value: Any, *, limit: int = 4) -> list[str]:
     return result
 
 
+# Small words and "look at it" verbs that don't make two suggestions different ideas.
+_CHOICE_FILLER = frozenset(
+    """a an the to for at in into on of and or with near by from your you my some any more
+    again quietly carefully closely briefly further away back up down out over
+    attempt try examine inspect investigate study look check observe search find""".split()
+)
+# Used only when cutting repeats leaves fewer than two suggestions.
+_FRESH_FALLBACKS = (
+    "Ask someone nearby what they know.",
+    "Change your approach entirely.",
+    "Take a moment to plan your next move.",
+    "Look for something you have missed.",
+    "Head somewhere new.",
+)
+
+
+def _choice_words(choice: str) -> set[str]:
+    words = re.findall(r"[a-z']+", choice.casefold())
+    return {word.rstrip("s") or word for word in words if word not in _CHOICE_FILLER}
+
+
+def is_similar_choice(first: str, second: str) -> bool:
+    """True when two suggestions are the same idea, even if worded differently."""
+    a, b = _choice_words(first), _choice_words(second)
+    if not a or not b:
+        return first.strip(" .").casefold() == second.strip(" .").casefold()
+    if a == b:
+        return True
+    shared = len(a & b)
+    return shared >= 2 and shared / min(len(a), len(b)) > 0.5
+
+
+def fresh_choices(choices: list[str], recent: list[str], *, minimum: int = 2) -> list[str]:
+    """Drop suggestions that repeat recent suggestions or things the player already did."""
+    kept = [
+        choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
+    ]
+    if len(kept) == len(choices) or len(kept) >= minimum:
+        return kept
+    for spare in _FRESH_FALLBACKS:
+        if len(kept) >= minimum:
+            break
+        if not any(is_similar_choice(spare, other) for other in [*kept, *recent]):
+            kept.append(spare)
+    return kept
+
+
 def extract_choices(text: str) -> list[str]:
     cleaned = text.replace("\r\n", "\n")
     section = re.search(

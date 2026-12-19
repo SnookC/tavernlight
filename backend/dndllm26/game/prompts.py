@@ -494,8 +494,16 @@ Known NPCs: {", ".join(visible_npcs) or "None"}
 Preserve these unless the narration explicitly changes them.
 """
     )
+    history = (
+        ""
+        if current is None or not (current.recent_choices or current.recent_actions)
+        else f"""Actions already suggested recently: {json.dumps(list(current.recent_choices), ensure_ascii=False)}
+Actions the player already took recently: {json.dumps(list(current.recent_actions), ensure_ascii=False)}
+Do not repeat or reword any of these. Offer fresh, different ideas that fit the new narration.
+"""
+    )
     user = f"""
-{existing}
+{existing}{history}
 DM narration:
 <dm_narration>{dm_text}</dm_narration>
 

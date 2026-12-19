@@ -12,6 +12,7 @@ from dndllm26.game.text import (
     clean_extracted_text,
     extract_choices,
     fallback_summary,
+    fresh_choices,
 )
 from dndllm26.game.types import WorldSnapshot, WorldUpdate
 from dndllm26.llm.client import ModelService
@@ -116,6 +117,8 @@ async def analyse_world_update(
     ) or clean_choice_list(
         [choice for choice in fallback.choices if not _matches_party(choice, party_names)]
     )
+    recent = [*current.recent_choices, *current.recent_actions, *([action] if action else [])]
+    choices = fresh_choices(choices, recent)
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
     summary = clean_extracted_text(

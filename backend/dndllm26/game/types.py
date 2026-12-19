@@ -35,6 +35,8 @@ class WorldSnapshot:
     choices: tuple[str, ...]
     facts: tuple[str, ...] = ()
     npcs: tuple[str, ...] = ()
+    recent_choices: tuple[str, ...] = ()
+    recent_actions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

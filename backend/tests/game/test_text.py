@@ -116,7 +116,10 @@ def test_game_writes_the_fight_facts_and_the_gm_only_adds_story() -> None:
     events = ("You hit the Bandit for 6 damage.", "The Bandit misses you.")
 
     told = ground_combat_narration(context, "The bandit reels into a table, snarling.", events)
-    assert told == "You hit the Bandit for 6 damage. The Bandit misses you.\n\nThe bandit reels into a table, snarling."
+    assert (
+        told
+        == "You hit the Bandit for 6 damage. The Bandit misses you.\n\nThe bandit reels into a table, snarling."
+    )
 
     copied = ground_combat_narration(
         context, "You hit the Bandit for 6 damage. The bandit reels into a table.", events
@@ -124,7 +127,10 @@ def test_game_writes_the_fight_facts_and_the_gm_only_adds_story() -> None:
     assert copied is not None and copied.count("6 damage") == 1
 
     assert ground_combat_narration(context, "You then stab the Bartender.", events) is None
-    assert ground_combat_narration(context, "", events) == "You hit the Bandit for 6 damage. The Bandit misses you."
+    assert (
+        ground_combat_narration(context, "", events)
+        == "You hit the Bandit for 6 damage. The Bandit misses you."
+    )
 
 
 def test_combat_transition_sanitizer_stops_before_resolved_exchange() -> None:

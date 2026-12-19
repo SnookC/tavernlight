@@ -184,6 +184,24 @@ def get_lore_references(session: Session, campaign_id: int) -> tuple[LoreReferen
     )
 
 
+def recent_suggestions(session: Session, campaign_id: int, *, sets: int = 3) -> tuple[str, ...]:
+    """Suggested actions from the last few turns, newest last, so new ones can avoid them."""
+    events = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated")
+        .order_by(GameEvent.id.desc())
+        .limit(sets)
+    ).all()
+    seen: list[str] = []
+    for event in reversed(events):
+        try:
+            choices = json.loads(event.payload_json).get("choices") or []
+        except (json.JSONDecodeError, AttributeError):
+            continue
+        seen.extend(choice for choice in clean_choice_list(choices) if choice not in seen)
+    return tuple(seen)
+
+
 def build_campaign_context(
     session: Session,
     campaign_id: int,
@@ -238,6 +256,8 @@ def build_campaign_context(
             choices=tuple(choices_from_state(state)),
             facts=tuple(json.loads(state.facts_json)),
             npcs=tuple(json.loads(state.npcs_json)),
+            recent_choices=recent_suggestions(session, campaign_id),
+            recent_actions=tuple(turn.content for turn in turns if turn.speaker == "Player")[-5:],
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),

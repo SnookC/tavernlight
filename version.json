@@ -1,4 +1,4 @@
 {
-  "version": "0.1.6",
-  "notes": "Fixes fights crashing after they start, stops friendly talk (\"engage the guard in conversation\") from starting a fight, and keeps the roll result and the GM's story hidden until the 3D dice stop."
+  "version": "0.1.7",
+  "notes": "Suggested actions no longer repeat what was just offered or what you already did. Also includes 0.1.6: fights no longer crash, talking no longer starts fights, and roll results wait for the 3D dice."
 }
