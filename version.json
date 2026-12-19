@@ -1,4 +1,4 @@
 {
-  "version": "0.1.8",
-  "notes": "Inventory icons: hover or tap an item to see what it is and how many you have. The game now tracks items and coins you gain or lose during the story, and heroes start with coins."
+  "version": "0.1.9",
+  "notes": "Lore PDFs up to 512 MB and 2,000 pages can now be uploaded, so full rulebooks fit."
 }

@@ -59,7 +59,8 @@ class Settings(BaseSettings):
     llm_embed_model: str = ""
     llm_allow_remote_embeddings: bool = False
     llm_timeout_seconds: float | None = Field(default=None, ge=5, le=600)
-    pdf_parse_timeout_seconds: float = Field(default=45, ge=1, le=300)
+    pdf_parse_timeout_seconds: float = Field(default=600, ge=1, le=3_600)
+    upload_seconds: float = Field(default=300, ge=10, le=3_600)
 
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8765, ge=1024, le=65535)
@@ -76,10 +77,10 @@ class Settings(BaseSettings):
     voice_dir: Path = Path("data/voice")
     voice_narrator: str = Field(default="bm_george", pattern=r"^[a-z]{2}_[a-z]{2,20}$")
 
-    max_upload_bytes: int = Field(default=32 * 1024 * 1024, ge=1024, le=512 * 1024 * 1024)
-    max_pdf_pages: int = Field(default=400, ge=1, le=5_000)
-    max_pdf_characters: int = Field(default=4_000_000, ge=10_000, le=50_000_000)
-    max_lore_chunks: int = Field(default=2_000, ge=10, le=20_000)
+    max_upload_bytes: int = Field(default=512 * 1024 * 1024, ge=1024, le=2 * 1024 * 1024 * 1024)
+    max_pdf_pages: int = Field(default=2_000, ge=1, le=5_000)
+    max_pdf_characters: int = Field(default=12_000_000, ge=10_000, le=50_000_000)
+    max_lore_chunks: int = Field(default=8_000, ge=10, le=20_000)
     lore_chunk_words: int = Field(default=700, ge=100, le=2_000)
     lore_chunk_overlap_words: int = Field(default=100, ge=0, le=500)
     lore_embed_batch_size: int = Field(default=16, ge=1, le=128)

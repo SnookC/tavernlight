@@ -65,7 +65,7 @@ async def store_pdf_upload(upload: UploadFile, settings: Settings) -> StoredUplo
                 size += len(chunk)
                 if size > settings.max_upload_bytes:
                     raise ValidationError(
-                        f"PDF exceeds the {settings.max_upload_bytes // (1024 * 1024)} MB upload limit."
+                        f"That PDF is bigger than the {settings.max_upload_bytes // (1024 * 1024)} MB limit."
                     )
                 digest.update(chunk)
                 handle.write(chunk)

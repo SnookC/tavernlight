@@ -21,6 +21,8 @@ class RequestLimitsMiddleware:
     def __init__(self, app, settings: Settings) -> None:
         self.app = app
         self.upload_limit = settings.max_upload_request_bytes
+        self.upload_limit_mb = settings.max_upload_bytes // (1024 * 1024)
+        self.upload_seconds = settings.upload_seconds
         self.active_uploads = 0
 
     async def __call__(self, scope, receive, send) -> None:
@@ -30,7 +32,11 @@ class RequestLimitsMiddleware:
         upload = scope["method"] == "POST" and scope["path"] == "/api/lore/upload"
         limit = self.upload_limit if upload else 128 * 1024
         code = "upload_too_large" if upload else "body_too_large"
-        message = "The request exceeds its size limit."
+        message = (
+            f"That PDF is bigger than the {self.upload_limit_mb} MB limit."
+            if upload
+            else "The request exceeds its size limit."
+        )
         headers = dict(scope.get("headers", []))
         declared = headers.get(b"content-length")
         if declared is not None and (
@@ -48,7 +54,7 @@ class RequestLimitsMiddleware:
             return
         total = 0
         more = True
-        deadline = asyncio.get_running_loop().time() + 60
+        deadline = asyncio.get_running_loop().time() + (self.upload_seconds if upload else 60)
 
         async def bounded_receive():
             nonlocal total, more
