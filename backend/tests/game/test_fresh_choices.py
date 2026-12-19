@@ -126,3 +126,26 @@ def test_context_carries_recent_suggestions_and_actions(engine) -> None:
     assert "Open the door." in world.recent_choices
     assert "Old idea one." in world.recent_choices
     assert world.recent_actions[-1] == "Knock on the door."
+
+
+def test_fresh_choices_still_gives_two_when_every_spare_idea_was_used() -> None:
+    from dndllm26.game.text import _FRESH_FALLBACKS
+
+    result = fresh_choices(
+        ["Follow faint footprints."], ["Follow footprints into quarter.", *_FRESH_FALLBACKS]
+    )
+    assert len(result) >= 2
+
+
+def test_suggestions_on_screen_count_as_recent_even_without_history() -> None:
+    current = WorldSnapshot(
+        current_location="Alley",
+        active_objective="Find the forger",
+        scene_summary="A guard paces.",
+        choices=("Follow footprints into quarter.", "Inspect torn parchment near wall."),
+    )
+    result = asyncio.run(
+        analyse_world_update(RepeatingWorldModel(), "The guard paces.", current)  # type: ignore[arg-type]
+    )
+    assert "Follow footprints into quarter." not in result.choices
+    assert result.choices[0] == "Climb the wall."

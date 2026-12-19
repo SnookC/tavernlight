@@ -141,6 +141,11 @@ _FRESH_FALLBACKS = (
     "Take a moment to plan your next move.",
     "Look for something you have missed.",
     "Head somewhere new.",
+    "Check your gear and supplies.",
+    "Try a bold, risky move.",
+    "Talk your way into a better position.",
+    "Set a trap or prepare an ambush.",
+    "Follow a hunch.",
 )
 
 
@@ -167,10 +172,15 @@ def fresh_choices(choices: list[str], recent: list[str], *, minimum: int = 2) ->
     ]
     if len(kept) == len(choices) or len(kept) >= minimum:
         return kept
-    for spare in _FRESH_FALLBACKS:
+    unused = [
+        spare
+        for spare in _FRESH_FALLBACKS
+        if not any(is_similar_choice(spare, old) for old in recent)
+    ]
+    for spare in [*unused, *_FRESH_FALLBACKS]:
         if len(kept) >= minimum:
             break
-        if not any(is_similar_choice(spare, other) for other in [*kept, *recent]):
+        if not any(is_similar_choice(spare, other) for other in kept):
             kept.append(spare)
     return kept
 

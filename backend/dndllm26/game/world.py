@@ -117,7 +117,12 @@ async def analyse_world_update(
     ) or clean_choice_list(
         [choice for choice in fallback.choices if not _matches_party(choice, party_names)]
     )
-    recent = [*current.recent_choices, *current.recent_actions, *([action] if action else [])]
+    recent = [
+        *current.choices,
+        *current.recent_choices,
+        *current.recent_actions,
+        *([action] if action else []),
+    ]
     choices = fresh_choices(choices, recent)
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
