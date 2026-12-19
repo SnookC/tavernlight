@@ -149,3 +149,38 @@ def test_suggestions_on_screen_count_as_recent_even_without_history() -> None:
     )
     assert "Follow footprints into quarter." not in result.choices
     assert result.choices[0] == "Climb the wall."
+
+
+def test_opening_scene_suggestions_count_as_recent(engine) -> None:
+    from dndllm26.db.models import CampaignOpening
+    from dndllm26.game.openings import complete_opening
+    from dndllm26.game.types import WorldUpdate
+
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        from sqlmodel import select
+
+        opening = session.exec(
+            select(CampaignOpening).where(CampaignOpening.campaign_id == campaign_id)
+        ).one()
+        opening.status = "processing"
+        session.add(opening)
+        session.commit()
+        complete_opening(
+            session,
+            opening_id=opening.id,
+            narration="A lantern gate looms.",
+            world_update=WorldUpdate(
+                location="Lantern Gate",
+                objective="Get inside",
+                summary="You arrive.",
+                choices=("Ask Mara about the footprints", "Inspect the loose grate"),
+                facts=(),
+                npcs=(),
+            ),
+        )
+        session.add(Turn(campaign_id=campaign_id, speaker="Player", content="Look around."))
+        add_event(session, campaign_id, "choices_updated", {"choices": ["Check your gear."]})
+        session.commit()
+        world = build_campaign_context(session, campaign_id, turn_limit=20).world
+    assert "Ask Mara about the footprints" in world.recent_choices

@@ -188,7 +188,10 @@ def recent_suggestions(session: Session, campaign_id: int, *, sets: int = 3) -> 
     """Suggested actions from the last few turns, newest last, so new ones can avoid them."""
     events = session.exec(
         select(GameEvent)
-        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated")
+        .where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type.in_(("choices_updated", "campaign_intro_generated")),  # type: ignore[attr-defined]
+        )
         .order_by(GameEvent.id.desc())
         .limit(sets)
     ).all()

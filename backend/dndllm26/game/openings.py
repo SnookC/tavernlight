@@ -134,7 +134,11 @@ def complete_opening(
         session,
         opening.campaign_id,
         "campaign_intro_generated",
-        {"location": world_update.location, "objective": world_update.objective},
+        {
+            "location": world_update.location,
+            "objective": world_update.objective,
+            "choices": list(world_update.choices),
+        },
     )
     touch_campaign(session, opening.campaign_id)
     session.commit()
