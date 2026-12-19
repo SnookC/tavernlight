@@ -83,6 +83,13 @@ def chunk_text(
     return chunks
 
 
+_PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+_WORKER_BOOTSTRAP = (
+    "import sys; sys.path.insert(0, sys.argv.pop(1)); "
+    "from dndllm26.rag.pdf import _run_worker; raise SystemExit(_run_worker())"
+)
+
+
 async def extract_pdf_isolated(
     path: Path, *, max_pages: int, max_characters: int, timeout: float
 ) -> ExtractedPdf:
@@ -91,11 +98,14 @@ async def extract_pdf_isolated(
         for key, value in os.environ.items()
         if key.upper() in {"PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG", "LC_ALL"}
     }
+    # The desktop app is not pip-installed: its code is found through the launcher's sys.path,
+    # which isolated mode (-I) drops. Hand the worker the package location explicitly.
     worker = await asyncio.create_subprocess_exec(
         sys.executable,
         "-I",
-        "-m",
-        "dndllm26.rag.pdf",
+        "-c",
+        _WORKER_BOOTSTRAP,
+        str(_PACKAGE_ROOT),
         str(path),
         str(max_pages),
         str(max_characters),
