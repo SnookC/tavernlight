@@ -62,4 +62,12 @@ describe("InventoryGrid", () => {
     fireEvent.click(rope);
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
+
+  test("scrolling hides the details so they never float in the wrong place", () => {
+    render(<InventoryGrid entries={["rope"]} />);
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Rope" }));
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 });

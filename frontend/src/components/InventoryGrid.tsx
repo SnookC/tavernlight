@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { inventorySlots, type CoinKind, type InventorySlot } from "../lib/inventory";
 
 const TIP_WIDTH = 220;
@@ -18,20 +19,46 @@ export function InventoryGrid({ entries }: { entries: string[] }) {
   const [open, setOpen] = useState<string | null>(null);
   // A touch tap fires a pretend hover just before the click; remember it so the click keeps the tip open.
   const openedByHover = useRef<string | null>(null);
-  const grid = useRef<HTMLUListElement>(null);
-  const [place, setPlace] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number }>({ left: 0, top: 0 });
+  const [host, setHost] = useState<HTMLElement | null>(null);
 
-  /** Put the tip under the icon, kept inside the grid so the drawer never clips it. */
+  /**
+   * The tip floats above the cards (they clip anything inside them). Inside a drawer it must live in
+   * the drawer itself, because browsers draw open dialogs above the rest of the page. It sits below
+   * the icon when there is room, otherwise above, and never runs past the edges.
+   */
   function show(key: string, button: HTMLElement) {
-    const width = Math.min(TIP_WIDTH, grid.current?.clientWidth ?? TIP_WIDTH);
-    const maxLeft = Math.max(0, (grid.current?.clientWidth ?? width) - width);
-    const centre = button.offsetLeft + button.offsetWidth / 2;
-    setPlace({ top: button.offsetTop + button.offsetHeight + 6, left: Math.min(maxLeft, Math.max(0, centre - width / 2)) });
+    const dialog = button.closest("dialog");
+    const target: HTMLElement = dialog ?? document.body;
+    const frame = dialog
+      ? dialog.getBoundingClientRect()
+      : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    const rect = button.getBoundingClientRect();
+    const centre = rect.left - frame.left + rect.width / 2;
+    const left = Math.max(8, Math.min(centre - TIP_WIDTH / 2, frame.width - TIP_WIDTH - 8));
+    const roomBelow = frame.top + frame.height - rect.bottom;
+    setHost(target);
+    setPlace(
+      roomBelow > 140
+        ? { left, top: rect.bottom - frame.top + 6 }
+        : { left, bottom: frame.top + frame.height - rect.top + 6 }
+    );
     setOpen(key);
   }
+
+  useEffect(() => {
+    if (open === null) return undefined;
+    const close = () => setOpen(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
   if (slots.length === 0) return <p className="hint">No inventory listed.</p>;
   return (
-    <ul className="inventory-grid" aria-label="Inventory" ref={grid}>
+    <ul className="inventory-grid" aria-label="Inventory">
       {slots.map((slot) => {
         const amount = amountLine(slot);
         const tipId = `inventory-tip-${slot.key.replace(/[^a-z0-9]+/gi, "-")}`;
@@ -72,12 +99,18 @@ export function InventoryGrid({ entries }: { entries: string[] }) {
                 </span>
               )}
             </button>
-            {showing && (
-              <div className="inventory-tip" role="tooltip" id={tipId} style={{ top: place.top, left: place.left, width: TIP_WIDTH }}>
+            {showing && createPortal(
+              <div
+                className={`inventory-tip${host && host !== document.body ? " in-dialog" : ""}`}
+                role="tooltip"
+                id={tipId}
+                style={{ ...place, width: TIP_WIDTH }}
+              >
                 <strong>{slot.label}</strong>
                 {amount && <span>{amount}</span>}
                 {slot.description && <small>{slot.description}</small>}
-              </div>
+              </div>,
+              host ?? document.body
             )}
           </li>
         );
