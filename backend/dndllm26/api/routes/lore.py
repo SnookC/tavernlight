@@ -16,14 +16,23 @@ router = APIRouter(prefix="/lore", tags=["lore"])
 
 
 @router.get("", response_model=list[LoreDocumentOut])
-def list_lore(session: Session = Depends(get_session)) -> list[LoreDocument]:
-    return list(
-        session.exec(
-            select(LoreDocument)
-            .where(LoreDocument.status != "deleting")
-            .order_by(LoreDocument.created_at.desc())
-        ).all()
-    )
+def list_lore(
+    session: Session = Depends(get_session),
+    resources: AppResources = Depends(get_resources),
+) -> list[LoreDocumentOut]:
+    documents = session.exec(
+        select(LoreDocument)
+        .where(LoreDocument.status != "deleting")
+        .order_by(LoreDocument.created_at.desc())
+    ).all()
+    listed: list[LoreDocumentOut] = []
+    for document in documents:
+        entry = LoreDocumentOut.model_validate(document)
+        progress = resources.lore_worker.progress(document.id) if document.id is not None else None
+        if progress is not None:
+            entry.progress_done, entry.progress_total, entry.reading_scans = progress
+        listed.append(entry)
+    return listed
 
 
 @router.post("/upload", response_model=LoreDocumentOut, status_code=201)

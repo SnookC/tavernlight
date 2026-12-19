@@ -2092,3 +2092,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .inventory-tip strong { color: var(--gold); font-family: ui-serif, Georgia, serif; }
 .inventory-tip span { color: var(--text); font-size: 0.85rem; }
 .inventory-tip small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+
+/* Lore reading progress */
+.lore-progress { display: grid; gap: 4px; margin-top: 5px; color: var(--gold); font-size: 0.78rem; }
+.lore-progress-bar { height: 5px; overflow: hidden; border-radius: 999px; background: var(--surface-0); }
+.lore-progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); transition: width 400ms ease; }

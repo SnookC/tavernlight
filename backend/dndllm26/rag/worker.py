@@ -26,6 +26,7 @@ class LoreIndexWorker:
         self._settings = settings
         self._engine = engine
         self._rag = rag
+        self._progress: dict[int, tuple[int, int, bool]] = {}
         self._queue: asyncio.Queue[int] = asyncio.Queue(maxsize=settings.lore_worker_queue_size)
         self._queued: set[int] = set()
         self._task: asyncio.Task[None] | None = None
@@ -174,7 +175,20 @@ class LoreIndexWorker:
                 self._queue.task_done()
                 self.enqueue_pending()
 
+    def note_progress(self, document_id: int, done: int, total: int, scanned: bool) -> None:
+        self._progress[document_id] = (done, total, scanned)
+
+    def progress(self, document_id: int) -> tuple[int, int, bool] | None:
+        """(pages read, total pages, whether scanned pages are being read) while a book is read."""
+        return self._progress.get(document_id)
+
     async def _process(self, document_id: int) -> None:
+        try:
+            await self._process_document(document_id)
+        finally:
+            self._progress.pop(document_id, None)
+
+    async def _process_document(self, document_id: int) -> None:
         if not self._rag.enabled:
             return
         started = perf_counter()
@@ -215,6 +229,9 @@ class LoreIndexWorker:
                 max_pages=self._settings.max_pdf_pages,
                 max_characters=self._settings.max_pdf_characters,
                 timeout=self._settings.pdf_parse_timeout_seconds,
+                on_progress=lambda done, total, scanned: self.note_progress(
+                    document_id, done, total, scanned
+                ),
             )
             chunks = await asyncio.to_thread(
                 chunk_text,

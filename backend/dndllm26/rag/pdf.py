@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import asdict, dataclass
 import json
 import os
 from pathlib import Path
 import sys
+from typing import Any
 
 from pypdf import PdfReader
 
@@ -20,7 +22,24 @@ class ExtractedPdf:
     truncated: bool
 
 
-def extract_pdf_text(path: Path, *, max_pages: int, max_characters: int) -> ExtractedPdf:
+OCR_MIN_CHARACTERS = 25
+ProgressCallback = Callable[[int, int, bool], None]
+
+
+def extract_pdf_text(
+    path: Path,
+    *,
+    max_pages: int,
+    max_characters: int,
+    on_progress: ProgressCallback | None = None,
+    scan_reader: Callable[[Path], Any] | None = None,
+) -> ExtractedPdf:
+    """Pull the text out of a PDF. Pages that are only pictures (scans) are read with OCR.
+
+    on_progress gets (pages done, total pages, whether any page needed OCR) after each page.
+    """
+    scans: Any = None
+    scanned = False
     try:
         with path.open("rb") as stream:
             reader = PdfReader(stream, strict=False)
@@ -36,28 +55,47 @@ def extract_pdf_text(path: Path, *, max_pages: int, max_characters: int) -> Extr
             parts: list[str] = []
             total = 0
             truncated = False
-            for page in reader.pages:
-                value = page.extract_text() or ""
+            for index, page in enumerate(reader.pages):
                 remaining = max_characters - total - bool(parts)
                 if remaining <= 0:
                     truncated = True
                     break
+                value = page.extract_text() or ""
+                if len("".join(value.split())) < OCR_MIN_CHARACTERS:
+                    if scans is None:
+                        scans = (scan_reader or _default_scan_reader)(path)
+                    value = scans.read(index) or value
+                    scanned = True
                 if len(value) > remaining:
                     value = value[:remaining]
                     truncated = True
                 total += len(value) + bool(parts)
                 parts.append(value)
-            text = "\n".join(parts).strip()
+                if on_progress is not None:
+                    on_progress(index + 1, page_count, scanned)
+            text = "\n".join(part for part in parts if part.strip()).strip()
     except LoreProcessingError:
         raise
     except Exception as exc:
         raise LoreProcessingError("The PDF could not be parsed safely.") from exc
+    finally:
+        if scans is not None:
+            scans.close()
 
     if not text:
         raise LoreProcessingError(
-            "No extractable text was found. Scanned/image-only PDFs require OCR and are not supported."
+            "No readable text was found, even after reading the page images. "
+            "The scan may be too blurry or faint."
+            if scanned
+            else "No extractable text was found in this PDF."
         )
     return ExtractedPdf(text=text, page_count=page_count, truncated=truncated)
+
+
+def _default_scan_reader(path: Path) -> Any:
+    from dndllm26.rag.ocr import ScanReader
+
+    return ScanReader(path)
 
 
 def chunk_text(
@@ -91,8 +129,18 @@ _WORKER_BOOTSTRAP = (
 
 
 async def extract_pdf_isolated(
-    path: Path, *, max_pages: int, max_characters: int, timeout: float
+    path: Path,
+    *,
+    max_pages: int,
+    max_characters: int,
+    timeout: float,
+    on_progress: ProgressCallback | None = None,
 ) -> ExtractedPdf:
+    """Read a PDF in a separate, isolated process.
+
+    timeout is an idle limit: it restarts every time a page finishes, so a long scanned book is
+    never cancelled while it is still making progress.
+    """
     env = {
         key: value
         for key, value in os.environ.items()
@@ -112,21 +160,41 @@ async def extract_pdf_isolated(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
         env=env,
+        limit=max_characters * 4 + 1024 * 1024,
     )
-    transfer = asyncio.create_task(worker.communicate())
+    result: dict | None = None
     try:
-        output, _ = await asyncio.wait_for(asyncio.shield(transfer), timeout)
+        assert worker.stdout is not None
+        while True:
+            line = await asyncio.wait_for(worker.stdout.readline(), timeout)
+            if not line:
+                break
+            try:
+                message = json.loads(line)
+            except (ValueError, UnicodeError) as exc:
+                raise LoreProcessingError(
+                    "The PDF could not be parsed within the worker limits."
+                ) from exc
+            if "progress" in message:
+                if on_progress is not None:
+                    done, total, scanned = message["progress"]
+                    on_progress(int(done), int(total), bool(scanned))
+                continue
+            result = message
+        await asyncio.wait_for(worker.wait(), timeout)
     except TimeoutError as exc:
-        raise LoreProcessingError("PDF extraction exceeded its time limit.") from exc
+        raise LoreProcessingError(
+            "PDF extraction exceeded its time limit without making progress."
+        ) from exc
+    except ValueError as exc:  # a line longer than the stream limit
+        raise LoreProcessingError("The PDF could not be parsed within the worker limits.") from exc
     finally:
         if worker.returncode is None:
             with suppress(ProcessLookupError):
                 worker.kill()
-            await transfer
-    try:
-        result = json.loads(output)
-    except (ValueError, UnicodeError) as exc:
-        raise LoreProcessingError("The PDF could not be parsed within the worker limits.") from exc
+            await worker.wait()
+    if result is None:
+        raise LoreProcessingError("The PDF could not be parsed within the worker limits.")
     if worker.returncode != 0:
         raise LoreProcessingError(result.get("error", "The PDF could not be parsed safely."))
     return ExtractedPdf(**result)
@@ -137,11 +205,16 @@ def _run_worker() -> int:
         import resource
 
         soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-        limit = min(n for n in (soft, hard, 768 * 1024 * 1024) if n >= 0)
+        limit = min(n for n in (soft, hard, 3 * 1024 * 1024 * 1024) if n >= 0)
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     try:
         result = extract_pdf_text(
-            Path(sys.argv[1]), max_pages=int(sys.argv[2]), max_characters=int(sys.argv[3])
+            Path(sys.argv[1]),
+            max_pages=int(sys.argv[2]),
+            max_characters=int(sys.argv[3]),
+            on_progress=lambda done, total, scanned: print(
+                json.dumps({"progress": [done, total, scanned]}), flush=True
+            ),
         )
     except LoreProcessingError as exc:
         print(json.dumps({"error": exc.message}))

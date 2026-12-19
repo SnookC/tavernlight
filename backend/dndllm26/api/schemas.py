@@ -320,6 +320,9 @@ class LoreDocumentOut(ORMModel):
     created_at: datetime
     updated_at: datetime
     error: str | None
+    progress_done: int | None = None
+    progress_total: int | None = None
+    reading_scans: bool = False
 
 
 class HealthComponent(BaseModel):

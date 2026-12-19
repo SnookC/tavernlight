@@ -149,6 +149,9 @@ export type LoreDocument = {
   created_at: string;
   updated_at: string;
   error: string | null;
+  progress_done?: number | null;
+  progress_total?: number | null;
+  reading_scans?: boolean;
 };
 
 export type HealthComponent = {

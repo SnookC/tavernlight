@@ -1,4 +1,5 @@
 import { BookOpen, FileText, LoaderCircle, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { loreProgress } from "../../lib/loreProgress";
 import { useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import type { LoreDocument, WorkerStatus } from "../../types";
@@ -103,6 +104,18 @@ export function LorePanel({
               <small>
                 {document.status} · {formatBytes(document.size_bytes)} · {document.chunks} chunks
               </small>
+              {(() => {
+                const progress = loreProgress(document);
+                return progress && (
+                  <div className="lore-progress">
+                    <span>{progress.label}</span>
+                    <div className="lore-progress-bar" role="progressbar" aria-label={progress.label}
+                      aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
+                      <span style={{ width: `${progress.percent}%` }} />
+                    </div>
+                  </div>
+                );
+              })()}
               {document.error && <span className="lore-error">{document.error}</span>}
             </div>
             <button

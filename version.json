@@ -1,4 +1,4 @@
 {
-  "version": "0.1.9",
-  "notes": "Lore PDFs up to 512 MB and 2,000 pages can now be uploaded, so full rulebooks fit."
+  "version": "0.2.0",
+  "notes": "Scanned PDFs now work: Tavernlight reads the page pictures itself (OCR) and shows its progress in the Lore panel. This update downloads about 100 MB of reading tools, so it takes a few minutes."
 }
