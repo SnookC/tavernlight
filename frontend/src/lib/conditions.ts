@@ -8,7 +8,7 @@ const EFFECTS: Record<string, string> = {
   blinded: "−2 to attacks and −2 to defense in fights.",
   prone: "−2 to attacks and −2 to defense in fights. Stand up to end it.",
   restrained: "−2 to attacks and −2 to defense in fights.",
-  stunned: "−2 to defense in fights.",
+  stunned: "−2 to defense in fights; a stunned foe loses its next turn.",
   paralyzed: "−2 to defense in fights.",
   wounded: "Badly hurt after a lost fight. A long rest clears it.",
   blessed: "+2 to attacks.",

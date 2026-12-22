@@ -941,6 +941,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             target.defeated = target.current_hp == 0
             if action_id in FIRE_ACTIONS and not target.defeated:
                 _add_condition(target, "burned")
+            if action_id == "flurry_of_blows" and actor.character_id:
+                monk = session.get(Character, actor.character_id)
+                if monk:
+                    stunning_strike(monk.level, monk.wisdom, target, events)
             if definition.get("condition") and not target.defeated:
                 _add_condition(target, str(definition["condition"]))
         else:
@@ -1006,6 +1010,11 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if "sleeping" in _conditions(actor):
             _remove_condition(actor, "sleeping")
             events.append(f"{actor.name} is sleeping and loses the turn.")
+            session.add(actor)
+            continue
+        if actor.side == "enemy" and "stunned" in _conditions(actor):
+            _remove_condition(actor, "stunned")
+            events.append(f"{actor.name} is stunned and loses the turn.")
             session.add(actor)
             continue
         enemies = [item for item in combatants if item.side == "enemy" and not item.defeated]
@@ -1215,6 +1224,25 @@ def uncanny_dodge(
         return damage
     used.add(key)
     return damage // 2
+
+
+def stunning_strike(
+    level: int,
+    wisdom: int,
+    target: Combatant,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """From level 5 a monk's flurry can stun: the foe saves (d20+2) or loses its next turn."""
+    if level < 5 or target.defeated:
+        return False
+    dc = 8 + proficiency_bonus(level) + ability_modifier(wisdom)
+    if roll_formula("1d20+2", random_source=dice).total >= dc:
+        return False
+    _add_condition(target, "stunned")
+    events.append(f"{target.name} is stunned and will lose its next turn.")
+    return True
 
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:

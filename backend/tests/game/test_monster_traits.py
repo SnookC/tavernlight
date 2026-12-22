@@ -114,3 +114,14 @@ def test_a_seasoned_rogue_halves_the_first_hit_each_round(engine) -> None:
         assert uncanny_dodge("Rogue", 5, target, 10, used) == 10  # only once a round
         assert uncanny_dodge("Rogue", 4, _c("b", side="party"), 10, set()) == 10
         assert uncanny_dodge("Fighter", 9, _c("c", side="party"), 10, set()) == 10
+
+
+def test_a_monks_stunning_strike_can_cost_a_foe_its_turn() -> None:
+    from dndllm26.game.combat import stunning_strike
+
+    foe = _c("bandit")
+    events: list[str] = []
+    assert stunning_strike(5, 16, foe, events, dice=Rolls(3)) is True  # DC 8+3+3=14 vs 3+2
+    assert "stunned" in json.loads(foe.conditions_json)
+    assert stunning_strike(4, 16, _c("bandit"), [], dice=Rolls(1)) is False  # not yet level 5
+    assert stunning_strike(5, 16, _c("bandit"), [], dice=Rolls(15)) is False  # saved
