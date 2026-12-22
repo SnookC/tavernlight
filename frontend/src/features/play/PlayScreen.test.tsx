@@ -417,4 +417,20 @@ describe("PlayScreen recovery and accessibility", () => {
     renderScreen(null, false, {}, "journal", { ...detail, adventure: null });
     expect(screen.queryByRole("combobox", { name: "Plot pull" })).toBeNull();
   });
+
+  test("the Party sheet shows conditions with what they do", () => {
+    renderScreen(null, false, {}, "party", {
+      ...detail,
+      characters: [{
+        id: 2, campaign_id: 1, role: "protagonist", name: "Mira Voss",
+        ancestry: "Human", character_class: "Rogue", backstory: "A scout.", level: 1,
+        strength: 10, dexterity: 16, constitution: 12, intelligence: 12, wisdom: 12, charisma: 10,
+        max_hp: 9, current_hp: 4, armor_class: 14, speed: 30, skills_json: "[]", saves_json: "[]",
+        spells_json: "[]", inventory_json: "[]", resources_json: "{}", conditions_json: '["poisoned"]'
+      }]
+    });
+    const conditions = screen.getByRole("list", { name: "Mira Voss's conditions" });
+    const chip = within(conditions).getByText("Poisoned");
+    expect(chip).toHaveAttribute("title", "Poisoned: −2 to your attacks in fights.");
+  });
 });

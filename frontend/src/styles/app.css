@@ -2154,3 +2154,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .adventure-row { display: grid; gap: 6px; }
 .adventure-row label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .adventure-row select { flex: 1; }
+
+/* Condition chips on the Party sheet */
+.condition-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; }
+.condition-chips li { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid #e3b260; color: #e3b260; cursor: help; }

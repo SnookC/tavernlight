@@ -1,4 +1,4 @@
 {
-  "version": "0.12.2",
-  "notes": "Conditions you pick up outside fights (poisoned, frightened, prone...) now count in fights too."
+  "version": "0.12.3",
+  "notes": "Conditions show on the Party sheet with what they do; vault place notes link the roads between places."
 }

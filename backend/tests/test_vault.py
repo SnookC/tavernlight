@@ -203,3 +203,27 @@ def test_the_campaign_note_tells_the_story_so_far(settings, tmp_path) -> None:
         overview = (vault / "Campaigns" / "Marsh Road" / "Marsh Road.md").read_text("utf-8")
         assert "## Story so far" in overview
         assert "Ash crossed the marsh and swore to find the bell." in overview
+
+
+def test_place_notes_link_the_roads_between_them(settings, tmp_path) -> None:
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Roads")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            for place in ("Lantern Gate", "Market", "The Lantern Gate", "Old Mill"):
+                session.add(
+                    GameEvent(
+                        campaign_id=campaign_id,
+                        event_type="choices_updated",
+                        payload_json=json.dumps({"location": place, "summary": ""}),
+                    )
+                )
+            session.commit()
+        sync_all(engine, vault, {})
+        places = vault / "Campaigns" / "Roads" / "Places"
+        gate = (places / "Lantern Gate.md").read_text("utf-8")
+        assert "## Roads from here" in gate
+        assert "[[Market]]" in gate and "[[Old Mill]]" in gate
+        mill = (places / "Old Mill.md").read_text("utf-8")
+        assert "[[Lantern Gate]]" in mill and "[[Market]]" not in mill

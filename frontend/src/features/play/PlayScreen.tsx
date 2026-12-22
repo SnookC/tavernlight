@@ -32,7 +32,8 @@ import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
 import { ChroniclePanel } from "./ChroniclePanel";
-import { readResources } from "../../lib/resources";
+import { actionName, readResources } from "../../lib/resources";
+import { describeCondition, readConditions } from "../../lib/conditions";
 
 export function PlayScreen({
   detail,
@@ -487,6 +488,13 @@ function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: F
             <div className="hp-track" aria-label={`${character.current_hp} of ${character.max_hp} hit points`}>
               <span style={{ width: `${Math.max(0, Math.min(100, character.current_hp / character.max_hp * 100))}%` }} />
             </div>
+            {readConditions(character.conditions_json).length > 0 && (
+              <ul className="condition-chips" aria-label={`${character.name}'s conditions`}>
+                {readConditions(character.conditions_json).map((condition) => (
+                  <li key={condition} title={describeCondition(condition)}>{actionName(condition)}</li>
+                ))}
+              </ul>
+            )}
             <dl className="ability-grid">
               {[["STR", character.strength], ["DEX", character.dexterity], ["CON", character.constitution],
                 ["INT", character.intelligence], ["WIS", character.wisdom], ["CHA", character.charisma]].map(([label, value]) =>

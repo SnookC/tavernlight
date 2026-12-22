@@ -1,0 +1,34 @@
+import { actionName } from "./resources";
+
+const EFFECTS: Record<string, string> = {
+  poisoned: "−2 to your attacks in fights.",
+  frightened: "−2 to your attacks in fights.",
+  exhausted: "−2 to your attacks in fights.",
+  blinded: "−2 to attacks and −2 to defense in fights.",
+  prone: "−2 to attacks and −2 to defense in fights. Stand up to end it.",
+  restrained: "−2 to attacks and −2 to defense in fights.",
+  stunned: "−2 to defense in fights.",
+  paralyzed: "−2 to defense in fights.",
+  wounded: "Badly hurt after a lost fight. A long rest clears it.",
+  blessed: "+2 to attacks.",
+  inspired: "+2 to attacks.",
+  mage_armor: "defense of at least 13 + Dex.",
+  shielded: "+2 defense.",
+  dodging: "+2 defense."
+};
+
+/** "Poisoned: −2 to your attacks in fights." — or just the name for conditions with no rule. */
+export function describeCondition(condition: string): string {
+  const name = actionName(condition);
+  const effect = EFFECTS[condition];
+  return effect ? `${name}: ${effect}` : name;
+}
+
+export function readConditions(json: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}

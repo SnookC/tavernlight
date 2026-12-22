@@ -359,8 +359,17 @@ class CampaignVault:
             )
             changed += write_note(base / "NPCs" / f"{safe_name(name)}.md", note)
 
+        from dndllm26.game.places import place_key, travel_map
+
+        journey = travel_map(session, campaign.id or 0, limit=1000)
+        names = [str(item["name"]) for item in journey["places"]]  # type: ignore[index]
+        roads: dict[str, list[str]] = {}
+        for a, b in journey["routes"]:  # type: ignore[misc]
+            roads.setdefault(place_key(names[a]), []).append(names[b])
+            roads.setdefault(place_key(names[b]), []).append(names[a])
         for place, info in places.items():
             summaries: list[str] = info["summaries"]  # type: ignore[assignment]
+            neighbours = sorted(set(roads.get(place_key(place), [])))
             note = (
                 _frontmatter(
                     {
@@ -375,6 +384,12 @@ class CampaignVault:
                 + ".\n\n"
                 + "## What happened here\n\n"
                 + _bullets(summaries[-12:])
+                + (
+                    "\n\n## Roads from here\n\n"
+                    + _bullets(f"[[{safe_name(other)}]]" for other in neighbours)
+                    if neighbours
+                    else ""
+                )
                 + "\n"
             )
             changed += write_note(base / "Places" / f"{safe_name(place)}.md", note)

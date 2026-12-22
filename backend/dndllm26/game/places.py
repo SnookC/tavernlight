@@ -12,7 +12,7 @@ MAP_LIMIT = 40
 GM_PLACES = 12
 
 
-def _key(name: str) -> str:
+def place_key(name: str) -> str:
     words = name.casefold().split()
     if words and words[0] == "the":
         words = words[1:]
@@ -34,7 +34,7 @@ def travel_map(session: Session, campaign_id: int, *, limit: int = MAP_LIMIT) ->
     ).all()
     for payload in payloads:
         place = " ".join(str(json.loads(payload or "{}").get("location") or "").split())[:120]
-        key = _key(place)
+        key = place_key(place)
         if not key or key == "unknown" or key == here:
             continue
         step += 1
