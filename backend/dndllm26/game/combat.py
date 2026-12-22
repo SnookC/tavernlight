@@ -918,8 +918,13 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 damage_total += 2
             target.current_hp = max(0, target.current_hp - damage_total)
             _remove_condition(target, "sleeping")
-            target.defeated = target.current_hp == 0
             events.append(f"{actor.name} hits {target.name} for {damage_total} damage.")
+            if target.current_hp == 0 and undead_fortitude(
+                target, damage_total, critical=natural == 20
+            ):
+                target.current_hp = 1
+                events.append(f"{target.name} should be down, but staggers on.")
+            target.defeated = target.current_hp == 0
             if action_id in FIRE_ACTIONS and not target.defeated:
                 _add_condition(target, "burned")
             if definition.get("condition") and not target.defeated:
@@ -1003,13 +1008,24 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             )
         if not target:
             continue
-        attack = roll_formula(f"1d20{actor.attack_bonus:+d}")
+        if actor.side == "enemy" and dragon_breath(actor, party, events):
+            for item in party:
+                session.add(item)
+                if item.character_id and (character := session.get(Character, item.character_id)):
+                    character.current_hp = item.current_hp
+                    session.add(character)
+            session.add(actor)
+            continue
+        attack = roll_formula(f"1d20{actor.attack_bonus + pack_bonus(actor, combatants):+d}")
         defense = _effective_defense(target)
         target_conditions = _conditions(target)
         if "exposed" in target_conditions or "blessed" in _conditions(actor):
             attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
         if attack.total >= defense:
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
+            if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
+                _add_condition(target, "poisoned")
+                events.append(f"{target.name} is poisoned by the bite.")
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
             target.current_hp = max(0, target.current_hp - damage)
@@ -1121,6 +1137,71 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
         healed = min(10, actor.max_hp - actor.current_hp)
         actor.current_hp += healed
         events.append(f"{actor.name} regenerates: its wounds knit closed.")
+
+
+def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:
+    """Wolves attack better with a packmate still standing."""
+    pack = {"wolf", "dire_wolf"}
+    if enemy_key(actor) not in pack:
+        return 0
+    return (
+        2
+        if any(
+            other is not actor
+            and not other.defeated
+            and other.side == "enemy"
+            and enemy_key(other) in pack
+            for other in combatants
+        )
+        else 0
+    )
+
+
+def undead_fortitude(
+    target: Combatant, damage: int, *, critical: bool, dice: RandomSource | None = None
+) -> bool:
+    """A zombie dropped to 0 by an ordinary blow may stay up at 1 HP (Con save 5 + damage)."""
+    if enemy_key(target) != "zombie" or critical:
+        return False
+    return roll_formula("1d20+3", random_source=dice).total >= 5 + damage
+
+
+BREATH_DC = 15
+
+
+def dragon_breath(
+    actor: Combatant,
+    party: list[Combatant],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """A young dragon breathes fire over the whole party, then needs a 5-6 on a d6 to do it again."""
+    if enemy_key(actor) != "young_dragon":
+        return False
+    resources = json.loads(actor.resources_json or "{}")
+    if resources.get("breath_used"):
+        if roll_formula("1d6", random_source=dice).total < 5:
+            return False
+    targets = [item for item in party if not item.defeated and item.current_hp > 0]
+    if not targets:
+        return False
+    saves = {
+        item.id or index: roll_formula("1d20", random_source=dice).total + item.dexterity_modifier
+        >= BREATH_DC
+        for index, item in enumerate(targets)
+    }
+    damage = roll_formula("8d6", random_source=dice).total
+    parts = []
+    for index, item in enumerate(targets):
+        saved = saves[item.id or index]
+        taken = damage // 2 if saved else damage
+        item.current_hp = max(0, item.current_hp - taken)
+        parts.append(f"{item.name} {taken}{' (dodged half)' if saved else ''}")
+    resources["breath_used"] = True
+    actor.resources_json = json.dumps(resources)
+    events.append(f"{actor.name} breathes fire over the party: {', '.join(parts)}.")
+    return True
 
 
 def _after_resistance(target: Combatant, damage: int) -> int:

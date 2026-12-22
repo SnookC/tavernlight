@@ -1,0 +1,61 @@
+"""Signature monster tricks: wolf packs, spider venom, zombie toughness, dragon breath."""
+
+from __future__ import annotations
+
+import json
+
+from dndllm26.db.models import Combatant
+from dndllm26.game.combat import dragon_breath, pack_bonus, undead_fortitude
+
+
+class Rolls:
+    def __init__(self, *values: int) -> None:
+        self.values = list(values)
+
+    def randint(self, _low: int, _high: int) -> int:
+        return self.values.pop(0)
+
+
+def _c(key: str, side: str = "enemy", hp: int = 20, **extra) -> Combatant:
+    return Combatant(
+        encounter_id=1,
+        name=key.replace("_", " ").title(),
+        side=side,
+        initiative=1,
+        max_hp=hp,
+        current_hp=hp,
+        armor_class=12,
+        resources_json=json.dumps({"enemy_key": key}),
+        **extra,
+    )
+
+
+def test_wolves_hunt_better_in_packs() -> None:
+    wolf, other, bandit = _c("wolf"), _c("wolf"), _c("bandit")
+    assert pack_bonus(wolf, [wolf, other]) == 2
+    assert pack_bonus(wolf, [wolf, bandit]) == 0
+    other.defeated = True
+    assert pack_bonus(wolf, [wolf, other]) == 0
+
+
+def test_a_zombie_can_shrug_off_a_killing_blow_but_not_a_critical() -> None:
+    zombie = _c("zombie")
+    assert undead_fortitude(zombie, damage=6, critical=False, dice=Rolls(10)) is True  # 10+3 >= 11
+    assert undead_fortitude(zombie, damage=6, critical=False, dice=Rolls(2)) is False
+    assert undead_fortitude(zombie, damage=6, critical=True, dice=Rolls(20)) is False
+    assert undead_fortitude(_c("bandit"), damage=1, critical=False, dice=Rolls(20)) is False
+
+
+def test_a_dragon_breathes_fire_over_the_party_then_must_recharge() -> None:
+    dragon = _c("young_dragon", hp=136)
+    hero = _c("hero", side="party", hp=60, dexterity_modifier=2)
+    friend = _c("friend", side="party", hp=60, dexterity_modifier=0)
+    events: list[str] = []
+    # breath ready; hero saves (18+2), friend fails (3+0); damage 8d6 all 3s = 24
+    assert dragon_breath(dragon, [hero, friend], events, dice=Rolls(18, 3, *[3] * 8)) is True
+    assert friend.current_hp == 36 and hero.current_hp == 48
+    assert any("breathes" in e for e in events)
+    # next turn: recharge roll 4 fails, so no breath
+    assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(4)) is False
+    # recharge on a 6
+    assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(6, 20, 20, *[1] * 8)) is True

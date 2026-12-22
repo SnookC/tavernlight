@@ -10,7 +10,14 @@ from dndllm26.db.models import Combatant, Encounter
 from dndllm26.game.catalog import ENEMIES
 
 KILLS_TO_KNOW = 2
-TRAITS = {"troll": "Regenerates each turn unless burned by fire."}
+TRAITS = {
+    "troll": "Regenerates each turn unless burned by fire.",
+    "zombie": "Hard to put down: only a critical hit is sure to finish one.",
+    "wolf": "Hunts in packs: harder to dodge while another wolf stands.",
+    "dire_wolf": "Hunts in packs: harder to dodge while another wolf stands.",
+    "giant_spider": "Its bite poisons.",
+    "young_dragon": "Breathes fire over the whole party; a quick dodge halves it.",
+}
 
 
 def foes_faced(session: Session, campaign_id: int) -> list[dict[str, object]]:

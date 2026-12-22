@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.5",
+    title: "Monsters with tricks",
+    items: [
+      "Wolves hunt better while a packmate stands, giant spiders' bites poison, zombies can stagger on after a killing blow (only a critical hit is sure to finish one), and young dragons breathe fire over the whole party, then need a moment to recharge.",
+      "Foes faced notes each trick once you've met the monster."
+    ]
+  },
+  {
     version: "0.21.4",
     title: "Trolls regenerate",
     items: ["Trolls now regain 10 hit points at the start of each of their turns, unless fire burned them since their last turn: Fire Bolt, Produce Flame, Scorching Ray, Burning Hands or Fireball. Foes faced remembers the trick once you've met one."]
