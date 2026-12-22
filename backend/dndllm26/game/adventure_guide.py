@@ -235,7 +235,7 @@ class AdventureWorker:
                         AdventureNotesOutput,
                         model=self._models.utility_model,
                         temperature=0.1,
-                        num_predict=500,
+                        num_predict=1300,  # full notes reach ~1,200 tokens of JSON
                     )
                 )
         except AppError as exc:

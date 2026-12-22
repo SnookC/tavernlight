@@ -144,7 +144,7 @@ async def analyse_world_update(
             WorldUpdateOutput,
             model=models.utility_model,
             temperature=0.0,
-            num_predict=450,
+            num_predict=1200,  # a busy turn is ~660 tokens of JSON; never cut it off
         )
     except (ModelUnavailableError, ModelResponseError) as exc:
         logger.warning("Utility world-state analysis fell back to deterministic parsing: %s", exc)

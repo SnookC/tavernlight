@@ -92,7 +92,7 @@ async def write_chronicle(session: Session, models: ModelService, campaign_id: i
             CHRONICLE_SYSTEM,
             _prompt(chunk, chronicle_entries(session, campaign_id)),
             temperature=0.3,
-            num_predict=220,
+            num_predict=320,
         )
     except AppError as error:
         logger.info("Chronicle entry skipped for now: %s", error)

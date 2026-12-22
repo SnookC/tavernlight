@@ -64,3 +64,29 @@ def test_budgets_keep_the_newest_chronicle_entries() -> None:
     assert kept[-1].startswith("Entry 7") and kept[0].startswith("Entry 5") and len(kept) == 3
     feelings = ["Newest: friendly", "Older: wary", "Oldest: hostile"]
     assert _newest_within(feelings, 30, newest_first=True) == ["Newest: friendly", "Older: wary"]
+
+
+def test_the_helper_has_room_to_answer_a_busy_turn() -> None:
+    import asyncio
+
+    from dndllm26.game.schemas import WorldUpdateOutput
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import analyse_world_update
+
+    seen: dict[str, int] = {}
+
+    class Model:
+        utility_model = "helper"
+
+        async def chat_structured(self, *_args, num_predict: int = 0, **_kwargs):
+            seen["num_predict"] = num_predict
+            return WorldUpdateOutput(
+                location="Road", objective="Go", summary="Rain.", choices=["Wait."]
+            )
+
+    snapshot = WorldSnapshot(
+        current_location="Road", active_objective="Go", scene_summary="", choices=()
+    )
+    asyncio.run(analyse_world_update(Model(), "Rain falls.", snapshot))  # type: ignore[arg-type]
+    # A realistic busy turn (new facts, NPCs, a quest, feelings, time) is about 660 tokens of JSON.
+    assert seen["num_predict"] >= 1000

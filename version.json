@@ -1,4 +1,4 @@
 {
-  "version": "0.14.1",
-  "notes": "Long rests outside a safe place can be interrupted (1 in 6)."
+  "version": "0.14.2",
+  "notes": "More room for the AI's bookkeeping replies, so busy turns and long adventure notes are never cut off."
 }
