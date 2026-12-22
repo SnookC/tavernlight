@@ -25,8 +25,14 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   and 8, 4th- and 5th-level spells, and tougher monsters as you grow.
 - **Published adventures:** mark an adventure PDF in Lore and the GM follows its story while
   letting you roam; "Plot pull" sets how firmly it steers you back.
+- **Fights like a real table:** enemies lose their nerve and flee once half their side falls,
+  beaten foes carry coin and the odd healing potion, potions can be drunk mid-fight, and the
+  party's sharpest eyes keep watch at night and notice hidden things without a roll.
 - **Your table, your rules:** a "Keep out of my game" list the GM never crosses, and private
   notes the GM never sees. A "How to play" guide sits behind the **?** button.
+- **Your story, kept safe:** search the whole story from the Journal, see the adventure in
+  numbers, download it as a readable book, choose a comfortable text size, and get a daily
+  backup of your save that Settings can restore.
 
 ## Install
 
