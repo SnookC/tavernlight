@@ -2,6 +2,7 @@ import {
   AlertTriangle, Archive, BookOpen, BrainCircuit, Check, Download, Menu,
   RefreshCw, ScrollText, Settings, UserRound, Users, X, CircleHelp } from "lucide-react";
 import { DiceSoundToggle, ReadingSize } from "./components/ReadingSize";
+import { useTurnReadyTitle } from "./hooks/useTurnReadyTitle";
 import { BackupsPanel, type Backup } from "./components/BackupsPanel";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Drawer } from "./components/Drawer";
@@ -117,6 +118,7 @@ export default function App() {
   }, [refreshCampaigns, refreshMetadata]);
 
   const play = useCampaignPlay(activeId, refreshCampaigns);
+  useTurnReadyTitle(play.state.streaming);
   const voice = useVoice(play.detail?.campaign.id ?? null,
     play.detail ? revealedView(play.state, play.detail.turns).turns : null);
 

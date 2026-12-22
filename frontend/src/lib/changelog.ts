@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.8",
+    title: "Your turn",
+    items: ["If you switch to another window while the GM writes, Tavernlight's title changes to \"● Your turn\" when the reply is ready, so you can see it in the taskbar."]
+  },
+  {
     version: "0.20.7",
     title: "Hero sheets",
     items: ["Each party card in the Party drawer has a Download sheet link: the character's sheet as a file, with abilities and modifiers, skills, spells and slots, inventory and backstory. Handy to print or keep beside you."]
