@@ -152,6 +152,22 @@ def _dying(
     record_fallen(session, character, f"Died of {cause or 'their wounds'}.")
 
 
+def _harm_key(line: str) -> str:
+    return " ".join(line.casefold().split())
+
+
+def _last_harm(session: Session, campaign_id: int) -> set[str]:
+    """The injuries reported on the previous turn that reported any."""
+    from dndllm26.db.models import GameEvent
+
+    payload = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "harm_reported")
+        .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+    ).first()
+    return set(json.loads(payload).get("lines", [])) if payload else set()
+
+
 def _set_conditions(character: Character, add: set[str], remove: set[str]) -> None:
     current = set(json.loads(character.conditions_json or "[]"))
     character.conditions_json = json.dumps(sorted((current | add) - remove))
@@ -201,7 +217,16 @@ def apply_harm(
             f"{character.name} regains {gained} HP{detail}"
             f"{', ' + parsed[2] if parsed[2] else ''}. HP {character.current_hp}/{character.max_hp}.",
         )
+    previous = _last_harm(session, campaign_id)
+    if update.harm:
+        from dndllm26.game.campaigns import add_event
+
+        add_event(
+            session, campaign_id, "harm_reported", {"lines": [_harm_key(x) for x in update.harm]}
+        )
     for line in update.harm:
+        if _harm_key(line) in previous:
+            continue  # the same injury mentioned again, not a new one
         parsed = parse_amount(line)
         character = _find(party, parsed[0]) if parsed else None
         if parsed is None or character is None or character.current_hp <= 0:

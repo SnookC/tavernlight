@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.15.4",
+    title: "No double damage",
+    items: ["An injury or spell the GM only mentions again on a later turn is no longer counted twice."]
+  },
+  {
     version: "0.15.3",
     title: "How to play",
     items: ["A plain-words guide to dice checks, Inspiration, danger, rests, conditions, companions and more. Open it with the ? button at the top."]

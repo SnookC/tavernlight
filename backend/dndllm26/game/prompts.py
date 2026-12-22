@@ -639,8 +639,9 @@ is not already an active quest; otherwise leave both empty. Never invent quests 
 
 _HARM_TRACKING = """
 Harm and healing outside fights. In harm add "Name: dice - cause" for each party member this
-narration clearly hurt (a fall, trap, poison, fire, a blow); pick dice a GM would roll, from 1d4 for a
-scrape to 4d10 for a deadly trap. In healing add "Name: dice - source" for healing actually received
+narration newly hurt (a fall, trap, poison, fire, a blow), never an injury from an earlier turn
+that is only mentioned again; pick dice a GM would roll, from 1d4 for a scrape to 4d10 for a deadly
+trap. In healing add "Name: dice - source" for healing actually received
 (a potion of healing is 2d4+2). In conditions_gained and conditions_lost add "Name: condition" using
 only: blinded, charmed, deafened, exhausted, frightened, grappled, incapacitated, paralyzed,
 poisoned, prone, restrained, stunned, wounded. Leave each empty when nothing like that happened.
@@ -661,7 +662,8 @@ rare: most turns leave it empty, and simply succeeding never earns it.
 
 _SPELL_TRACKING = """
 Spells. In spells_cast list each spell a party member actually finished casting in this narration,
-as "Name: Spell". Leave it empty when nobody cast a spell.
+as "Name: Spell", never one cast in an earlier turn whose effect is only mentioned again. Leave it
+empty when nobody cast a spell.
 """
 
 

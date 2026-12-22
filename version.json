@@ -1,4 +1,4 @@
 {
-  "version": "0.15.3",
-  "notes": "How to play: a plain-words guide behind the ? button."
+  "version": "0.15.4",
+  "notes": "Injuries and spells mentioned again on a later turn are no longer counted twice."
 }

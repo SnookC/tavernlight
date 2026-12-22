@@ -219,3 +219,24 @@ def test_a_turn_that_says_you_fell_really_hurts(engine) -> None:
         session.commit()
         session.refresh(hero)
         assert hero.current_hp == before - 1
+
+
+def test_only_new_injuries_and_castings_are_reported() -> None:
+    from dndllm26.game import prompts
+
+    assert "never an injury from an earlier turn" in prompts._HARM_TRACKING
+    assert "never one cast in an earlier turn" in prompts._SPELL_TRACKING
+
+
+def test_the_same_injury_reported_again_next_turn_is_not_applied_twice(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero = _party(session)
+        hero.max_hp = hero.current_hp = 12
+        session.add(hero)
+        apply_harm(session, campaign_id, _update(harm=("Ash: 3 - fell from the wall",)))
+        apply_harm(session, campaign_id, _update(harm=("Ash: 3 - fell from the wall",)))
+        session.refresh(hero)
+        assert hero.current_hp == 9
+        apply_harm(session, campaign_id, _update(harm=("Ash: 2 - a goblin's thrown rock",)))
+        session.refresh(hero)
+        assert hero.current_hp == 7
