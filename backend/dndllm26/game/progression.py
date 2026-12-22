@@ -17,7 +17,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.catalog import CLASSES, ability_modifier, normalise_resources
-from dndllm26.game.dice import roll_formula
+from dndllm26.game.dice import RandomSource, roll_formula
 
 LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6}
 
@@ -40,7 +40,44 @@ def _require_idle(session: Session, campaign_id: int) -> None:
         raise ConflictError("Finish the current turn before changing party progression.")
 
 
-def rest_party(session: Session, campaign_id: int, kind: str, hit_dice: int) -> list[str]:
+SAFE_PLACES = (
+    "inn",
+    "tavern",
+    "temple",
+    "shrine",
+    "house",
+    "home",
+    "keep",
+    "castle",
+    "manor",
+    "town",
+    "village",
+    "city",
+    "guild",
+    "fort",
+    "abbey",
+    "monastery",
+)
+
+
+def _safe_to_rest(session: Session, campaign_id: int) -> bool:
+    import re
+
+    from dndllm26.db.models import WorldState
+
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    place = (state.current_location if state else "").casefold()
+    return any(re.search(rf"\b{word}s?\b", place) for word in SAFE_PLACES)
+
+
+def rest_party(
+    session: Session,
+    campaign_id: int,
+    kind: str,
+    hit_dice: int,
+    *,
+    dice: RandomSource | None = None,
+) -> list[str]:
     campaign = playable_campaign(session, campaign_id)
     _require_idle(session, campaign_id)
     active = session.exec(
@@ -50,6 +87,21 @@ def rest_party(session: Session, campaign_id: int, kind: str, hit_dice: int) -> 
     ).first()
     if active:
         raise ConflictError("The party cannot rest during an active encounter.")
+    if kind == "long" and not _safe_to_rest(session, campaign_id):
+        roll = roll_formula("1d6", random_source=dice).rolls[0]
+        if roll == 1:
+            from dndllm26.game.clock import advance_clock
+
+            note = (
+                f"Rest check: {roll} on a d6. The party's rest is broken: something comes in the "
+                "night before anyone has recovered."
+            )
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
+            advance_clock(session, campaign_id, "night")
+            campaign.updated_at = now_utc()
+            session.add(campaign)
+            session.commit()
+            return [note]
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     events: list[str] = []
     for character in characters:

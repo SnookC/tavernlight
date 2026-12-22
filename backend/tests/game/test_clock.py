@@ -51,7 +51,7 @@ def test_a_long_rest_wakes_the_party_next_morning(engine) -> None:
         assert current_time(session, campaign_id) == (2, "morning")
         from dndllm26.game.progression import rest_party
 
-        rest_party(session, campaign_id, "long", 0)
+        rest_party(session, campaign_id, "long", 0, dice=Calm())
     with Session(engine) as fresh:  # the rest's new day must be saved, not just pending
         assert current_time(fresh, campaign_id) == (3, "morning")
 
@@ -90,3 +90,10 @@ def test_the_gm_and_the_journal_know_the_time(engine) -> None:
             "day": 1,
             "time": "night",
         }
+
+
+class Calm:
+    """A rest die that never rolls an interruption."""
+
+    def randint(self, _low: int, _high: int) -> int:
+        return 6

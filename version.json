@@ -1,4 +1,4 @@
 {
-  "version": "0.14.0",
-  "notes": "Companions can join: an NPC who is friendly or loyal to you can join the party (up to 4), and companions can leave."
+  "version": "0.14.1",
+  "notes": "Long rests outside a safe place can be interrupted (1 in 6)."
 }

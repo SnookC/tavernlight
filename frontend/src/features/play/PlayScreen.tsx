@@ -621,7 +621,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSet
         <div className="modal-head"><div><span className="eyebrow">Confirm action</span>
           <h2 id="confirm-world-action">{`Take a ${confirmation.kind} rest?`}</h2></div>
           <button type="button" className="icon-button" onClick={() => setConfirmation(null)} aria-label="Cancel action"><X size={17} /></button></div>
-        <p className="dialog-copy">{confirmation.kind === "short" ? "The party will spend one hit die where available and recover class resources." : "The party will recover fully and advance the world clock."}</p>
+        <p className="dialog-copy">{confirmation.kind === "short" ? "The party will spend one hit die where available and recover class resources." : "The party will recover fully and wake the next morning. Outside an inn, town or other safe place, there is a 1-in-6 chance something interrupts the night."}</p>
         {confirmation.kind === "short" && <label className="rest-dice-field"><span>Hit dice to spend per eligible hero</span>
           <select value={hitDice} onChange={(event) => setHitDice(Number(event.target.value))}>
             {[0, 1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}

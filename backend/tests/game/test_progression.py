@@ -44,6 +44,13 @@ def test_quest_milestone_levels_party_and_long_rest_restores_hp(engine) -> None:
         character.current_hp = 1
         session.add(character)
         session.commit()
-        rest_party(session, campaign.id or 0, "long", 0)
+        rest_party(session, campaign.id or 0, "long", 0, dice=Calm())
         session.refresh(character)
         assert character.current_hp == character.max_hp
+
+
+class Calm:
+    """A rest die that never rolls an interruption."""
+
+    def randint(self, _low: int, _high: int) -> int:
+        return 6
