@@ -44,6 +44,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Fights",
     points: [
       "Setting out on a journey (\"we set off along the road\", \"I ride to Phandalin\") makes the GM roll for wandering trouble: 18 or more on a d20 by day, 16 or more at night.",
+      "You see how hurt an enemy looks (Unhurt, Hurt, Bloodied, Near death), not its hit points.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",

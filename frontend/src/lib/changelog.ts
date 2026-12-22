@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.9",
+    title: "Read the enemy",
+    items: ["Like a GM behind the screen, the fight no longer shows enemies' hit points and armour class. You see how hurt they look instead: Unhurt, Hurt, Bloodied, Near death or Down. Your party's numbers are still shown."]
+  },
+  {
     version: "0.19.8",
     title: "Shake it off",
     items: ["A short rest now lets passing conditions wear off: poisoned, frightened, charmed and prone. Exhaustion still needs a long rest."]

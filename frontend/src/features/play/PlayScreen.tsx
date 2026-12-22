@@ -454,6 +454,16 @@ function heroInspired(characters: CampaignDetail["characters"]): boolean {
 
 const OWN_DICE_KEY = "tavernlight.ownDice";
 
+/** What a GM tells the table about a foe: how hurt it looks, never its numbers. */
+function enemyHealth(combatant: { current_hp: number; max_hp: number; defeated?: boolean }): string {
+  if (combatant.defeated || combatant.current_hp <= 0) return "Down";
+  const share = combatant.current_hp / Math.max(1, combatant.max_hp);
+  if (share >= 1) return "Unhurt";
+  if (share > 0.5) return "Hurt";
+  if (share > 0.25) return "Bloodied";
+  return "Near death";
+}
+
 function RollPrompt({
   pendingRoll,
   streaming,
@@ -858,7 +868,7 @@ function EncounterPanel({ encounter, disabled, onAct }: {
               const acting = encounter.current_combatant_id === combatant.id;
               return <button type="button" key={combatant.id} disabled={combatant.defeated}
                 className={`combatant${selected ? " selected" : ""}${acting ? " acting" : ""}`}
-                aria-label={`${combatant.name}, ${combatant.current_hp} of ${combatant.max_hp} hit points${acting ? ", acting now" : ""}`}
+                aria-label={`${combatant.name}, ${combatant.side === "enemy" ? enemyHealth(combatant).toLowerCase() : `${combatant.current_hp} of ${combatant.max_hp} hit points`}${acting ? ", acting now" : ""}`}
                 aria-pressed={selected}
                 aria-current={acting ? "true" : undefined}
                 onClick={() => {
@@ -871,7 +881,9 @@ function EncounterPanel({ encounter, disabled, onAct }: {
                   {selected && <small className="target-label">Target</small>}
                 </span>
                 <span>{combatant.lane} lane</span>
-                <small>HP {combatant.current_hp}/{combatant.max_hp} · AC {combatant.armor_class}</small>
+                {combatant.side === "enemy"
+                  ? <small className={`enemy-health ${enemyHealth(combatant).toLowerCase().replace(" ", "-")}`}>{enemyHealth(combatant)}</small>
+                  : <small>HP {combatant.current_hp}/{combatant.max_hp} · AC {combatant.armor_class}</small>}
                 {combatant.current_hp === 0 && combatant.side === "party" &&
                   <small>Death saves {combatant.death_successes}✓ / {combatant.death_failures}✕</small>}
                 {combatant.conditions.length > 0 && <small>{combatant.conditions.join(", ")}</small>}

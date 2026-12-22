@@ -195,7 +195,10 @@ describe("PlayScreen recovery and accessibility", () => {
     };
     renderScreen(null, false, {}, null, combatDetail);
     const mira = screen.getByRole("button", { name: /Mira Voss, 9 of 9 hit points, acting now/ });
-    const bandit = screen.getByRole("button", { name: /Bandit, 5 of 11 hit points/ });
+    const bandit = screen.getByRole("button", { name: /Bandit, bloodied/ });
+    expect(bandit).not.toHaveTextContent("5/11");
+    expect(bandit).not.toHaveTextContent("AC 12");
+    expect(bandit).toHaveTextContent("Bloodied");
     expect(mira).toHaveAttribute("aria-current", "true");
     expect(mira).toHaveAttribute("aria-pressed", "false");
     expect(bandit).toHaveAttribute("aria-pressed", "true");

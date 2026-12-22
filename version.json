@@ -1,4 +1,4 @@
 {
-  "version": "0.19.8",
-  "notes": "Short rests end passing conditions."
+  "version": "0.19.9",
+  "notes": "Enemy health shown in words, not numbers."
 }
