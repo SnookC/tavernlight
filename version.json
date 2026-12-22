@@ -1,4 +1,4 @@
 {
-  "version": "0.11.1",
-  "notes": "Keeps every GM prompt inside the model's window, even in long campaigns with big adventure books."
+  "version": "0.11.2",
+  "notes": "Your Obsidian vault's campaign note now includes the Story so far."
 }

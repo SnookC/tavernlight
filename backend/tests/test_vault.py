@@ -178,3 +178,28 @@ def test_npc_notes_say_how_they_feel_about_you(settings, tmp_path) -> None:
         assert 'attitude: "friendly"' in mara
         holt = (base / "Captain Holt.md").read_text("utf-8")
         assert "**Feels about you:** hostile" in holt and "you shoved him into the mud" in holt
+
+
+def test_the_campaign_note_tells_the_story_so_far(settings, tmp_path) -> None:
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Marsh Road")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            session.add(
+                GameEvent(
+                    campaign_id=campaign_id,
+                    event_type="chronicle_entry",
+                    payload_json=json.dumps(
+                        {
+                            "text": "Ash crossed the marsh and swore to find the bell.",
+                            "upto_turn_id": 1,
+                        }
+                    ),
+                )
+            )
+            session.commit()
+        sync_all(engine, vault, {})
+        overview = (vault / "Campaigns" / "Marsh Road" / "Marsh Road.md").read_text("utf-8")
+        assert "## Story so far" in overview
+        assert "Ash crossed the marsh and swore to find the bell." in overview

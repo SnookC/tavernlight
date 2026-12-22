@@ -107,8 +107,20 @@ def test_a_book_read_before_this_release_is_read_again(settings) -> None:
         resources = client.app.state.resources
         document_id = _document(resources.engine)
         client.post(f"/api/lore/{document_id}/adventure")
+
+        class Reader:
+            """Stands in for the lore reader so the real one can't race the check below."""
+
+            asked = 0
+
+            def enqueue_pending(self) -> None:
+                Reader.asked += 1
+
         worker = AdventureWorker(
-            resources.engine, resources.settings, NotesModel(), lore_worker=resources.lore_worker
+            resources.engine,
+            resources.settings,
+            NotesModel(),
+            lore_worker=Reader(),  # type: ignore[arg-type]
         )
         asyncio.run(worker.run_once())
         with Session(resources.engine) as session:
@@ -116,6 +128,7 @@ def test_a_book_read_before_this_release_is_read_again(settings) -> None:
             book = session.get(AdventureBook, document_id)
         assert document is not None and document.status == "queued"
         assert book is not None and book.status == "waiting"
+        assert Reader.asked == 1
 
 
 def test_model_trouble_still_finishes_the_guide_with_plain_notes(settings) -> None:

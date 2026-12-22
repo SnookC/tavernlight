@@ -202,6 +202,9 @@ class CampaignVault:
         npc_links = [f"[[{safe_name(npc_name(n))}]]" for n in npcs if npc_name(n)]
         place_links = [f"[[{safe_name(p)}]]" for p in places]
 
+        from dndllm26.game.chronicle import chronicle_entries
+
+        story = chronicle_entries(session, campaign.id or 0)
         overview = (
             _frontmatter(
                 {
@@ -216,6 +219,7 @@ class CampaignVault:
             + f"- **Where:** {f'[[{safe_name(location)}]]' if location in places else location}\n"
             + f"- **Goal:** {state.active_objective if state else 'Find an adventure.'}\n"
             + (f"- **Scene:** {state.scene_summary}\n" if state and state.scene_summary else "")
+            + ("\n## Story so far\n\n" + "\n\n".join(story) + "\n" if story else "")
             + "\n## Party\n\n"
             + _bullets(party_links)
             + (
