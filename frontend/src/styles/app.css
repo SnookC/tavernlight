@@ -2133,3 +2133,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .travel-map .map-place text { fill: var(--text); font-size: 11px; }
 .travel-map .map-place.current circle { fill: var(--gold); stroke: var(--gold-deep); }
 .travel-map .map-place.current text { fill: var(--gold); font-weight: 600; }
+.travel-map .map-place text { paint-order: stroke; stroke: #15151f; stroke-width: 4px; stroke-linejoin: round; }
