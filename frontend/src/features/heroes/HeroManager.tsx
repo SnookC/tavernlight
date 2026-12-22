@@ -21,6 +21,33 @@ function parseInventory(value: string): string[] {
   }
 }
 
+const ANCESTRY_NOTES: Record<string, string> = {
+  Human: "+1 to every ability. Adaptable and everywhere.",
+  Elf: "+2 Dexterity, +1 Intelligence. Sees in the dark.",
+  Dwarf: "+2 Constitution, +1 Wisdom. Sturdy, slower, sees in the dark.",
+  Halfling: "+2 Dexterity, +1 Charisma. Small, nimble and lucky.",
+  "Half-Elf": "+2 Charisma, +1 Dexterity and Constitution. Sees in the dark.",
+  "Half-Orc": "+2 Strength, +1 Constitution. Fierce, sees in the dark.",
+  Gnome: "+2 Intelligence, +1 Constitution. Small and clever, sees in the dark.",
+  Tiefling: "+2 Charisma, +1 Intelligence. Infernal blood, sees in the dark.",
+  Dragonborn: "+2 Strength, +1 Charisma. Proud dragon-blooded warriors."
+};
+
+const CLASS_NOTES: Record<string, string> = {
+  Fighter: "Armoured front-liner. Second Wind heals; Action Surge hits twice as hard.",
+  Barbarian: "Toughest hit points. Rage for extra damage and half damage taken.",
+  Paladin: "Heavy armour and faith. Lay on Hands heals; Divine Smite from level 2.",
+  Monk: "Fast unarmoured fighter. Flurry of Blows from level 2.",
+  Rogue: "Sneaky and skilled. Sneak Attack deals big damage.",
+  Ranger: "Bow and wilderness. Hunter's Mark and a little healing from level 2.",
+  Cleric: "Healer with armour. Cure Wounds, Bless and Sacred Flame.",
+  Druid: "Nature magic. Produce Flame, healing, Moonbeam and lightning.",
+  Wizard: "Book of spells. Fire Bolt, Magic Missile, Shield and Fireball; fragile.",
+  Sorcerer: "Born with magic. Fire Bolt, Magic Missile and Fireball; fragile.",
+  Warlock: "Pact magic. Eldritch Blast at will, Hex, and a few strong spell slots.",
+  Bard: "Music and words. Inspires allies, heals, and mocks foes to pieces."
+};
+
 export function HeroManager({
   heroes,
   onCreate,
@@ -143,8 +170,9 @@ export function HeroManager({
               value={draft.ancestry}
               onChange={(event) => setDraft({ ...draft, ancestry: event.target.value })}
             >
-              {['Human', 'Elf', 'Dwarf', 'Halfling', 'Half-Elf', 'Half-Orc', 'Gnome', 'Tiefling', 'Dragonborn'].map((value) => <option key={value}>{value}</option>)}
+              {Object.keys(ANCESTRY_NOTES).map((value) => <option key={value}>{value}</option>)}
             </select>
+            <small className="pick-note" id="ancestry-note">{ANCESTRY_NOTES[draft.ancestry]}</small>
           </label>
           <label>
             <span>Class</span>
@@ -152,8 +180,9 @@ export function HeroManager({
               value={draft.character_class}
               onChange={(event) => setDraft({ ...draft, character_class: event.target.value })}
             >
-              {['Fighter', 'Barbarian', 'Paladin', 'Monk', 'Rogue', 'Ranger', 'Cleric', 'Druid', 'Wizard', 'Sorcerer', 'Warlock', 'Bard'].map((value) => <option key={value}>{value}</option>)}
+              {Object.keys(CLASS_NOTES).map((value) => <option key={value}>{value}</option>)}
             </select>
+            <small className="pick-note" id="character_class-note">{CLASS_NOTES[draft.character_class]}</small>
           </label>
         </div>
         <label>

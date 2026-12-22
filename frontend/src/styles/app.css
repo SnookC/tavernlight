@@ -2260,3 +2260,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .dice-sound-toggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
 .dice-sound-toggle input { accent-color: var(--gold-deep); }
 .sheet-download { justify-self: start; margin-top: 6px; background: none; border: 0; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; }
+.pick-note { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.35; }
