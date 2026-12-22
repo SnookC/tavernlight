@@ -9,6 +9,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
 from dndllm26.game.npc_memory import record_attitudes
+from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
 from dndllm26.db.models import (
@@ -599,6 +600,10 @@ def persist_narrative(
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update)
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
+    from dndllm26.game.combat import active_encounter
+
+    if active_encounter(session, request.campaign_id) is None:  # fights spend their own slots
+        spend_spells(session, request.campaign_id, world_update.spells_cast)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"

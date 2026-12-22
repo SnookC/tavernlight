@@ -19,6 +19,7 @@ class CharacterSnapshot:
     skills: tuple[str, ...]
     inventory: tuple[str, ...]
     conditions: tuple[str, ...]
+    spells: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,3 +145,4 @@ class WorldUpdate:
     quest_objective: str = ""
     quest_completed: str = ""
     npc_attitudes: tuple[str, ...] = ()
+    spells_cast: tuple[str, ...] = ()

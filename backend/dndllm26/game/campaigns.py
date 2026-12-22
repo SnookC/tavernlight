@@ -28,6 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.spellcasting import spell_summary
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
@@ -255,6 +256,7 @@ def build_campaign_context(
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),
+                spells=spell_summary(character),
             )
             for character in characters
         ),

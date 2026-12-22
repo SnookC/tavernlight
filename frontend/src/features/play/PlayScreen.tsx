@@ -31,6 +31,7 @@ import type { PlayState } from "./state";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
+import { readResources } from "../../lib/resources";
 
 export function PlayScreen({
   detail,
@@ -470,7 +471,7 @@ function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: F
             </dl>
             <details><summary>Inventory & resources</summary>
               <InventoryGrid entries={readStringList(character.inventory_json)} />
-              <p>{formatResources(character.resources_json)}</p>
+              <SheetResources json={character.resources_json} />
             </details>
           </article>
         ))}
@@ -924,11 +925,12 @@ function readStringList(value: string): string[] {
   } catch { return []; }
 }
 
-function formatResources(value: string): string {
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "No tracked resources.";
-    const entries = Object.entries(parsed).map(([key, item]) => `${key.replaceAll("_", " ")}: ${String(item)}`);
-    return entries.join(" · ") || "No tracked resources.";
-  } catch { return "No tracked resources."; }
+function SheetResources({ json }: { json: string }) {
+  const rows = readResources(json);
+  if (rows.length === 0) return <p className="hint">No tracked resources.</p>;
+  return (
+    <dl className="sheet-resources">
+      {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  );
 }

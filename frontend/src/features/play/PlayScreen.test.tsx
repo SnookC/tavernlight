@@ -352,4 +352,22 @@ describe("PlayScreen recovery and accessibility", () => {
     renderScreen(null, false, {}, "journal", { ...detail, npcs: [] });
     expect(screen.queryByRole("list", { name: "People you've met" })).toBeNull();
   });
+
+  test("the Party sheet shows spell slots and actions in plain words", () => {
+    renderScreen(null, false, {}, "party", {
+      ...detail,
+      characters: [{
+        id: 3, campaign_id: 1, role: "protagonist", name: "Tobin",
+        ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 1,
+        strength: 12, dexterity: 10, constitution: 14,
+        intelligence: 10, wisdom: 16, charisma: 10, max_hp: 10, current_hp: 10,
+        armor_class: 16, speed: 25, skills_json: "[]", saves_json: "[]", spells_json: "[]",
+        inventory_json: "[]", conditions_json: "[]",
+        resources_json: JSON.stringify({ hit_dice: 1, class_actions: ["cure_wounds"], spell_slots: { "1": 1 }, class_uses: {} })
+      }]
+    });
+    expect(screen.getAllByText("1st: 1")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Cure Wounds")[0]).toBeInTheDocument();
+    expect(screen.queryByText(/object Object/)).toBeNull();
+  });
 });

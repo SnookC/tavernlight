@@ -186,5 +186,6 @@ async def analyse_world_update(
         quest_started=started,
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=completed,
+        spells_cast=tuple(" ".join(line.split())[:120] for line in extracted.spells_cast[:6]),
         npc_attitudes=tuple(" ".join(line.split())[:240] for line in extracted.npc_attitudes[:6]),
     )

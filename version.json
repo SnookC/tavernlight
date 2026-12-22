@@ -1,4 +1,4 @@
 {
-  "version": "0.8.0",
-  "notes": "Map of places you've visited in the Journal; the GM remembers the roads you've travelled; NPC feelings in your vault; 'not hostile' no longer reads as hostile."
+  "version": "0.9.0",
+  "notes": "Spells follow the rules outside fights: the GM knows each caster's spells and slots, casting spends slots, and the Party sheet shows them in plain words."
 }

@@ -1,0 +1,104 @@
+"""Spells outside fights: the GM sees each caster's spells and slots, and casting spends them.
+
+Fights spend slots in the combat engine; this covers everything else.
+"""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character, Turn
+from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources
+
+CANTRIPS = frozenset({"sacred_flame", "fire_bolt", "vicious_mockery"})
+_ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
+
+
+def _ordinal(level: int) -> str:
+    return _ORDINAL.get(level, f"{level}th")
+
+
+def known_spells(character: Character) -> list[tuple[str, int]]:
+    """(name, level) for each spell the character can cast now; cantrips are level 0."""
+    spells = []
+    for action in CLASSES.get(character.character_class, {}).get("actions", []):
+        entry = COMBAT_ACTIONS.get(action, {})
+        if action not in CANTRIPS and "spell_level" not in entry:
+            continue
+        if int(entry.get("min_level") or 1) > character.level:
+            continue
+        spells.append((str(entry["label"]), int(entry.get("spell_level") or 0)))
+    return spells
+
+
+def _resources(character: Character) -> dict:
+    return normalise_resources(
+        character.character_class, character.level, json.loads(character.resources_json or "{}")
+    )
+
+
+def spell_summary(character: Character) -> str:
+    spells = known_spells(character)
+    if not spells:
+        return ""
+    listed = ", ".join(
+        f"{name} ({'cantrip' if level == 0 else _ordinal(level)})" for name, level in spells
+    )
+    maximum = _resources_max(character)
+    left = _resources(character).get("spell_slots", {})
+    slots = ", ".join(
+        f"{_ordinal(int(level))} {left.get(level, 0)}/{total}" for level, total in maximum.items()
+    )
+    return f"spells {listed}" + (f"; spell slots left {slots}" if slots else "; no spell slots")
+
+
+def _resources_max(character: Character) -> dict[str, int]:
+    from dndllm26.game.catalog import spell_slots
+
+    return spell_slots(character.character_class, character.level)
+
+
+def spend_spells(session: Session, campaign_id: int, cast: tuple[str, ...]) -> None:
+    """Spend a slot for each leveled spell the story says was cast; cantrips are free."""
+    party = list(
+        session.exec(
+            select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+        ).all()
+    )
+    for line in cast:
+        who, colon, spell = line.partition(":")
+        if not colon:
+            who, spell = "", who
+        spell = " ".join(spell.split()).strip(" .").casefold()
+        who = " ".join(who.split()).casefold()
+        casters = [
+            character
+            for character in party
+            if character.current_hp > 0
+            and (not who or character.name.casefold() == who)
+            and any(name.casefold() == spell for name, _level in known_spells(character))
+        ]
+        if not casters:
+            continue
+        caster = casters[0]
+        name, level = next(
+            (name, level) for name, level in known_spells(caster) if name.casefold() == spell
+        )
+        if level == 0:
+            continue
+        resources = _resources(caster)
+        slots = resources.get("spell_slots", {})
+        usable = sorted(int(key) for key, left in slots.items() if int(key) >= level and left > 0)
+        if not usable:
+            note = f"{caster.name} has no spell slot left for {name}."
+        else:
+            slot = str(usable[0])
+            slots[slot] -= 1
+            resources["spell_slots"] = slots
+            caster.resources_json = json.dumps(resources)
+            session.add(caster)
+            note = f"{caster.name} casts {name} ({_ordinal(int(slot))}-level slot, {slots[slot]} left)."
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
+        session.flush()

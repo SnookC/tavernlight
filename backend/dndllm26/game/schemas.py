@@ -75,6 +75,7 @@ class WorldUpdateOutput(BaseModel):
     quest_objective: str = ""
     quest_completed: str = ""
     npc_attitudes: list[str] = Field(default_factory=list)
+    spells_cast: list[str] = Field(default_factory=list)
     location_changed: StrictBool = False
     objective_changed: StrictBool = False
 

@@ -29,6 +29,8 @@ TRUE_GM_RULES = (
     "out. Never soften a consequence: failure costs something, and heroes can die."
     " Play every NPC consistent with how they feel about the hero: grudges and favours are"
     " remembered, and feelings change only through what the hero does."
+    " Only spells on a character's sheet can be cast. A spell of 1st level or higher needs a free"
+    " spell slot of that level or higher; with none left, the magic fails to come. Cantrips are free."
 )
 DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "
@@ -403,7 +405,8 @@ def _context_block(context: CampaignContext) -> str:
         f"level {character.level} "
         f"{character.ancestry} {character.character_class}; HP {character.current_hp}/{character.max_hp}; "
         f"AC {character.armor_class}; abilities {dict(character.abilities)}; skills {', '.join(character.skills)}; "
-        f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}. "
+        f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
+        f"{'; ' + character.spells if character.spells else ''}. "
         f"Backstory: {character.backstory}"
         for character in context.characters
     )
@@ -626,6 +629,12 @@ is not already an active quest; otherwise leave both empty. Never invent quests 
 """
 
 
+_SPELL_TRACKING = """
+Spells. In spells_cast list each spell a party member actually finished casting in this narration,
+as "Name: Spell". Leave it empty when nobody cast a spell.
+"""
+
+
 def _npc_tracking(current: WorldSnapshot | None) -> str:
     known = "; ".join(current.npc_feelings) if current and current.npc_feelings else "none yet"
     return f"""
@@ -724,7 +733,7 @@ had taken. Write each as a short item with its amount, e.g. "2 healing potions",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
 Leave both lists empty when nothing changed.
-{_quest_tracking(current)}{_npc_tracking(current)}{_adventure_tracking(adventure)}""".strip()
+{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_adventure_tracking(adventure)}""".strip()
     return system, user
 
 

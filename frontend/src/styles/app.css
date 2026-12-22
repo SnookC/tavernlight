@@ -2134,3 +2134,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .travel-map .map-place.current circle { fill: var(--gold); stroke: var(--gold-deep); }
 .travel-map .map-place.current text { fill: var(--gold); font-weight: 600; }
 .travel-map .map-place text { paint-order: stroke; stroke: #15151f; stroke-width: 4px; stroke-linejoin: round; }
+
+/* Character sheet resources */
+.sheet-resources { display: grid; gap: 6px; margin: 10px 0 0; }
+.sheet-resources div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; }
+.sheet-resources dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.sheet-resources dd { margin: 0; }
