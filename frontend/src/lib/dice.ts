@@ -16,7 +16,11 @@ export type RollHeadline = { title: string; tone: "success" | "failure" | "criti
 export function rollHeadline(roll: RollResult): RollHeadline {
   const success = roll.outcome.toLowerCase().startsWith("success");
   const d20 = /d20/i.test(roll.formula);
-  const kept = roll.rolls.length > 1 ? (success ? Math.max(...roll.rolls) : Math.min(...roll.rolls)) : roll.rolls[0];
+  const keepHigh = /kh1/i.test(roll.formula);
+  const keepLow = /kl1/i.test(roll.formula);
+  const kept = roll.rolls.length > 1
+    ? (keepHigh ? Math.max(...roll.rolls) : keepLow ? Math.min(...roll.rolls) : success ? Math.max(...roll.rolls) : Math.min(...roll.rolls))
+    : roll.rolls[0];
   const modifier = roll.modifier > 0 ? ` + ${roll.modifier}` : roll.modifier < 0 ? ` − ${Math.abs(roll.modifier)}` : "";
   const dice = roll.rolls.length > 1 ? `(${roll.rolls.join(", ")})` : `${roll.rolls[0] ?? ""}`;
   const versus = roll.dc === null ? "" : ` vs DC ${roll.dc}`;

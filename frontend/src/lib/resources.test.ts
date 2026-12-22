@@ -26,6 +26,11 @@ describe("readResources", () => {
     ]);
   });
 
+  test("inspiration shows when the hero has it", () => {
+    expect(readResources(JSON.stringify({ inspiration: true }))).toEqual([["Inspiration", "Yes: spend it on a roll"]]);
+    expect(readResources(JSON.stringify({ inspiration: false }))).toEqual([]);
+  });
+
   test("broken or empty data shows nothing rather than crashing", () => {
     expect(readResources("not json")).toEqual([]);
     expect(readResources("{}")).toEqual([]);

@@ -640,6 +640,12 @@ only: blinded, charmed, deafened, exhausted, frightened, grappled, incapacitated
 poisoned, prone, restrained, stunned, wounded. Leave each empty when nothing like that happened.
 """
 
+_INSPIRATION_TRACKING = """
+Inspiration. In inspiration_awarded write a short reason only when the player's choice in this
+narration was especially true to their hero's character, clever, or brave at a real cost. This is
+rare: most turns leave it empty, and simply succeeding never earns it.
+"""
+
 _SPELL_TRACKING = """
 Spells. In spells_cast list each spell a party member actually finished casting in this narration,
 as "Name: Spell". Leave it empty when nobody cast a spell.
@@ -764,7 +770,7 @@ had taken. Write each as a short item with its amount, e.g. "2 healing potions",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
 Leave both lists empty when nothing changed.
-{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_adventure_tracking(adventure)}""".strip()
+{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_INSPIRATION_TRACKING}{_adventure_tracking(adventure)}""".strip()
     return system, user
 
 

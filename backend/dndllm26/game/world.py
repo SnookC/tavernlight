@@ -65,6 +65,22 @@ def _merge_npcs(
 MAX_QUEST_TITLE_WORDS = 8
 
 
+def _real_reason(extracted: WorldUpdateOutput) -> str:
+    """An Inspiration reason, unless the model just echoed the scene summary into it."""
+    reason = " ".join(extracted.inspiration_awarded.split())[:160]
+    echoes = {
+        " ".join(value.split()).casefold().strip(" .")
+        for value in (
+            extracted.summary,
+            extracted.location,
+            extracted.objective,
+            *extracted.choices,
+        )
+        if value
+    }
+    return "" if reason.casefold().strip(" .") in echoes else reason
+
+
 def _lines(values: list[str], limit: int = 6) -> tuple[str, ...]:
     return tuple(" ".join(value.split())[:200] for value in values[:limit] if value.strip())
 
@@ -190,6 +206,7 @@ async def analyse_world_update(
         quest_started=started,
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=completed,
+        inspiration_awarded=_real_reason(extracted),
         harm=_lines(extracted.harm),
         healing=_lines(extracted.healing),
         conditions_gained=_lines(extracted.conditions_gained),

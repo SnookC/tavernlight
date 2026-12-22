@@ -24,3 +24,10 @@ test("headline names the outcome and natural 20s and 1s", () => {
 test("plain rolls read naturally", () => {
   expect(rollHeadline(roll("1d20", [10], { modifier: 0, total: 10, outcome: "failure" })).math).toBe("Rolled 10 vs DC 15");
 });
+
+test("an inspired roll keeps the higher die even when it still fails", () => {
+  const failed = roll("2d20kh1+3", [1, 9], { total: 12, outcome: "failure" });
+  expect(rollHeadline(failed).title).toBe("Failure");
+  const crit = roll("2d20kh1+3", [20, 2], { total: 23, outcome: "success" });
+  expect(rollHeadline(crit).title).toBe("Natural 20!");
+});

@@ -151,3 +151,4 @@ class WorldUpdate:
     healing: tuple[str, ...] = ()
     conditions_gained: tuple[str, ...] = ()
     conditions_lost: tuple[str, ...] = ()
+    inspiration_awarded: str = ""

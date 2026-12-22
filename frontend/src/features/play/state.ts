@@ -18,6 +18,7 @@ export type RetryOperation =
       campaignId: number;
       pendingRollId: number;
       idempotencyKey: string;
+      useInspiration?: boolean;
     }
   | {
       kind: "combat";

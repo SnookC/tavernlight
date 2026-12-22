@@ -5,12 +5,12 @@ from dataclasses import asdict, replace
 import logging
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session
 
 from dndllm26.api.deps import get_resources
-from dndllm26.api.schemas import PlayerAction, validate_idempotency_key
+from dndllm26.api.schemas import PlayerAction, RollResolveRequest, validate_idempotency_key
 from dndllm26.api.sse import SseEmitter, stream_headers
 from dndllm26.core.errors import AppError, ModelResponseError
 from dndllm26.core.resources import AppResources
@@ -377,6 +377,7 @@ async def resolve_roll_stream(
     campaign_id: int,
     pending_roll_id: int,
     request: Request,
+    payload: RollResolveRequest | None = Body(default=None),
     idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
     resources: AppResources = Depends(get_resources),
 ) -> StreamingResponse:
@@ -387,6 +388,7 @@ async def resolve_roll_stream(
             campaign_id=campaign_id,
             pending_roll_id=pending_roll_id,
             idempotency_key=key,
+            use_inspiration=bool(payload and payload.use_inspiration),
         )
 
     correlation_id = request.state.request_id

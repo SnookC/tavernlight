@@ -64,7 +64,7 @@ export function PlayScreen({
   onSubmitAction: (content: string) => Promise<void>;
   onSubmitCombatAction: (encounterId: number, actionId: string, targetId: number | null,
     destinationLane?: "front" | "back" | null) => Promise<void>;
-  onResolvePendingRoll: () => Promise<void>;
+  onResolvePendingRoll: (useInspiration?: boolean) => Promise<void>;
   onGenerateOpening: () => Promise<void>;
   onRetry: () => Promise<void>;
   onCancel: () => void;
@@ -158,6 +158,7 @@ export function PlayScreen({
             <RollPrompt
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}
+              inspired={heroInspired(detail.characters)}
               onResolve={onResolvePendingRoll}
             />
           )}
@@ -408,14 +409,26 @@ function SceneViewport({
   );
 }
 
+function heroInspired(characters: CampaignDetail["characters"]): boolean {
+  const hero = characters.find((character) => character.role === "protagonist");
+  if (!hero) return false;
+  try {
+    return JSON.parse(hero.resources_json || "{}").inspiration === true;
+  } catch {
+    return false;
+  }
+}
+
 function RollPrompt({
   pendingRoll,
   streaming,
+  inspired,
   onResolve
 }: {
   pendingRoll: PendingRoll;
   streaming: boolean;
-  onResolve: () => Promise<void>;
+  inspired: boolean;
+  onResolve: (useInspiration?: boolean) => Promise<void>;
 }) {
   const resuming = pendingRoll.status === "resolved";
   return (
@@ -437,10 +450,16 @@ function RollPrompt({
           <span>{pendingRoll.formula}</span>
           <span>DC {pendingRoll.dc}</span>
         </div>
-        <button type="button" onClick={() => void onResolve()} disabled={streaming}>
+        <button type="button" onClick={() => void onResolve(false)} disabled={streaming}>
           {streaming ? <LoaderCircle className="spin" size={20} /> : <Dice5 size={20} />}
           {streaming ? "Resolving..." : resuming ? "Resume Resolution" : "Roll Dice"}
         </button>
+        {inspired && !resuming && /^1d20/i.test(pendingRoll.formula) && (
+          <button type="button" className="inspired-roll" onClick={() => void onResolve(true)} disabled={streaming}>
+            <Sparkles size={18} aria-hidden="true" />
+            Roll with Inspiration (advantage)
+          </button>
+        )}
       </div>
     </Dialog>
   );

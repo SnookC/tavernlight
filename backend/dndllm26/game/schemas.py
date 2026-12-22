@@ -80,6 +80,7 @@ class WorldUpdateOutput(BaseModel):
     healing: list[str] = Field(default_factory=list)
     conditions_gained: list[str] = Field(default_factory=list)
     conditions_lost: list[str] = Field(default_factory=list)
+    inspiration_awarded: str = ""
     location_changed: StrictBool = False
     objective_changed: StrictBool = False
 

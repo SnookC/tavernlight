@@ -2144,3 +2144,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* Story so far */
 .chronicle { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-family: ui-serif, Georgia, serif; line-height: 1.5; }
 .chronicle li::marker { color: var(--gold); }
+
+/* Roll with Inspiration */
+.inspired-roll { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(245, 216, 138, 0.08) !important; }

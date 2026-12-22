@@ -18,6 +18,7 @@ export function readResources(json: string): [string, string][] {
     return [];
   }
   const rows: [string, string][] = [];
+  if (parsed.inspiration === true) rows.push(["Inspiration", "Yes: spend it on a roll"]);
   if (typeof parsed.hit_dice === "number") rows.push(["Hit dice", String(parsed.hit_dice)]);
   const slots = Object.entries(record(parsed.spell_slots));
   if (slots.length > 0) {

@@ -57,7 +57,8 @@ function renderScreen(
   streaming = false,
   stateOverrides: Partial<PlayState> = {},
   utilityDrawer: "party" | "journal" | null = mutationPending ? "journal" : null,
-  screenDetail: CampaignDetail = detail
+  screenDetail: CampaignDetail = detail,
+  extraProps: Record<string, unknown> = {}
 ) {
   return render(
     <PlayScreen
@@ -90,6 +91,7 @@ function renderScreen(
       maxActionChars={2_000}
       successor={{ heroes: [{ id: 9, name: "Brin", ancestry: "Elf", character_class: "Rogue", level: 1 } as never],
         onChoose: vi.fn(async () => undefined), onOpenHeroes: vi.fn() }}
+      {...extraProps}
     />
   );
 }
@@ -369,5 +371,36 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getAllByText("1st: 1")[0]).toBeInTheDocument();
     expect(screen.getAllByText("Cure Wounds")[0]).toBeInTheDocument();
     expect(screen.queryByText(/object Object/)).toBeNull();
+  });
+
+  test("an inspired hero can roll with Inspiration", async () => {
+    const onResolve = vi.fn(async () => undefined);
+    const pendingRoll = {
+      id: 4, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const
+    };
+    const hero = {
+      id: 3, campaign_id: 1, role: "protagonist" as const, name: "Tobin",
+      ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 1,
+      strength: 12, dexterity: 10, constitution: 14, intelligence: 10, wisdom: 16, charisma: 10,
+      max_hp: 10, current_hp: 10, armor_class: 16, speed: 25, skills_json: "[]", saves_json: "[]",
+      spells_json: "[]", inventory_json: "[]", conditions_json: "[]",
+      resources_json: JSON.stringify({ inspiration: true })
+    };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, { ...detail, characters: [hero] },
+      { onResolvePendingRoll: onResolve });
+    await userEvent.click(screen.getByRole("button", { name: "Roll with Inspiration (advantage)" }));
+    expect(onResolve).toHaveBeenCalledWith(true);
+  });
+
+  test("no Inspiration button without Inspiration", () => {
+    renderScreen(null, false, {
+      phase: "roll_required",
+      pendingRoll: {
+        id: 4, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+        skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending"
+      }
+    });
+    expect(screen.queryByRole("button", { name: /Inspiration/ })).toBeNull();
   });
 });

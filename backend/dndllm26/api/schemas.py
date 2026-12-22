@@ -137,6 +137,10 @@ class CombatAction(BaseModel):
     destination_lane: Literal["front", "back"] | None = None
 
 
+class RollResolveRequest(BaseModel):
+    use_inspiration: bool = False
+
+
 class RestRequest(BaseModel):
     kind: Literal["short", "long"]
     hit_dice: int = Field(default=1, ge=0, le=5)

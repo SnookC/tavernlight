@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
+from dndllm26.game.inspiration import award_inspiration, spend_inspiration
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
 from dndllm26.db.models import (
@@ -37,7 +38,7 @@ from dndllm26.game.campaigns import (
     pending_roll_snapshot,
     touch_campaign,
 )
-from dndllm26.game.dice import RandomSource, outcome_for, roll_formula
+from dndllm26.game.dice import RandomSource, RollResult, outcome_for, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.progression import award_milestone, finish_quest
 from dndllm26.game.text import is_similar_choice
@@ -606,6 +607,8 @@ def persist_narrative(
     if active_encounter(session, request.campaign_id) is None:  # fights spend their own slots
         spend_spells(session, request.campaign_id, world_update.spells_cast)
     apply_harm(session, request.campaign_id, world_update)
+    if world_update.inspiration_awarded:
+        award_inspiration(session, request.campaign_id, world_update.inspiration_awarded)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"
@@ -659,6 +662,7 @@ def prepare_roll_resolution(
     prompt_history_limit: int = 14,
     stale_seconds: int = 900,
     random_source: RandomSource | None = None,
+    use_inspiration: bool = False,
 ) -> RollPreparation:
     playable_campaign(session, campaign_id)
     pending = session.get(PendingRoll, pending_roll_id)
@@ -760,7 +764,9 @@ def prepare_roll_resolution(
         status="processing",
         action_text=pending.action_text,
         request_payload_json=json.dumps(
-            {"pending_roll_id": pending_roll_id}, sort_keys=True, separators=(",", ":")
+            {"pending_roll_id": pending_roll_id, "use_inspiration": use_inspiration},
+            sort_keys=True,
+            separators=(",", ":"),
         ),
         pending_roll_id=pending.id,
     )
@@ -785,11 +791,27 @@ def prepare_roll_resolution(
             if result.rowcount != 1:
                 raise ConflictError("This roll has already been claimed by another request.")
             dice = roll_formula(pending.formula, random_source=random_source)
+            inspired = (
+                use_inspiration
+                and dice.formula.startswith("1d20")
+                and spend_inspiration(session, campaign_id)
+            )
+            if inspired:
+                second = roll_formula(pending.formula, random_source=random_source)
+                both = [dice.rolls[0], second.rolls[0]]
+                modifier_text = f"{dice.modifier:+d}" if dice.modifier else ""
+                dice = RollResult(
+                    formula=f"2d20kh1{modifier_text}",
+                    rolls=both,
+                    modifier=dice.modifier,
+                    total=max(both) + dice.modifier,
+                )
+            natural = max(dice.rolls) if inspired else (dice.rolls[0] if dice.rolls else 0)
             outcome = outcome_for(dice.total, pending.dc)
-            if dice.formula.startswith("1d20") and dice.rolls:
-                if dice.rolls[0] == 20:
+            if dice.formula.startswith(("1d20", "2d20kh1")) and dice.rolls:
+                if natural == 20:
                     outcome = "success"
-                elif dice.rolls[0] == 1:
+                elif natural == 1:
                     outcome = "failure"
             roll = DiceRoll(
                 campaign_id=campaign_id,
@@ -822,6 +844,7 @@ def prepare_roll_resolution(
                     f"{pending.ability}{f' ({pending.skill})' if pending.skill else ''}: "
                     f"{dice.formula} -> {dice.rolls}{modifier} = {dice.total} "
                     f"vs DC {pending.dc}: {outcome}"
+                    f"{' (Inspiration spent: rolled with advantage)' if inspired else ''}"
                 ),
             )
             session.add(roll_turn)
