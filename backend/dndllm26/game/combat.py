@@ -812,15 +812,27 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     elif kind == "move":
         actor.lane = str(context.get("destination_lane") or actor.lane)
         events.append(f"{actor.name} moves to the {actor.lane} lane.")
-    elif kind == "heal" and target:
+    elif kind == "heal" and (target or definition.get("target") == "party"):
         healing_total = roll.total + (
             _character_level(session, actor) if action_id == "second_wind" else 0
         )
-        healed = min(target.max_hp - target.current_hp, max(1, healing_total))
-        target.current_hp += healed
-        target.death_successes = target.death_failures = 0
-        events.append(f"{actor.name} restores {healed} HP to {target.name}.")
-        session.add(target)
+        recipients = (
+            [
+                item
+                for item in _combatants(session, encounter.id)
+                if item.side == "party" and not item.defeated
+            ]
+            if definition.get("target") == "party"
+            else [target]
+        )
+        for recipient in recipients:
+            if recipient is None:
+                continue
+            healed = min(recipient.max_hp - recipient.current_hp, max(1, healing_total))
+            recipient.current_hp += healed
+            recipient.death_successes = recipient.death_failures = 0
+            events.append(f"{actor.name} restores {healed} HP to {recipient.name}.")
+            session.add(recipient)
     elif kind == "condition":
         targets = (
             [item for item in _combatants(session, encounter.id) if item.side == "party"]
