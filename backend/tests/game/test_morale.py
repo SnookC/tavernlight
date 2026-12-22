@@ -152,4 +152,40 @@ def test_dropping_half_of_them_in_a_real_turn_can_end_the_fight(engine, monkeypa
         events = apply_combat_roll(session, pending.id, roll)
         session.refresh(encounter)
         assert encounter.status == "victory"
+        assert any("break and flee" in event or "surrender" in event for event in events)
+
+
+def test_beaten_people_sometimes_surrender_instead_of_running(engine) -> None:
+    class Rolls:
+        def __init__(self, *values: int) -> None:
+            self.values = list(values)
+
+        def randint(self, _low: int, _high: int) -> int:
+            return self.values.pop(0)
+
+    with Session(engine) as session:
+        encounter, foes = _fight(session, ["bandit", "bandit"])
+        _down(session, foes[0])
+        events: list[str] = []
+        assert check_morale(session, encounter, events, dice=Rolls(4, 2)) is True  # nerve 4, d6 2
+        assert any("surrender" in event for event in events)
+        session.refresh(foes[1])
+        resources = json.loads(foes[1].resources_json)
+        assert resources.get("surrendered") is True and not resources.get("fled")
+
+
+def test_beasts_never_surrender(engine) -> None:
+    class Rolls:
+        def __init__(self, *values: int) -> None:
+            self.values = list(values)
+
+        def randint(self, _low: int, _high: int) -> int:
+            return self.values.pop(0)
+
+    with Session(engine) as session:
+        encounter, foes = _fight(session, ["wolf", "wolf"])
+        assert len(foes) == 2
+        _down(session, foes[0])
+        events: list[str] = []
+        assert check_morale(session, encounter, events, dice=Rolls(4, 1)) is True
         assert any("break and flee" in event for event in events)

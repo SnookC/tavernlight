@@ -1259,17 +1259,29 @@ def check_morale(
     if nerve >= MORALE_DC:
         events.append(f"Morale check: {nerve} vs DC {MORALE_DC}. The enemy holds its ground.")
         return False
+    from dndllm26.game.loot import PEOPLE
+
     names = sorted({item.name for item in standing})
+    surrender = (
+        all(enemy_key(item) in PEOPLE for item in standing)
+        and roll_formula("1d6", random_source=dice).total <= 3
+    )
     for item in standing:
         resources = json.loads(item.resources_json)
-        resources["fled"] = True
+        resources["surrendered" if surrender else "fled"] = True
         item.resources_json = json.dumps(resources)
         item.defeated = True
         session.add(item)
-    events.append(
-        f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
-        f"{', '.join(names)} break and flee."
-    )
+    if surrender:
+        events.append(
+            f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
+            f"{', '.join(names)} throw down their weapons and surrender."
+        )
+    else:
+        events.append(
+            f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
+            f"{', '.join(names)} break and flee."
+        )
     _finish_victory(session, encounter, events)
     return True
 

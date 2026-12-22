@@ -1,4 +1,4 @@
 {
-  "version": "0.19.9",
-  "notes": "Enemy health shown in words, not numbers."
+  "version": "0.20.0",
+  "notes": "Beaten people may surrender instead of fleeing."
 }

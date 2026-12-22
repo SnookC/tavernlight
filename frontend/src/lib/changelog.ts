@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.0",
+    title: "Surrender",
+    items: ["When beaten people lose their nerve (bandits, cultists, guards, goblins and the like), they may throw down their weapons and surrender instead of running. Now you decide what to do with your prisoners. Beasts and monsters still just run."]
+  },
+  {
     version: "0.19.9",
     title: "Read the enemy",
     items: ["Like a GM behind the screen, the fight no longer shows enemies' hit points and armour class. You see how hurt they look instead: Unhurt, Hurt, Bloodied, Near death or Down. Your party's numbers are still shown."]

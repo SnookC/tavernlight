@@ -62,7 +62,15 @@ def test_foes_who_ran_take_their_purses_with_them(engine, monkeypatch) -> None:
         encounter, foes = _fight(session, ["bandit", "bandit"])
         _down(session, foes[0])
         events: list[str] = []
-        assert check_morale(session, encounter, events, dice=Die(1)) is True
+
+        class Rolls:
+            def __init__(self, *values: int) -> None:
+                self.values = list(values)
+
+            def randint(self, _low: int, _high: int) -> int:
+                return self.values.pop(0)
+
+        assert check_morale(session, encounter, events, dice=Rolls(1, 6)) is True  # they run
         assert seen == [["bandit"]]
         assert not any("search the fallen" in event for event in events)
 
