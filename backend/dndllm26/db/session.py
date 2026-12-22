@@ -70,14 +70,75 @@ def daily_backup(path: Path | None, *, today: date | None = None) -> Path | None
             db.backup(copy)
         partial.replace(target)
         made = target
-    old = sorted(folder.glob(f"{path.stem}-????-??-??.db"))
+    old = sorted(folder.glob(f"{path.stem}-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].db"))
     for stale in old[:-BACKUPS_KEPT]:
         stale.unlink(missing_ok=True)
     return made
 
 
+RESTORE_REQUEST = "restore-request.txt"
+
+
+def _backup_names(path: Path) -> list[Path]:
+    folder = path.parent / "backups"
+    if not folder.is_dir():
+        return []
+    return sorted(
+        (item for item in folder.glob("*.db") if item.is_file()),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
+
+
+def list_backups(path: Path | None) -> list[dict[str, object]]:
+    """Saved copies, newest first."""
+    if path is None:
+        return []
+    return [
+        {"name": item.name, "size": item.stat().st_size, "modified": item.stat().st_mtime}
+        for item in _backup_names(path)
+    ]
+
+
+def request_restore(path: Path, name: str) -> None:
+    """Ask for a backup to replace the save the next time the app starts."""
+    if name not in {item.name for item in _backup_names(path)}:
+        raise ValueError("That backup was not found.")
+    (path.parent / RESTORE_REQUEST).write_text(name, encoding="utf-8")
+
+
+def apply_pending_restore(path: Path | None) -> bool:
+    """Before the database opens: keep the current save, then put the chosen backup in its place."""
+    import shutil
+    from datetime import datetime
+
+    if path is None:
+        return False
+    request = path.parent / RESTORE_REQUEST
+    if not request.exists():
+        return False
+    name = request.read_text(encoding="utf-8").strip()
+    request.unlink(missing_ok=True)
+    chosen = next((item for item in _backup_names(path) if item.name == name), None)
+    if chosen is None:
+        return False
+    if path.exists():
+        import sqlite3
+        from contextlib import closing
+
+        stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+        keep = path.parent / "backups" / f"{path.stem}-before-restore-{stamp}.db"
+        with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(keep)) as copy:
+            db.backup(copy)  # reads any unsaved journal too
+    for leftover in (path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")):
+        leftover.unlink(missing_ok=True)
+    shutil.copy2(chosen, path)
+    return True
+
+
 def initialise_database(settings: Settings) -> Engine:
     settings.prepare_filesystem()
+    apply_pending_restore(settings.database_path)
     validate_existing_database(settings.database_path)
     _backup_before_upgrade(settings.database_path)
     engine = create_database_engine(settings)

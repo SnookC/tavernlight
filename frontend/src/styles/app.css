@@ -2235,3 +2235,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .tally-panel dl > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .tally-panel dt { color: var(--muted); font-size: 12px; }
 .tally-panel dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--gold); }
+
+.backups-panel ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.backups-panel li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.backups-panel small { color: var(--muted); }
+.backup-confirm { margin-top: 10px; padding: 10px; border: 1px solid var(--gold-deep); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.backup-confirm p { flex-basis: 100%; margin: 0; }
+.backup-message { margin-top: 8px; color: var(--gold); }

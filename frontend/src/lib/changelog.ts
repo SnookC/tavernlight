@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.1",
+    title: "Restore a backup",
+    items: ["Settings lists your daily backups. Choose one and, the next time Tavernlight starts, it replaces your save. Your current save is copied into the backups folder first, so nothing is lost."]
+  },
+  {
     version: "0.19.0",
     title: "Daily backups",
     items: ["Your save is now copied once a day into the data\\backups folder, and the last seven days are kept. If something ever goes wrong, you lose at most a day."]

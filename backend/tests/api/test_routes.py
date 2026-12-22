@@ -303,3 +303,14 @@ def test_campaign_detail_carries_the_tally(settings) -> None:
         campaign = _create_campaign(client)
         tally = client.get(f"/api/campaigns/{campaign['id']}").json()["tally"]
         assert tally["fights_won"] == 0 and tally["moves"] == 0
+
+
+def test_backups_can_be_listed_and_one_chosen_for_the_next_start(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        listed = client.get("/api/backups").json()
+        assert len(listed) == 1 and listed[0]["name"].startswith("test-")
+        chosen = client.post("/api/backups/restore", json={"name": listed[0]["name"]})
+        assert chosen.status_code == 200 and "restart" in chosen.json()["message"].lower()
+        assert (settings.database_path.parent / "restore-request.txt").read_text() == listed[0]["name"]
+        assert client.post("/api/backups/restore", json={"name": "../test.db"}).status_code == 422

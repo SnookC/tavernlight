@@ -37,3 +37,39 @@ def test_only_the_newest_seven_are_kept(tmp_path: Path) -> None:
 def test_no_save_yet_means_no_backup(tmp_path: Path) -> None:
     assert daily_backup(tmp_path / "missing.db", today=date(2026, 12, 22)) is None
     assert daily_backup(None) is None
+
+
+def test_a_requested_restore_happens_at_the_next_start_and_keeps_the_current_save(
+    tmp_path: Path,
+) -> None:
+    from dndllm26.db.session import apply_pending_restore, list_backups, request_restore
+
+    save = tmp_path / "tavernlight.db"
+    _save(save)
+    daily_backup(save, today=date(2026, 12, 20))
+    with sqlite3.connect(save) as db:
+        db.execute("insert into t values (2)")
+    (tmp_path / "tavernlight.db-wal").write_text("stale")
+    assert [item["name"] for item in list_backups(save)] == ["tavernlight-2026-12-20.db"]
+    request_restore(save, "tavernlight-2026-12-20.db")
+    assert apply_pending_restore(save) is True
+    with sqlite3.connect(save) as db:
+        assert db.execute("select count(*) from t").fetchone() == (1,)
+    assert not (tmp_path / "tavernlight.db-wal").exists()
+    kept = [p.name for p in (tmp_path / "backups").iterdir() if "before-restore" in p.name]
+    assert len(kept) == 1
+    with sqlite3.connect(tmp_path / "backups" / kept[0]) as db:
+        assert db.execute("select count(*) from t").fetchone() == (2,)
+    assert apply_pending_restore(save) is False
+
+
+def test_restore_refuses_names_outside_the_backups_folder(tmp_path: Path) -> None:
+    import pytest
+
+    from dndllm26.db.session import request_restore
+
+    save = tmp_path / "tavernlight.db"
+    _save(save)
+    for bad in ("../tavernlight.db", "nope.db", "tavernlight-2026-12-20.db"):
+        with pytest.raises(ValueError):
+            request_restore(save, bad)

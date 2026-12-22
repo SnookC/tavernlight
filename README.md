@@ -42,7 +42,7 @@ save is kept beside it (`tavernlight.before-v<N>.db`), and a "What's new" window
 changed since the version you last used.
 
 The app also copies your save into `data\backups` once a day and keeps the last seven, so a
-bad day never costs more than a day.
+bad day never costs more than a day. Settings → Backups can put one of them back.
 
 ## Credits
 
