@@ -1059,8 +1059,10 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
+            raw = damage
+            absorbed_events: list[str] = []
             if target.side == "party":
-                damage = wild_shape_absorb(target, damage, events)
+                damage = wild_shape_absorb(target, damage, absorbed_events)
             before = damage
             if target.side == "party":
                 damage = uncanny_dodge(
@@ -1074,7 +1076,14 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             _remove_condition(target, "sleeping")
             if target.side == "enemy":
                 target.defeated = target.current_hp == 0
-            events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+            if raw != before:
+                events.append(
+                    f"{actor.name} hits {target.name} for {raw} damage; the wolf form takes "
+                    f"{raw - before} and {damage} gets through."
+                )
+                events.extend(absorbed_events)
+            else:
+                events.append(f"{actor.name} hits {target.name} for {damage} damage.")
             if target.side == "party" and damage < before:
                 events.append(f"{target.name} twists aside and takes only half (Uncanny Dodge).")
             life_drain(session, actor, target, damage, events)
