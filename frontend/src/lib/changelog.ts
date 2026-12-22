@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.4",
+    title: "Foes faced",
+    items: ["The Journal keeps your own monster notes: every kind of foe you've met, how many you beat and how many ran or surrendered. Beat two of a kind and you learn roughly how tough they are."]
+  },
+  {
     version: "0.20.3",
     title: "A shorter What's new",
     items: ["After a big update, What's new shows the latest eight changes in full and lists the rest by name, with a button to read them all."]

@@ -123,6 +123,7 @@ export type CampaignDetail = {
   map?: TravelMapData;
   chronicle?: string[];
   tally?: Tally;
+  foes_faced?: FoeFaced[];
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };
   avoid?: string;
@@ -407,4 +408,13 @@ export interface Tally {
   natural_20s: number;
   natural_1s: number;
   gold_found: number;
+}
+
+export interface FoeFaced {
+  name: string;
+  met: number;
+  defeated: number;
+  fled: number;
+  surrendered: number;
+  known: string;
 }

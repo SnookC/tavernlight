@@ -1,0 +1,26 @@
+import { Skull } from "lucide-react";
+import type { FoeFaced } from "../../types";
+
+/** The party's own monster notes: what they've fought and what beating it twice taught them. */
+export function FoesPanel({ foes }: { foes?: FoeFaced[] }) {
+  if (!foes || foes.length === 0) return null;
+  return (
+    <section className="rail-panel foes-panel">
+      <div className="panel-title"><Skull size={16} aria-hidden="true" /><strong>Foes faced</strong></div>
+      <ul>
+        {foes.map((foe) => {
+          const parts = [`Met ${foe.met}`, `beaten ${foe.defeated}`];
+          if (foe.fled) parts.push(`fled ${foe.fled}`);
+          if (foe.surrendered) parts.push(`surrendered ${foe.surrendered}`);
+          return (
+            <li key={foe.name}>
+              <strong>{foe.name}</strong>
+              <small>{parts.join(" · ")}</small>
+              <p>{foe.known || "Beat two to learn more."}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

@@ -31,6 +31,7 @@ from dndllm26.db.models import (
 from dndllm26.game.spellcasting import spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
+from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
 from dndllm26.game.table_rules import avoided_topics, player_notes
 from dndllm26.game.places import gm_travel, travel_map
@@ -579,6 +580,7 @@ def campaign_detail(
         "map": travel_map(session, campaign_id),
         "chronicle": _chronicle(session, campaign_id),
         "tally": campaign_tally(session, campaign_id),
+        "foes_faced": foes_faced(session, campaign_id),
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),
         "notes": player_notes(session, campaign_id),

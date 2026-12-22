@@ -303,6 +303,7 @@ def test_campaign_detail_carries_the_tally(settings) -> None:
         campaign = _create_campaign(client)
         tally = client.get(f"/api/campaigns/{campaign['id']}").json()["tally"]
         assert tally["fights_won"] == 0 and tally["moves"] == 0
+        assert client.get(f"/api/campaigns/{campaign['id']}").json()["foes_faced"] == []
 
 
 def test_backups_can_be_listed_and_one_chosen_for_the_next_start(settings) -> None:
