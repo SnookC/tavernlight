@@ -35,13 +35,33 @@ LOOT: dict[str, tuple[str, str, int] | None] = {
     "wolf": None,
     "young_dragon": ("6d6", "gp", 10),
     "zombie": None,
+    "gnoll": ("2d6", "sp", 1),
+    "ghoul": None,
+    "harpy": None,
+    "veteran": ("3d6", "gp", 1),
+    "gargoyle": None,
+    "mimic": ("3d6", "gp", 1),
+    "minotaur": ("2d6", "gp", 1),
 }
 PEOPLE = frozenset(
-    {"bandit", "bugbear", "cultist", "goblin", "guard", "hobgoblin", "kobold", "orc", "thug"}
+    {
+        "bandit",
+        "bugbear",
+        "cultist",
+        "goblin",
+        "guard",
+        "hobgoblin",
+        "kobold",
+        "orc",
+        "thug",
+        "veteran",
+    }
 )
 POTION = "healing potion"
 # Foes who may carry a magic item (1 in 6; a dragon's hoard always holds one).
-GREAT_FOES = frozenset({"troll", "hill_giant", "young_dragon", "wight", "ogre"})
+GREAT_FOES = frozenset(
+    {"troll", "hill_giant", "young_dragon", "wight", "ogre", "minotaur", "mimic"}
+)
 LOOT_EVENT = "loot_found"
 _SMALL_TO_LARGE = ("cp", "sp", "ep", "gp", "pp")
 

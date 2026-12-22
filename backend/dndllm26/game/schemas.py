@@ -30,6 +30,13 @@ EnemyKey = Literal[
     "troll",
     "hill_giant",
     "young_dragon",
+    "gnoll",
+    "ghoul",
+    "harpy",
+    "veteran",
+    "gargoyle",
+    "mimic",
+    "minotaur",
 ]
 
 

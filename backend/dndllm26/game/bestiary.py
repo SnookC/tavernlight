@@ -21,6 +21,11 @@ TRAITS = {
     "goblin": "Shoots past your front line at whoever looks weakest.",
     "hill_giant": "Hurls rocks past your front line at whoever looks weakest.",
     "young_dragon": "Breathes fire over the whole party; a quick dodge halves it.",
+    "ghoul": "Its claws can paralyse (elves are immune): other foes find you easier to hit.",
+    "harpy": "Swoops past your front line at whoever looks weakest.",
+    "gargoyle": "Stone skin: ordinary weapons do half damage; magic weapons and spells don't.",
+    "mimic": "Whatever it hits sticks fast to it until they act.",
+    "minotaur": "Its first hit of a fight is a charging gore for 2d8 extra damage.",
 }
 
 

@@ -40,6 +40,7 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
     "blessed",
+    "paralyzed",
     "dodging",
     "exposed",
     "hindered",
@@ -133,7 +134,14 @@ _TEMPLATE_WORDS = (
     ("hill_giant", r"giants?(?! (?:spiders?|rats?))"),
     ("troll", r"trolls?"),
     ("owlbear", r"owlbears?"),
-    ("wight", r"wights?|ghouls?"),
+    ("ghoul", r"ghouls?|ghasts?"),
+    ("wight", r"wights?|wraiths?"),
+    ("minotaur", r"minotaurs?"),
+    ("gargoyle", r"gargoyles?"),
+    ("mimic", r"mimics?"),
+    ("harpy", r"harp(?:y|ies)"),
+    ("gnoll", r"gnolls?"),
+    ("veteran", r"veterans?|mercenar(?:y|ies)|knights?"),
     ("dire_wolf", r"dire wol(?:f|ves)|worgs?"),
     ("giant_spider", r"spiders?"),
     ("giant_rat", r"rats?"),
@@ -984,6 +992,13 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 damage_total += roll_formula("1d6").total
             if "raging" in _conditions(actor) and action_id == "weapon_attack":
                 damage_total += 2
+            if action_id in WEAPON_BLOWS:
+                bite = action_id == "weapon_attack" and "wild_shape" in _conditions(actor)
+                damage_total = stone_skin(
+                    target,
+                    damage_total,
+                    magical=not bite and _has_magic_weapon(session, actor),
+                )
             target.current_hp = max(0, target.current_hp - damage_total)
             _remove_condition(target, "sleeping")
             events.append(f"{actor.name} hits {target.name} for {damage_total} damage.")
@@ -1105,7 +1120,16 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if "exposed" in target_conditions or "blessed" in _conditions(actor):
             attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
         if attack.total >= defense:
-            damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
+            damage = _after_resistance(
+                target, roll_formula(actor.damage_formula).total + minotaur_charge(actor, events)
+            )
+            if actor.side == "party" and target.side == "enemy":
+                damage = stone_skin(
+                    target,
+                    damage,
+                    magical=_character_class(session, actor) in COMPANION_CANTRIPS
+                    or _has_magic_weapon(session, actor),
+                )
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
             raw = damage
@@ -1145,6 +1169,16 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 for item in combatants:
                     session.add(item)
             life_drain(session, actor, target, damage, events)
+            if target.side == "party" and target.character_id:
+                hit = session.get(Character, target.character_id)
+                ghoul_paralysis(
+                    actor,
+                    target,
+                    hit.ancestry if hit else "",
+                    _con_save(session, target),
+                    events,
+                )
+                mimic_adhesive(actor, target, events)
             if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
                 _add_condition(target, "poisoned")
                 events.append(f"{target.name} is poisoned by the bite.")
@@ -1160,9 +1194,13 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         [
             condition
             for condition in _conditions(protagonist)
-            if condition not in {"dodging", "shielded", "inspired", "hindered"}
+            if condition not in {"dodging", "shielded", "inspired", "hindered", "paralyzed"}
         ]
     )
+    for item in combatants:
+        if item.side == "party" and item is not protagonist and "paralyzed" in _conditions(item):
+            _remove_condition(item, "paralyzed")
+            session.add(item)
     encounter.round_number += 1
     encounter.turn_index = next(
         (index for index, item in enumerate(combatants) if item.id == protagonist.id), 0
@@ -1189,6 +1227,16 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
             bonus -= 2
         return f"1d20{bonus:+d}"
     return "1d20"
+
+
+WEAPON_BLOWS = frozenset({"weapon_attack", "sneak_attack", "flurry_of_blows", "divine_smite"})
+
+
+def _has_magic_weapon(session: Session, combatant: Combatant) -> bool:
+    character = session.get(Character, combatant.character_id) if combatant.character_id else None
+    if character is None:
+        return False
+    return item_bonuses(json.loads(character.inventory_json or "[]"))["attack"] > 0
 
 
 def _weapon_formula(actor: Combatant) -> str:
@@ -1259,7 +1307,7 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
         events.append(f"{actor.name} regenerates: its wounds knit closed.")
 
 
-ARCHERS = frozenset({"goblin", "kobold", "hill_giant"})
+ARCHERS = frozenset({"goblin", "kobold", "hill_giant", "harpy"})
 
 
 def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
@@ -1272,7 +1320,7 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
     return next((item for item in standing if item.lane == "front"), standing[0])
 
 
-UNDEAD = frozenset({"skeleton", "zombie", "wight"})
+UNDEAD = frozenset({"skeleton", "zombie", "wight", "ghoul"})
 
 
 def turn_undead(
@@ -1489,6 +1537,58 @@ def companion_cantrip_hit(
     if spell in FIRE_CANTRIPS and target.current_hp > 0:
         _add_condition(target, "burned")
     return True
+
+
+GHOUL_DC = 10
+PARALYSIS_IMMUNE = frozenset({"Elf", "Half-Elf"})
+
+
+def ghoul_paralysis(
+    actor: Combatant,
+    target: Combatant,
+    ancestry: str,
+    con_save: int,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """A ghoul's claws paralyse (Con save DC 10) until the round ends. Elves are immune."""
+    if enemy_key(actor) != "ghoul" or ancestry in PARALYSIS_IMMUNE or target.current_hp <= 0:
+        return False
+    if roll_formula(f"1d20{con_save:+d}", random_source=dice).total >= GHOUL_DC:
+        return False
+    _add_condition(target, "paralyzed")
+    events.append(f"{target.name} is paralyzed by the ghoul's claws.")
+    return True
+
+
+def stone_skin(target: Combatant, damage: int, *, magical: bool) -> int:
+    """Gargoyles take half damage from ordinary weapons; magic and spells hit them in full."""
+    return damage // 2 if enemy_key(target) == "gargoyle" and not magical else damage
+
+
+def minotaur_charge(
+    actor: Combatant, events: list[str], *, dice: RandomSource | None = None
+) -> int:
+    """A minotaur's first hit of the fight is a gore at the charge: 2d8 more damage."""
+    if enemy_key(actor) != "minotaur":
+        return 0
+    resources = _resources_of(actor)
+    if resources.get("charged"):
+        return 0
+    resources["charged"] = True
+    actor.resources_json = json.dumps(resources)
+    extra = roll_formula("2d8", random_source=dice).total
+    events.append(f"{actor.name} charges and gores for {extra} extra damage.")
+    return extra
+
+
+def mimic_adhesive(actor: Combatant, target: Combatant, events: list[str]) -> None:
+    """Whatever a mimic hits sticks to it: restrained until they act."""
+    if enemy_key(actor) != "mimic" or "restrained" in _conditions(target):
+        return
+    _add_condition(target, "restrained")
+    events.append(f"{target.name} is stuck fast to the mimic.")
 
 
 BREATH_DC = 15
@@ -1749,7 +1849,7 @@ def potions_in_pack(character: Character) -> tuple[str, int]:
     return "healing potion", 0
 
 
-FEARLESS = frozenset({"skeleton", "zombie", "wight"})
+FEARLESS = frozenset({"skeleton", "zombie", "wight", "ghoul", "gargoyle"})
 MORALE_DC = 10
 
 
@@ -1927,6 +2027,13 @@ def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence
         "troll": 9,
         "hill_giant": 10,
         "young_dragon": 14,
+        "gnoll": 2,
+        "ghoul": 2,
+        "harpy": 2,
+        "veteran": 3,
+        "gargoyle": 4,
+        "mimic": 4,
+        "minotaur": 6,
     }
     chosen: list[str] = []
     spent = 0

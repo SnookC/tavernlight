@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.2",
+    title: "Seven new monsters",
+    items: ["The GM can now send gnolls, ghouls, harpies, veterans, gargoyles, mimics and minotaurs at you, each with its own trick:", "Ghoul claws can paralyse (elves are immune). Harpies swoop past your front line. Gargoyles take half damage from ordinary weapons, so magic weapons and spells shine. Mimics stick to whoever they hit. A minotaur's first hit is a charging gore.", "Minotaurs and mimics sometimes guard a magic item, and Foes faced in the Journal notes each trick once you've met them."]
+  },
+  {
     version: "0.24.1",
     title: "Number keys in fights, AC with magic",
     items: ["In a fight, press 1 to 9 to pick an action. The number shows on each button, and keys are ignored while you're typing.", "The status strip and Party tab now show your AC with magic armour, rings and cloaks included. Hover it on the Party tab to see the split."]
