@@ -6,7 +6,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.18.6",
     title: "Potions in a fight",
     items: [
-      "With a healing potion in your pack, fights now offer Drink Healing Potion: 2d4+2 HP back, and the chip shows how many you have left.",
+      "With a healing potion in your pack, fights offer Drink Healing Potion whenever you are hurt: 2d4+2 HP back, and the chip shows how many you have left.",
       "Potions found on beaten foes now stack with the ones you started with."
     ]
   },

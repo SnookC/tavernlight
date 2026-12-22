@@ -341,7 +341,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "dodge",
                     "flee",
                     *CLASSES[character.character_class]["actions"],
-                    *(["drink_potion"] if potions_in_pack(character)[1] else []),
+                    *(
+                        ["drink_potion"]
+                        if potions_in_pack(character)[1]
+                        and protagonist.current_hp < protagonist.max_hp
+                        else []
+                    ),
                 ]
             )
             for action_id in dict.fromkeys(action_ids):

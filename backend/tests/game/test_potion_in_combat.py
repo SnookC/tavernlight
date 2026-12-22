@@ -30,6 +30,13 @@ def test_the_potion_action_appears_only_with_a_potion_in_the_pack(engine) -> Non
         assert "drink_potion" not in _ids(session, encounter)
         hero.inventory_json = json.dumps(["torch", "healing potion (2)"])
         session.add(hero)
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
+        me.current_hp -= 3
+        session.add(me)
         session.commit()
         detail = encounter_detail(session, encounter.campaign_id)
         potion = next(item for item in detail["legal_actions"] if item["id"] == "drink_potion")
@@ -77,3 +84,13 @@ def test_drinking_heals_and_uses_up_one_potion(engine) -> None:
         session.flush()
         events = apply_combat_roll(session, pending.id, roll)
         assert any("restores 9 HP" in event for event in events)
+
+
+def test_no_potion_offered_at_full_health(engine) -> None:
+    with Session(engine) as session:
+        encounter, _foes = _fight(session, ["bandit"])
+        hero = _hero(session, encounter.campaign_id)
+        hero.inventory_json = json.dumps(["healing potion"])
+        session.add(hero)
+        session.commit()
+        assert "drink_potion" not in _ids(session, encounter)
