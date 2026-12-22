@@ -641,6 +641,13 @@ only: blinded, charmed, deafened, exhausted, frightened, grappled, incapacitated
 poisoned, prone, restrained, stunned, wounded. Leave each empty when nothing like that happened.
 """
 
+_COMPANION_TRACKING = """
+Companions. In companion_joined write "Name: Ancestry Class" (for example "Mara: Human Cleric")
+only when a named NPC clearly agreed in this narration to travel and fight beside the hero.
+In companion_left write a companion's name only when they clearly left the party. Otherwise leave
+both empty.
+"""
+
 _INSPIRATION_TRACKING = """
 Inspiration. In inspiration_awarded write a short reason only when the player's choice in this
 narration was especially true to their hero's character, clever, or brave at a real cost. This is
@@ -779,7 +786,7 @@ had taken. Write each as a short item with its amount, e.g. "2 healing potions",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
 Leave both lists empty when nothing changed.
-{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_INSPIRATION_TRACKING}{_time_tracking(current)}{_adventure_tracking(adventure)}""".strip()
+{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_INSPIRATION_TRACKING}{_time_tracking(current)}{_COMPANION_TRACKING}{_adventure_tracking(adventure)}""".strip()
     return system, user
 
 

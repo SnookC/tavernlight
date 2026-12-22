@@ -82,6 +82,8 @@ class WorldUpdateOutput(BaseModel):
     conditions_lost: list[str] = Field(default_factory=list)
     inspiration_awarded: str = ""
     time_of_day: str = ""
+    companion_joined: str = ""
+    companion_left: str = ""
     location_changed: StrictBool = False
     objective_changed: StrictBool = False
 

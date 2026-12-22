@@ -104,13 +104,21 @@ def record_attitudes(session: Session, campaign_id: int, lines: tuple[str, ...])
 
 
 def _remembered(session: Session, campaign_id: int) -> list[NpcMemory]:
-    return list(
-        session.exec(
+    party = {
+        name.casefold()
+        for name in session.exec(
+            select(Character.name).where(Character.campaign_id == campaign_id)
+        ).all()
+    }
+    return [
+        memory
+        for memory in session.exec(
             select(NpcMemory)
             .where(NpcMemory.campaign_id == campaign_id)
             .order_by(NpcMemory.updated_at.desc(), NpcMemory.id.desc())
         ).all()
-    )
+        if memory.name.casefold() not in party
+    ]
 
 
 def npc_feelings(session: Session, campaign_id: int) -> tuple[str, ...]:

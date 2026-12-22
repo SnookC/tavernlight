@@ -1,4 +1,4 @@
 {
-  "version": "0.13.0",
-  "notes": "World clock: days pass and the time of day moves on; the GM always knows when it is, and long rests wake you next morning."
+  "version": "0.14.0",
+  "notes": "Companions can join: an NPC who is friendly or loyal to you can join the party (up to 4), and companions can leave."
 }

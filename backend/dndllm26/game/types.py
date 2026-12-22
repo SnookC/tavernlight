@@ -156,3 +156,5 @@ class WorldUpdate:
     conditions_lost: tuple[str, ...] = ()
     inspiration_awarded: str = ""
     time_of_day: str = ""
+    companion_joined: str = ""
+    companion_left: str = ""
