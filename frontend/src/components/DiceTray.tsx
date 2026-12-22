@@ -2,7 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { diceNotation, rollHeadline, type RollHeadline } from "../lib/dice";
 import type { RollResult } from "../types";
 
-export type DiceBoxLike = { roll: (notation: string) => Promise<unknown>; clearDice: () => void };
+export type DiceBoxLike = { roll: (notation: string) => Promise<unknown>; clearDice: () => void; volume?: number };
+
+const SOUND_KEY = "tavernlight.diceSound";
+
+export function diceSoundOn(): boolean {
+  try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; }
+}
+
+export function setDiceSound(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(SOUND_KEY);
+    else localStorage.setItem(SOUND_KEY, "off");
+  } catch { /* storage unavailable */ }
+}
 type CreateBox = (container: HTMLElement) => Promise<DiceBoxLike>;
 
 /** Gold dice that match Tavernlight's d20 icon. No table surface: the dice roll over the game. */
@@ -62,6 +75,7 @@ export function DiceTray({ roll, createBox = createThreeDiceBox, onLanded }: {
         try {
           box.current ??= createBox(container.current);
           const dice = await box.current;
+          dice.volume = diceSoundOn() ? DICE_CONFIG.volume : 0;
           dice.clearDice();
           await Promise.race([
             dice.roll(notation),

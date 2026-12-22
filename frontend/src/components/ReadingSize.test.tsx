@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { applySavedReadingSize, ReadingSize } from "./ReadingSize";
+import { applySavedReadingSize, DiceSoundToggle, ReadingSize } from "./ReadingSize";
 
 beforeEach(() => { localStorage.clear(); document.documentElement.style.removeProperty("--story-scale"); });
 afterEach(cleanup);
@@ -23,4 +23,14 @@ test("a damaged saved value falls back to normal", () => {
   localStorage.setItem("tavernlight.readingSize", "gigantic");
   applySavedReadingSize();
   expect(document.documentElement.style.getPropertyValue("--story-scale")).toBe("1");
+});
+
+test("dice sound can be switched off and on", async () => {
+  render(<DiceSoundToggle />);
+  const box = screen.getByRole("checkbox", { name: "Dice sound" });
+  expect(box).toBeChecked();
+  await userEvent.click(box);
+  expect(localStorage.getItem("tavernlight.diceSound")).toBe("off");
+  await userEvent.click(box);
+  expect(localStorage.getItem("tavernlight.diceSound")).toBeNull();
 });

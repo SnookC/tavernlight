@@ -2257,3 +2257,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .foes-panel li { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .foes-panel small { color: var(--muted); }
 .foes-panel p { margin: 0; color: var(--gold); }
+.dice-sound-toggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
+.dice-sound-toggle input { accent-color: var(--gold-deep); }

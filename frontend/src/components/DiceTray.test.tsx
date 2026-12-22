@@ -63,3 +63,16 @@ test("reveals the result even if the 3D throw never finishes", async () => {
     vi.useRealTimers();
   }
 });
+
+test("with dice sound turned off, the dice land silently", async () => {
+  localStorage.setItem("tavernlight.diceSound", "off");
+  const box = { roll: vi.fn(async () => undefined), clearDice: vi.fn(), volume: 60 };
+  const create = vi.fn(async () => box);
+  const { rerender } = render(<DiceTray roll={null} createBox={create} />);
+  await act(async () => { rerender(<DiceTray roll={roll(9, [12])} createBox={create} />); });
+  expect(box.roll).toHaveBeenCalled();
+  expect(box.volume).toBe(0);
+  localStorage.removeItem("tavernlight.diceSound");
+  await act(async () => { rerender(<DiceTray roll={roll(10, [4])} createBox={create} />); });
+  expect(box.volume).toBe(60);
+});

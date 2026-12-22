@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.5",
+    title: "Quiet dice",
+    items: ["Settings has a Dice sound switch: turn off the clatter of the dice while keeping everything else."]
+  },
+  {
     version: "0.20.4",
     title: "Foes faced",
     items: ["The Journal keeps your own monster notes: every kind of foe you've met, how many you beat and how many ran or surrendered. Beat two of a kind and you learn roughly how tough they are."]

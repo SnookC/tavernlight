@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { diceSoundOn, setDiceSound } from "./DiceTray";
 
 const KEY = "tavernlight.readingSize";
 const SIZES = [
@@ -46,5 +47,15 @@ export function ReadingSize() {
         </label>
       ))}
     </fieldset>
+  );
+}
+
+export function DiceSoundToggle() {
+  const [on, setOn] = useState(diceSoundOn);
+  return (
+    <label className="dice-sound-toggle">
+      <input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked); setDiceSound(event.target.checked); }} />
+      <span>Dice sound</span>
+    </label>
   );
 }

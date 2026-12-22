@@ -1,7 +1,7 @@
 import {
   AlertTriangle, Archive, BookOpen, BrainCircuit, Check, Download, Menu,
   RefreshCw, ScrollText, Settings, UserRound, Users, X, CircleHelp } from "lucide-react";
-import { ReadingSize } from "./components/ReadingSize";
+import { DiceSoundToggle, ReadingSize } from "./components/ReadingSize";
 import { BackupsPanel, type Backup } from "./components/BackupsPanel";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Drawer } from "./components/Drawer";
@@ -363,7 +363,7 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
   return <div className="settings-stack">
     <ModelSettingsPanel onSaved={(message) => void onModelsSaved(message).catch(onError)} />
     <div className="settings-divider" />
-    <section><span className="eyebrow">Reading</span><ReadingSize /></section>
+    <section><span className="eyebrow">Reading and sound</span><ReadingSize /><DiceSoundToggle /></section>
     <div className="settings-divider" />
     <section><span className="eyebrow">Backups</span><BackupsPanel load={loadBackups} onRestore={restoreBackup} /></section>
     {campaign && onRename && onArchive && onExport && <><div className="settings-divider" /><section><span className="eyebrow">Current adventure</span><h3>{campaign.title}</h3></section><CampaignSettings key={campaign.id} campaign={campaign} onRename={onRename} onArchive={onArchive} onExport={onExport} onStory={onStory} /></>}
