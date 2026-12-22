@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timezone
+from dataclasses import replace
 import json
 import logging
 from sqlalchemy import update
@@ -11,7 +12,7 @@ from sqlmodel import Session, select
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
-from dndllm26.game.clock import advance_clock
+from dndllm26.game.clock import advance_clock, current_time
 from dndllm26.game.recruits import apply_recruits
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
 from dndllm26.game.lifecycle import playable_campaign
@@ -31,6 +32,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.road import check_note, is_travel, trouble_check
 from dndllm26.game.campaigns import (
     add_event,
     build_campaign_context,
@@ -119,6 +121,9 @@ def recover_stale_operations(engine: Engine) -> int:
         if rows:
             session.commit()
         return len(rows)
+
+
+ROAD_DIE: RandomSource | None = None  # tests swap in a fixed die
 
 
 def prepare_action(
@@ -230,6 +235,12 @@ def prepare_action(
         )
         session.add(player_turn)
         session.flush()
+        if is_travel(action):
+            roll, trouble = trouble_check(current_time(session, campaign_id)[1], ROAD_DIE)
+            session.add(
+                Turn(campaign_id=campaign_id, speaker="System", content=check_note(roll, trouble))
+            )
+            context = replace(context, world=replace(context.world, trouble=trouble))
         request.player_turn_id = player_turn.id
         request.updated_at = now_utc()
         session.add(request)
@@ -376,8 +387,6 @@ def current_world_snapshot(session: Session, campaign_id: int) -> WorldSnapshot:
 
 def _apply_inventory(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
     """Put what the story says the hero gained or lost into their inventory."""
-    from dataclasses import replace
-
     from dndllm26.game.loot import without_paid_loot
 
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)

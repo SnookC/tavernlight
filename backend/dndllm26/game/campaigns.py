@@ -29,6 +29,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.spellcasting import spell_summary
+from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
 from dndllm26.game.table_rules import avoided_topics, player_notes
@@ -297,6 +298,7 @@ def build_campaign_context(
             new_day=fresh_day(session, campaign_id),
             weather=weather_for(campaign_id, current_time(session, campaign_id)[0]),
             avoid=avoided_topics(session, campaign_id),
+            trouble=trouble_pending(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),

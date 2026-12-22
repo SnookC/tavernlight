@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.3",
+    title: "Dangerous roads",
+    items: ["Setting out on a journey now makes the GM roll for wandering trouble, like a real table: 18 or more on a d20 by day, 16 or more at night. You see the roll, and if trouble comes, the GM brings it in on the way."]
+  },
+  {
     version: "0.19.2",
     title: "Sharp eyes",
     items: ["The GM now knows each party member's passive Perception and uses it like a real table: sharp-eyed heroes notice ambushes, traps and secret doors without a roll, and everyone else has to search."]

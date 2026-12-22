@@ -45,6 +45,7 @@ class WorldSnapshot:
     clock: str = ""
     new_day: bool = False
     weather: str = ""
+    trouble: bool = False
     avoid: str = ""
 
 

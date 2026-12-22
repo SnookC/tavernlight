@@ -398,6 +398,13 @@ def _adventure_block(context: CampaignContext) -> str:
     return "\n".join(lines)
 
 
+_TROUBLE = (
+    "Trouble on the road: the encounter check came up. On the way, bring in a danger that suits "
+    "the place, the time and the party's level (beasts, bandits, monsters, or a hazard). If it is "
+    "hostile, stop when its attack is committed.\n"
+)
+
+
 def _passive_perception(character: CharacterSnapshot) -> int:
     wisdom = dict(character.abilities).get("wisdom", 10)
     proficient = any(skill.casefold() == "perception" for skill in character.skills)
@@ -446,7 +453,7 @@ Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}
-{_weather_line(context.world.weather)}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
+{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
