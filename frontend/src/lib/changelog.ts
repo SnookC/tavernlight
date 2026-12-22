@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.2",
+    title: "Sharp eyes",
+    items: ["The GM now knows each party member's passive Perception and uses it like a real table: sharp-eyed heroes notice ambushes, traps and secret doors without a roll, and everyone else has to search."]
+  },
+  {
     version: "0.19.1",
     title: "Restore a backup",
     items: ["Settings lists your daily backups. Choose one and, the next time Tavernlight starts, it replaces your save. Your current save is copied into the backups folder first, so nothing is lost."]

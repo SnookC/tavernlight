@@ -312,5 +312,7 @@ def test_backups_can_be_listed_and_one_chosen_for_the_next_start(settings) -> No
         assert len(listed) == 1 and listed[0]["name"].startswith("test-")
         chosen = client.post("/api/backups/restore", json={"name": listed[0]["name"]})
         assert chosen.status_code == 200 and "restart" in chosen.json()["message"].lower()
-        assert (settings.database_path.parent / "restore-request.txt").read_text() == listed[0]["name"]
+        assert (settings.database_path.parent / "restore-request.txt").read_text() == listed[0][
+            "name"
+        ]
         assert client.post("/api/backups/restore", json={"name": "../test.db"}).status_code == 422

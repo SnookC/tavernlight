@@ -9,6 +9,7 @@ from dndllm26.game.catalog import ENEMY_GUIDE
 from dndllm26.game.prices import price_guide
 from dndllm26.game.types import (
     AdventureSnapshot,
+    CharacterSnapshot,
     TurnSnapshot,
     CampaignContext,
     DiceRollSnapshot,
@@ -35,6 +36,9 @@ TRUE_GM_RULES = (
     " spell slot of that level or higher; with none left, the magic fails to come. Cantrips are free."
     " Outside fights, real dangers (falls, traps, poison, fire, exposure) cost hit points: describe"
     " the injury and the game rolls the damage; never say how many hit points were lost."
+    " Hidden things (an ambush, a trap, a secret door) are noticed without a roll when a party"
+    " member's passive Perception meets the DC you would set to spot them; otherwise they stay"
+    " hidden until someone searches."
 )
 DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "
@@ -394,6 +398,12 @@ def _adventure_block(context: CampaignContext) -> str:
     return "\n".join(lines)
 
 
+def _passive_perception(character: CharacterSnapshot) -> int:
+    wisdom = dict(character.abilities).get("wisdom", 10)
+    proficient = any(skill.casefold() == "perception" for skill in character.skills)
+    return 10 + (wisdom - 10) // 2 + ((character.level - 1) // 4 + 2 if proficient else 0)
+
+
 def _context_block(context: CampaignContext) -> str:
     player_character = protagonist_name(context)
     player_label = player_character or "the selected protagonist"
@@ -408,7 +418,8 @@ def _context_block(context: CampaignContext) -> str:
         f"({'PLAYER-CONTROLLED PROTAGONIST' if character.role == 'protagonist' else 'DM-CONTROLLED COMPANION'}): "
         f"level {character.level} "
         f"{character.ancestry} {character.character_class}; HP {character.current_hp}/{character.max_hp}; "
-        f"AC {character.armor_class}; abilities {dict(character.abilities)}; skills {', '.join(character.skills)}; "
+        f"AC {character.armor_class}; passive Perception {_passive_perception(character)}; "
+        f"abilities {dict(character.abilities)}; skills {', '.join(character.skills)}; "
         f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
         f"{'; ' + character.spells if character.spells else ''}. "
         f"Backstory: {character.backstory}"
