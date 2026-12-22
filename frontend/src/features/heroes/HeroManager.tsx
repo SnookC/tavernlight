@@ -2,6 +2,7 @@ import { Edit3, Plus, Save, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import type { Hero, HeroPayload } from "../../types";
+import { AbilityScores, type Scores } from "./AbilityScores";
 
 const EMPTY_HERO: HeroPayload = {
   name: "",
@@ -36,6 +37,7 @@ export function HeroManager({
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [scores, setScores] = useState<Scores | null | "incomplete">(null);
 
   function edit(hero: Hero) {
     setEditingId(hero.id);
@@ -57,15 +59,17 @@ export function HeroManager({
   }
 
   function reset() {
+    setScores(null);
     setEditingId(null);
     setDraft(EMPTY_HERO);
     setShowForm(false);
   }
 
   async function save() {
-    if (!draft.name.trim() || saving) return;
+    if (!draft.name.trim() || saving || (!editingId && scores === "incomplete")) return;
     const payload: HeroPayload = {
       ...draft,
+      ...(!editingId && scores && scores !== "incomplete" ? scores : {}),
       name: draft.name.trim(),
       ancestry: draft.ancestry.trim() || "Human",
       character_class: draft.character_class.trim() || "Fighter",
@@ -175,7 +179,8 @@ export function HeroManager({
         {draft.inventory.some(Boolean) && <div className="inventory-chips" aria-label="Inventory preview">
           {draft.inventory.filter(Boolean).map((item, index) => <span key={`${item}-${index}`}>{item}</span>)}
         </div>}
-        <p className="hint">Ability scores, proficiencies, equipment and class actions are prepared automatically.</p>
+        {!editingId && <AbilityScores onChange={setScores} />}
+        <p className="hint">Proficiencies, equipment and class actions are prepared automatically.</p>
       </div>
 
       <div className="hero-actions">
@@ -188,7 +193,7 @@ export function HeroManager({
           type="button"
           className="primary"
           onClick={save}
-          disabled={!draft.name.trim() || saving}
+          disabled={!draft.name.trim() || saving || (!editingId && scores === "incomplete")}
         >
           <Save size={16} aria-hidden="true" /> {editingId ? "Save Hero" : "Add Hero"}
         </button>

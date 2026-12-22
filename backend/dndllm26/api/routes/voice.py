@@ -57,13 +57,21 @@ def download(request: Request) -> dict[str, object]:
 def segments(
     payload: SegmentsIn, request: Request, session: Session = Depends(get_session)
 ) -> dict[str, object]:
-    npcs: list[str] = []
-    if payload.campaign_id is not None:
-        state = session.exec(
-            select(WorldState).where(WorldState.campaign_id == payload.campaign_id)
-        ).first()
-        npcs = json.loads(state.npcs_json) if state else []
+    npcs = voice_cast(session, payload.campaign_id) if payload.campaign_id is not None else []
     return {"segments": _service(request).segments(payload.text, npcs)}
+
+
+def voice_cast(session: Session, campaign_id: int) -> list[str]:
+    """Everyone who may speak in the narration: known NPCs and the GM-run companions."""
+    from dndllm26.db.models import Character
+
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    npcs = list(json.loads(state.npcs_json)) if state else []
+    for companion in session.exec(
+        select(Character).where(Character.campaign_id == campaign_id, Character.role == "companion")
+    ).all():
+        npcs.append(f"{companion.name}, {companion.ancestry} {companion.character_class}")
+    return npcs
 
 
 @router.post("/speak")

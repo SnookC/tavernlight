@@ -254,3 +254,28 @@ def test_segments_endpoint_speaks_without_dice_math(settings, tmp_path) -> None:
             json={"campaign_id": None, "text": "You rolled a 3 vs DC 10. The rope snaps."},
         )
         assert " ".join(s["text"] for s in response.json()["segments"]) == "The rope snaps."
+
+
+def test_companions_keep_their_own_voice(engine) -> None:
+    import json
+
+    from sqlmodel import Session, select
+
+    from dndllm26.api.routes.voice import voice_cast
+    from dndllm26.db.models import WorldState
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=1)
+        state = session.exec(
+            select(WorldState).where(WorldState.campaign_id == campaign_id)
+        ).first()
+        if state is None:
+            state = WorldState(campaign_id=campaign_id)
+        state.npcs_json = json.dumps(["Holt, a gruff captain"])
+        session.add(state)
+        session.commit()
+        cast = voice_cast(session, campaign_id)
+    assert "Holt, a gruff captain" in cast
+    assert any(entry.startswith("Ally0, ") for entry in cast)
+    assert not any(entry.startswith("Ash") for entry in cast)  # the hero is the player, not a voice

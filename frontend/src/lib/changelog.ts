@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.3",
+    title: "Your scores, your way",
+    items: [
+      "When you create a hero you can arrange the standard set (15, 14, 13, 12, 10, 8) or roll 4d6 and drop the lowest, once. Recommended scores are still the default.",
+      "Companions keep their own voice when they speak."
+    ]
+  },
+  {
     version: "0.16.2",
     title: "Keep out of my game",
     items: ["In the Journal, list anything you don't want in your story (spiders, harm to animals…). The GM will never include it."]
