@@ -2282,3 +2282,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   border: 1px solid var(--line-strong); border-radius: 4px; font: 600 11px/1 ui-monospace, monospace;
   opacity: 0.8; vertical-align: 2px;
 }
+
+/* After-fight summary under the outcome banner */
+.fight-summary { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; width: 100%; font-size: 0.9rem; opacity: 0.85; }

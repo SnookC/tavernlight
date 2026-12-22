@@ -1003,7 +1003,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   );
 }
 
-function EncounterOutcome({ encounter }: { encounter: Encounter }) {
+export function EncounterOutcome({ encounter }: { encounter: Encounter }) {
   const labels: Record<string, string> = {
     victory: "Victory — the way forward is open.",
     defeat: "Defeat — the fight is lost.",
@@ -1011,6 +1011,18 @@ function EncounterOutcome({ encounter }: { encounter: Encounter }) {
   };
   return <section className={`encounter-outcome ${encounter.status}`}>
     <Shield size={17} /><strong>{labels[encounter.status] ?? "The encounter has ended."}</strong>
+    {encounter.summary && (
+      <ul className="fight-summary" aria-label="Fight summary">
+        <li>{encounter.summary.rounds} round{encounter.summary.rounds === 1 ? "" : "s"}</li>
+        {encounter.summary.damage.length > 0 && (
+          <li>Damage: {encounter.summary.damage.map((row) => `${row.name} ${row.dealt}`).join(", ")}</li>
+        )}
+        {encounter.summary.crits > 0 && (
+          <li>{encounter.summary.crits} critical hit{encounter.summary.crits === 1 ? "" : "s"}</li>
+        )}
+        {encounter.summary.found.length > 0 && <li>Found {encounter.summary.found.join(", ")}</li>}
+      </ul>
+    )}
   </section>;
 }
 

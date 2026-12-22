@@ -1,0 +1,86 @@
+"""After a fight: rounds, who did how much damage, critical hits and what was found."""
+
+from __future__ import annotations
+
+from dndllm26.game.combat import summarise_fight
+
+
+def test_the_summary_counts_party_damage_crits_and_loot() -> None:
+    events = [
+        "Kael hits Orc 1 for 13 damage.",
+        "Critical hit!",
+        "Kael hits Orc 1 for 20 damage.",
+        "Orc 2 hits Kael for 9 damage.",
+        "Wren hits Orc 2 with Sacred Flame for 7 damage.",
+        "Wren uses Fire Bolt for 5 damage.",
+        "Kael hits Gargoyle for 10 damage; the wolf form takes 4 and 6 gets through.",
+        "You search the fallen and find 12 sp, healing potion.",
+    ]
+    summary = summarise_fight(events, party=["Kael", "Wren"], rounds=3)
+    assert summary == {
+        "rounds": 3,
+        "damage": [{"name": "Kael", "dealt": 43}, {"name": "Wren", "dealt": 12}],
+        "crits": 1,
+        "found": ["12 sp", "healing potion"],
+    }
+
+
+def test_an_empty_fight_has_an_empty_summary() -> None:
+    assert summarise_fight([], party=["Kael"], rounds=1) == {
+        "rounds": 1,
+        "damage": [],
+        "crits": 0,
+        "found": [],
+    }
+
+
+def test_a_finished_fight_carries_its_summary(engine) -> None:
+    import json
+
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Combatant, DiceRoll
+    from dndllm26.game.combat import apply_combat_roll, encounter_detail, prepare_combat_action
+    from tests.game.test_barbarian_paladin import _fight
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        assert encounter_detail(session, encounter.campaign_id).get("summary") is None
+        foe = next(
+            c
+            for c in session.exec(
+                select(Combatant).where(Combatant.encounter_id == encounter.id)
+            ).all()
+            if c.side == "enemy"
+        )
+        foe.current_hp = 1
+        session.add(foe)
+        session.commit()
+        pending, _ = prepare_combat_action(
+            session,
+            campaign_id=encounter.campaign_id,
+            encounter_id=encounter.id,
+            idempotency_key="fin",
+            action_id="weapon_attack",
+            target_id=foe.id,
+            destination_lane=None,
+        )
+        roll = DiceRoll(
+            campaign_id=encounter.campaign_id,
+            pending_roll_id=pending.id,
+            formula=pending.formula,
+            rolls_json=json.dumps([15]),
+            modifier=0,
+            total=25,
+            dc=pending.dc,
+            outcome="success",
+            reason=pending.reason,
+        )
+        session.add(roll)
+        session.flush()
+        apply_combat_roll(session, pending.id, roll)
+        detail = encounter_detail(session, encounter.campaign_id)
+        assert detail["status"] == "victory"
+        summary = detail["summary"]
+        assert summary["damage"][0]["name"] == "Hero" and summary["damage"][0]["dealt"] >= 1
+        assert summary["rounds"] >= 1

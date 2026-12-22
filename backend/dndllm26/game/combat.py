@@ -426,7 +426,29 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         "resource": resource_label,
                     }
                 )
+    summary = None
+    if encounter.status != "active":
+        log: list[str] = []
+        for row in session.exec(
+            select(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id)
+            .where(GameEvent.event_type == "combat_resolved")
+            .where(GameEvent.created_at >= encounter.created_at)
+            .order_by(GameEvent.created_at, GameEvent.id)
+        ).all():
+            try:
+                payload = json.loads(row.payload_json)
+            except json.JSONDecodeError:
+                continue
+            if payload.get("encounter_id") == encounter.id:
+                log.extend(str(value) for value in payload.get("events", []))
+        summary = summarise_fight(
+            log,
+            party=[item.name for item in combatants if item.side == "party"],
+            rounds=max(1, encounter.round_number),
+        )
     return {
+        "summary": summary,
         "id": encounter.id,
         "name": encounter.name,
         "status": encounter.status,
@@ -635,6 +657,42 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
         )
         _record_combat_events(session, encounter.campaign_id, encounter.id, events)
     return events
+
+
+_HIT_LINE = re.compile(r"^(?P<who>.+?) (?:hits .+? |uses .+? )for (?P<n>\d+) damage")
+_FOUND_LINE = re.compile(r"find (?P<items>.+?)\.?$")
+
+
+def summarise_fight(events: Sequence[str], *, party: Sequence[str], rounds: int) -> dict:
+    """Rounds, damage each party member dealt, critical hits and loot, from the fight log."""
+    dealt: dict[str, int] = {}
+    crits = 0
+    found: list[str] = []
+    members = set(party)
+    for line in events:
+        text = str(line).strip()
+        if text == "Critical hit!":
+            crits += 1
+            continue
+        if text.startswith("You search the fallen"):
+            match = _FOUND_LINE.search(text)
+            if match:
+                found.extend(
+                    item.strip() for item in match.group("items").split(",") if item.strip()
+                )
+            continue
+        match = _HIT_LINE.match(text)
+        if match and match.group("who") in members:
+            dealt[match.group("who")] = dealt.get(match.group("who"), 0) + int(match.group("n"))
+    return {
+        "rounds": rounds,
+        "damage": [
+            {"name": name, "dealt": total}
+            for name, total in sorted(dealt.items(), key=lambda item: -item[1])
+        ],
+        "crits": crits,
+        "found": found,
+    }
 
 
 def _record_combat_events(

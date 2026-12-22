@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.8",
+    title: "After-fight summary",
+    items: ["When a fight ends, the banner now sums it up: how many rounds it took, how much damage each of your party dealt, any critical hits, and what you found on the fallen."]
+  },
+  {
     version: "0.24.7",
     title: "Champions and reckless barbarians",
     items: ["Fighters crit on a natural 19 or 20 from level 3 (Improved Critical).", "From level 2, Barbarians can make a Reckless Attack: a weapon attack with advantage, but foes get +2 to hit you until your next turn."]

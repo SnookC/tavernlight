@@ -368,6 +368,14 @@ export type Encounter = {
   legal_actions: CombatActionOption[];
   recent_events: string[];
   combatants: Combatant[];
+  summary?: FightSummary | null;
+};
+
+export type FightSummary = {
+  rounds: number;
+  damage: { name: string; dealt: number }[];
+  crits: number;
+  found: string[];
 };
 
 export type Quest = {
