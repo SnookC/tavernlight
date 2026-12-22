@@ -21,6 +21,7 @@ from dndllm26.api.schemas import (
     SuccessorIn,
 )
 from dndllm26.core.resources import AppResources
+from dndllm26.game.story_export import story_markdown
 from dndllm26.db.models import (
     Campaign,
     CampaignLore,
@@ -157,16 +158,37 @@ def export_campaign(
             for document in lore
         ],
     }
-    safe_title = (
-        "".join(
-            character if character.isalnum() or character in {"-", "_"} else "-"
-            for character in campaign.title.lower()
-        ).strip("-")
-        or f"campaign-{campaign_id}"
-    )
+    safe_title = _safe_title(campaign)
     return JSONResponse(
         content=jsonable_encoder(payload),
         headers={"Content-Disposition": f'attachment; filename="{safe_title}.json"'},
+    )
+
+
+def _safe_title(campaign: Campaign) -> str:
+    return (
+        "".join(
+            character
+            if (character.isascii() and character.isalnum()) or character in {"-", "_"}
+            else "-"
+            for character in campaign.title.lower()
+        ).strip("-")
+        or f"campaign-{campaign.id}"
+    )
+
+
+@router.get("/{campaign_id}/story")
+def download_story(
+    campaign_id: int,
+    session: Session = Depends(get_session),
+) -> Response:
+    campaign = session.get(Campaign, campaign_id)
+    if not campaign:
+        raise NotFoundError("Campaign not found.")
+    return Response(
+        content=story_markdown(session, campaign_id),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{_safe_title(campaign)}-story.md"'},
     )
 
 

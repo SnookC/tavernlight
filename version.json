@@ -1,4 +1,4 @@
 {
-  "version": "0.17.9",
-  "notes": "Daily weather for the GM and the Journal."
+  "version": "0.18.0",
+  "notes": "Download your story as a readable file; fix for downloads of campaigns with accented names."
 }

@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.0",
+    title: "Download your story",
+    items: [
+      "Settings has a new Download story button: the whole tale as a readable file, with the party, the story so far, and every turn in order.",
+      "Fixed: downloading a campaign whose name uses accents or another alphabet no longer fails."
+    ]
+  },
+  {
     version: "0.17.9",
     title: "Weather",
     items: ["Each day has its own weather (clear, fog, rain, the odd storm). The GM uses it outdoors, and the Journal shows it next to the time."]

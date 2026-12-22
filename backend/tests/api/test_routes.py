@@ -257,3 +257,26 @@ def test_untrusted_host_rejected_and_archived_campaign_is_read_only(settings) ->
         )
         assert opening.status_code == rest.status_code == 409
         assert client.get(f"/api/campaigns/{campaign_id}/export").status_code == 200
+
+
+def test_the_story_downloads_as_a_readable_markdown_file(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        response = client.get(f"/api/campaigns/{campaign['id']}/story")
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/markdown")
+        assert 'filename="archive-test-story.md"' in response.headers["content-disposition"]
+        assert response.text.startswith("# Archive Test\n")
+        assert client.get("/api/campaigns/99999/story").status_code == 404
+
+
+def test_downloads_work_for_titles_with_accents_or_other_alphabets(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        client.patch(f"/api/campaigns/{campaign['id']}", json={"title": "Höhle des Drachen 竜"})
+        for path in ("story", "export"):
+            response = client.get(f"/api/campaigns/{campaign['id']}/{path}")
+            assert response.status_code == 200
+            assert 'filename="h-hle-des-drachen' in response.headers["content-disposition"]
