@@ -1,4 +1,4 @@
 {
-  "version": "0.17.5",
-  "notes": "New spell slots from a level-up are ready right away."
+  "version": "0.17.6",
+  "notes": "A waiting dice check no longer covers the What's new window."
 }

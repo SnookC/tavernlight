@@ -52,6 +52,7 @@ export function PlayScreen({
   onSetPlotPull,
   onSpendAbilityIncrease,
   onSetAvoid,
+  holdDialogs = false,
   onCreateCampaign,
   onOpenParty,
   onOpenJournal,
@@ -79,6 +80,7 @@ export function PlayScreen({
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
+  holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
@@ -162,7 +164,7 @@ export function PlayScreen({
               <Square size={15} aria-hidden="true" /> Stop
             </button>
           </div>}
-          {state.pendingRoll && (
+          {state.pendingRoll && !holdDialogs && (
             <RollPrompt
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}

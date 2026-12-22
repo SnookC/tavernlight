@@ -8,7 +8,10 @@ const SEEN_KEY = "tavernlight.seenVersion";
 const BEFORE_WHATS_NEW = "0.2.0";
 
 /** Shown once after an update: what changed since the version you last saw. */
-export function WhatsNew({ hasCampaigns }: { hasCampaigns: boolean | undefined }) {
+export function WhatsNew({ hasCampaigns, onOpenChange }: {
+  hasCampaigns: boolean | undefined;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const current = CHANGELOG[0]?.version ?? "";
   const [entries, setEntries] = useState<ReturnType<typeof unseen>>([]);
 
@@ -27,7 +30,10 @@ export function WhatsNew({ hasCampaigns }: { hasCampaigns: boolean | undefined }
     setEntries(unseen(seen ?? BEFORE_WHATS_NEW));
   }, [current, hasCampaigns]);
 
-  if (entries.length === 0) return null;
+  const open = entries.length > 0;
+  useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
+
+  if (!open) return null;
   const close = () => {
     try { window.localStorage.setItem(SEEN_KEY, current); } catch { /* storage unavailable */ }
     setEntries([]);

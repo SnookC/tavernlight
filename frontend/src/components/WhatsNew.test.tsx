@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CHANGELOG, unseen } from "../lib/changelog";
 import version from "../../../version.json";
 import { WhatsNew } from "./WhatsNew";
@@ -14,7 +14,7 @@ test("the changelog's newest entry is the version being released", () => {
 });
 
 test("only versions after the one you last saw are listed", () => {
-  expect(unseen("0.17.2").map((entry) => entry.version)).toEqual(["0.17.5", "0.17.4", "0.17.3"]);
+  expect(unseen("0.17.3").map((entry) => entry.version)).toEqual(["0.17.6", "0.17.5", "0.17.4"]);
   expect(unseen(CHANGELOG[0]!.version)).toEqual([]);
 });
 
@@ -34,6 +34,15 @@ test("a returning player sees what changed once, then never again", () => {
 test("someone who played before this window existed sees everything since 0.2.0", () => {
   render(<WhatsNew hasCampaigns />);
   expect(screen.getByText("A fairer GM")).toBeInTheDocument();
+});
+
+test("tells the app while it is open, so other windows can wait", () => {
+  window.localStorage.setItem("tavernlight.seenVersion", "0.14.1");
+  const onOpenChange = vi.fn();
+  render(<WhatsNew hasCampaigns onOpenChange={onOpenChange} />);
+  expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
 
 test("a brand-new player is not shown a history lesson", () => {

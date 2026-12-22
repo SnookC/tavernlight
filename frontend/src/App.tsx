@@ -41,6 +41,7 @@ function savedCampaignId(): number | null {
 export default function App() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [campaignsLoaded, setCampaignsLoaded] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [activeId, setActiveIdState] = useState<number | null>(savedCampaignId);
   const [health, setHealth] = useState<Health | null>(null);
   const [heroes, setHeroes] = useState<Hero[]>([]);
@@ -224,7 +225,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <a href="#main-play" className="skip-link">Skip to adventure</a>
-      <WhatsNew hasCampaigns={campaignsLoaded ? campaigns.length > 0 : undefined} />
+      <WhatsNew hasCampaigns={campaignsLoaded ? campaigns.length > 0 : undefined} onOpenChange={setWhatsNewOpen} />
       <header className="topbar">
         <div className="brand"><span className="brand-mark"><img src="/favicon.png" alt="" width={34} height={34} /></span>
           <div><strong>Tavernlight</strong><small>Your AI Game Master</small></div></div>
@@ -258,7 +259,7 @@ export default function App() {
           onResolvePendingRoll={play.resolvePendingRoll} onRetry={play.retry} onCancel={play.cancel}
           onGenerateOpening={() => play.generateOpening()}
           onClearError={() => play.dispatch({ type: "clear_error" })} onLoadOlderTurns={play.loadOlderTurns}
-          onRest={play.rest} onSetPlotPull={play.setPlotPull} onSpendAbilityIncrease={play.spendAbilityIncrease} onSetAvoid={play.setAvoid} onCompleteQuest={play.completeQuest} onCreateCampaign={() => setShowCampaignDialog(true)}
+          onRest={play.rest} onSetPlotPull={play.setPlotPull} onSpendAbilityIncrease={play.spendAbilityIncrease} onSetAvoid={play.setAvoid} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onCreateCampaign={() => setShowCampaignDialog(true)}
           onOpenParty={() => setDrawer("party")} onOpenJournal={() => setDrawer("journal")}
           utilityDrawer={drawer === "party" || drawer === "journal" ? drawer : null}
           onCloseUtilityDrawer={() => setDrawer(null)} mutationPending={play.mutationPending}

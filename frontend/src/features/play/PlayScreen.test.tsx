@@ -505,4 +505,15 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(chip).toHaveTextContent("Cure Wounds");
     fetchMock.mockRestore();
   });
+
+  test("a waiting dice check holds back while another window is open", () => {
+    renderScreen(null, false, {
+      phase: "roll_required",
+      pendingRoll: {
+        id: 4, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+        skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending"
+      }
+    }, null, detail, { holdDialogs: true });
+    expect(screen.queryByRole("dialog", { name: /check/ })).toBeNull();
+  });
 });
