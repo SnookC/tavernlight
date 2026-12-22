@@ -100,3 +100,17 @@ def test_archers_shoot_past_the_front_line_while_brutes_fight_whoever_is_in_fron
     assert enemy_target(_c("bandit"), [front, back]) is front
     front.current_hp = 0
     assert enemy_target(_c("bandit"), [front, back]) is back
+
+
+def test_a_seasoned_rogue_halves_the_first_hit_each_round(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.game.combat import uncanny_dodge
+
+    with Session(engine):
+        target = _c("vex", side="party", hp=30)
+        used: set[int] = set()
+        assert uncanny_dodge("Rogue", 5, target, 10, used) == 5
+        assert uncanny_dodge("Rogue", 5, target, 10, used) == 10  # only once a round
+        assert uncanny_dodge("Rogue", 4, _c("b", side="party"), 10, set()) == 10
+        assert uncanny_dodge("Fighter", 9, _c("c", side="party"), 10, set()) == 10

@@ -993,6 +993,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         return
     protagonist_index = combatants.index(protagonist)
     turn_order = combatants[protagonist_index + 1 :] + combatants[:protagonist_index]
+    dodged: set[int] = set()
     for actor in turn_order:
         if check_morale(session, encounter, events):
             return
@@ -1037,11 +1038,22 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
+            before = damage
+            if target.side == "party":
+                damage = uncanny_dodge(
+                    _character_class(session, target),
+                    _character_level(session, target),
+                    target,
+                    damage,
+                    dodged,
+                )
             target.current_hp = max(0, target.current_hp - damage)
             _remove_condition(target, "sleeping")
             if target.side == "enemy":
                 target.defeated = target.current_hp == 0
             events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+            if target.side == "party" and damage < before:
+                events.append(f"{target.name} twists aside and takes only half (Uncanny Dodge).")
             life_drain(session, actor, target, damage, events)
             if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
                 _add_condition(target, "poisoned")
@@ -1192,6 +1204,17 @@ def turn_undead(
     if not any(enemy_key(foe) in UNDEAD for foe in combatants if foe.side == "enemy"):
         events.append("There are no undead here to turn.")
     return turned
+
+
+def uncanny_dodge(
+    character_class: str, level: int, target: Combatant, damage: int, used: set[int]
+) -> int:
+    """From level 5 a rogue halves the first hit that lands on them each round."""
+    key = target.id if target.id is not None else id(target)
+    if character_class != "Rogue" or level < 5 or key in used:
+        return damage
+    used.add(key)
+    return damage // 2
 
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:
