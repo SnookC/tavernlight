@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.5",
+    title: "Song of Rest",
+    items: ["With a Bard of level 2 or higher in the party, everyone who spends hit dice on a short rest heals an extra 1d6."]
+  },
+  {
     version: "0.22.4",
     title: "Arcane Recovery",
     items: ["Wizards now get some spell slots back on their first short rest after a long rest (Arcane Recovery): slots adding up to half their level, rounded up."]

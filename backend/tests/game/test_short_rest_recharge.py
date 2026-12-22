@@ -67,3 +67,18 @@ def test_a_wizard_recovers_a_few_slots_on_the_first_short_rest_of_the_day(engine
         rest_party(session, campaign_id, "short", 0)  # only once per long rest
         session.refresh(hero)
         assert json.loads(hero.resources_json)["spell_slots"] == {"1": 2, "2": 0}
+
+
+def test_a_bards_song_of_rest_adds_healing_to_spent_hit_dice(engine, monkeypatch) -> None:
+    import dndllm26.game.progression as progression
+
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        hero = _hero(session, campaign_id)
+        hero.character_class, hero.level = "Bard", 2
+        hero.max_hp, hero.current_hp = 30, 5
+        session.add(hero)
+        session.commit()
+        monkeypatch.setattr(progression, "song_of_rest_roll", lambda: 4)
+        events = rest_party(session, campaign_id, "short", 1)
+        assert any("Song of Rest" in e and "4" in e for e in events)

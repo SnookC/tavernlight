@@ -115,6 +115,10 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
     )
 
 
+def song_of_rest_roll() -> int:
+    return roll_formula("1d6").total
+
+
 # Class features the rules give back on a short rest.
 SHORT_REST_USES = ("second_wind", "action_surge", "flurry_of_blows", "turn_undead")
 # Conditions that wear off within the hour a short rest takes.
@@ -158,6 +162,14 @@ def rest_party(
             return [note]
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     events: list[str] = []
+    bard_singer = next(
+        (
+            c.name
+            for c in characters
+            if c.character_class == "Bard" and c.level >= 2 and c.current_hp > 0
+        ),
+        "",
+    )
     for character in characters:
         resources = normalise_resources(
             character.character_class, character.level, json.loads(character.resources_json)
@@ -224,11 +236,14 @@ def rest_party(
                 healing = roll_formula(
                     f"{spent}d{hit_die}{ability_modifier(character.constitution) * spent:+d}"
                 ).total
+                song = song_of_rest_roll() if bard_singer else 0
+                healing += song
                 recovered = min(character.max_hp - character.current_hp, max(0, healing))
                 character.current_hp += recovered
                 resources["hit_dice"] = available - spent
                 events.append(
-                    f"{character.name} spends {spent} hit dice and recovers {recovered} HP."
+                    f"{character.name} spends {spent} hit dice and recovers {recovered} HP"
+                    + (f" (+{song} from {bard_singer}'s Song of Rest)." if song else ".")
                 )
         character.resources_json = json.dumps(resources)
         session.add(character)
