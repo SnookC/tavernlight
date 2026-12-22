@@ -151,6 +151,11 @@ class ChronicleWorker:
 
     async def run_once(self) -> bool:
         with Session(self._engine) as session:
+            latest = session.exec(
+                select(Turn.created_at).order_by(Turn.id.desc())  # type: ignore[union-attr]
+            ).first()
+            if latest is not None and now_utc() - _aware(latest) < QUIET:
+                return False  # someone is playing: never compete with the GM
             for campaign_id in session.exec(select(Campaign.id)).all():
                 last = session.exec(
                     select(Turn.created_at)

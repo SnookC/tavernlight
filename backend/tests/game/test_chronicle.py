@@ -131,3 +131,13 @@ def test_the_worker_waits_until_the_table_is_quiet(engine, settings) -> None:
             session.add(turn)
         session.commit()
     assert asyncio.run(worker.run_once()) is True
+
+
+def test_the_worker_never_competes_with_a_game_being_played(engine) -> None:
+    with Session(engine) as session:
+        old = make_party(session)
+        _play(session, old, 40, minutes_ago=30)
+        busy = make_party(session)
+        _play(session, busy, 2, minutes_ago=0)
+    worker = ChronicleWorker(engine, Writer())  # type: ignore[arg-type]
+    assert asyncio.run(worker.run_once()) is False
