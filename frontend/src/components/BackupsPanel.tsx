@@ -48,7 +48,7 @@ export function BackupsPanel({ load, onRestore }: {
       {asking && (
         <div className="backup-confirm" role="alert">
           <p>This will replace your current save with the one from {label(asking)} the next time Tavernlight starts. Your current save is kept in the backups folder first.</p>
-          <button type="button" onClick={() => void confirm(asking)}>Yes, restore {label(asking)}</button>
+          <button type="button" className="danger-button" onClick={() => void confirm(asking)}>Yes, restore {label(asking)}</button>
           <button type="button" className="secondary" onClick={() => setAsking(null)}>Cancel</button>
         </div>
       )}
