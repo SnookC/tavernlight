@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.7",
+    title: "Champions and reckless barbarians",
+    items: ["Fighters crit on a natural 19 or 20 from level 3 (Improved Critical).", "From level 2, Barbarians can make a Reckless Attack: a weapon attack with advantage, but foes get +2 to hit you until your next turn."]
+  },
+  {
     version: "0.24.6",
     title: "Rogues can hide",
     items: ["From level 2, a Rogue's Cunning Action can Hide: roll Stealth against 13. While hidden, foes go after someone else, and your next attack has advantage (two dice, keep the best). Attacking gives you away."]

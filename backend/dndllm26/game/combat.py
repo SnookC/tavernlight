@@ -40,6 +40,7 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
     "blessed",
+    "reckless",
     "hidden",
     "paralyzed",
     "dodging",
@@ -419,7 +420,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         "requires_target": target_type in {"enemy", "ally"},
                         "description": _action_description(
                             {**definition, "damage": _weapon_formula(protagonist)}
-                            if action_id == "weapon_attack"
+                            if action_id in {"weapon_attack", "reckless_attack"}
                             else definition
                         ),
                         "resource": resource_label,
@@ -778,6 +779,8 @@ def prepare_combat_action(
     }
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
+    if action_id == "reckless_attack":
+        context["helped_by"] = "Reckless"  # advantage now, but foes get +2 until your next turn
     pending = PendingRoll(
         campaign_id=campaign_id,
         action_request_id=request.id,
@@ -971,11 +974,14 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             session.add(recipient)
         events.append(f"{actor.name} uses {definition['label']} for {max(1, roll.total)} damage.")
     elif target:
+        weapon_id = "weapon_attack" if action_id == "reckless_attack" else action_id
+        if action_id == "reckless_attack":
+            _add_condition(actor, "reckless")
         if roll.outcome == "success":
             damage_formula = attack_damage_formula(
                 action_id,
                 _weapon_formula(actor)
-                if action_id == "weapon_attack"
+                if weapon_id == "weapon_attack"
                 else str(definition.get("damage", actor.damage_formula)),
                 _character_level(session, actor),
             )
@@ -990,7 +996,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                         damage_formula,
                     )
             if (
-                action_id == "weapon_attack"
+                weapon_id == "weapon_attack"
                 and _character_level(session, actor) >= 5
                 and _character_class(session, actor)
                 in {"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"}
@@ -1001,7 +1007,9 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             else:
                 damage_total = roll_formula(damage_formula).total
             natural = natural_d20(roll.formula, json.loads(roll.rolls_json))
-            if natural == 20:
+            if natural >= crit_range(
+                _character_class(session, actor), _character_level(session, actor)
+            ):
                 damage_total += roll_formula(damage_formula).total
                 events.append("Critical hit!")
             if "surging" in _conditions(actor):
@@ -1009,10 +1017,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 _remove_condition(actor, "surging")
             if "marked" in _conditions(target):
                 damage_total += roll_formula("1d6").total
-            if "raging" in _conditions(actor) and action_id == "weapon_attack":
+            if "raging" in _conditions(actor) and weapon_id == "weapon_attack":
                 damage_total += 2
-            if action_id in WEAPON_BLOWS:
-                bite = action_id == "weapon_attack" and "wild_shape" in _conditions(actor)
+            if weapon_id in WEAPON_BLOWS:
+                bite = weapon_id == "weapon_attack" and "wild_shape" in _conditions(actor)
                 damage_total = stone_skin(
                     target,
                     damage_total,
@@ -1022,7 +1030,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             _remove_condition(target, "sleeping")
             events.append(f"{actor.name} hits {target.name} for {damage_total} damage.")
             if target.current_hp == 0 and undead_fortitude(
-                target, damage_total, critical=natural == 20
+                target,
+                damage_total,
+                critical=natural
+                >= crit_range(_character_class(session, actor), _character_level(session, actor)),
             ):
                 target.current_hp = 1
                 events.append(f"{target.name} should be down, but staggers on.")
@@ -1143,7 +1154,11 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         attack = roll_formula(f"1d20{actor.attack_bonus + pack_bonus(actor, combatants):+d}")
         defense = _effective_defense(target)
         target_conditions = _conditions(target)
-        if "exposed" in target_conditions or "blessed" in _conditions(actor):
+        if (
+            "exposed" in target_conditions
+            or "reckless" in target_conditions
+            or "blessed" in _conditions(actor)
+        ):
             attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
         if attack.total >= defense:
             damage = _after_resistance(
@@ -1220,7 +1235,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         [
             condition
             for condition in _conditions(protagonist)
-            if condition not in {"dodging", "shielded", "inspired", "hindered", "paralyzed"}
+            if condition
+            not in {"dodging", "shielded", "inspired", "hindered", "paralyzed", "reckless"}
         ]
     )
     for item in combatants:
@@ -1283,6 +1299,11 @@ def _plural_name(key: str) -> str:
     from dndllm26.game.fate import PLURAL
 
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
+
+
+def crit_range(character_class: str, level: int) -> int:
+    """The lowest natural d20 that is a critical hit: 19 for a Champion fighter from level 3."""
+    return 19 if character_class == "Fighter" and level >= 3 else 20
 
 
 def _weapon_formula(actor: Combatant) -> str:

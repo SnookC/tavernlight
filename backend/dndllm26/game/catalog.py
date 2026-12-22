@@ -101,7 +101,7 @@ CLASSES: dict[str, dict[str, Any]] = {
         "saves": ["strength", "constitution"],
         "skills": ["Athletics", "Survival"],
         "equipment": ["greataxe", "handaxe (2)", "explorer's pack"],
-        "actions": ["weapon_attack", "rage"],
+        "actions": ["weapon_attack", "rage", "reckless_attack"],
     },
     "Paladin": {
         "array": (15, 10, 13, 8, 12, 14),
@@ -406,6 +406,13 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "self",
         "effect": "1d10",
         "uses": 1,
+    },
+    "reckless_attack": {
+        "label": "Reckless Attack",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d8+2",
+        "min_level": 2,
     },
     "rage": {
         "label": "Rage",

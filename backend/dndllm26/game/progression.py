@@ -357,6 +357,8 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
         gained.append("Stunning Strike")
     if character_class == "Cleric" and old_level < 5 <= new_level:
         gained.append("Destroy Undead")
+    if character_class == "Fighter" and old_level < 3 <= new_level:
+        gained.append("Improved Critical (crits on 19 or 20)")
     if character_class == "Warlock" and old_level < 2 <= new_level:
         gained.append("Agonizing Blast (Charisma added to Eldritch Blast damage)")
     if character_class == "Bard" and old_level < 5 <= new_level:
