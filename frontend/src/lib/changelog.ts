@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.7",
+    title: "Clearer fight log",
+    items: ["In the fight log, a hit now comes before its after-effects (a spider's poison, a wight's drain), so the log reads in order."]
+  },
+  {
     version: "0.22.6",
     title: "What's new at this level",
     items: ["Level-up notes now say what each hero unlocked, for example \"New: Divine Smite, 1st-level spell slots.\" or \"New: Extra Attack.\""]

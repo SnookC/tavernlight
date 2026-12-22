@@ -1035,10 +1035,6 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
         if attack.total >= defense:
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
-            life_drain(session, actor, target, damage, events)
-            if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
-                _add_condition(target, "poisoned")
-                events.append(f"{target.name} is poisoned by the bite.")
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
             target.current_hp = max(0, target.current_hp - damage)
@@ -1046,6 +1042,10 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if target.side == "enemy":
                 target.defeated = target.current_hp == 0
             events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+            life_drain(session, actor, target, damage, events)
+            if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
+                _add_condition(target, "poisoned")
+                events.append(f"{target.name} is poisoned by the bite.")
             session.add(target)
             if target.character_id:
                 character = session.get(Character, target.character_id)
