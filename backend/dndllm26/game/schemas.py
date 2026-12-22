@@ -37,6 +37,8 @@ EnemyKey = Literal[
     "gargoyle",
     "mimic",
     "minotaur",
+    "mage",
+    "priest",
 ]
 
 

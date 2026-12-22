@@ -26,6 +26,8 @@ TRAITS = {
     "gargoyle": "Stone skin: ordinary weapons do half damage; magic weapons and spells don't.",
     "mimic": "Whatever it hits sticks fast to it until they act.",
     "minotaur": "Its first hit of a fight is a charging gore for 2d8 extra damage.",
+    "mage": "Opens with a fireball over the whole party (a quick dodge halves it), then fire bolts.",
+    "priest": "Heals its hurt allies, twice a fight. Strike it first.",
 }
 
 

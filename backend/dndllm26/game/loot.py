@@ -42,6 +42,8 @@ LOOT: dict[str, tuple[str, str, int] | None] = {
     "gargoyle": None,
     "mimic": ("3d6", "gp", 1),
     "minotaur": ("2d6", "gp", 1),
+    "mage": ("2d6", "gp", 1),
+    "priest": ("2d6", "sp", 1),
 }
 PEOPLE = frozenset(
     {
@@ -55,6 +57,8 @@ PEOPLE = frozenset(
         "orc",
         "thug",
         "veteran",
+        "mage",
+        "priest",
     }
 )
 POTION = "healing potion"

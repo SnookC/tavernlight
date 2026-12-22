@@ -155,6 +155,8 @@ _TEMPLATE_WORDS = (
     ("wolf", r"wol(?:f|ves)"),
     ("guard", r"guards?|watchm[ae]n|soldiers?|sentr(?:y|ies)"),
     ("thug", r"thugs?|ruffians?|enforcers?|redbrands?"),
+    ("mage", r"mages?|wizards?|sorcer(?:er|ers|ess|esses)|warlocks?|necromancers?|magi"),
+    ("priest", r"priests?|priestess(?:es)?|acolytes?|clerics?"),
     ("cultist", r"cultists?"),
     ("ogre", r"ogres?"),
     ("bandit", r"bandits?"),
@@ -1102,6 +1104,11 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if actor.side == "party" and companion_heals(session, actor, party, events):
             continue
         hp_before = {item.id: item.current_hp for item in party}
+        if actor.side == "enemy" and enemy_heals(
+            actor, [item for item in combatants if item.side == "enemy"], events
+        ):
+            session.add_all([item for item in combatants if item.side == "enemy"])
+            continue
         if actor.side == "enemy" and dragon_breath(actor, party, events):
             for item in party:
                 lost = hp_before.get(item.id, item.current_hp) - item.current_hp
@@ -1320,7 +1327,7 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
         events.append(f"{actor.name} regenerates: its wounds knit closed.")
 
 
-ARCHERS = frozenset({"goblin", "kobold", "hill_giant", "harpy"})
+ARCHERS = frozenset({"goblin", "kobold", "hill_giant", "harpy", "mage"})
 
 
 def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
@@ -1607,6 +1614,13 @@ def mimic_adhesive(actor: Combatant, target: Combatant, events: list[str]) -> No
 BREATH_DC = 15
 
 
+# Area attacks some foes open with: (damage, save DC, recharge on a d6 or None for once a fight, verb).
+BLASTS: dict[str, tuple[str, int, int | None, str]] = {
+    "young_dragon": ("8d6", BREATH_DC, 5, "breathes fire over the party"),
+    "mage": ("6d6", 14, None, "hurls a fireball into the party"),
+}
+
+
 def dragon_breath(
     actor: Combatant,
     party: list[Combatant],
@@ -1614,22 +1628,27 @@ def dragon_breath(
     *,
     dice: RandomSource | None = None,
 ) -> bool:
-    """A young dragon breathes fire over the whole party, then needs a 5-6 on a d6 to do it again."""
-    if enemy_key(actor) != "young_dragon":
+    """A dragon's fire breath (recharges on a 5-6) or a mage's fireball (once a fight).
+
+    Everyone standing in the party makes a Dex save; a success halves the damage.
+    """
+    blast = BLASTS.get(enemy_key(actor))
+    if blast is None:
         return False
+    damage_dice, dc, recharge, verb = blast
     resources = json.loads(actor.resources_json or "{}")
     if resources.get("breath_used"):
-        if roll_formula("1d6", random_source=dice).total < 5:
+        if recharge is None or roll_formula("1d6", random_source=dice).total < recharge:
             return False
     targets = [item for item in party if not item.defeated and item.current_hp > 0]
     if not targets:
         return False
     saves = {
         item.id or index: roll_formula("1d20", random_source=dice).total + item.dexterity_modifier
-        >= BREATH_DC
+        >= dc
         for index, item in enumerate(targets)
     }
-    damage = roll_formula("8d6", random_source=dice).total
+    damage = roll_formula(damage_dice, random_source=dice).total
     parts = []
     for index, item in enumerate(targets):
         saved = saves[item.id or index]
@@ -1638,7 +1657,43 @@ def dragon_breath(
         parts.append(f"{item.name} {taken}{' (dodged half)' if saved else ''}")
     resources["breath_used"] = True
     actor.resources_json = json.dumps(resources)
-    events.append(f"{actor.name} breathes fire over the party: {', '.join(parts)}.")
+    events.append(f"{actor.name} {verb}: {', '.join(parts)}.")
+    return True
+
+
+PRIEST_HEALS = 2
+
+
+def enemy_heals(
+    actor: Combatant,
+    enemies: list[Combatant],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """An enemy priest spends its turn healing the most hurt ally below half health (twice a fight)."""
+    if enemy_key(actor) != "priest":
+        return False
+    resources = _resources_of(actor)
+    used = int(resources.get("heals_used", 0))
+    if used >= PRIEST_HEALS:
+        return False
+    hurt = [
+        item
+        for item in enemies
+        if not item.defeated and 0 < item.current_hp and item.current_hp * 2 < item.max_hp
+    ]
+    if not hurt:
+        return False
+    patient = min(hurt, key=lambda item: item.current_hp / item.max_hp)
+    healed = min(
+        patient.max_hp - patient.current_hp, roll_formula("2d8+2", random_source=dice).total
+    )
+    patient.current_hp += healed
+    resources["heals_used"] = used + 1
+    actor.resources_json = json.dumps(resources)
+    who = "itself" if patient is actor else patient.name
+    events.append(f"{actor.name} heals {who} for {healed} HP.")
     return True
 
 
@@ -2047,6 +2102,8 @@ def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence
         "gargoyle": 4,
         "mimic": 4,
         "minotaur": 6,
+        "mage": 4,
+        "priest": 2,
     }
     chosen: list[str] = []
     spent = 0

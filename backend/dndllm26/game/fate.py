@@ -41,6 +41,8 @@ FATE_BY_ENEMY: dict[str, Fate] = {
     "gargoyle": "killed",
     "mimic": "killed",
     "minotaur": "killed",
+    "mage": "captured",
+    "priest": "captured",
 }
 _SEVERITY = {"killed": 3, "captured": 2, "robbed": 1}
 PLURAL = {
@@ -72,6 +74,8 @@ PLURAL = {
     "gargoyle": "gargoyles",
     "mimic": "mimics",
     "minotaur": "minotaurs",
+    "mage": "mages",
+    "priest": "priests",
 }
 
 

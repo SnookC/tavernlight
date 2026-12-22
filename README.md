@@ -32,16 +32,21 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Fights like a real table:** enemy health is described, not numbered; enemies lose their
   nerve and flee or surrender once half their side falls; beaten foes carry coin and the odd
   healing potion; potions can be drunk mid-fight; and a "Foes faced" list teaches you what
-  you've beaten.
+  you've beaten. Twenty-eight monsters each fight their own way (trolls regenerate, ghouls
+  paralyse, gargoyles shrug off ordinary weapons, dragons breathe fire), magic weapons, armour,
+  cloaks and rings count in every fight, lasting spells need concentration, and number keys pick
+  your action.
 - **The rules that matter:** advantage from a companion's Help, disadvantage from poison, fear
   and exhaustion, group Stealth checks, passive Perception, darkvision and light, wandering
   trouble on the road, and exhaustion if you skip sleep. Roll your own dice if you like and
-  type in the numbers.
+  type in the numbers. Patch up between fights with potions, healing spells or Lay on Hands.
 - **Your table, your rules:** a "Keep out of my game" list the GM never crosses, and private
   notes the GM never sees. A "How to play" guide sits behind the **?** button.
 - **Your story, kept safe:** search the whole story from the Journal, see the adventure in
   numbers, download it as a readable book or a hero's sheet, choose a comfortable text size,
   and get a daily backup of your save that Settings can restore.
+- **Atmosphere:** optional ambient sound that follows the scene: rain, thunder, wind, a
+  crackling hearth, crickets at night and drips in caves.
 
 ## Install
 
