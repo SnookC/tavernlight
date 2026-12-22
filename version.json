@@ -1,4 +1,4 @@
 {
-  "version": "0.2.0",
-  "notes": "Scanned PDFs now work: Tavernlight reads the page pictures itself (OCR) and shows its progress in the Lore panel. This update downloads about 100 MB of reading tools, so it takes a few minutes."
+  "version": "0.3.0",
+  "notes": "Better GM judgment: fewer pointless rolls (no rolls for safe, unhurried tasks or follow-ups to a success), failures that move the story forward with a cost instead of 'nothing happens', and less repetitive narration."
 }

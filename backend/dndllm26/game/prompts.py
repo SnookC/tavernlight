@@ -6,6 +6,7 @@ import re
 
 from dndllm26.game.text import MAX_DM_CHARS, MAX_DM_WORDS, trim_dm_text
 from dndllm26.game.types import (
+    TurnSnapshot,
     CampaignContext,
     DiceRollSnapshot,
     PendingRollSnapshot,
@@ -30,6 +31,80 @@ DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "
     "5 trivial, 10 easy, 15 medium, 20 hard, 25 nearly impossible."
 )
+
+
+_PHRASE_STOPWORDS = frozenset(
+    """a an the and or but of to in on at for with as by from your you yours it its is are was were be
+    been this that these those there their they them he she his her him we our i my me into onto
+    up down out over so then than just still all any some""".split()
+)
+
+
+def _phrase_words(text: str) -> list[str]:
+    return re.findall(r"[a-z]+(?:'[a-z]+)?", text.casefold().replace("\u2019", "'"))
+
+
+def overused_phrases(
+    turns: Sequence[TurnSnapshot],
+    *,
+    known_words: set[str] | frozenset[str] = frozenset(),
+    window: int = 6,
+    limit: int = 8,
+) -> list[str]:
+    """Stock phrases of three or more words that recent GM narration keeps reusing.
+
+    Words the player used and names of things in the world (known_words) naturally repeat, so a
+    phrase needs at least two other meaningful words to count.
+    """
+    known = set(known_words)
+    for turn in turns:
+        if turn.speaker == "Player":
+            known.update(_phrase_words(turn.content))
+    narration = [turn.content for turn in turns if turn.speaker == "DM"][-window:]
+    tokenised = [_phrase_words(text) for text in narration]
+    seen_in: dict[tuple[str, ...], set[int]] = {}
+    for index, words in enumerate(tokenised):
+        for start in range(len(words) - 2):
+            gram = tuple(words[start : start + 3])
+            if sum(word not in _PHRASE_STOPWORDS for word in gram) >= 2:
+                seen_in.setdefault(gram, set()).add(index)
+    repeated = {gram for gram, where in seen_in.items() if len(where) >= 2}
+    phrases: list[str] = []
+    for words in tokenised:
+        start = 0
+        while start < len(words) - 2:
+            if tuple(words[start : start + 3]) not in repeated:
+                start += 1
+                continue
+            end = start + 3
+            while end < len(words) and tuple(words[end - 2 : end + 1]) in repeated:
+                end += 1
+            phrase = " ".join(words[start:end])
+            meaningful = [word for word in words[start:end] if word not in _PHRASE_STOPWORDS]
+            if sum(word not in known for word in meaningful) < 2:
+                start = end
+                continue
+            if not any(phrase in existing for existing in phrases):
+                phrases = [existing for existing in phrases if existing not in phrase] + [phrase]
+            start = end
+    return phrases[:limit]
+
+
+def _avoid_block(context: CampaignContext) -> str:
+    world = context.world
+    known = set(
+        _phrase_words(
+            " ".join(
+                [world.current_location, world.active_objective, *world.npcs, *world.facts]
+                + [character.name for character in context.characters]
+            )
+        )
+    )
+    phrases = overused_phrases(context.turns, known_words=known)
+    if not phrases:
+        return ""
+    quoted = "; ".join(f'"{phrase}"' for phrase in phrases)
+    return f"\nAvoid these phrases you have used recently; say it a different way: {quoted}.\n"
 
 
 def _true_style() -> bool:
@@ -417,7 +492,7 @@ dialogue only when it changes the situation. {combat_guidance} Write {word_range
 action, and stay under {MAX_DM_CHARS} characters. End on a concrete actionable situation without
 asking a question. Avoid markdown headings, bold markers, stock suspense phrases, and separators.
 Output only complete in-world narration. Do not append choices, options, or questions to the player.
-""".strip()
+{_avoid_block(context)}""".strip()
     return narration_system(), user
 
 
@@ -443,8 +518,12 @@ def build_roll_decision_messages(context: CampaignContext, action: str) -> tuple
 Player action:
 {action}
 
-Require a roll only when failure creates an interesting consequence. Do not require a roll for
-simple navigation, ordinary conversation, or safe actions. Choose a plausible ability, optional
+Require a roll only when the outcome is uncertain and failure creates an interesting consequence.
+Do not require a roll for simple navigation, ordinary conversation, or safe actions. When there is
+no time pressure and no real risk (studying books, searching a quiet room thoroughly) the character
+simply succeeds given enough time: no roll. A follow-up to a check that just succeeded with the same
+person or task (asking for more details, pressing an advantage) needs no new roll. Information a
+willing NPC would share needs no roll. Choose a plausible ability, optional
 skill and DC from 5-25; the engine calculates the formula from the protagonist's sheet. If
 hostilities begin, use encounter_enemies only as statistics templates and set requires_roll false.
 Put each exact established target identity in the matching encounter_names item; never rename a
@@ -567,7 +646,9 @@ Authoritative game-engine events (must be reflected exactly; never contradict th
 
 Resolve the action as the Dungeon Master. The player already watched the dice land, so reflect
 the stored outcome in story terms and never state dice numbers, totals, modifiers or the DC. On success,
-reward progress. On failure, add a complication without blocking play.{" A failure is real: the attempt does not succeed and nothing rescues it." if _true_style() else ""} Write {word_range} words and
+reward progress. On failure,{" the attempt does not succeed, but" if _true_style() else ""} the situation must change: a cost,
+a new danger, lost time, unwanted attention, or a lead that comes at a price.
+Never end on nothing happening or a search that simply turns up nothing. Write {word_range} words and
 stay under {MAX_DM_CHARS} characters. Never invent mechanical effects beyond the authoritative
 events. Address the player-controlled protagonist only as you/your, never as a separate named
 person. When authoritative events are present, the game shows those event lines to the player
@@ -576,7 +657,7 @@ description. The engine-selected target supersedes any
 different target suggested by the player's earlier wording. Do not redirect an attack or effect to
 a bystander or known noncombat NPC. Output only complete in-world narration. Do not append choices
 or options, explain the rules, or use placeholders.
-""".strip()
+{_avoid_block(context)}""".strip()
     return narration_system(), user
 
 

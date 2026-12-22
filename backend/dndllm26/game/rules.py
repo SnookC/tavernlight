@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import logging
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
@@ -42,6 +44,25 @@ def _apply_true_gm(decision: RollDecisionOutput, context: CampaignContext) -> Ro
     return decision.model_copy(update=update)
 
 
+_ROLL_LINE = re.compile(
+    r"^(?P<ability>[A-Za-z]+)(?: \((?P<skill>[^)]+)\))?:.*:\s*(?P<outcome>\w+)\s*$"
+)
+
+
+def _momentum(decision: RollDecisionOutput, context: CampaignContext) -> bool:
+    """True when the previous action succeeded with this same check: a follow-up needs no new roll."""
+    recent = context.turns[-3:]
+    roll = next((turn for turn in reversed(recent) if turn.speaker == "Roll"), None)
+    if roll is None:
+        return False
+    match = _ROLL_LINE.match(roll.content.strip())
+    if not match or match["outcome"].casefold() != "success":
+        return False
+    same_ability = match["ability"].casefold() == decision.ability.casefold()
+    same_skill = (match["skill"] or "").casefold() == (decision.skill or "").casefold()
+    return same_ability and same_skill
+
+
 async def decide_roll(
     models: ModelService,
     context: CampaignContext,
@@ -62,6 +83,8 @@ async def decide_roll(
         logger.warning("Utility roll decision fell back to deterministic rules: %s", exc)
         decision = fallback
     normalised = normalise_roll_decision(decision, action=action)
+    if normalised.requires_roll and _momentum(normalised, context):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if style.is_true():
         normalised = _apply_true_gm(normalised, context)
     else:
