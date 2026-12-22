@@ -71,3 +71,27 @@ def test_a_priest_heals_the_most_hurt_ally_twice_per_fight() -> None:
     healthy = _c("priest")
     assert enemy_heals(healthy, [healthy, _c("orc")], [], dice=Rolls(4, 4)) is False
     assert enemy_heals(_c("orc"), [orc], [], dice=Rolls(4, 4)) is False
+
+
+def test_mixed_groups_get_clear_names(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.game.combat import start_encounter
+    from tests.game.party import make_party, protagonist
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=1)  # a party of two may face four foes
+        hero = protagonist(session, campaign_id)
+        hero.level = 6
+        session.add(hero)
+        session.commit()
+        encounter = start_encounter(session, campaign_id, ["priest", "orc", "orc"])
+        names = sorted(
+            c.name
+            for c in session.exec(
+                select(Combatant).where(Combatant.encounter_id == encounter.id)
+            ).all()
+            if c.side == "enemy"
+        )
+        assert names == ["Orc 1", "Orc 2", "Priest"]
+        assert encounter.name == "Battle with a Priest and Orcs"

@@ -32,8 +32,8 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Fights like a real table:** enemy health is described, not numbered; enemies lose their
   nerve and flee or surrender once half their side falls; beaten foes carry coin and the odd
   healing potion; potions can be drunk mid-fight; and a "Foes faced" list teaches you what
-  you've beaten. Twenty-eight monsters each fight their own way (trolls regenerate, ghouls
-  paralyse, gargoyles shrug off ordinary weapons, dragons breathe fire), magic weapons, armour,
+  you've beaten. Thirty monsters each fight their own way (trolls regenerate, ghouls
+  paralyse, mages throw fireballs, priests heal, gargoyles shrug off ordinary weapons, dragons breathe fire), magic weapons, armour,
   cloaks and rings count in every fight, lasting spells need concentration, and number keys pick
   your action.
 - **The rules that matter:** advantage from a companion's Help, disadvantage from poison, fear

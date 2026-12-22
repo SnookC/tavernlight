@@ -494,9 +494,7 @@ def start_encounter(
     encounter_name = (
         f"Conflict with {named[0]}"
         if len(keys) == 1 and named
-        else f"Battle with {_plural_name(keys[0])}"
-        if len(keys) > 1
-        else f"Battle with {_a_name(keys[0])}"
+        else f"Battle with {_group_name(keys)}"
     )
     encounter = Encounter(campaign_id=campaign_id, name=encounter_name)
     session.add(encounter)
@@ -548,7 +546,11 @@ def start_encounter(
             Combatant(
                 encounter_id=encounter.id,
                 name=selected_names[index - 1]
-                or (f"{enemy['name']} {index}" if len(keys) > 1 else enemy["name"]),
+                or (
+                    f"{enemy['name']} {keys[:index].count(key)}"
+                    if keys.count(key) > 1
+                    else enemy["name"]
+                ),
                 side="enemy",
                 lane=enemy["lane"],
                 initiative=rng.randint(1, 20) + 2,
@@ -1246,6 +1248,15 @@ def _has_magic_weapon(session: Session, combatant: Combatant) -> bool:
     if character is None:
         return False
     return item_bonuses(json.loads(character.inventory_json or "[]"))["attack"] > 0
+
+
+def _group_name(keys: list[str]) -> str:
+    """'a Mage and Orcs', 'Wolves', 'an Ogre': each kind once, in the order they appear."""
+    kinds = list(dict.fromkeys(keys))
+    parts = [_plural_name(kind) if keys.count(kind) > 1 else _a_name(kind) for kind in kinds]
+    if len(parts) > 3:
+        return f"{parts[0]} and allies"
+    return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
 def _a_name(key: str) -> str:
