@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.7",
+    title: "No wasted heals",
+    items: ["Second Wind and healing potions are only offered once you've actually taken damage, so a use can't be wasted at full health."]
+  },
+  {
     version: "0.18.6",
     title: "Potions in a fight",
     items: [

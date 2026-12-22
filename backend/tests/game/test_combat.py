@@ -98,7 +98,7 @@ def test_combat_action_applies_once_and_automates_round(engine) -> None:
         detail = encounter_detail(session, campaign.id or 0)
         assert detail is not None
         actions = {item["id"]: item for item in detail["legal_actions"]}
-        assert actions["second_wind"]["target_type"] == "self"
+        assert actions["dodge"]["target_type"] == "self"
         assert "action_surge" not in actions
         target = next(item for item in detail["combatants"] if item["side"] == "enemy")
         pending, replayed = prepare_combat_action(

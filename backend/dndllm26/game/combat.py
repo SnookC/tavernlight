@@ -341,12 +341,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "dodge",
                     "flee",
                     *CLASSES[character.character_class]["actions"],
-                    *(
-                        ["drink_potion"]
-                        if potions_in_pack(character)[1]
-                        and protagonist.current_hp < protagonist.max_hp
-                        else []
-                    ),
+                    *(["drink_potion"] if potions_in_pack(character)[1] else []),
                 ]
             )
             for action_id in dict.fromkeys(action_ids):
@@ -354,6 +349,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     continue
                 definition = COMBAT_ACTIONS[action_id]
                 if int(definition.get("min_level", 1)) > character.level:
+                    continue
+                if (
+                    definition.get("kind") == "heal"
+                    and definition.get("target") == "self"
+                    and protagonist.current_hp >= protagonist.max_hp
+                ):
                     continue
                 spell_level = str(definition.get("spell_level", ""))
                 slot = (
