@@ -39,6 +39,8 @@ class WorldSnapshot:
     recent_actions: tuple[str, ...] = ()
     active_quests: tuple[str, ...] = ()
     npc_feelings: tuple[str, ...] = ()
+    places_visited: tuple[str, ...] = ()
+    roads: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

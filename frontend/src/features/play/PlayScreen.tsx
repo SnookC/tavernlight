@@ -30,6 +30,7 @@ import type { CampaignDetail, Character, Encounter, FallenHero, Hero, PendingRol
 import type { PlayState } from "./state";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
+import { TravelMap } from "./TravelMap";
 
 export function PlayScreen({
   detail,
@@ -217,6 +218,7 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} />
+          <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}
             onLoadOlder={onLoadOlderTurns} />

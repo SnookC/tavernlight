@@ -28,6 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
 from dndllm26.game.adventure_store import adventure_snapshot
@@ -231,6 +232,7 @@ def build_campaign_context(
         statement.order_by(Turn.created_at.desc(), Turn.id.desc()).limit(turn_limit)
     ).all()
     turns = list(reversed(newest))
+    travel = gm_travel(session, campaign_id)
     return CampaignContext(
         campaign_id=campaign_id,
         title=campaign.title,
@@ -275,6 +277,8 @@ def build_campaign_context(
                 ).all()
             ),
             npc_feelings=npc_feelings(session, campaign_id),
+            places_visited=travel[0],
+            roads=travel[1],
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -549,6 +553,7 @@ def campaign_detail(
         "fallen": fallen_heroes(session, campaign_id),
         "needs_successor": needs_successor(session, campaign_id),
         "npcs": npc_journal(session, campaign_id),
+        "map": travel_map(session, campaign_id),
         "campaign": campaign,
         "characters": characters,
         "turns": turns,

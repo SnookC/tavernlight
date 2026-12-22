@@ -37,6 +37,7 @@ _SYNONYMS = {
 }
 _WORDS = re.compile(r"[a-z]+")
 _REASON = re.compile(r"\s(?:-|–|—|because|since)\s*|,\s*|\(\s*", re.I)
+_NEGATIONS = frozenset({"not", "no", "never", "nor", "longer", "less", "without"})
 MAX_NOTES = 3
 MAX_SHOWN = 8
 
@@ -49,8 +50,11 @@ def parse_attitude(line: str) -> tuple[str, str, str] | None:
         return None
     attitude = ""
     position = 0
+    before: list[str] = []
     for match in _WORDS.finditer(rest.casefold()):
-        if match.group() in _SYNONYMS:
+        negated = bool(_NEGATIONS.intersection(before[-2:]))
+        before.append(match.group())
+        if match.group() in _SYNONYMS and not negated:
             attitude = _SYNONYMS[match.group()]
             position = match.end()
             break

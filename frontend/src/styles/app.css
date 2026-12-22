@@ -2125,3 +2125,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .attitude-neutral { color: var(--muted); }
 .attitude-friendly { color: #7fcf9a; }
 .attitude-loyal { color: var(--gold); }
+
+/* Map of places visited */
+.travel-map { width: 100%; height: auto; display: block; }
+.travel-map line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.6; }
+.travel-map .map-place circle { fill: var(--surface-2, #2a2740); stroke: var(--muted); stroke-width: 1.5; }
+.travel-map .map-place text { fill: var(--text); font-size: 11px; }
+.travel-map .map-place.current circle { fill: var(--gold); stroke: var(--gold-deep); }
+.travel-map .map-place.current text { fill: var(--gold); font-weight: 600; }

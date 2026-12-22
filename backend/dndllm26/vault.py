@@ -29,6 +29,7 @@ from dndllm26.db.models import (
     Campaign,
     Character,
     FallenHero,
+    NpcMemory,
     GameEvent,
     Quest,
     Turn,
@@ -317,13 +318,37 @@ class CampaignVault:
             )
             changed += write_note(base / "Fallen" / f"{safe_name(hero.name)} (fallen).md", note)
 
-        for description in npcs:
-            name = npc_name(description)
-            if not name:
-                continue
+        feelings = {
+            memory.name.casefold(): memory
+            for memory in session.exec(
+                select(NpcMemory).where(NpcMemory.campaign_id == campaign.id)
+            ).all()
+        }
+        described = {npc_name(d).casefold(): d for d in npcs if npc_name(d)}
+        for memory in feelings.values():
+            described.setdefault(memory.name.casefold(), memory.name)
+        for key, description in described.items():
+            name = npc_name(description) or description
+            memory = feelings.get(key)
+            fields: dict[str, object] = {
+                "type": "npc",
+                "campaign": campaign.title,
+                "last_seen": location,
+            }
+            feeling = ""
+            if memory is not None:
+                fields["attitude"] = memory.attitude
+                reasons = json.loads(memory.notes_json)
+                feeling = (
+                    f"**Feels about you:** {memory.attitude}"
+                    + ("\n\n" + _bullets(reasons) if reasons else "")
+                    + "\n\n"
+                )
             note = (
-                _frontmatter({"type": "npc", "campaign": campaign.title, "last_seen": location})
-                + f"\n# {name}\n\n{description}\n\n"
+                _frontmatter(fields)
+                + f"\n# {name}\n\n"
+                + (f"{description}\n\n" if description != name else "")
+                + feeling
                 + f"Met in [[{folder_name}]]. Last seen around "
                 + (f"[[{safe_name(location)}]]" if location in places else location)
                 + ".\n"

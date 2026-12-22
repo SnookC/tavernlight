@@ -67,6 +67,15 @@ def test_parse_reads_name_feeling_and_reason() -> None:
     assert parse_attitude("Grista: grateful") == ("Grista", "friendly", "")
 
 
+def test_parse_skips_a_negated_feeling() -> None:
+    assert parse_attitude("Mara: no longer hostile, now wary - you paid the fine") == (
+        "Mara",
+        "wary",
+        "you paid the fine",
+    )
+    assert parse_attitude("Holt: not friendly at all") is None
+
+
 def test_parse_ignores_lines_without_a_feeling_or_name() -> None:
     assert parse_attitude("A quiet moment passes.") is None
     assert parse_attitude("Mara: tired and old") is None

@@ -138,3 +138,43 @@ def test_fallen_heroes_become_history_in_the_vault(settings, tmp_path) -> None:
         assert "Killed by wolves." in overview
         # The old party note stays as part of the record.
         assert (base / "Party" / f"{name}.md").exists()
+
+
+def test_npc_notes_say_how_they_feel_about_you(settings, tmp_path) -> None:
+    from dndllm26.db.models import NpcMemory
+
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Grudges")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            state = session.exec(
+                select(WorldState).where(WorldState.campaign_id == campaign_id)
+            ).first() or WorldState(campaign_id=campaign_id)
+            state.current_location = "Lantern Gate"
+            state.npcs_json = json.dumps(["Mara, a nervous scribe"])
+            session.add(state)
+            session.add(
+                NpcMemory(
+                    campaign_id=campaign_id,
+                    name="Mara",
+                    attitude="friendly",
+                    notes_json=json.dumps(["you returned her cloth"]),
+                )
+            )
+            session.add(
+                NpcMemory(
+                    campaign_id=campaign_id,
+                    name="Captain Holt",
+                    attitude="hostile",
+                    notes_json=json.dumps(["you shoved him into the mud"]),
+                )
+            )
+            session.commit()
+        sync_all(engine, vault, {})
+        base = vault / "Campaigns" / "Grudges" / "NPCs"
+        mara = (base / "Mara.md").read_text("utf-8")
+        assert "**Feels about you:** friendly" in mara and "you returned her cloth" in mara
+        assert 'attitude: "friendly"' in mara
+        holt = (base / "Captain Holt.md").read_text("utf-8")
+        assert "**Feels about you:** hostile" in holt and "you shoved him into the mud" in holt

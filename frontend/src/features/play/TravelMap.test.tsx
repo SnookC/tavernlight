@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { TravelMap } from "./TravelMap";
+
+afterEach(cleanup);
+
+const journey = {
+  places: [
+    { name: "Lantern Gate", visits: 2, current: false },
+    { name: "Market", visits: 1, current: true },
+    { name: "Old Mill", visits: 1, current: false }
+  ],
+  routes: [[0, 1], [1, 2]] as [number, number][]
+};
+
+test("draws each place, each road, and marks where you are", () => {
+  render(<TravelMap map={journey} />);
+  const map = screen.getByRole("img", { name: "Map of places you've visited. You are at Market." });
+  expect(within(map).getByText("Lantern Gate")).toBeInTheDocument();
+  expect(within(map).getByText("Old Mill")).toBeInTheDocument();
+  expect(map.querySelectorAll("line")).toHaveLength(2);
+  expect(map.querySelector(".map-place.current text")?.textContent).toBe("Market");
+});
+
+test("nothing to draw until you've been somewhere", () => {
+  const { container } = render(<TravelMap map={{ places: [], routes: [] }} />);
+  expect(container).toBeEmptyDOMElement();
+});
+
+test("a map from an older save without data draws nothing", () => {
+  const { container } = render(<TravelMap map={undefined} />);
+  expect(container).toBeEmptyDOMElement();
+});

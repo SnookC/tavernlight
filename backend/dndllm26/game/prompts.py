@@ -432,6 +432,8 @@ Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
+Places the hero has been: {"; ".join(context.world.places_visited) or "only here so far"}
+Roads the hero has travelled: {"; ".join(context.world.roads) or "none yet"}
 How NPCs feel about the hero: {"; ".join(context.world.npc_feelings) or "no one has strong feelings yet"}
 Selected references: {references or "None"}
 

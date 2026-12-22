@@ -118,6 +118,12 @@ export type CampaignDetail = {
   fallen?: FallenHero[];
   needs_successor?: boolean;
   npcs?: NpcFeeling[];
+  map?: TravelMapData;
+};
+
+export type TravelMapData = {
+  places: { name: string; visits: number; current: boolean }[];
+  routes: [number, number][];
 };
 
 export type NpcFeeling = {

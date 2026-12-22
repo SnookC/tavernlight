@@ -1,4 +1,4 @@
 {
-  "version": "0.7.0",
-  "notes": "NPC memory: characters remember how they feel about you and why, the GM plays them that way, and the Journal lists the people you've met."
+  "version": "0.8.0",
+  "notes": "Map of places you've visited in the Journal; the GM remembers the roads you've travelled; NPC feelings in your vault; 'not hostile' no longer reads as hostile."
 }
