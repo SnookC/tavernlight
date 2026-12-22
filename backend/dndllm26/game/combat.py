@@ -960,7 +960,7 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
         bonus = actor.attack_bonus
         if "blessed" in _conditions(actor) or "inspired" in _conditions(actor):
             bonus += 2
-        if "restrained" in _conditions(actor):
+        if HINDERED_ATTACK.intersection(_conditions(actor)):
             bonus -= 2
         return f"1d20{bonus:+d}"
     return "1d20"
@@ -1003,6 +1003,13 @@ def _remove_condition(combatant: Combatant, condition: str) -> None:
     )
 
 
+# Conditions (also those picked up outside fights) cost 2, however many apply.
+HINDERED_ATTACK = frozenset(
+    {"restrained", "poisoned", "frightened", "blinded", "prone", "exhausted"}
+)
+EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paralyzed"})
+
+
 def _effective_defense(combatant: Combatant) -> int:
     defense = combatant.armor_class
     conditions = _conditions(combatant)
@@ -1010,7 +1017,7 @@ def _effective_defense(combatant: Combatant) -> int:
         defense = max(defense, 13 + combatant.dexterity_modifier)
     if "dodging" in conditions or "shielded" in conditions:
         defense += 2
-    if "restrained" in conditions:
+    if EXPOSED_DEFENSE.intersection(conditions):
         defense -= 2
     return max(1, defense)
 

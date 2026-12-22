@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from sqlmodel import Session
 
@@ -35,6 +37,37 @@ def test_mage_armor_and_restrained_modify_engine_calculations() -> None:
     )
     assert _effective_defense(combatant) == 13
     assert _action_roll_formula(combatant, {"kind": "attack"}) == "1d20+3"
+
+
+def _fighter(*conditions: str) -> Combatant:
+    return Combatant(
+        encounter_id=1,
+        name="Ash",
+        side="party",
+        lane="front",
+        max_hp=12,
+        current_hp=12,
+        armor_class=16,
+        dexterity_modifier=1,
+        attack_bonus=5,
+        conditions_json=json.dumps(list(conditions)),
+    )
+
+
+def test_conditions_from_outside_fights_count_in_fights() -> None:
+    assert _action_roll_formula(_fighter("poisoned"), {"kind": "attack"}) == "1d20+3"
+    assert _action_roll_formula(_fighter("frightened"), {"kind": "attack"}) == "1d20+3"
+    assert _action_roll_formula(_fighter("wounded"), {"kind": "attack"}) == "1d20+5"
+    assert _effective_defense(_fighter("prone")) == 14
+    assert _effective_defense(_fighter("poisoned")) == 16
+
+
+def test_several_hindrances_cost_two_not_more() -> None:
+    assert (
+        _action_roll_formula(_fighter("poisoned", "prone", "frightened"), {"kind": "attack"})
+        == "1d20+3"
+    )
+    assert _effective_defense(_fighter("prone", "blinded")) == 14
 
 
 def test_combat_action_applies_once_and_automates_round(engine) -> None:

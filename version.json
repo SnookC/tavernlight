@@ -1,4 +1,4 @@
 {
-  "version": "0.12.1",
-  "notes": "Plot pull for published adventures: choose Loose, Normal or Firm in the Journal to set how soon the GM steers you back to the story."
+  "version": "0.12.2",
+  "notes": "Conditions you pick up outside fights (poisoned, frightened, prone...) now count in fights too."
 }
