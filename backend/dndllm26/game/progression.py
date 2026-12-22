@@ -21,6 +21,7 @@ from dndllm26.game.catalog import (
     CLASSES,
     ability_modifier,
     normalise_resources,
+    proficiency_bonus,
     spell_slots,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
@@ -77,6 +78,42 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
     return any(re.search(rf"\b{word}s?\b", place) for word in SAFE_PLACES)
 
 
+WATCH_DC = 13
+
+
+def _perception(character: Character) -> int:
+    bonus = ability_modifier(character.wisdom)
+    if "Perception" in json.loads(character.skills_json or "[]"):
+        bonus += proficiency_bonus(character.level)
+    return bonus
+
+
+def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -> str:
+    """The sharpest-eyed conscious party member is on watch when trouble comes."""
+    awake = [
+        character
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+        ).all()
+        if character.current_hp > 0
+    ]
+    if not awake:
+        return ""
+    watcher = max(awake, key=_perception)
+    natural = roll_formula("1d20", random_source=dice).rolls[0]
+    bonus = _perception(watcher)
+    total = natural + bonus
+    check = f"(Perception {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} vs DC {WATCH_DC})"
+    if total >= WATCH_DC:
+        return (
+            f"{watcher.name} keeps watch and spots it in time {check}: the party is up and ready."
+        )
+    return (
+        f"{watcher.name} keeps watch but misses it {check}: it reaches the camp before anyone "
+        "is awake."
+    )
+
+
 def rest_party(
     session: Session,
     campaign_id: int,
@@ -103,6 +140,9 @@ def rest_party(
                 f"Rest check: {roll} on a d6. The party's rest is broken: something comes in the "
                 "night before anyone has recovered."
             )
+            watch = _keep_watch(session, campaign_id, dice)
+            if watch:
+                note = f"{note} {watch}"
             session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
             advance_clock(session, campaign_id, "night")
             campaign.updated_at = now_utc()

@@ -1,4 +1,4 @@
 {
-  "version": "0.18.0",
-  "notes": "Download your story as a readable file; fix for downloads of campaigns with accented names."
+  "version": "0.18.1",
+  "notes": "Keeping watch: a Perception check when a rest in the wild is broken."
 }

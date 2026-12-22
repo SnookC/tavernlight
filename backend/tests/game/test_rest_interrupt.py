@@ -77,3 +77,34 @@ def test_short_rests_are_never_interrupted(engine) -> None:
         campaign_id, _hero = _camp(session, "Wolf-haunted forest")
         rest_party(session, campaign_id, "short", 1, dice=Die(1))
         assert "Rest check" not in _notes(session, campaign_id)
+
+
+class Rolls:
+    def __init__(self, *values: int) -> None:
+        self.values = list(values)
+
+    def randint(self, _low: int, _high: int) -> int:
+        return self.values.pop(0)
+
+
+def test_the_sharpest_eyes_keep_watch_and_can_spot_trouble_in_time(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero = _camp(session, "Wolf-haunted forest")
+        hero.wisdom = 14
+        hero.skills_json = '["Perception"]'
+        session.add(hero)
+        session.commit()
+        rest_party(session, campaign_id, "long", 0, dice=Rolls(1, 11))
+        notes = _notes(session, campaign_id)
+        assert f"{hero.name} keeps watch" in notes
+        assert "Perception 11 + 4 = 15 vs DC 13" in notes
+        assert "spots it in time" in notes
+
+
+def test_a_missed_watch_means_trouble_reaches_the_camp_first(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero = _camp(session, "Wolf-haunted forest")
+        rest_party(session, campaign_id, "long", 0, dice=Rolls(1, 3))
+        notes = _notes(session, campaign_id)
+        assert f"{hero.name} keeps watch" in notes
+        assert "misses it" in notes and "before anyone is awake" in notes

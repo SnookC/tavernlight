@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.1",
+    title: "Keeping watch",
+    items: ["When a rest in the wild is broken, whoever has the sharpest eyes is on watch and rolls Perception. Spot it and the party is up and ready; miss it and trouble reaches the camp first."]
+  },
+  {
     version: "0.18.0",
     title: "Download your story",
     items: [
