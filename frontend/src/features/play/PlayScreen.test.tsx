@@ -485,4 +485,24 @@ describe("PlayScreen recovery and accessibility", () => {
     ]);
     expect(within(notes).queryByText("Campaign created.")).toBeNull();
   });
+
+  test("actions and spells on the sheet explain themselves on hover", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      cure_wounds: { label: "Cure Wounds", summary: "1st-level spell. Heal an ally: 1d8+3 HP." }
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    renderScreen(null, false, {}, "party", {
+      ...detail,
+      characters: [{
+        id: 3, campaign_id: 1, role: "protagonist", name: "Tobin",
+        ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 1,
+        strength: 12, dexterity: 10, constitution: 14, intelligence: 10, wisdom: 16, charisma: 10,
+        max_hp: 10, current_hp: 10, armor_class: 16, speed: 25, skills_json: "[]", saves_json: "[]",
+        spells_json: "[]", inventory_json: "[]", conditions_json: "[]",
+        resources_json: JSON.stringify({ class_actions: ["cure_wounds"] })
+      }]
+    });
+    const chip = await screen.findByTitle("1st-level spell. Heal an ally: 1d8+3 HP.");
+    expect(chip).toHaveTextContent("Cure Wounds");
+    fetchMock.mockRestore();
+  });
 });

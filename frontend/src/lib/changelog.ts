@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.5",
+    title: "What does this spell do?",
+    items: ["On the Party sheet, hover any action or spell to see what it does, straight from the game's rules."]
+  },
+  {
     version: "0.16.4",
     title: "See what the rules did",
     items: ["Under the story you now see this turn's results: damage taken, spell slots spent, quests started, level-ups and more."]

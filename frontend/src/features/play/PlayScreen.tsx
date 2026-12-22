@@ -33,6 +33,7 @@ import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
 import { ChroniclePanel } from "./ChroniclePanel";
 import { actionName, readResources } from "../../lib/resources";
+import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
 
 export function PlayScreen({
@@ -1057,11 +1058,23 @@ function readStringList(value: string): string[] {
 }
 
 function SheetResources({ json }: { json: string }) {
-  const rows = readResources(json);
-  if (rows.length === 0) return <p className="hint">No tracked resources.</p>;
+  const help = useActionHelp();
+  const rows = readResources(json).filter(([label]) => label !== "Actions & spells");
+  const actions = readActionIds(json);
+  if (rows.length === 0 && actions.length === 0) return <p className="hint">No tracked resources.</p>;
   return (
     <dl className="sheet-resources">
       {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      {actions.length > 0 && (
+        <div>
+          <dt>Actions & spells</dt>
+          <dd className="action-chips">
+            {actions.map((id) => (
+              <span key={id} title={help[id]?.summary ?? actionName(id)}>{help[id]?.label ?? actionName(id)}</span>
+            ))}
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

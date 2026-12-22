@@ -1,0 +1,39 @@
+"""Plain-words help for every action and spell, built from the rules the engine uses."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from dndllm26.game.action_help import describe_action
+from dndllm26.game.catalog import COMBAT_ACTIONS
+
+
+def test_spells_and_actions_explain_themselves() -> None:
+    assert describe_action("sacred_flame") == "Cantrip. Attack an enemy at any range: 1d8 damage."
+    assert describe_action("cure_wounds") == "1st-level spell. Heal an ally: 1d8+3 HP."
+    assert (
+        describe_action("bless") == "1st-level spell. The whole party is blessed (+2 to attacks)."
+    )
+    assert (
+        describe_action("fireball")
+        == "3rd-level spell (from level 5). Damage every enemy at any range: 8d6."
+    )
+    assert describe_action("second_wind") == "Heal yourself: 1d10 HP. 1 use per rest."
+    assert describe_action("cunning_action") == "Move to the other lane (from level 2)."
+    assert describe_action("vicious_mockery") == (
+        "Cantrip. Attack an enemy at any range: 1d4 damage, and the target is hindered (worse at attacking)."
+    )
+
+
+def test_every_action_has_help() -> None:
+    for key in COMBAT_ACTIONS:
+        assert describe_action(key), key
+
+
+def test_the_app_can_ask_for_all_of_it(settings) -> None:
+    from dndllm26.main import create_app
+
+    with TestClient(create_app(settings)) as client:
+        actions = client.get("/api/actions").json()
+    assert actions["bless"]["label"] == "Bless"
+    assert actions["bless"]["summary"].startswith("1st-level spell.")

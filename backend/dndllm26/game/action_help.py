@@ -1,0 +1,83 @@
+"""Plain-words descriptions of actions and spells, built from the engine's own definitions."""
+
+from __future__ import annotations
+
+from dndllm26.game.catalog import COMBAT_ACTIONS
+from dndllm26.game.spellcasting import CANTRIPS
+
+_ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
+_CONDITIONS = {
+    "dodging": "dodging (+2 defense)",
+    "blessed": "blessed (+2 to attacks)",
+    "inspired": "inspired (+2 to attacks)",
+    "shielded": "shielded (+2 defense)",
+    "mage_armor": "protected by mage armor (defense at least 13 + Dex)",
+    "surging": "surging (an extra action this turn)",
+    "hindered": "hindered (worse at attacking)",
+    "exposed": "exposed (easier to hit)",
+    "marked": "marked (takes extra damage from you)",
+    "restrained": "restrained (−2 to attacks and defense)",
+    "asleep": "asleep",
+}
+_TARGETS = {"enemy": "an enemy", "ally": "an ally", "self": "yourself", "party": "the whole party"}
+
+
+def describe_action(key: str) -> str:
+    entry = COMBAT_ACTIONS.get(key)
+    if entry is None:
+        return ""
+    kind = entry["kind"]
+    target = _TARGETS.get(str(entry.get("target")), "")
+    reach = " at any range" if entry.get("range") == "any" else ""
+    if kind == "attack":
+        effect = f"Attack {target}{reach}: {entry.get('damage', '?')} damage."
+        if entry.get("condition"):
+            state = _CONDITIONS.get(str(entry["condition"]), str(entry["condition"]))
+            effect = effect.rstrip(".") + f", and the target is {state}."
+    elif kind == "auto_damage":
+        effect = f"Never misses {target}{reach}: {entry['damage']} damage."
+    elif kind == "area_damage":
+        effect = f"Damage every enemy{reach}: {entry['damage']}."
+    elif kind == "heal":
+        effect = f"Heal {target}: {entry['effect']} HP."
+    elif kind == "condition":
+        state = _CONDITIONS.get(str(entry.get("condition")), str(entry.get("condition")))
+        if entry.get("target") == "party":
+            effect = f"The whole party is {state}."
+        elif entry.get("target") == "self":
+            effect = f"You become {state}."
+        else:
+            effect = f"Make {target}{reach} {state}."
+    elif kind == "move":
+        effect = "Move to the other lane."
+    elif kind == "check":
+        effect = "Try to get away; a dice check decides."
+    elif kind == "death_save":
+        effect = "At 0 HP: roll to cling to life."
+    else:
+        effect = str(entry.get("label", key))
+    level = int(entry.get("spell_level") or 0)
+    prefix = (
+        "Cantrip. "
+        if key in CANTRIPS
+        else f"{_ORDINAL.get(level, f'{level}th')}-level spell"
+        + (f" (from level {entry['min_level']})" if int(entry.get("min_level") or 1) > 1 else "")
+        + ". "
+        if level
+        else ""
+    )
+    if not level and int(entry.get("min_level") or 1) > 1:
+        effect = effect.rstrip(".") + f" (from level {entry['min_level']})."
+    uses = (
+        f" {entry['uses']} use{'s' if int(entry['uses']) > 1 else ''} per rest."
+        if entry.get("uses")
+        else ""
+    )
+    return f"{prefix}{effect}{uses}"
+
+
+def all_action_help() -> dict[str, dict[str, str]]:
+    return {
+        key: {"label": str(entry.get("label", key)), "summary": describe_action(key)}
+        for key, entry in COMBAT_ACTIONS.items()
+    }

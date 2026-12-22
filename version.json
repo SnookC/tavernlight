@@ -1,4 +1,4 @@
 {
-  "version": "0.16.4",
-  "notes": "This turn's rule results (damage, slots, quests, level-ups) show under the story."
+  "version": "0.16.5",
+  "notes": "Hover actions and spells on the Party sheet to see what they do."
 }

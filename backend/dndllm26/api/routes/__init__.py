@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from dndllm26.api.routes import (
+    catalog,
     campaigns,
     encounters,
     health,
@@ -22,3 +23,4 @@ router.include_router(lore.router)
 router.include_router(play.router)
 router.include_router(encounters.router)
 router.include_router(settings.router)
+router.include_router(catalog.router)
