@@ -180,10 +180,10 @@ export class AmbiencePlayer {
       every(90, () => { if (Math.random() < 0.35) burst("highpass", 1800 + Math.random() * 2500, 0.5 * Math.random() + 0.1, 0.002, 0.02 + Math.random() * 0.04); });
     } else if (kind === "crickets") {
       every(1100, () => {
-        if (Math.random() < 0.8) for (let pulse = 0; pulse < 3; pulse += 1) window.setTimeout(() => tone(4300 + Math.random() * 300, 0.08, 0.04), pulse * 70);
+        if (Math.random() < 0.8) for (let pulse = 0; pulse < 3; pulse += 1) window.setTimeout(() => tone(4300 + Math.random() * 300, 0.2, 0.04), pulse * 70);
       });
     } else if (kind === "drips") {
-      every(400, () => { if (Math.random() < 0.3) tone(700 + Math.random() * 900, 0.18, 0.18); });
+      every(400, () => { if (Math.random() < 0.3) tone(700 + Math.random() * 900, 0.35, 0.18); });
       const hum = this.noiseSource();
       const low = context.createBiquadFilter();
       low.type = "lowpass";
