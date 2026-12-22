@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.4",
+    title: "The GM knows your class features",
+    items: ["The Game Master now sees each hero's class features and how many uses are left (Rage, Lay on Hands, Wild Shape and the rest), so the story can honour them, and won't let you use one you've spent."]
+  },
+  {
     version: "0.23.3",
     title: "Agonizing Blast",
     items: ["From level 2, a Warlock's Eldritch Blast adds their Charisma bonus to its damage, the invocation nearly every warlock takes."]

@@ -104,3 +104,18 @@ def spend_spells(session: Session, campaign_id: int, cast: tuple[str, ...]) -> N
             note = f"{caster.name} casts {name} ({_ordinal(int(slot))}-level slot, {slots[slot]} left)."
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
         session.flush()
+
+
+def feature_summary(character: Character) -> str:
+    """Class features that aren't spells, with uses left, for the GM."""
+    resources = _resources(character)
+    features = []
+    for action in CLASSES.get(character.character_class, {}).get("actions", []):
+        entry = COMBAT_ACTIONS.get(action, {})
+        if action == "weapon_attack" or action in CANTRIPS or "spell_level" in entry:
+            continue
+        if int(entry.get("min_level") or 1) > character.level:
+            continue
+        uses = resources.get("class_uses", {}).get(action)
+        features.append(f"{entry['label']}" + (f" ({uses} left)" if uses is not None else ""))
+    return f"class features {', '.join(features)}" if features else ""

@@ -28,7 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
-from dndllm26.game.spellcasting import spell_summary
+from dndllm26.game.spellcasting import feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.bestiary import foes_faced
@@ -272,7 +272,9 @@ def build_campaign_context(
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),
-                spells=spell_summary(character),
+                spells="; ".join(
+                    part for part in (spell_summary(character), feature_summary(character)) if part
+                ),
             )
             for character in characters
         ),
