@@ -5,7 +5,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.17.8",
     title: "Type ahead",
-    items: ["You can type your next move while the GM is still writing; it sends once the turn is done."]
+    items: ["You can type your next move while the GM is still writing, then press Send once the turn is done."]
   },
   {
     version: "0.17.7",
