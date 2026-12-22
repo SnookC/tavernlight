@@ -16,7 +16,13 @@ from dndllm26.db.models import (
     Turn,
     now_utc,
 )
-from dndllm26.game.catalog import ABILITIES, CLASSES, ability_modifier, normalise_resources
+from dndllm26.game.catalog import (
+    ABILITIES,
+    CLASSES,
+    ability_modifier,
+    normalise_resources,
+    spell_slots,
+)
 from dndllm26.game.dice import RandomSource, roll_formula
 
 LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16}
@@ -185,9 +191,18 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 else:
                     primary = str(resources.get("primary_ability", "strength"))
                     setattr(character, primary, min(20, int(getattr(character, primary)) + 2))
-        resources = normalise_resources(
-            character.character_class, character.level, json.loads(character.resources_json)
-        )
+        stored = json.loads(character.resources_json)
+        if character.level > previous_level and "spell_slots" in stored:
+            # Slots gained with the new level are ready at once, like in the rules.
+            before = spell_slots(character.character_class, previous_level)
+            after = spell_slots(character.character_class, character.level)
+            stored["spell_slots"] = {
+                key: int(stored["spell_slots"].get(key, total)) + total - before.get(key, 0)
+                if key in stored["spell_slots"]
+                else total
+                for key, total in after.items()
+            }
+        resources = normalise_resources(character.character_class, character.level, stored)
         if points:
             resources["ability_increase_pending"] = (
                 int(resources.get("ability_increase_pending", 0)) + points

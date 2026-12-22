@@ -47,3 +47,41 @@ def test_a_party_can_reach_level_ten_and_choose_again_at_eight(engine) -> None:
         assert all(member.level == 10 for member in party)
         assert json.loads(hero.resources_json)["ability_increase_pending"] == 4  # levels 4 and 8
         assert hero.max_hp > 60
+
+
+def test_new_spell_slots_arrive_with_the_level(engine) -> None:
+    from dndllm26.db.models import Hero
+    from dndllm26.game.campaigns import create_campaign
+    from dndllm26.game.catalog import ABILITIES, build_hero_sheet
+
+    with Session(engine) as session:
+        sheet = build_hero_sheet("Human", "Wizard")
+        hero = Hero(
+            name="Iris",
+            ancestry="Human",
+            character_class="Wizard",
+            backstory="Curious.",
+            **{ability: sheet[ability] for ability in ABILITIES},
+            max_hp=sheet["max_hp"],
+            armor_class=sheet["armor_class"],
+            speed=sheet["speed"],
+        )
+        session.add(hero)
+        session.flush()
+        campaign = create_campaign(
+            session,
+            title="Slots",
+            setting="A tower",
+            tone="heroic",
+            protagonist_id=hero.id or 0,
+            companion_ids=[],
+            lore_document_ids=[],
+        )
+        iris = session.exec(select(Character).where(Character.campaign_id == campaign.id)).one()
+        iris.resources_json = json.dumps({"spell_slots": {"1": 0}})  # spent her two 1st-level slots
+        session.add(iris)
+        campaign.milestone_points = 2  # level 3: four 1st-level slots and two 2nd-level slots
+        apply_levels(session, campaign)
+        session.commit()
+        session.refresh(iris)
+        assert json.loads(iris.resources_json)["spell_slots"] == {"1": 2, "2": 2}

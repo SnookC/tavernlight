@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.5",
+    title: "New slots right away",
+    items: ["Spell slots you gain by levelling up are ready immediately instead of after your next long rest."]
+  },
+  {
     version: "0.17.4",
     title: "Use a bigger slot",
     items: ["In fights, a spell whose own slots are used up can be cast with a higher-level slot, like in D&D."]

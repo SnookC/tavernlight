@@ -1,4 +1,4 @@
 {
-  "version": "0.17.4",
-  "notes": "Fight spells can use a higher-level slot when their own are gone."
+  "version": "0.17.5",
+  "notes": "New spell slots from a level-up are ready right away."
 }
