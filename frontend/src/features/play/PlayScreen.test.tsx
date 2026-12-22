@@ -465,4 +465,24 @@ describe("PlayScreen recovery and accessibility", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSetAvoid).toHaveBeenCalledWith("spiders");
   });
+
+  test("this turn's rule notes show under the story", () => {
+    const turn = (id: number, speaker: string, content: string) => ({ id, campaign_id: 1, speaker, content, created_at: "2026-12-22T10:00:00Z" });
+    renderScreen(null, false, {}, null, {
+      ...detail,
+      turns: [
+        turn(1, "System", "Campaign created."),
+        turn(2, "Player", "I climb."),
+        turn(3, "DM", "You slip and fall hard."),
+        turn(4, "System", "Ash takes 3 damage (1d4: 3), the fall. HP 9/12."),
+        turn(5, "System", "New quest: Find the bell.")
+      ]
+    } as never);
+    const notes = screen.getByRole("list", { name: "What the rules did this turn" });
+    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Ash takes 3 damage (1d4: 3), the fall. HP 9/12.",
+      "New quest: Find the bell."
+    ]);
+    expect(within(notes).queryByText("Campaign created.")).toBeNull();
+  });
 });

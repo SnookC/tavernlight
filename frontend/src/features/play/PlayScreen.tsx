@@ -414,8 +414,19 @@ function SceneViewport({
           <p>Describe what your character does to begin.</p>
         )}
       </div>
+      {!streaming && ruleNotes(turns).length > 0 && (
+        <ul className="rule-notes" aria-label="What the rules did this turn">
+          {ruleNotes(turns).map((turn) => <li key={turn.id}>{turn.content}</li>)}
+        </ul>
+      )}
     </section>
   );
+}
+
+/** System notes written after the latest narration: what the rules did this turn. */
+function ruleNotes(turns: Turn[]): Turn[] {
+  const lastDm = turns.map((turn) => turn.speaker).lastIndexOf("DM");
+  return lastDm < 0 ? [] : turns.slice(lastDm + 1).filter((turn) => turn.speaker === "System");
 }
 
 function heroInspired(characters: CampaignDetail["characters"]): boolean {

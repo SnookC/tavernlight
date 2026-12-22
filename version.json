@@ -1,4 +1,4 @@
 {
-  "version": "0.16.3",
-  "notes": "Arrange or roll your hero's ability scores; companions keep their own voice."
+  "version": "0.16.4",
+  "notes": "This turn's rule results (damage, slots, quests, level-ups) show under the story."
 }
