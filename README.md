@@ -21,8 +21,12 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   friendly party, the day and time of day pass, and each new day the world moves on.
 - **Memory:** a "Story so far" chronicle of older events, a "Previously on…" recap after a
   break, quests that the GM opens and closes, and a map of the places you've been.
+- **Heroes:** all twelve Player's Handbook classes and nine ancestries, each with its signature
+  moves (Rage, Divine Smite, Flurry of Blows, Eldritch Blast, Turn Undead, Uncanny Dodge and more)
+  and the features that come at level 5.
 - **Growth:** milestones level the party to 10, with ability increases you choose at levels 4
-  and 8, 4th- and 5th-level spells, and tougher monsters as you grow.
+  and 8, 4th- and 5th-level spells, level-up notes that say what's new, and tougher monsters as
+  you grow.
 - **Published adventures:** mark an adventure PDF in Lore and the GM follows its story while
   letting you roam; "Plot pull" sets how firmly it steers you back.
 - **Fights like a real table:** enemy health is described, not numbered; enemies lose their
