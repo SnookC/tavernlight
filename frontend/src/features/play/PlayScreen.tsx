@@ -39,6 +39,7 @@ import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { magicArmor } from "../../lib/inventory";
+import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
@@ -112,6 +113,11 @@ export function PlayScreen({
 }) {
   const actionInput = useRef<HTMLTextAreaElement>(null);
   const [setAsideRollId, setSetAsideRollId] = useState<number | null>(null);
+  useAmbience({
+    weather: detail?.clock?.weather ?? "",
+    location: detail?.world_state.current_location ?? "",
+    time: detail?.clock?.time ?? ""
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();

@@ -1,3 +1,4 @@
+import { ambienceOn, setAmbience } from "../lib/ambience";
 import { useState } from "react";
 import { diceSoundOn, setDiceSound } from "./DiceTray";
 
@@ -56,6 +57,16 @@ export function DiceSoundToggle() {
     <label className="dice-sound-toggle">
       <input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked); setDiceSound(event.target.checked); }} />
       <span>Dice sound</span>
+    </label>
+  );
+}
+
+export function AmbienceToggle() {
+  const [on, setOn] = useState(ambienceOn);
+  return (
+    <label className="dice-sound-toggle" title="Rain, wind, a crackling fire, crickets at night, drips in caves">
+      <input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked); setAmbience(event.target.checked); }} />
+      <span>Ambient sound</span>
     </label>
   );
 }

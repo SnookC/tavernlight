@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.4",
+    title: "Ambient sound",
+    items: ["New in Settings, under Reading and sound: Ambient sound. It plays quiet background sound that follows the scene: rain and thunder from the day's weather, wind on cold days, a crackling fire in inns and camps, crickets on clear nights, and drips in caves and dungeons.", "Rain sounds muffled when you're indoors. It's off unless you switch it on."]
+  },
+  {
     version: "0.24.3",
     title: "New monsters: fixes",
     items: ["Fixed: losing to one of the new monsters said \"the bandits strip the fallen\". Each monster now has its own fate (veterans take captives, the rest show no mercy).", "Fight names read properly: \"Battle with Wolves\" (not \"Wolfs\"), and \"Battle with an Orc\" when there's only one."]
