@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.6",
+    title: "Disadvantage",
+    items: [
+      "Being poisoned, frightened or exhausted now gives disadvantage on checks outside fights: two d20s, keep the lower. A companion's help cancels it out, just as in the rules.",
+      "The dice check says when you have advantage or disadvantage and why, and the roll result notes it too."
+    ]
+  },
+  {
     version: "0.19.5",
     title: "A helping hand",
     items: ["Name a companion who helps (\"Mara helps me lift the gate\") and, if the GM asks for a roll, you roll with advantage, like the Help action at a real table. It doesn't use up your Inspiration."]

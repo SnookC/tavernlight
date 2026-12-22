@@ -105,7 +105,8 @@ def test_no_potion_offered_at_full_health(engine) -> None:
             )
         ).one()
         me.current_hp = me.max_hp
-        session.add(me)
+        hero.current_hp = hero.max_hp
+        session.add_all([me, hero])
         session.commit()
         assert "drink_potion" not in _ids(session, encounter)
 
@@ -113,12 +114,16 @@ def test_no_potion_offered_at_full_health(engine) -> None:
 def test_second_wind_waits_until_you_are_hurt(engine) -> None:
     with Session(engine) as session:
         encounter, _foes = _fight(session, ["bandit"])
-        assert "second_wind" not in _ids(session, encounter)
         me = session.exec(
             select(Combatant).where(
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
             )
         ).one()
+        hero = _hero(session, encounter.campaign_id)
+        me.current_hp, hero.current_hp = me.max_hp, hero.max_hp  # the bandit may have struck first
+        session.add_all([me, hero])
+        session.commit()
+        assert "second_wind" not in _ids(session, encounter)
         me.current_hp -= 1
         session.add(me)
         session.commit()

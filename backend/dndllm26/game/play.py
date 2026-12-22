@@ -138,6 +138,8 @@ def recover_stale_operations(engine: Engine) -> int:
 
 
 ROAD_DIE: RandomSource | None = None  # tests swap in a fixed die
+# Conditions that give disadvantage on ability checks outside fights (fights use their own -2).
+CHECK_DISADVANTAGE = frozenset({"poisoned", "frightened", "exhausted"})
 
 
 class _GivenDice:
@@ -342,6 +344,18 @@ def create_pending_roll(
         select(Character).where(Character.campaign_id == request.campaign_id)
     ).all()
     helper = helper_in(request.action_text, party)
+    hindrance = (
+        next(
+            (
+                condition
+                for condition in json.loads(protagonist.conditions_json or "[]")
+                if str(condition).casefold() in CHECK_DISADVANTAGE
+            ),
+            None,
+        )
+        if protagonist
+        else None
+    )
     pending = PendingRoll(
         campaign_id=request.campaign_id,
         action_request_id=request.id,
@@ -353,7 +367,12 @@ def create_pending_roll(
         reason=decision.reason or "Resolve the uncertain outcome.",
         narration=decision.narration,
         status="pending",
-        context_json=json.dumps({"helped_by": helper} if helper else {}),
+        context_json=json.dumps(
+            {
+                **({"helped_by": helper} if helper else {}),
+                **({"hindered_by": str(hindrance).casefold()} if hindrance else {}),
+            }
+        ),
     )
     try:
         session.add(pending)
@@ -732,8 +751,13 @@ def prepare_roll_resolution(
     if not pending or pending.campaign_id != campaign_id:
         raise NotFoundError("Pending roll not found.")
     if manual_rolls is not None:
-        helped = bool(json.loads(pending.context_json or "{}").get("helped_by"))
-        random_source = _given_dice(pending.formula, manual_rolls, use_inspiration or helped)
+        roll_context = json.loads(pending.context_json or "{}")
+        two = (
+            use_inspiration
+            or bool(roll_context.get("helped_by"))
+            or bool(roll_context.get("hindered_by"))
+        )
+        random_source = _given_dice(pending.formula, manual_rolls, two)
 
     existing = _request_by_key(session, campaign_id, idempotency_key, "roll_resolution")
     if existing:
@@ -857,25 +881,40 @@ def prepare_roll_resolution(
             if result.rowcount != 1:
                 raise ConflictError("This roll has already been claimed by another request.")
             dice = roll_formula(pending.formula, random_source=random_source)
-            helped = bool(json.loads(pending.context_json or "{}").get("helped_by"))
-            inspired = (helped and dice.formula.startswith("1d20")) or (
-                use_inspiration
-                and dice.formula.startswith("1d20")
-                and spend_inspiration(session, campaign_id)
+            roll_context = json.loads(pending.context_json or "{}")
+            d20 = dice.formula.startswith("1d20")
+            helped = d20 and bool(roll_context.get("helped_by"))
+            inspiration_spent = (
+                not helped and d20 and use_inspiration and spend_inspiration(session, campaign_id)
             )
-            if inspired:
+            advantage = helped or inspiration_spent
+            disadvantage = d20 and bool(roll_context.get("hindered_by"))
+            notes = []
+            if inspiration_spent:
+                notes.append("Inspiration spent: rolled with advantage")
+            if helped:
+                notes.append(f"{roll_context['helped_by']} helped: advantage")
+            if disadvantage:
+                notes.append(f"{roll_context['hindered_by']}: disadvantage")
+            if advantage and disadvantage:
+                notes.append("they cancel out")
+            roll_note = f" ({'; '.join(notes)})" if notes else ""
+            if advantage != disadvantage:
                 second = roll_formula(pending.formula, random_source=random_source)
                 both = [dice.rolls[0], second.rolls[0]]
+                kept = max(both) if advantage else min(both)
                 modifier_text = f"{dice.modifier:+d}" if dice.modifier else ""
                 dice = RollResult(
-                    formula=f"2d20kh1{modifier_text}",
+                    formula=f"2d20{'kh1' if advantage else 'kl1'}{modifier_text}",
                     rolls=both,
                     modifier=dice.modifier,
-                    total=max(both) + dice.modifier,
+                    total=kept + dice.modifier,
                 )
-            natural = max(dice.rolls) if inspired else (dice.rolls[0] if dice.rolls else 0)
+                natural = kept
+            else:
+                natural = dice.rolls[0] if dice.rolls else 0
             outcome = outcome_for(dice.total, pending.dc)
-            if dice.formula.startswith(("1d20", "2d20kh1")) and dice.rolls:
+            if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:
                     outcome = "success"
                 elif natural == 1:
@@ -911,7 +950,7 @@ def prepare_roll_resolution(
                     f"{pending.ability}{f' ({pending.skill})' if pending.skill else ''}: "
                     f"{dice.formula} -> {dice.rolls}{modifier} = {dice.total} "
                     f"vs DC {pending.dc}: {outcome}"
-                    f"{' (Inspiration spent: rolled with advantage)' if inspired else ''}"
+                    f"{roll_note}"
                 ),
             )
             session.add(roll_turn)

@@ -106,6 +106,7 @@ def pending_roll_snapshot(pending: PendingRoll) -> PendingRollSnapshot:
         narration=pending.narration,
         status=pending.status,
         helped_by=str(json.loads(pending.context_json or "{}").get("helped_by", "")),
+        hindered_by=str(json.loads(pending.context_json or "{}").get("hindered_by", "")),
     )
 
 

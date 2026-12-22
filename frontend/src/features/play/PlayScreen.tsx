@@ -467,8 +467,12 @@ function RollPrompt({
 }) {
   const resuming = pendingRoll.status === "resolved";
   const dice = /^(\d*)d(\d+)/i.exec(pendingRoll.formula);
-  const helped = Boolean(pendingRoll.helped_by) && /^1d20/i.test(pendingRoll.formula);
-  const count = dice ? Number(dice[1] || "1") + (helped ? 1 : 0) : 0;
+  const d20 = /^1d20/i.test(pendingRoll.formula);
+  const helpedBy = d20 ? pendingRoll.helped_by ?? "" : "";
+  const hinderedBy = d20 ? pendingRoll.hindered_by ?? "" : "";
+  const helped = Boolean(helpedBy) && !hinderedBy;
+  const hindered = Boolean(hinderedBy) && !helpedBy;
+  const count = dice ? Number(dice[1] || "1") + (helped || hindered ? 1 : 0) : 0;
   const sides = dice ? Number(dice[2]) : 0;
   const [ownDice, setOwnDiceState] = useState(() => {
     try { return localStorage.getItem(OWN_DICE_KEY) === "1"; } catch { return false; }
@@ -497,7 +501,9 @@ function RollPrompt({
             {pendingRoll.skill ? ` (${pendingRoll.skill})` : ""} check
           </strong>
           <p>{pendingRoll.reason}</p>
-          {helped && <p className="helped-note">{pendingRoll.helped_by} is helping: roll two d20s and keep the higher.</p>}
+          {helped && <p className="helped-note">{helpedBy} is helping: roll two d20s and keep the higher.</p>}
+          {hindered && <p className="hindered-note">You are {hinderedBy}: roll two d20s and keep the lower.</p>}
+          {helpedBy && hinderedBy && <p className="helped-note">{helpedBy}'s help and being {hinderedBy} cancel out: one ordinary roll.</p>}
           {pendingRoll.narration && <small>{pendingRoll.narration}</small>}
         </div>
         <div className="roll-target" aria-label="Roll target">
@@ -521,7 +527,7 @@ function RollPrompt({
         ) : (
           <button type="button" className="link-button own-dice-toggle" onClick={() => setOwnDice(true)}>I rolled my own dice</button>
         ))}
-        {inspired && !helped && !resuming && /^1d20/i.test(pendingRoll.formula) && (
+        {inspired && !helpedBy && !resuming && /^1d20/i.test(pendingRoll.formula) && (
           <button type="button" className="inspired-roll" onClick={() => void onResolve(true)} disabled={streaming}>
             <Sparkles size={18} aria-hidden="true" />
             Roll with Inspiration (advantage)

@@ -594,6 +594,22 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onResolve).toHaveBeenCalledWith(false, [4, 15]);
   });
 
+  test("a poisoned hero is told they roll with disadvantage, and help cancels it", async () => {
+    localStorage.removeItem("tavernlight.ownDice");
+    const base = {
+      id: 8, campaign_id: 1, action_text: "Climb", formula: "1d20+2", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const, hindered_by: "poisoned"
+    };
+    const first = renderScreen(null, false, { phase: "roll_required", pendingRoll: base }, null, detail);
+    expect(screen.getByText("You are poisoned: roll two d20s and keep the lower.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "I rolled my own dice" }));
+    expect(screen.getAllByRole("spinbutton", { name: "d20 result" })).toHaveLength(2);
+    first.unmount();
+    localStorage.removeItem("tavernlight.ownDice");
+    renderScreen(null, false, { phase: "roll_required", pendingRoll: { ...base, helped_by: "Mara" } }, null, detail);
+    expect(screen.getByText("Mara's help and being poisoned cancel out: one ordinary roll.")).toBeInTheDocument();
+  });
+
   test("damage dice each get their own box", async () => {
     localStorage.removeItem("tavernlight.ownDice");
     const onResolve = vi.fn(async () => undefined);

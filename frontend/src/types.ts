@@ -95,6 +95,7 @@ export type PendingRoll = {
   narration: string;
   status: "pending" | "resolving" | "resolved" | "cancelled" | "failed";
   helped_by?: string;
+  hindered_by?: string;
 };
 
 export type TurnPage = {
