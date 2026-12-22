@@ -1171,8 +1171,18 @@ def _wake_downed_party(session: Session, encounter: Encounter, events: list[str]
 
 
 def _finish_victory(session: Session, encounter: Encounter, events: list[str]) -> None:
+    from dndllm26.game import loot
+
     encounter.status = "victory"
     events.append("The party wins the encounter.")
+    fallen = [
+        enemy_key(item)
+        for item in _combatants(session, encounter.id)
+        if item.side == "enemy"
+        and item.defeated
+        and not json.loads(item.resources_json or "{}").get("fled")
+    ]
+    loot.collect_loot(session, encounter.campaign_id, fallen, events)
     _clear_encounter_conditions(session, encounter)
     if style.is_true():
         _wake_downed_party(session, encounter, events)

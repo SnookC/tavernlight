@@ -376,6 +376,12 @@ def current_world_snapshot(session: Session, campaign_id: int) -> WorldSnapshot:
 
 def _apply_inventory(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
     """Put what the story says the hero gained or lost into their inventory."""
+    from dataclasses import replace
+
+    from dndllm26.game.loot import without_paid_loot
+
+    gained = without_paid_loot(session, campaign_id, world_update.items_gained)
+    world_update = replace(world_update, items_gained=tuple(gained))
     if not (world_update.items_gained or world_update.items_lost):
         return
     hero = session.exec(
