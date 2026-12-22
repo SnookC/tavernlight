@@ -11,9 +11,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 MAX_SECTIONS = 80
+# Scans often lose the space before a chapter number ("CHAPTER2"), so digits may follow directly.
 _HEADING = re.compile(
-    r"^(?:chapter|part|appendix|episode|act)\s+(?:\d+|[ivxlc]+|[a-z]|one|two|three|four|five|six|"
-    r"seven|eight|nine|ten)\b",
+    r"^(?:chapter|part|appendix|episode|act)(?:\s*\d+|\s+(?:[ivxlc]+|[a-z]|one|two|three|four|"
+    r"five|six|seven|eight|nine|ten))\b",
     re.IGNORECASE,
 )
 
