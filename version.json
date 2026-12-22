@@ -1,4 +1,4 @@
 {
-  "version": "0.21.0",
-  "notes": "Barbarian and Paladin classes; proficiency +4 at level 9."
+  "version": "0.21.1",
+  "notes": "Sorcerer, Warlock, Druid and Monk; casters attack with their casting ability."
 }

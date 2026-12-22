@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.1",
+    title: "All twelve classes",
+    items: [
+      "Four more classes, for all twelve from the Player's Handbook. Sorcerers wield fire and force, Warlocks have Eldritch Blast, Hex and a few powerful pact slots, Druids call moonbeams and lightning and heal, and Monks strike fast with a Flurry of Blows.",
+      "Fixed: spellcasters now attack with their casting ability (Wizards with Intelligence, Clerics and Druids with Wisdom, Bards, Sorcerers and Warlocks with Charisma) instead of Strength. A Wizard's Fire Bolt hits much more often."
+    ]
+  },
+  {
     version: "0.21.0",
     title: "Barbarians and Paladins",
     items: [

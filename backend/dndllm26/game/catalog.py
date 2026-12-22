@@ -111,6 +111,59 @@ CLASSES: dict[str, dict[str, Any]] = {
         "equipment": ["longsword", "shield", "chain mail", "holy symbol"],
         "actions": ["weapon_attack", "lay_on_hands", "divine_smite", "cure_wounds", "bless"],
     },
+    "Sorcerer": {
+        "array": (8, 13, 14, 10, 12, 15),
+        "hit_die": 6,
+        "ac": 12,
+        "saves": ["constitution", "charisma"],
+        "skills": ["Arcana", "Persuasion"],
+        "equipment": ["light crossbow", "component pouch", "dagger (2)"],
+        "actions": [
+            "fire_bolt",
+            "magic_missile",
+            "shield",
+            "burning_hands",
+            "scorching_ray",
+            "fireball",
+            "cone_of_cold",
+        ],
+    },
+    "Warlock": {
+        "array": (8, 13, 14, 10, 12, 15),
+        "hit_die": 8,
+        "ac": 13,
+        "saves": ["wisdom", "charisma"],
+        "skills": ["Arcana", "Deception"],
+        "equipment": ["light crossbow", "leather armor", "arcane focus", "dagger (2)"],
+        "actions": ["eldritch_blast", "hex", "dissonant_whispers", "shatter", "fireball"],
+    },
+    "Druid": {
+        "array": (10, 12, 14, 13, 15, 8),
+        "hit_die": 8,
+        "ac": 14,
+        "saves": ["intelligence", "wisdom"],
+        "skills": ["Nature", "Survival"],
+        "equipment": ["quarterstaff", "leather armor", "wooden shield", "druidic focus"],
+        "actions": [
+            "produce_flame",
+            "cure_wounds",
+            "healing_word",
+            "thunderwave",
+            "moonbeam",
+            "call_lightning",
+            "ice_storm",
+            "mass_cure_wounds",
+        ],
+    },
+    "Monk": {
+        "array": (12, 15, 13, 10, 14, 8),
+        "hit_die": 8,
+        "ac": 15,
+        "saves": ["strength", "dexterity"],
+        "skills": ["Acrobatics", "Stealth"],
+        "equipment": ["shortsword", "dart (10)"],
+        "actions": ["weapon_attack", "flurry_of_blows", "dodge"],
+    },
     "Bard": {
         "array": (8, 14, 12, 10, 13, 15),
         "hit_die": 8,
@@ -334,6 +387,59 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "damage": "3d8+2",
         "spell_level": 1,
         "min_level": 2,
+    },
+    "eldritch_blast": {
+        "label": "Eldritch Blast",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d10",
+        "range": "any",
+    },
+    "hex": {
+        "label": "Hex",
+        "kind": "condition",
+        "target": "enemy",
+        "condition": "marked",
+        "spell_level": 1,
+        "range": "any",
+    },
+    "produce_flame": {
+        "label": "Produce Flame",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d8",
+        "range": "any",
+    },
+    "thunderwave": {
+        "label": "Thunderwave",
+        "kind": "area_damage",
+        "target": "enemy",
+        "damage": "2d8",
+        "spell_level": 1,
+    },
+    "moonbeam": {
+        "label": "Moonbeam",
+        "kind": "auto_damage",
+        "target": "enemy",
+        "damage": "2d10",
+        "spell_level": 2,
+        "range": "any",
+    },
+    "call_lightning": {
+        "label": "Call Lightning",
+        "kind": "auto_damage",
+        "target": "enemy",
+        "damage": "3d10",
+        "spell_level": 3,
+        "range": "any",
+    },
+    "flurry_of_blows": {
+        "label": "Flurry of Blows",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "2d6+3",
+        "min_level": 2,
+        "uses": 2,
     },
     "action_surge": {
         "label": "Action Surge",
@@ -582,7 +688,11 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
 
 def spell_slots(character_class: str, level: int) -> dict[str, int]:
     # Player's Handbook spell slot tables, levels 1 to 10.
-    if character_class in {"Cleric", "Wizard", "Bard"}:
+    if character_class == "Warlock":
+        # Pact magic: few slots, always of the highest level the warlock can cast.
+        count, slot_level = (1, 1) if level == 1 else (2, min(5, (level + 1) // 2))
+        return {str(slot_level): count}
+    if character_class in {"Cleric", "Wizard", "Bard", "Sorcerer", "Druid"}:
         rows = {
             1: (2,),
             2: (3,),
@@ -636,6 +746,27 @@ def normalise_resources(character_class: str, level: int, stored: dict[str, Any]
     return resources
 
 
+ATTACK_ABILITY = {
+    "Fighter": "strength",
+    "Barbarian": "strength",
+    "Paladin": "strength",
+    "Rogue": "dexterity",
+    "Ranger": "dexterity",
+    "Monk": "dexterity",
+    "Bard": "charisma",
+    "Sorcerer": "charisma",
+    "Warlock": "charisma",
+    "Cleric": "wisdom",
+    "Druid": "wisdom",
+    "Wizard": "intelligence",
+}
+
+
+def attack_ability(character_class: str) -> str:
+    """The ability a class fights and casts with."""
+    return ATTACK_ABILITY.get(character_class, "strength")
+
+
 def ability_modifier(score: int) -> int:
     return (score - 10) // 2
 
@@ -670,15 +801,7 @@ def build_hero_sheet(
         for ability in ABILITIES
     }
     hp = class_data["hit_die"] + ability_modifier(final["constitution"])
-    primary = (
-        "dexterity"
-        if character_class in {"Rogue", "Ranger", "Bard"}
-        else "wisdom"
-        if character_class == "Cleric"
-        else "intelligence"
-        if character_class == "Wizard"
-        else "strength"
-    )
+    primary = attack_ability(character_class)
     return {
         **final,
         "level": 1,

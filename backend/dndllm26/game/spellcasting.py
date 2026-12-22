@@ -12,7 +12,9 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources
 
-CANTRIPS = frozenset({"sacred_flame", "fire_bolt", "vicious_mockery"})
+CANTRIPS = frozenset(
+    {"sacred_flame", "fire_bolt", "vicious_mockery", "eldritch_blast", "produce_flame"}
+)
 _ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
 
 

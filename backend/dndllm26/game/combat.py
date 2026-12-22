@@ -29,6 +29,7 @@ from dndllm26.game.catalog import (
     ENEMIES,
     slot_for,
     ability_modifier,
+    attack_ability,
     normalise_resources,
     proficiency_bonus,
 )
@@ -476,9 +477,7 @@ def start_encounter(
     if not any(character.role == "protagonist" for character in characters):
         raise ValidationError("A protagonist is required before starting an encounter.")
     for character in characters:
-        primary = (
-            "dexterity" if character.character_class in {"Rogue", "Ranger", "Bard"} else "strength"
-        )
+        primary = attack_ability(character.character_class)
         session.add(
             Combatant(
                 encounter_id=encounter.id,
@@ -487,7 +486,7 @@ def start_encounter(
                 side="party",
                 lane="front"
                 if character.character_class
-                in {"Fighter", "Rogue", "Ranger", "Barbarian", "Paladin"}
+                in {"Fighter", "Rogue", "Ranger", "Barbarian", "Paladin", "Monk"}
                 else "back",
                 initiative=rng.randint(1, 20) + ability_modifier(character.dexterity),
                 max_hp=character.max_hp,
@@ -896,7 +895,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 action_id == "weapon_attack"
                 and _character_level(session, actor) >= 5
                 and _character_class(session, actor)
-                in {"Fighter", "Ranger", "Barbarian", "Paladin"}
+                in {"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"}
             ):
                 first = roll_formula(damage_formula).total
                 second = roll_formula(damage_formula).total
