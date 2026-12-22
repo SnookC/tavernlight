@@ -65,6 +65,35 @@ def _merge_npcs(
 MAX_QUEST_TITLE_WORDS = 8
 
 
+_OPTIONAL_TEXT = (  # the quest objective may fairly repeat its title, so it is left out
+    "quest_started",
+    "quest_completed",
+    "inspiration_awarded",
+    "companion_joined",
+    "companion_left",
+    "adventure_part",
+    "time_of_day",
+)
+
+
+def _without_filler(extracted: WorldUpdateOutput) -> WorldUpdateOutput:
+    """Text copied into two or more unrelated optional fields is filler, not information."""
+    seen: dict[str, int] = {}
+    for field in _OPTIONAL_TEXT:
+        value = " ".join(str(getattr(extracted, field)).split()).casefold().strip(" .!")
+        if value:
+            seen[value] = seen.get(value, 0) + 1
+    filler = {value for value, count in seen.items() if count >= 2}
+    if not filler:
+        return extracted
+    blanks = {
+        field: ""
+        for field in _OPTIONAL_TEXT
+        if " ".join(str(getattr(extracted, field)).split()).casefold().strip(" .!") in filler
+    }
+    return extracted.model_copy(update=blanks)
+
+
 def _real_reason(extracted: WorldUpdateOutput) -> str:
     """An Inspiration reason, unless the model just echoed the scene summary into it."""
     reason = " ".join(extracted.inspiration_awarded.split())[:160]
@@ -172,6 +201,7 @@ async def analyse_world_update(
     )
     if protagonist:
         summary = safe_second_person_narration(summary, protagonist)
+    extracted = _without_filler(extracted)
     started = _real_quest(extracted)
     completed = " ".join(extracted.quest_completed.split())[:160]
     if started and completed.casefold().strip(" .!") == started.casefold():

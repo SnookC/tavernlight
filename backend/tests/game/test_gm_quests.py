@@ -230,3 +230,28 @@ def test_a_new_quest_cannot_be_finished_the_turn_after_it_starts(engine) -> None
         assert ("Find the bell", "active") in _quests(session, campaign_id)
         _turn(session, campaign_id, "s-0003", quest_completed="Find the bell")
         assert ("Find the bell", "complete") in _quests(session, campaign_id)
+
+
+def test_text_copied_into_several_optional_fields_is_filler() -> None:
+    result = _echo(
+        quest_started="A quiet moment passes",
+        quest_objective="A quiet moment passes.",
+        inspiration_awarded="A quiet moment passes.",
+        companion_left="A quiet moment passes.",
+        adventure_part="A quiet moment passes.",
+    )
+    assert result.quest_started == ""
+    assert result.inspiration_awarded == ""
+    assert result.companion_left == ""
+    assert result.adventure_part == ""
+
+
+def test_real_values_survive_the_filler_check() -> None:
+    result = _echo(quest_started="Rescue Sildar", inspiration_awarded="spared the goblin")
+    assert result.quest_started == "Rescue Sildar"
+    assert result.inspiration_awarded == "spared the goblin"
+
+
+def test_an_objective_that_repeats_the_title_keeps_the_quest() -> None:
+    result = _echo(quest_started="Rescue Sildar", quest_objective="Rescue Sildar")
+    assert result.quest_started == "Rescue Sildar"

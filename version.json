@@ -1,4 +1,4 @@
 {
-  "version": "0.15.4",
-  "notes": "Injuries and spells mentioned again on a later turn are no longer counted twice."
+  "version": "0.15.5",
+  "notes": "Throwaway filler from the AI no longer becomes fake quests, Inspiration or companions."
 }
