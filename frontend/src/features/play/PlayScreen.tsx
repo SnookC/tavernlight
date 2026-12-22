@@ -921,6 +921,7 @@ function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
                 {combatant.current_hp === 0 && combatant.side === "party" &&
                   <small>Death saves {combatant.death_successes}✓ / {combatant.death_failures}✕</small>}
                 {combatant.conditions.length > 0 && <small>{combatant.conditions.join(", ")}</small>}
+                {combatant.concentrating && <small className="holding" title="A hard hit can break it">Holding {combatant.concentrating}</small>}
               </button>;
             })}</div>
           </div>;

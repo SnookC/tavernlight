@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.5",
+    title: "Concentration",
+    items: ["Lasting spells (Bless, Hex, Hunter's Mark, Web, Faerie Fire, Confusion) now need concentration, as in the rules. You hold one at a time, and casting another ends the first.", "A hard hit calls for a Constitution save to keep the spell, and dropping to 0 HP ends it. The fight panel shows \"Holding Bless\" under whoever is concentrating."]
+  },
+  {
     version: "0.23.4",
     title: "The GM knows your class features",
     items: ["The Game Master now sees each hero's class features and how many uses are left (Rage, Lay on Hands, Wild Shape and the rest), so the story can honour them, and won't let you use one you've spent."]

@@ -346,6 +346,7 @@ export type Combatant = {
   death_successes: number;
   death_failures: number;
   defeated: boolean;
+  concentrating?: string | null;
 };
 
 export type CombatActionOption = {

@@ -433,6 +433,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 "death_successes": item.death_successes,
                 "death_failures": item.death_failures,
                 "defeated": item.defeated,
+                "concentrating": (_resources_of(item).get("concentrating") or {}).get("label"),
             }
             for item in combatants
         ],
@@ -901,6 +902,18 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 _add_condition(recipient, str(definition["condition"]))
                 session.add(recipient)
             events.append(f"{definition['label']} takes effect.")
+            if action_id in CONCENTRATION:
+                everyone = _combatants(session, encounter.id)
+                begin_concentration(
+                    actor,
+                    str(definition["label"]),
+                    str(definition["condition"]),
+                    [item for item in everyone if item.id in {r.id for r in targets if r}],
+                    everyone,
+                    events,
+                )
+                for item in everyone:
+                    session.add(item)
     elif kind in {"auto_damage", "area_damage"}:
         targets = (
             [
@@ -1062,7 +1075,14 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             continue
         if actor.side == "party" and companion_heals(session, actor, party, events):
             continue
+        hp_before = {item.id: item.current_hp for item in party}
         if actor.side == "enemy" and dragon_breath(actor, party, events):
+            for item in party:
+                lost = hp_before.get(item.id, item.current_hp) - item.current_hp
+                if lost:
+                    concentration_check(item, lost, _con_save(session, item), combatants, events)
+            for item in combatants:
+                session.add(item)
             for item in party:
                 session.add(item)
                 if item.character_id and (character := session.get(Character, item.character_id)):
@@ -1106,6 +1126,10 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 events.append(f"{actor.name} hits {target.name} for {damage} damage.")
             if target.side == "party" and damage < before:
                 events.append(f"{target.name} twists aside and takes only half (Uncanny Dodge).")
+            if target.side == "party":
+                concentration_check(target, damage, _con_save(session, target), combatants, events)
+                for item in combatants:
+                    session.add(item)
             life_drain(session, actor, target, damage, events)
             if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
                 _add_condition(target, "poisoned")
@@ -1348,6 +1372,82 @@ def undead_fortitude(
     return roll_formula("1d20+3", random_source=dice).total >= 5 + damage
 
 
+CONCENTRATION = frozenset({"bless", "hex", "hunters_mark", "web", "faerie_fire", "confusion"})
+CON_SAVE_CLASSES = frozenset({"Barbarian", "Fighter", "Sorcerer"})
+
+
+def _resources_of(combatant: Combatant) -> dict:
+    try:
+        return dict(json.loads(combatant.resources_json or "{}"))
+    except (json.JSONDecodeError, TypeError):
+        return {}
+
+
+def _end_concentration(
+    caster: Combatant, everyone: list[Combatant], events: list[str], message: str
+) -> None:
+    resources = _resources_of(caster)
+    held = resources.pop("concentrating", None)
+    if not held:
+        return
+    for item in everyone:
+        if item.id in held.get("targets", []):
+            _remove_condition(item, str(held["condition"]))
+    caster.resources_json = json.dumps(resources)
+    events.append(message.format(name=caster.name, spell=held["label"]))
+
+
+def _con_save(session: Session, combatant: Combatant) -> int:
+    character = session.get(Character, combatant.character_id) if combatant.character_id else None
+    if character is None:
+        return 0
+    bonus = ability_modifier(character.constitution)
+    if character.character_class in CON_SAVE_CLASSES:
+        bonus += proficiency_bonus(character.level)
+    return bonus
+
+
+def begin_concentration(
+    caster: Combatant,
+    label: str,
+    condition: str,
+    targets: list[Combatant],
+    everyone: list[Combatant],
+    events: list[str],
+) -> None:
+    """Start holding a lasting spell, letting go of any spell held before."""
+    _end_concentration(caster, everyone, events, "{spell} ends as {name} turns to a new spell.")
+    resources = _resources_of(caster)
+    resources["concentrating"] = {
+        "label": label,
+        "condition": condition,
+        "targets": [item.id for item in targets],
+    }
+    caster.resources_json = json.dumps(resources)
+
+
+def concentration_check(
+    caster: Combatant,
+    damage: int,
+    con_save: int,
+    everyone: list[Combatant],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """After a hit, a Con save (DC 10 or half the damage) keeps a held spell. True if it holds."""
+    if not _resources_of(caster).get("concentrating"):
+        return True
+    if caster.current_hp > 0 and damage > 0:
+        save = roll_formula(f"1d20{con_save:+d}", random_source=dice).total
+        if save >= max(10, damage // 2):
+            return True
+    elif caster.current_hp > 0:
+        return True
+    _end_concentration(caster, everyone, events, "{name} loses concentration and {spell} ends.")
+    return False
+
+
 BREATH_DC = 15
 
 
@@ -1484,11 +1584,17 @@ def _clear_encounter_conditions(session: Session, encounter: Encounter) -> None:
             value for value in _conditions(combatant) if value not in _ENCOUNTER_CONDITIONS
         ]
         combatant.conditions_json = json.dumps(remaining)
+        held = _resources_of(combatant)
+        if held.pop("concentrating", None) is not None:
+            combatant.resources_json = json.dumps(held)
         session.add(combatant)
         if combatant.character_id:
             character = session.get(Character, combatant.character_id)
             if character:
                 character.conditions_json = combatant.conditions_json
+                stored = json.loads(character.resources_json or "{}")
+                if stored.pop("concentrating", None) is not None:
+                    character.resources_json = json.dumps(stored)
                 session.add(character)
 
 

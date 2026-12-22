@@ -214,6 +214,28 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(bandit).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("shows which lasting spell a hero is holding", () => {
+    const combatDetail: CampaignDetail = {
+      ...detail,
+      encounter: {
+        id: 3, name: "Battle with Bandits", status: "active", round_number: 1,
+        current_combatant_id: 10, protagonist_combatant_id: 10, recent_events: [],
+        combatants: [
+          { id: 10, character_id: 2, name: "Mira Voss", side: "party", lane: "front",
+            initiative: 11, max_hp: 9, current_hp: 9, armor_class: 14, conditions: ["blessed"],
+            death_successes: 0, death_failures: 0, defeated: false, concentrating: "Bless" },
+          { id: 11, character_id: null, name: "Bandit", side: "enemy", lane: "front",
+            initiative: 10, max_hp: 11, current_hp: 11, armor_class: 12, conditions: [],
+            death_successes: 0, death_failures: 0, defeated: false, concentrating: null }
+        ],
+        legal_actions: []
+      }
+    };
+    renderScreen(null, false, {}, null, combatDetail);
+    expect(screen.getByRole("button", { name: /Mira Voss/ })).toHaveTextContent("Holding Bless");
+    expect(screen.getByRole("button", { name: /Bandit/ })).not.toHaveTextContent("Holding");
+  });
+
   test("disables duplicate auxiliary mutations and exposes pending labels", () => {
     renderScreen("history");
     expect(screen.getByRole("button", { name: "Loading..." })).toBeDisabled();
