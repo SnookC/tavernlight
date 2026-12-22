@@ -312,12 +312,35 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
         character.resources_json = json.dumps(resources)
         session.add(character)
         if character.level > previous_level:
+            news = new_at_level(character.character_class, previous_level, character.level)
             announcements.append(
                 f"{character.name} reaches level {character.level} "
                 f"(+{character.max_hp - previous_hp} max HP)."
+                + (f" {news}" if news else "")
                 + (" Choose an ability increase on the Party sheet." if points else "")
             )
     return announcements
+
+
+EXTRA_ATTACK = {"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"}
+_ORDINALS = {1: "1st", 2: "2nd", 3: "3rd"}
+
+
+def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
+    """What a level-up unlocks, in a short sentence (empty when nothing new to report)."""
+    gained: list[str] = []
+    for action_id in CLASSES.get(character_class, {}).get("actions", []):
+        definition = COMBAT_ACTIONS.get(action_id, {})
+        unlock = int(definition.get("min_level") or 1)
+        if old_level < unlock <= new_level:
+            gained.append(str(definition["label"]))
+    before = spell_slots(character_class, old_level)
+    after = spell_slots(character_class, new_level)
+    for level in sorted(set(after) - set(before), key=int):
+        gained.append(f"{_ORDINALS.get(int(level), f'{level}th')}-level spell slots")
+    if character_class in EXTRA_ATTACK and old_level < 5 <= new_level:
+        gained.append("Extra Attack")
+    return f"New: {', '.join(gained)}." if gained else ""
 
 
 def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:

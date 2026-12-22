@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.6",
+    title: "What's new at this level",
+    items: ["Level-up notes now say what each hero unlocked, for example \"New: Divine Smite, 1st-level spell slots.\" or \"New: Extra Attack.\""]
+  },
+  {
     version: "0.22.5",
     title: "Song of Rest",
     items: ["With a Bard of level 2 or higher in the party, everyone who spends hit dice on a short rest heals an extra 1d6."]
