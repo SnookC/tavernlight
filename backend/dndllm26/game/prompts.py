@@ -882,7 +882,9 @@ looted in this narration, and in items_lost what they used up, spent, gave away,
 had taken. Write each as a short item with its amount, e.g. "2 healing potions", "15 gold pieces",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
-Leave both lists empty when nothing changed.
+Leave both lists empty when nothing changed. Name magic gear the standard way so the game applies
+it in fights: "+1 longsword", "+1 shield", "+1 chain mail", "cloak of protection", "ring of
+protection", "bracers of defense". Magic items are rare rewards, never shop stock.
 {_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_INSPIRATION_TRACKING}{_time_tracking(current)}{_COMPANION_TRACKING}{_adventure_tracking(adventure)}""".strip()
     return system, user
 

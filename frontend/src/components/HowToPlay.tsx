@@ -38,6 +38,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A short rest spends hit dice to heal a little, lets poison, fear, charm and being knocked prone wear off, and gives back Second Wind, Action Surge, Flurry of Blows and a Warlock's pact slots.",
       "Go a whole day and night without a long rest and the party becomes exhausted until they take one.",
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning.",
+      "Hurt but no time to rest? Patch up on the Party tab: drink a potion, or let a healer spend a spell slot or Lay on Hands.",
       "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted. Whoever has the sharpest eyes keeps watch and may spot trouble in time."
     ]
   },
@@ -51,6 +52,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
+      "Lasting spells such as Bless, Hex, Hunter's Mark and Web need concentration. You hold one at a time, a hard hit may break it (a Constitution save), and dropping to 0 HP ends it. The fight panel shows what each hero is holding.",
       "Win and you search the fallen. People carry coin and now and then a potion of healing; beasts and the mindless dead carry nothing. Foes who ran took their purses with them."
     ]
   },

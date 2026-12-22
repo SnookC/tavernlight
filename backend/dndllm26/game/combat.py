@@ -34,6 +34,7 @@ from dndllm26.game.catalog import (
     proficiency_bonus,
 )
 from dndllm26.game import style
+from dndllm26.game.magic_items import item_bonuses
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
@@ -496,6 +497,9 @@ def start_encounter(
         raise ValidationError("A protagonist is required before starting an encounter.")
     for character in characters:
         primary = attack_ability(character.character_class)
+        magic = item_bonuses(json.loads(character.inventory_json or "[]"))
+        if primary not in {"strength", "dexterity"}:
+            magic["attack"] = magic["damage"] = 0
         session.add(
             Combatant(
                 encounter_id=encounter.id,
@@ -509,11 +513,12 @@ def start_encounter(
                 initiative=rng.randint(1, 20) + ability_modifier(character.dexterity),
                 max_hp=character.max_hp,
                 current_hp=character.current_hp,
-                armor_class=character.armor_class,
+                armor_class=character.armor_class + magic["armor"],
                 dexterity_modifier=ability_modifier(character.dexterity),
                 attack_bonus=ability_modifier(getattr(character, primary))
-                + proficiency_bonus(character.level),
-                damage_formula="1d8+2",
+                + proficiency_bonus(character.level)
+                + magic["attack"],
+                damage_formula=f"1d8+{2 + magic['damage']}",
                 save_dc=8
                 + proficiency_bonus(character.level)
                 + ability_modifier(getattr(character, primary)),

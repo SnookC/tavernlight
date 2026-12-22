@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.8",
+    title: "Magic items",
+    items: ["Magic gear in your pack now counts in fights. A +1 longsword adds to hit and damage, +1 armour or a shield adds AC, and a cloak or ring of protection adds +1 AC. Hover the item to see what it does.", "Trolls, giants, wights and ogres sometimes carry one, and a dragon's hoard always does. Items the GM hands out work too, and your hero sheet shows the AC with magic included."]
+  },
+  {
     version: "0.23.7",
     title: "Patch up between fights",
     items: ["When someone is hurt, the Party tab now has a Patch up box. Drink a potion, or have a healer cast Cure Wounds or Healing Word, or use Lay on Hands, without taking a rest.", "It costs the same as in a fight (a spell slot, a use, or the potion), and the story log notes who healed whom."]

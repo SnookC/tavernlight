@@ -41,3 +41,15 @@ def test_the_gm_knows_each_heros_class_features_and_uses_left(engine) -> None:
         hero.resources_json = json.dumps({"class_uses": {"rage": 1}})
         text = feature_summary(hero)
     assert "Rage (1 left)" in text
+
+
+def test_the_sheet_counts_magic_armour_in_the_ac(engine) -> None:
+    from dndllm26.game.hero_sheet import sheet_markdown
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+        hero.inventory_json = json.dumps(["cloak of protection"])
+        text = sheet_markdown(session, hero)
+        base = hero.armor_class
+    assert f"- AC: {base + 1} (with magic items)" in text

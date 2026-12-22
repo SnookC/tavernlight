@@ -8,6 +8,7 @@ from sqlmodel import Session
 
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import ability_modifier, proficiency_bonus
+from dndllm26.game.magic_items import item_bonuses
 from dndllm26.game.spellcasting import spell_summary
 
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
@@ -16,6 +17,7 @@ ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdo
 def sheet_markdown(session: Session, character: Character) -> str:
     del session  # kept for symmetry with the other exports
     skills = json.loads(character.skills_json or "[]")
+    magic_ac = item_bonuses(json.loads(character.inventory_json or "[]"))["armor"]
     passive = (
         10
         + ability_modifier(character.wisdom)
@@ -27,7 +29,9 @@ def sheet_markdown(session: Session, character: Character) -> str:
         f"{character.ancestry} {character.character_class}, level {character.level}",
         "",
         f"- HP: {character.current_hp}/{character.max_hp}",
-        f"- AC: {character.armor_class}",
+        f"- AC: {character.armor_class}"
+        if not magic_ac
+        else f"- AC: {character.armor_class + magic_ac} (with magic items)",
         f"- Speed: {character.speed} ft",
         f"- Proficiency bonus: +{proficiency_bonus(character.level)}",
         f"- Passive Perception: {passive}",

@@ -151,7 +151,25 @@ function parse(entry: string): { name: string; quantity: number; coin?: CoinKind
   return { name, quantity: quantity ?? 1 };
 }
 
+// Magic items that change fight numbers (matches the game's own list).
+const PROTECTION: { match: RegExp; icon: string; bonus: number }[] = [
+  { match: /^cloak of protection$/, icon: "cloak", bonus: 1 },
+  { match: /^ring of protection$/, icon: "ring", bonus: 1 },
+  { match: /^bracers of defen[cs]e$/, icon: "gauntlet", bonus: 2 }
+];
+
 function describe(name: string): { icon: string; description: string } {
+  const flat = PROTECTION.find((item) => item.match.test(name));
+  if (flat) return { icon: flat.icon, description: `Magic: +${flat.bonus} AC while carried.` };
+  const plus = /^\+([1-3])\s+(.+)$/.exec(name);
+  if (plus) {
+    const base = CATALOG.find((item) => item.match.test(plus[2]!));
+    if (base) {
+      const armour = /shield|buckler|mail|plate|splint|leather|hide|armou?r|breastplate|chain/.test(plus[2]!);
+      const magic = armour ? `Magic: +${plus[1]} AC.` : `Magic: +${plus[1]} to hit and damage.`;
+      return { icon: base.icon, description: `${magic} ${base.description}` };
+    }
+  }
   const found = CATALOG.find((item) => item.match.test(name));
   return found ? { icon: found.icon, description: found.description } : { icon: "swap-bag", description: "" };
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { inventorySlots } from "./inventory";
 
 describe("inventorySlots", () => {
@@ -37,4 +37,14 @@ describe("inventorySlots", () => {
   it("returns nothing for an empty bag", () => {
     expect(inventorySlots([])).toEqual([]);
   });
+});
+
+test("magic items say what they do", () => {
+  const [sword, cloak, ring, shield] = inventorySlots(["+1 longsword", "cloak of protection", "ring of protection", "+2 shield"]);
+  expect(sword?.icon).toBe("broadsword");
+  expect(sword?.description).toMatch(/^Magic: \+1 to hit and damage\./);
+  expect(cloak?.description).toBe("Magic: +1 AC while carried.");
+  expect(ring?.icon).toBe("ring");
+  expect(ring?.description).toBe("Magic: +1 AC while carried.");
+  expect(shield?.description).toMatch(/^Magic: \+2 AC/);
 });

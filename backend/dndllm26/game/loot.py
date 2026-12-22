@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Character
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.magic_items import TREASURE
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 # enemy key -> (dice, coin, multiplier); None carries nothing worth taking.
@@ -39,6 +40,8 @@ PEOPLE = frozenset(
     {"bandit", "bugbear", "cultist", "goblin", "guard", "hobgoblin", "kobold", "orc", "thug"}
 )
 POTION = "healing potion"
+# Foes who may carry a magic item (1 in 6; a dragon's hoard always holds one).
+GREAT_FOES = frozenset({"troll", "hill_giant", "young_dragon", "wight", "ogre"})
 LOOT_EVENT = "loot_found"
 _SMALL_TO_LARGE = ("cp", "sp", "ep", "gp", "pp")
 
@@ -55,6 +58,9 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
     found = [f"{coins[coin]} {coin}" for coin in _SMALL_TO_LARGE if coins[coin] > 0]
     if any(key in PEOPLE for key in keys) and roll_formula("1d6", random_source=dice).total == 6:
         found.append(POTION)
+    great = [key for key in keys if key in GREAT_FOES]
+    if great and ("young_dragon" in great or roll_formula("1d6", random_source=dice).total == 6):
+        found.append(TREASURE[roll_formula("1d8", random_source=dice).total - 1])
     return found
 
 

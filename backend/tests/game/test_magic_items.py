@@ -1,0 +1,92 @@
+"""Magic items in the pack work in fights: +1 weapons, +1 armour and shields, cloaks and rings."""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Combatant
+from dndllm26.game.combat import start_encounter
+from dndllm26.game.loot import roll_loot
+from dndllm26.game.magic_items import describe_item, item_bonuses
+from tests.game.party import make_party, protagonist
+
+
+class Rolls:
+    def __init__(self, *values: int) -> None:
+        self.values = list(values)
+
+    def randint(self, _low: int, _high: int) -> int:
+        return self.values.pop(0) if self.values else 1
+
+
+def test_a_magic_weapon_adds_to_attack_and_damage() -> None:
+    assert item_bonuses(["+1 longsword", "rope"]) == {"attack": 1, "damage": 1, "armor": 0}
+    assert item_bonuses(["+1 dagger", "+2 longbow"])["attack"] == 2  # the best weapon only
+
+
+def test_protection_stacks_like_the_rules() -> None:
+    bonus = item_bonuses(
+        ["+1 chain mail", "+1 shield", "cloak of protection", "ring of protection"]
+    )
+    assert bonus["armor"] == 4
+    assert item_bonuses(["bracers of defense"])["armor"] == 2
+    assert item_bonuses(["Cloak of Protection (1)"])["armor"] == 1
+
+
+def test_ordinary_gear_does_nothing() -> None:
+    assert item_bonuses(["longsword", "shield", "cloak", "+1 ration"]) == {
+        "attack": 0,
+        "damage": 0,
+        "armor": 0,
+    }
+
+
+def test_items_explain_themselves() -> None:
+    assert describe_item("+1 longsword") == "Magic: +1 to hit and damage with weapons"
+    assert describe_item("cloak of protection") == "Magic: +1 AC"
+    assert describe_item("rope") == ""
+
+
+def test_a_fighter_carries_the_bonus_into_a_fight(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        hero = protagonist(session, campaign_id)
+        (base_ac,) = (hero.armor_class,)
+        hero.inventory_json = json.dumps(["+1 longsword", "cloak of protection"])
+        session.add(hero)
+        session.commit()
+        encounter = start_encounter(session, campaign_id, ["bandit"])
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
+        assert me.armor_class == base_ac + 1
+        assert me.damage_formula == "1d8+3"
+
+
+def test_a_wizard_gains_armour_but_not_sword_skill(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        hero = protagonist(session, campaign_id)
+        hero.character_class = "Wizard"
+        hero.inventory_json = json.dumps(["+1 longsword"])
+        session.add(hero)
+        session.commit()
+        encounter = start_encounter(session, campaign_id, ["bandit"])
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
+        assert me.damage_formula == "1d8+2"
+
+
+def test_great_foes_sometimes_carry_a_magic_item() -> None:
+    found = roll_loot(["troll"], dice=Rolls(*[3] * 4, 6, 1))  # coin, then 6 = magic, then pick 1
+    assert any(describe_item(item) for item in found)
+    plain = roll_loot(["troll"], dice=Rolls(*[3] * 4, 2))
+    assert not any(describe_item(item) for item in plain)
+    assert not any(describe_item(item) for item in roll_loot(["bandit"], dice=Rolls(3, 3, 3, 1)))
