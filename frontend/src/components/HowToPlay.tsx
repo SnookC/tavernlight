@@ -46,6 +46,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Setting out on a journey (\"we set off along the road\", \"I ride to Phandalin\") makes the GM roll for wandering trouble: 18 or more on a d20 by day, 16 or more at night.",
       "You see how hurt an enemy looks (Unhurt, Hurt, Bloodied, Near death), not its hit points.",
+      "Some monsters have tricks: trolls regenerate unless burned, zombies are hard to put down, wights drain life, wolves and kobolds fight in packs, and dragons breathe fire. Foes faced in the Journal keeps notes.",
+      "Healer companions patch up anyone who drops below half health, while their spell slots last.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
