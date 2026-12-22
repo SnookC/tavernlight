@@ -2168,3 +2168,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .app-drawer .rail-panel { max-height: none; overflow: visible; }
 .app-drawer .party { max-height: none; overflow: visible; }
 .party { grid-auto-rows: max-content; }
+.ability-increase button { min-height: 36px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); font-weight: 600; cursor: pointer; }
+.ability-increase button:hover { background: rgba(245, 216, 138, 0.22); }
+.ability-increase select { min-height: 30px; }
