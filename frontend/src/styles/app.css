@@ -2147,3 +2147,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 /* Roll with Inspiration */
 .inspired-roll { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(245, 216, 138, 0.08) !important; }
+.roll-prompt .inspired-roll { grid-column: 3 / -1; min-height: 44px; white-space: nowrap; }
+@media (max-width: 720px) { .roll-prompt .inspired-roll { grid-column: 1 / -1; } }
