@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.3",
+    title: "A shorter What's new",
+    items: ["After a big update, What's new shows the latest eight changes in full and lists the rest by name, with a button to read them all."]
+  },
+  {
     version: "0.20.2",
     title: "Light and dark",
     items: ["The GM now knows who in the party has darkvision (elves and dwarves) and what light you carry, such as torches and lanterns. Wander into the dark without either and you won't see much."]

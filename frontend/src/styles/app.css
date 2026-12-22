@@ -2250,3 +2250,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .hindered-note { color: var(--red); font-weight: 650; }
 .enemy-health.bloodied { color: var(--gold); }
 .enemy-health.near-death { color: var(--red); font-weight: 700; }
+.whats-new-count { margin: 0 0 8px; color: var(--muted); }
+.whats-new-more { justify-self: start; margin-top: 6px; }
