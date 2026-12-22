@@ -143,7 +143,7 @@ export function HeroManager({
               value={draft.ancestry}
               onChange={(event) => setDraft({ ...draft, ancestry: event.target.value })}
             >
-              {['Human', 'Elf', 'Dwarf', 'Halfling'].map((value) => <option key={value}>{value}</option>)}
+              {['Human', 'Elf', 'Dwarf', 'Halfling', 'Half-Elf', 'Half-Orc', 'Gnome', 'Tiefling', 'Dragonborn'].map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
           <label>

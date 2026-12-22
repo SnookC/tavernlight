@@ -12,6 +12,11 @@ ANCESTRIES: dict[str, dict[str, Any]] = {
     "Elf": {"bonuses": {"dexterity": 2, "intelligence": 1}, "speed": 30},
     "Dwarf": {"bonuses": {"constitution": 2, "wisdom": 1}, "speed": 25},
     "Halfling": {"bonuses": {"dexterity": 2, "charisma": 1}, "speed": 25},
+    "Half-Elf": {"bonuses": {"charisma": 2, "dexterity": 1, "constitution": 1}, "speed": 30},
+    "Half-Orc": {"bonuses": {"strength": 2, "constitution": 1}, "speed": 30},
+    "Gnome": {"bonuses": {"intelligence": 2, "constitution": 1}, "speed": 25},
+    "Tiefling": {"bonuses": {"charisma": 2, "intelligence": 1}, "speed": 30},
+    "Dragonborn": {"bonuses": {"strength": 2, "charisma": 1}, "speed": 30},
 }
 
 CLASSES: dict[str, dict[str, Any]] = {

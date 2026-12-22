@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.9",
+    title: "More ancestries",
+    items: ["Heroes can now be Half-Elves, Half-Orcs, Gnomes, Tieflings or Dragonborn, with their Player's Handbook ability bonuses and speed. Half-Elves, Half-Orcs, Gnomes and Tieflings see in the dark, and companions who join can be any of them too."]
+  },
+  {
     version: "0.20.8",
     title: "Your turn",
     items: ["If you switch to another window while the GM writes, Tavernlight's title changes to \"● Your turn\" when the reply is ready, so you can see it in the taskbar."]
