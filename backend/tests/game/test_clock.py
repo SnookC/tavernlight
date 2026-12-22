@@ -1,0 +1,92 @@
+"""The world keeps time: days pass, nights fall, and the GM always knows when it is."""
+
+from __future__ import annotations
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import CampaignOpening
+from dndllm26.game.campaigns import build_campaign_context, campaign_detail
+from dndllm26.game.clock import advance_clock, current_time, sleep_until_morning
+from dndllm26.game.play import persist_narrative, prepare_action
+from dndllm26.game.prompts import build_dm_prompt, build_world_update_messages
+from dndllm26.game.types import WorldUpdate
+from tests.game.party import make_party
+
+
+def _ready(session: Session) -> int:
+    campaign_id = make_party(session, companions=0)
+    opening = session.exec(
+        select(CampaignOpening).where(CampaignOpening.campaign_id == campaign_id)
+    ).one()
+    opening.status = "complete"
+    session.add(opening)
+    session.commit()
+    return campaign_id
+
+
+def test_a_new_campaign_starts_on_day_one_in_the_morning(engine) -> None:
+    with Session(engine) as session:
+        assert current_time(session, _ready(session)) == (1, "morning")
+
+
+def test_time_moves_forward_and_night_turns_into_a_new_day(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        advance_clock(session, campaign_id, "evening")
+        assert current_time(session, campaign_id) == (1, "evening")
+        advance_clock(session, campaign_id, "Night")
+        advance_clock(session, campaign_id, "dawn")
+        assert current_time(session, campaign_id) == (2, "dawn")
+        advance_clock(session, campaign_id, "dawn")
+        assert current_time(session, campaign_id) == (2, "dawn")
+        advance_clock(session, campaign_id, "teatime")
+        assert current_time(session, campaign_id) == (2, "dawn")
+
+
+def test_a_long_rest_wakes_the_party_next_morning(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        advance_clock(session, campaign_id, "afternoon")
+        sleep_until_morning(session, campaign_id)
+        assert current_time(session, campaign_id) == (2, "morning")
+        from dndllm26.game.progression import rest_party
+
+        rest_party(session, campaign_id, "long", 0)
+    with Session(engine) as fresh:  # the rest's new day must be saved, not just pending
+        assert current_time(fresh, campaign_id) == (3, "morning")
+
+
+def test_the_story_moves_the_clock(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        action = prepare_action(
+            session,
+            campaign_id=campaign_id,
+            idempotency_key="t-0001",
+            action="I wait for dusk.",
+            prompt_history_limit=10,
+            stale_seconds=900,
+        )
+        update = WorldUpdate(
+            location="Gate", objective="Go", summary="Dusk.", choices=(), time_of_day="evening"
+        )
+        persist_narrative(
+            session, request_id=action.request_id, dm_text="Dusk.", world_update=update
+        )
+        session.commit()
+        assert current_time(session, campaign_id) == (1, "evening")
+
+
+def test_the_gm_and_the_journal_know_the_time(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        advance_clock(session, campaign_id, "night")
+        context = build_campaign_context(session, campaign_id, turn_limit=10)
+        _system, story = build_dm_prompt(context, "I knock.", [])
+        assert "Time: Day 1, night" in story
+        _system, helper = build_world_update_messages("Story.", context.world)
+        assert "time_of_day" in helper and "It is now night" in helper
+        assert campaign_detail(session, campaign_id, turn_limit=10)["clock"] == {
+            "day": 1,
+            "time": "night",
+        }

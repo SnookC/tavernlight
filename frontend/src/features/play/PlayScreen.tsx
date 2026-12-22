@@ -544,6 +544,12 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSet
       <dl className="world-grid">
         <dt>Location</dt>
         <dd>{detail.world_state.current_location}</dd>
+        {detail.clock && (
+          <>
+            <dt>When</dt>
+            <dd>Day {detail.clock.day} · {detail.clock.time}</dd>
+          </>
+        )}
         <dt>Objective</dt>
         <dd>{detail.world_state.active_objective}</dd>
         {detail.adventure && (

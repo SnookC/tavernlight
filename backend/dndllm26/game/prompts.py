@@ -432,6 +432,7 @@ Campaign: {context.title}
 Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
+Time: {context.world.clock or "Day 1, morning"}
 Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
@@ -672,6 +673,14 @@ def _chronicle_block(context: CampaignContext) -> str:
     return f"Story so far (older events, oldest first):\n{entries}\n\n"
 
 
+def _time_tracking(current: WorldSnapshot | None) -> str:
+    now = current.clock.split(", ", 1)[-1] if current and current.clock else "morning"
+    return f"""
+Time. It is now {now}. In time_of_day write the time of day this narration ends in (dawn, morning,
+afternoon, evening or night) only if time clearly moved on; otherwise leave it empty.
+"""
+
+
 def _npc_tracking(current: WorldSnapshot | None) -> str:
     known = "; ".join(current.npc_feelings) if current and current.npc_feelings else "none yet"
     return f"""
@@ -770,7 +779,7 @@ had taken. Write each as a short item with its amount, e.g. "2 healing potions",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
 Leave both lists empty when nothing changed.
-{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_INSPIRATION_TRACKING}{_adventure_tracking(adventure)}""".strip()
+{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_INSPIRATION_TRACKING}{_time_tracking(current)}{_adventure_tracking(adventure)}""".strip()
     return system, user
 
 

@@ -207,6 +207,7 @@ async def analyse_world_update(
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=completed,
         inspiration_awarded=_real_reason(extracted),
+        time_of_day=extracted.time_of_day.strip()[:20],
         harm=_lines(extracted.harm),
         healing=_lines(extracted.healing),
         conditions_gained=_lines(extracted.conditions_gained),

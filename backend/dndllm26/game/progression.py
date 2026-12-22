@@ -92,6 +92,10 @@ def rest_party(session: Session, campaign_id: int, kind: str, hit_dice: int) -> 
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=" ".join(events)))
     campaign.updated_at = now_utc()
     session.add(campaign)
+    if kind == "long":
+        from dndllm26.game.clock import sleep_until_morning
+
+        sleep_until_morning(session, campaign_id)
     session.commit()
     return events
 

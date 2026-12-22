@@ -319,6 +319,7 @@ class CampaignDetailOut(BaseModel):
     map: dict[str, object] = {}
     chronicle: list[str] = []
     adventure: dict[str, str] | None = None
+    clock: dict[str, object] = {}
 
 
 class LoreDocumentOut(ORMModel):

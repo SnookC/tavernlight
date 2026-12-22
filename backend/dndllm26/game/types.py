@@ -42,6 +42,7 @@ class WorldSnapshot:
     npc_feelings: tuple[str, ...] = ()
     places_visited: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()
+    clock: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,3 +155,4 @@ class WorldUpdate:
     conditions_gained: tuple[str, ...] = ()
     conditions_lost: tuple[str, ...] = ()
     inspiration_awarded: str = ""
+    time_of_day: str = ""

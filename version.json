@@ -1,4 +1,4 @@
 {
-  "version": "0.12.3",
-  "notes": "Conditions show on the Party sheet with what they do; vault place notes link the roads between places."
+  "version": "0.13.0",
+  "notes": "World clock: days pass and the time of day moves on; the GM always knows when it is, and long rests wake you next morning."
 }

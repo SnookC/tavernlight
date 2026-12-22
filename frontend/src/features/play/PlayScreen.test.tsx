@@ -433,4 +433,9 @@ describe("PlayScreen recovery and accessibility", () => {
     const chip = within(conditions).getByText("Poisoned");
     expect(chip).toHaveAttribute("title", "Poisoned: −2 to your attacks in fights.");
   });
+
+  test("the Journal shows the day and time of day", () => {
+    renderScreen(null, false, {}, "journal", { ...detail, clock: { day: 3, time: "evening" } });
+    expect(screen.getByText("Day 3 · evening")).toBeInTheDocument();
+  });
 });
