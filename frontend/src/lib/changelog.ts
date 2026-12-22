@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.3",
+    title: "New monsters: fixes",
+    items: ["Fixed: losing to one of the new monsters said \"the bandits strip the fallen\". Each monster now has its own fate (veterans take captives, the rest show no mercy).", "Fight names use proper plurals (\"Battle with Wolves\", not \"Wolfs\")."]
+  },
+  {
     version: "0.24.2",
     title: "Seven new monsters",
     items: ["The GM can now send gnolls, ghouls, harpies, veterans, gargoyles, mimics and minotaurs at you, each with its own trick:", "Ghoul claws can paralyse (elves are immune). Harpies swoop past your front line. Gargoyles take half damage from ordinary weapons, so magic weapons and spells shine. Mimics stick to whoever they hit. A minotaur's first hit is a charging gore.", "Minotaurs and mimics sometimes guard a magic item, and Foes faced in the Journal notes each trick once you've met them."]

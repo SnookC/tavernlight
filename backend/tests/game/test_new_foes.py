@@ -191,3 +191,22 @@ def _attack(session, encounter, target_id: int, key: str) -> None:
     pending.status = "resolved"
     session.add(pending)
     session.commit()
+
+
+def test_every_monster_has_a_fate_for_the_fallen() -> None:
+    from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL, fate_for
+
+    assert set(FATE_BY_ENEMY) == set(ENEMIES) == set(PLURAL)
+    assert fate_for(["gargoyle"]) == "killed"
+    assert fate_for(["veteran"]) == "captured"
+
+
+def test_fight_names_use_proper_plurals(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.game.combat import start_encounter
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        assert start_encounter(session, campaign_id, ["wolf"]).name == "Battle with Wolves"
