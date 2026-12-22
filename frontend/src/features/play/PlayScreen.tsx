@@ -990,11 +990,13 @@ function ActionComposer({
         placeholder={
           pendingRoll
             ? "Resolve the dice check to continue..."
-            : blocked
-              ? "Retry the interrupted operation to continue..."
-              : "Describe what your character does..."
+            : streaming
+              ? "Type your next move while the GM finishes..."
+              : blocked
+                ? "Retry the interrupted operation to continue..."
+                : "Describe what your character does..."
         }
-        disabled={streaming || Boolean(pendingRoll) || blocked}
+        disabled={Boolean(pendingRoll) || (blocked && !streaming)}
         rows={2}
       />
       <div className={remaining < 200 ? "composer-meta near-limit" : "composer-meta"}>

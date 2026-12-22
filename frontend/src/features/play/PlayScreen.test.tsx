@@ -524,4 +524,18 @@ describe("PlayScreen recovery and accessibility", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
     expect(onSetNotes).toHaveBeenCalledWith("Barkeep lied.");
   });
+
+  test("you can type your next move while the GM is still writing, but not send it yet", async () => {
+    const onSetAction = vi.fn();
+    const onSubmitAction = vi.fn(async () => undefined);
+    renderScreen(null, true, { retry: { kind: "action", campaignId: 1, content: "Look.", idempotencyKey: "k-1" } },
+      null, detail, { onSetAction, onSubmitAction });
+    const box = screen.getByRole("textbox", { name: "Describe your character action" });
+    expect(box).toBeEnabled();
+    expect(box).toHaveAttribute("placeholder", "Type your next move while the GM finishes...");
+    await userEvent.type(box, "I");
+    expect(onSetAction).toHaveBeenCalled();
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    expect(onSubmitAction).not.toHaveBeenCalled();
+  });
 });
