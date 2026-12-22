@@ -452,6 +452,8 @@ function heroInspired(characters: CampaignDetail["characters"]): boolean {
   }
 }
 
+const OWN_DICE_KEY = "tavernlight.ownDice";
+
 function RollPrompt({
   pendingRoll,
   streaming,
@@ -467,7 +469,16 @@ function RollPrompt({
   const dice = /^(\d*)d(\d+)/i.exec(pendingRoll.formula);
   const count = dice ? Number(dice[1] || "1") : 0;
   const sides = dice ? Number(dice[2]) : 0;
-  const [ownDice, setOwnDice] = useState(false);
+  const [ownDice, setOwnDiceState] = useState(() => {
+    try { return localStorage.getItem(OWN_DICE_KEY) === "1"; } catch { return false; }
+  });
+  function setOwnDice(value: boolean) {
+    setOwnDiceState(value);
+    try {
+      if (value) localStorage.setItem(OWN_DICE_KEY, "1");
+      else localStorage.removeItem(OWN_DICE_KEY);
+    } catch { /* storage unavailable */ }
+  }
   const [values, setValues] = useState<string[]>(() => Array.from({ length: count }, () => ""));
   const numbers = values.map((value) => Number(value));
   const valid = count > 0 && values.length === count &&
@@ -503,6 +514,7 @@ function RollPrompt({
             ))}
             <button type="button" className="secondary" disabled={!valid || streaming}
               onClick={() => void onResolve(false, numbers)}>Use my roll</button>
+            <button type="button" className="link-button own-dice-toggle" onClick={() => setOwnDice(false)}>Let the app roll</button>
           </div>
         ) : (
           <button type="button" className="link-button own-dice-toggle" onClick={() => setOwnDice(true)}>I rolled my own dice</button>

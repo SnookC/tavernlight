@@ -546,6 +546,7 @@ describe("PlayScreen recovery and accessibility", () => {
   });
 
   test("a player rolling real dice can type in what they rolled", async () => {
+    localStorage.removeItem("tavernlight.ownDice");
     const onResolve = vi.fn(async () => undefined);
     const pendingRoll = {
       id: 4, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
@@ -562,7 +563,21 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onResolve).toHaveBeenCalledWith(false, [17]);
   });
 
+  test("after using real dice once, the boxes open by themselves next time", async () => {
+    localStorage.setItem("tavernlight.ownDice", "1");
+    const pendingRoll = {
+      id: 6, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const
+    };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail);
+    expect(screen.getByRole("spinbutton", { name: "d20 result" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Let the app roll" }));
+    expect(localStorage.getItem("tavernlight.ownDice")).toBeNull();
+    expect(screen.getByRole("button", { name: "I rolled my own dice" })).toBeInTheDocument();
+  });
+
   test("damage dice each get their own box", async () => {
+    localStorage.removeItem("tavernlight.ownDice");
     const onResolve = vi.fn(async () => undefined);
     const pendingRoll = {
       id: 5, campaign_id: 1, action_text: "drink potion", formula: "2d4+2", ability: "Combat",

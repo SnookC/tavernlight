@@ -5,7 +5,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.19.4",
     title: "Roll your own dice",
-    items: ["Like rolling real dice? Every dice check now has \"I rolled my own dice\": type in what your dice show, one box per die, and the game uses your numbers."]
+    items: ["Like rolling real dice? Every dice check now has \"I rolled my own dice\": type in what your dice show, one box per die, and the game uses your numbers. Once you choose it, the boxes open by themselves on later checks until you pick \"Let the app roll\"."]
   },
   {
     version: "0.19.3",
