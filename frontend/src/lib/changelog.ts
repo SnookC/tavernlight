@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.9",
+    title: "Font of Inspiration",
+    items: ["From level 5, a Bard's Bardic Inspiration comes back on a short rest as well as a long one."]
+  },
+  {
     version: "0.22.8",
     title: "Uncanny Dodge",
     items: ["From level 5, Rogues halve the first hit that lands on them each round."]

@@ -192,7 +192,12 @@ def rest_party(
             events.append(f"{character.name} completes a long rest.")
         else:
             recharged = []
-            for action_id in SHORT_REST_USES:
+            short_uses = SHORT_REST_USES + (
+                ("bardic_inspiration",)
+                if character.character_class == "Bard" and character.level >= 5
+                else ()
+            )
+            for action_id in short_uses:
                 uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
                 if action_id in resources.get("class_uses", {}) and uses:
                     if resources["class_uses"][action_id] < uses:
@@ -342,6 +347,8 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
         gained.append("Extra Attack")
     if character_class == "Rogue" and old_level < 5 <= new_level:
         gained.append("Uncanny Dodge")
+    if character_class == "Bard" and old_level < 5 <= new_level:
+        gained.append("Font of Inspiration (Bardic Inspiration returns on a short rest)")
     return f"New: {', '.join(gained)}." if gained else ""
 
 

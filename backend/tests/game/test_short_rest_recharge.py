@@ -82,3 +82,23 @@ def test_a_bards_song_of_rest_adds_healing_to_spent_hit_dice(engine, monkeypatch
         monkeypatch.setattr(progression, "song_of_rest_roll", lambda: 4)
         events = rest_party(session, campaign_id, "short", 1)
         assert any("Song of Rest" in e and "4" in e for e in events)
+
+
+def test_a_level_five_bard_gets_inspiration_back_on_a_short_rest(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        hero = _hero(session, campaign_id)
+        hero.character_class, hero.level = "Bard", 5
+        hero.resources_json = json.dumps({"class_uses": {"bardic_inspiration": 0}})
+        session.add(hero)
+        session.commit()
+        rest_party(session, campaign_id, "short", 0)
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["class_uses"]["bardic_inspiration"] == 2
+        hero.level = 4
+        hero.resources_json = json.dumps({"class_uses": {"bardic_inspiration": 0}})
+        session.add(hero)
+        session.commit()
+        rest_party(session, campaign_id, "short", 0)
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["class_uses"]["bardic_inspiration"] == 0
