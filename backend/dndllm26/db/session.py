@@ -6,6 +6,8 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, create_engine
 
 from dndllm26.core.settings import Settings
+from pathlib import Path
+
 from dndllm26.db.schema import SCHEMA_VERSION, validate_existing_database
 from dndllm26.db import models as _models  # noqa: F401 - register SQLModel tables
 
@@ -28,9 +30,28 @@ def create_database_engine(settings: Settings) -> Engine:
     return engine
 
 
+def _backup_before_upgrade(path: Path | None) -> None:
+    """Keep a copy of an older save beside it before its format is upgraded."""
+    import sqlite3
+    from contextlib import closing
+
+    if path is None or not path.exists():
+        return
+    with closing(sqlite3.connect(path)) as db:
+        version = int(db.execute("PRAGMA user_version").fetchone()[0])
+        if version >= SCHEMA_VERSION or version == 0:
+            return
+        target = path.with_name(f"{path.stem}.before-v{SCHEMA_VERSION}.db")
+        if target.exists():
+            return
+        with closing(sqlite3.connect(target)) as copy:
+            db.backup(copy)  # SQLite's own consistent copy, safe even with a WAL journal
+
+
 def initialise_database(settings: Settings) -> Engine:
     settings.prepare_filesystem()
     validate_existing_database(settings.database_path)
+    _backup_before_upgrade(settings.database_path)
     engine = create_database_engine(settings)
     # Leave older saves intact if the additive migration fails.
     with engine.begin() as connection:

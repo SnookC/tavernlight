@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.6",
+    title: "Your saves are backed up",
+    items: ["Before an update changes your save file's format, the game keeps a copy of the old one beside it (tavernlight.before-v12.db)."]
+  },
+  {
     version: "0.16.5",
     title: "What does this spell do?",
     items: ["On the Party sheet, hover any action or spell to see what it does, straight from the game's rules."]

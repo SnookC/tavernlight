@@ -1,4 +1,4 @@
 {
-  "version": "0.16.5",
-  "notes": "Hover actions and spells on the Party sheet to see what they do."
+  "version": "0.16.6",
+  "notes": "A backup of your save is kept before its format is upgraded."
 }

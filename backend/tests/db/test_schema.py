@@ -207,3 +207,29 @@ def test_schema_11_save_gains_npc_memory(settings) -> None:
             assert db.execute("PRAGMA user_version").fetchone()[0] == 12
     finally:
         migrated.dispose()
+
+
+def test_an_upgrade_keeps_a_backup_of_the_old_save(settings) -> None:
+    """Before changing an older save's format, a copy of it is kept beside it."""
+    from sqlmodel import Session
+
+    from dndllm26.db.models import Campaign
+
+    engine = initialise_database(settings)
+    with Session(engine) as session:
+        session.add(Campaign(title="The Shattered Gate"))
+        session.commit()
+    engine.dispose()
+    with closing(sqlite3.connect(settings.database_path)) as db, db:
+        db.execute("DROP TABLE npcmemory")
+        db.execute("PRAGMA user_version=11")
+    initialise_database(settings).dispose()
+    backups = sorted(settings.database_path.parent.glob("*.before-v*.db"))
+    assert [path.name for path in backups] == [
+        f"{settings.database_path.stem}.before-v{SCHEMA_VERSION}.db"
+    ]
+    with closing(sqlite3.connect(backups[0])) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 11
+        assert db.execute("SELECT title FROM campaign").fetchone()[0] == "The Shattered Gate"
+    initialise_database(settings).dispose()  # already current: no second backup
+    assert len(list(settings.database_path.parent.glob("*.before-v*.db"))) == 1
