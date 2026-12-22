@@ -164,6 +164,16 @@ def attack_damage_formula(action_id: str, base: str, level: int) -> str:
     return base
 
 
+def agonizing_blast(
+    action_id: str, character_class: str, level: int, charisma: int, formula: str
+) -> str:
+    """From level 2 a warlock's Eldritch Blast adds their Charisma modifier to the damage."""
+    if action_id != "eldritch_blast" or character_class != "Warlock" or level < 2:
+        return formula
+    bonus = ability_modifier(charisma)
+    return f"{formula}{bonus:+d}" if bonus else formula
+
+
 def natural_d20(formula: str, rolls: list[int]) -> int:
     """The d20 that decides a hit: the single die, or the kept die of an inspired roll."""
     if not rolls:
@@ -920,6 +930,16 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 else str(definition.get("damage", actor.damage_formula)),
                 _character_level(session, actor),
             )
+            if action_id == "eldritch_blast" and actor.character_id:
+                caster = session.get(Character, actor.character_id)
+                if caster:
+                    damage_formula = agonizing_blast(
+                        action_id,
+                        caster.character_class,
+                        caster.level,
+                        caster.charisma,
+                        damage_formula,
+                    )
             if (
                 action_id == "weapon_attack"
                 and _character_level(session, actor) >= 5

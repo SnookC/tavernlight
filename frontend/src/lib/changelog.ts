@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.3",
+    title: "Agonizing Blast",
+    items: ["From level 2, a Warlock's Eldritch Blast adds their Charisma bonus to its damage, the invocation nearly every warlock takes."]
+  },
+  {
     version: "0.23.2",
     title: "Wild Shape",
     items: ["From level 2, Druids can Wild Shape into a wolf twice per short rest. Hits come off the wolf's 11 HP first, the wolf bites for 2d4+2, and when the wolf falls the druid is left standing."]

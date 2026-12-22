@@ -73,3 +73,17 @@ def test_new_cantrips_scale_and_sheets_build() -> None:
     for name in ("Sorcerer", "Warlock", "Druid", "Monk"):
         assert name in CLASSES
         assert build_hero_sheet("Human", name)["max_hp"] > 0
+
+
+def test_a_warlock_adds_charisma_to_eldritch_blast_from_level_two() -> None:
+    from dndllm26.game.combat import attack_damage_formula, agonizing_blast
+
+    assert agonizing_blast("eldritch_blast", "Warlock", 2, 16, "1d10") == "1d10+3"
+    assert agonizing_blast("eldritch_blast", "Warlock", 1, 16, "1d10") == "1d10"
+    assert agonizing_blast("fire_bolt", "Warlock", 5, 16, "1d10") == "1d10"
+    assert (
+        agonizing_blast(
+            "eldritch_blast", "Warlock", 5, 16, attack_damage_formula("eldritch_blast", "1d10", 5)
+        )
+        == "2d10+3"
+    )
