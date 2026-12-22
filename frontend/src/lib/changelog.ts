@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.8",
+    title: "Story text size",
+    items: ["Settings has a new Reading section: make the story text smaller, larger or largest. Your choice is remembered."]
+  },
+  {
     version: "0.18.7",
     title: "No wasted heals",
     items: ["Second Wind and healing potions are only offered once you've actually taken damage, so a use can't be wasted at full health."]
