@@ -627,6 +627,18 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onDownloadSheet).toHaveBeenCalledWith(hero.id, hero.name);
   });
 
+  test("a dice check can be set aside to look at the Journal and brought back", async () => {
+    const pendingRoll = {
+      id: 11, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const
+    };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail);
+    await userEvent.click(screen.getByRole("button", { name: "Not yet" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Back to the dice check: Strength (Athletics), DC 15" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   test("damage dice each get their own box", async () => {
     localStorage.removeItem("tavernlight.ownDice");
     const onResolve = vi.fn(async () => undefined);

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.3",
+    title: "Not yet",
+    items: ["A dice check no longer locks the whole app. Press \"Not yet\" (or Esc) to check your Journal, Party sheet or another campaign first; a bar keeps the check waiting until you're ready to roll."]
+  },
+  {
     version: "0.21.2",
     title: "Know what you're picking",
     items: ["When you make a hero, each ancestry and class now has a one-line note: ability bonuses, darkvision, and what the class is good at."]

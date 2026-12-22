@@ -103,6 +103,7 @@ export function PlayScreen({
   successor?: { heroes: Hero[]; onChoose: (heroId: number) => Promise<void>; onOpenHeroes: () => void };
 }) {
   const actionInput = useRef<HTMLTextAreaElement>(null);
+  const [setAsideRollId, setSetAsideRollId] = useState<number | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -173,13 +174,20 @@ export function PlayScreen({
               <Square size={15} aria-hidden="true" /> Stop
             </button>
           </div>}
-          {state.pendingRoll && !holdDialogs && (
+          {state.pendingRoll && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
             <RollPrompt
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}
               inspired={heroInspired(detail.characters)}
               onResolve={onResolvePendingRoll}
+              onSetAside={() => setSetAsideRollId(state.pendingRoll?.id ?? null)}
             />
+          )}
+          {state.pendingRoll && setAsideRollId === state.pendingRoll.id && (
+            <button type="button" className="roll-waiting" onClick={() => setSetAsideRollId(null)}
+              aria-label={`Back to the dice check: ${state.pendingRoll.ability}${state.pendingRoll.skill ? ` (${state.pendingRoll.skill})` : ""}, DC ${state.pendingRoll.dc}`}>
+              <Dice5 size={18} aria-hidden="true" /> A dice check is waiting: {state.pendingRoll.skill || state.pendingRoll.ability}, DC {state.pendingRoll.dc}. Roll when ready.
+            </button>
           )}
           {state.lastRoll && !view.rolling && <RollResultCard roll={state.lastRoll} />}
           {!openingReady ? (
@@ -472,12 +480,14 @@ function RollPrompt({
   pendingRoll,
   streaming,
   inspired,
-  onResolve
+  onResolve,
+  onSetAside
 }: {
   pendingRoll: PendingRoll;
   streaming: boolean;
   inspired: boolean;
   onResolve: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
+  onSetAside?: () => void;
 }) {
   const resuming = pendingRoll.status === "resolved";
   const dice = /^(\d*)d(\d+)/i.exec(pendingRoll.formula);
@@ -503,7 +513,7 @@ function RollPrompt({
   const valid = count > 0 && values.length === count &&
     numbers.every((value, index) => values[index] !== "" && Number.isInteger(value) && value >= 1 && value <= sides);
   return (
-    <Dialog titleId="dice-check-title" onClose={() => undefined} className="dice-dialog">
+    <Dialog titleId="dice-check-title" onClose={() => onSetAside?.()} className="dice-dialog">
       <div className="roll-prompt">
         <div className="roll-emblem">
           <Dice5 size={30} aria-hidden="true" />
@@ -528,6 +538,9 @@ function RollPrompt({
           {streaming ? <LoaderCircle className="spin" size={20} /> : <Dice5 size={20} />}
           {streaming ? "Resolving..." : resuming ? "Continue roll" : "Roll Dice"}
         </button>
+        {onSetAside && !streaming && (
+          <button type="button" className="link-button roll-later" onClick={onSetAside}>Not yet</button>
+        )}
         {!resuming && count > 0 && count <= 10 && (ownDice ? (
           <div className="own-dice">
             {values.map((value, index) => (
