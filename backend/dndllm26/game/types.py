@@ -43,6 +43,7 @@ class WorldSnapshot:
     places_visited: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()
     clock: str = ""
+    new_day: bool = False
 
 
 @dataclass(frozen=True, slots=True)

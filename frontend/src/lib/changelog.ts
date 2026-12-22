@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.0",
+    title: "The world keeps going",
+    items: ["When a new day begins, the GM shows that the world moved on overnight: NPCs act on their own goals, news spreads, and old deeds come back around."]
+  },
+  {
     version: "0.15.5",
     title: "Fewer phantom rewards",
     items: ["If the AI fills several boxes with the same throwaway sentence, it's ignored instead of becoming a fake quest, Inspiration or companion."]

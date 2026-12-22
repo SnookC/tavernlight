@@ -52,3 +52,29 @@ def sleep_until_morning(session: Session, campaign_id: int) -> None:
 def clock_label(session: Session, campaign_id: int) -> str:
     day, time = current_time(session, campaign_id)
     return f"Day {day}, {time}"
+
+
+def fresh_day(session: Session, campaign_id: int) -> bool:
+    """True when the day has turned and the GM has not narrated since: the world should move on."""
+    from dndllm26.db.models import Turn
+
+    events = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "clock")
+        .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+        .limit(2)
+    ).all()
+    if not events:
+        return False
+    latest = json.loads(events[0].payload_json)
+    before = json.loads(events[1].payload_json) if len(events) > 1 else {"day": 1}
+    if int(latest.get("day", 1)) <= int(before.get("day", 1)):
+        return False
+    narrated = session.exec(
+        select(Turn.id).where(
+            Turn.campaign_id == campaign_id,
+            Turn.speaker == "DM",
+            Turn.created_at >= events[0].created_at,
+        )
+    ).first()
+    return narrated is None

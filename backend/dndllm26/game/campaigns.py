@@ -29,7 +29,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.spellcasting import spell_summary
-from dndllm26.game.clock import clock_label, current_time
+from dndllm26.game.clock import clock_label, current_time, fresh_day
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
@@ -292,6 +292,7 @@ def build_campaign_context(
             places_visited=travel[0],
             roads=travel[1],
             clock=clock_label(session, campaign_id),
+            new_day=fresh_day(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),

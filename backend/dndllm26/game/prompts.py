@@ -433,7 +433,7 @@ Campaign: {context.title}
 Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
-Time: {context.world.clock or "Day 1, morning"}
+Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}
 Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
@@ -678,6 +678,13 @@ def _newest_within(items: Sequence[str], budget: int, *, newest_first: bool = Fa
         kept.append(item[:budget])
         used += len(item)
     return kept if newest_first else list(reversed(kept))
+
+
+_NEW_DAY = (
+    "\nA new day has begun. Show that the world kept moving overnight: an NPC acts on their own "
+    "goals, news or rumours spread, or a consequence of earlier events arrives. Keep it brief and "
+    "true to what came before."
+)
 
 
 def _chronicle_block(context: CampaignContext) -> str:

@@ -97,3 +97,32 @@ class Calm:
 
     def randint(self, _low: int, _high: int) -> int:
         return 6
+
+
+def _dm_turn(session: Session, campaign_id: int) -> None:
+    from dndllm26.db.models import Turn
+
+    session.add(Turn(campaign_id=campaign_id, speaker="DM", content="The day goes on."))
+    session.commit()
+
+
+def test_a_new_day_tells_the_gm_the_world_moved_on_once(engine) -> None:
+    from dndllm26.game.clock import fresh_day
+
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        assert not fresh_day(session, campaign_id)
+        advance_clock(session, campaign_id, "evening")
+        session.commit()
+        assert not fresh_day(session, campaign_id)  # same day, nothing to report
+        sleep_until_morning(session, campaign_id)
+        session.commit()
+        assert fresh_day(session, campaign_id)
+        context = build_campaign_context(session, campaign_id, turn_limit=10)
+        _system, story = build_dm_prompt(context, "I wake.", [])
+        assert "A new day has begun" in story
+        _dm_turn(session, campaign_id)  # the GM has now opened the day
+        assert not fresh_day(session, campaign_id)
+        context = build_campaign_context(session, campaign_id, turn_limit=10)
+        _system, story = build_dm_prompt(context, "I eat.", [])
+        assert "A new day has begun" not in story
