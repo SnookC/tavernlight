@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.2",
+    title: "Catch your breath",
+    items: ["A short rest now gives back what the rules say it does: a Fighter's Second Wind and Action Surge, a Monk's Flurry of Blows, and a Warlock's pact spell slots."]
+  },
+  {
     version: "0.22.1",
     title: "Badges in battle",
     items: ["Your party's class badges now show on their cards in fights too."]

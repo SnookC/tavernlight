@@ -35,7 +35,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Resting",
     points: [
-      "A short rest spends hit dice to heal a little, and lets poison, fear, charm and being knocked prone wear off.",
+      "A short rest spends hit dice to heal a little, lets poison, fear, charm and being knocked prone wear off, and gives back Second Wind, Action Surge, Flurry of Blows and a Warlock's pact slots.",
       "Go a whole day and night without a long rest and the party becomes exhausted until they take one.",
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning.",
       "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted. Whoever has the sharpest eyes keeps watch and may spot trouble in time."

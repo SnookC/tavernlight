@@ -19,6 +19,7 @@ from dndllm26.db.models import (
 from dndllm26.game.catalog import (
     ABILITIES,
     CLASSES,
+    COMBAT_ACTIONS,
     ability_modifier,
     normalise_resources,
     proficiency_bonus,
@@ -114,6 +115,8 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
     )
 
 
+# Class features the rules give back on a short rest.
+SHORT_REST_USES = ("second_wind", "action_surge", "flurry_of_blows")
 # Conditions that wear off within the hour a short rest takes.
 SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
 
@@ -176,6 +179,20 @@ def rest_party(
             character.conditions_json = "[]"
             events.append(f"{character.name} completes a long rest.")
         else:
+            recharged = []
+            for action_id in SHORT_REST_USES:
+                uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
+                if action_id in resources.get("class_uses", {}) and uses:
+                    if resources["class_uses"][action_id] < uses:
+                        recharged.append(str(COMBAT_ACTIONS[action_id]["label"]))
+                    resources["class_uses"][action_id] = uses
+            if character.character_class == "Warlock":
+                full = spell_slots("Warlock", character.level)
+                if resources.get("spell_slots") != full:
+                    recharged.append("pact spell slots")
+                resources["spell_slots"] = dict(full)
+            if recharged:
+                events.append(f"{character.name} recovers {', '.join(recharged)}.")
             conditions = json.loads(character.conditions_json or "[]")
             passing = [condition for condition in conditions if condition in SHORT_REST_ENDS]
             if passing:
