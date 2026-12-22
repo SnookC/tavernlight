@@ -26,12 +26,13 @@ import { InventoryGrid } from "../../components/InventoryGrid";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { CampaignDetail, PlotPull, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
+import type { CampaignDetail, PlotPull, Character, Encounter, FallenHero, Hero, PendingRoll, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
 import { ChroniclePanel } from "./ChroniclePanel";
+import { StorySearch } from "./StorySearch";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
@@ -53,6 +54,7 @@ export function PlayScreen({
   onSpendAbilityIncrease,
   onSetAvoid,
   onSetNotes,
+  onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
   onOpenParty,
@@ -82,6 +84,7 @@ export function PlayScreen({
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
+  onSearchStory?: (query: string) => Promise<StoryHit[]>;
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
@@ -237,6 +240,7 @@ export function PlayScreen({
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
+          <StorySearch onSearch={onSearchStory} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}

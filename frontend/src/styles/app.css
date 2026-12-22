@@ -2216,3 +2216,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .notes-panel textarea { text-transform: none; letter-spacing: normal; font-weight: 400; resize: vertical; min-height: 90px; }
 .notes-panel button { justify-self: end; min-height: 32px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); cursor: pointer; }
 .notes-panel button:disabled { opacity: 0.45; cursor: default; }
+
+.story-search form { display: grid; gap: 8px; }
+.story-search label { display: grid; gap: 6px; }
+.story-hits { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.story-hits li { border-left: 2px solid var(--gold-deep); padding: 2px 0 2px 10px; }
+.story-hits small { color: var(--muted); }
+.story-hits p { margin: 2px 0 0; }

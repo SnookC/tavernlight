@@ -18,10 +18,12 @@ from dndllm26.api.schemas import (
     NotesRequest,
     PlotPullRequest,
     RestRequest,
+    StoryHitOut,
     SuccessorIn,
 )
 from dndllm26.core.resources import AppResources
 from dndllm26.game.story_export import story_markdown
+from dndllm26.game.story_search import search_story
 from dndllm26.db.models import (
     Campaign,
     CampaignLore,
@@ -175,6 +177,17 @@ def _safe_title(campaign: Campaign) -> str:
         ).strip("-")
         or f"campaign-{campaign.id}"
     )
+
+
+@router.get("/{campaign_id}/search", response_model=list[StoryHitOut])
+def search_campaign_story(
+    campaign_id: int,
+    q: str = Query(default="", max_length=200),
+    session: Session = Depends(get_session),
+) -> list[dict[str, object]]:
+    if not session.get(Campaign, campaign_id):
+        raise NotFoundError("Campaign not found.")
+    return search_story(session, campaign_id, q)
 
 
 @router.get("/{campaign_id}/story")

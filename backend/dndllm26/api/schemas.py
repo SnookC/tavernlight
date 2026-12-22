@@ -233,6 +233,13 @@ class HeroOut(ORMModel):
     updated_at: datetime
 
 
+class StoryHitOut(BaseModel):
+    turn_id: int
+    turn_number: int
+    speaker: str
+    snippet: str
+
+
 class TurnOut(ORMModel):
     id: int
     campaign_id: int

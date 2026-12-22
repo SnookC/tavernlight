@@ -5,6 +5,7 @@ import type {
   ChoiceUpdate,
   PendingRoll,
   RollResult,
+  StoryHit,
   StreamDone,
   TypedStreamEvent
 } from "../types";
@@ -449,6 +450,11 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const searchStory = useCallback(async (query: string): Promise<StoryHit[]> => {
+    if (!campaignId) return [];
+    return getJson<StoryHit[]>(`/campaigns/${campaignId}/search?q=${encodeURIComponent(query)}`);
+  }, [campaignId]);
+
   const setNotes = useCallback(async (text: string) => {
     if (!campaignId) return;
     try {
@@ -503,6 +509,7 @@ export function useCampaignPlay(
     spendAbilityIncrease,
     setAvoid,
     setNotes,
+    searchStory,
     retry,
     cancel,
     loadOlderTurns,

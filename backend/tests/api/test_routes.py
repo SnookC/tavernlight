@@ -280,3 +280,18 @@ def test_downloads_work_for_titles_with_accents_or_other_alphabets(settings) -> 
             response = client.get(f"/api/campaigns/{campaign['id']}/{path}")
             assert response.status_code == 200
             assert 'filename="h-hle-des-drachen' in response.headers["content-disposition"]
+
+
+def test_the_story_can_be_searched(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        found = client.get(f"/api/campaigns/{campaign['id']}/search", params={"q": "zzqx"})
+        assert found.status_code == 200 and found.json() == []
+        assert client.get("/api/campaigns/99999/search", params={"q": "gate"}).status_code == 404
+        assert (
+            client.get(
+                f"/api/campaigns/{campaign['id']}/search", params={"q": "x" * 201}
+            ).status_code
+            == 422
+        )

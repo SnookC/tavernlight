@@ -388,3 +388,10 @@ export type TypedStreamEvent<K extends StreamEventName = StreamEventName> =
   K extends StreamEventName
     ? { name: K; envelope: StreamEnvelope<StreamEventData[K]> }
     : never;
+
+export interface StoryHit {
+  turn_id: number;
+  turn_number: number;
+  speaker: string;
+  snippet: string;
+}
