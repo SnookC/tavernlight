@@ -163,4 +163,7 @@ async def analyse_world_update(
         items_lost=tuple(extracted.items_lost),
         adventure_part=" ".join(extracted.adventure_part.split())[:200],
         on_plot=extracted.on_plot,
+        quest_started=" ".join(extracted.quest_started.split())[:160],
+        quest_objective=" ".join(extracted.quest_objective.split())[:500],
+        quest_completed=" ".join(extracted.quest_completed.split())[:160],
     )

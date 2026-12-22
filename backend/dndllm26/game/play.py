@@ -11,6 +11,9 @@ from sqlmodel import Session, select
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
 from dndllm26.db.models import (
+    Campaign,
+    GameEvent,
+    Quest,
     AdventureSection,
     CampaignAdventure,
     ActionRequest,
@@ -33,6 +36,8 @@ from dndllm26.game.campaigns import (
 )
 from dndllm26.game.dice import RandomSource, outcome_for, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
+from dndllm26.game.progression import award_milestone, finish_quest
+from dndllm26.game.text import is_similar_choice
 from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
 from dndllm26.game.schemas import RollDecisionOutput
 from dndllm26.game.types import (
@@ -393,6 +398,84 @@ def _apply_inventory(session: Session, campaign_id: int, world_update: WorldUpda
     )
 
 
+MAX_ACTIVE_QUESTS = 5
+
+
+def _same_quest(first: str, second: str) -> bool:
+    a, b = first.casefold().strip(" ."), second.casefold().strip(" .")
+    return bool(a and b) and (a == b or a in b or b in a or is_similar_choice(first, second))
+
+
+def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
+    """The GM opens and completes quests from the story; the player never awards themselves."""
+    campaign = session.get(Campaign, campaign_id)
+    if campaign is None:
+        return
+    active = session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all()
+    if world_update.quest_completed:
+        done = next(
+            (quest for quest in active if _same_quest(quest.title, world_update.quest_completed)),
+            None,
+        )
+        if done is not None:
+            finish_quest(session, campaign, done)
+            add_event(session, campaign_id, "quest_completed", {"title": done.title})
+            active = [quest for quest in active if quest.id != done.id]
+    title = world_update.quest_started.strip()
+    if (
+        title
+        and len(active) < MAX_ACTIVE_QUESTS
+        and not any(_same_quest(quest.title, title) for quest in active)
+    ):
+        session.add(
+            Quest(
+                campaign_id=campaign_id,
+                title=title[:160],
+                objective=(world_update.quest_objective or title)[:500],
+                status="active",
+                milestone_reward=1,
+            )
+        )
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=f"New quest: {title}."))
+        add_event(session, campaign_id, "quest_started", {"title": title})
+
+
+def _chapter_milestones(
+    session: Session, campaign_id: int, document_id: int, left: int, reached: int
+) -> None:
+    """Leaving a top-level chapter for a later one completes it: one milestone per chapter, once."""
+    campaign = session.get(Campaign, campaign_id)
+    sections = session.exec(
+        select(AdventureSection)
+        .where(AdventureSection.document_id == document_id)
+        .order_by(AdventureSection.position)
+    ).all()
+    if campaign is None or not sections:
+        return
+    finished = [
+        section
+        for section in sections
+        if section.depth == 0 and section.position <= left and section.position < reached
+    ]
+    if not finished:
+        return
+    chapter = finished[-1]
+    already = {
+        json.loads(event.payload_json).get("part")
+        for event in session.exec(
+            select(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id)
+            .where(GameEvent.event_type == "adventure_chapter_complete")
+        ).all()
+    }
+    if chapter.title in already:
+        return
+    add_event(session, campaign_id, "adventure_chapter_complete", {"part": chapter.title})
+    award_milestone(session, campaign, f"Chapter complete: {chapter.title}.")
+
+
 def _track_adventure(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
     """Move the 'you are here' marker and count turns spent away from the main plot."""
     link = session.get(CampaignAdventure, campaign_id)
@@ -411,6 +494,10 @@ def _track_adventure(session: Session, campaign_id: int, world_update: WorldUpda
         (index for index, title in enumerate(titles) if wanted and title.casefold() == wanted), None
     )
     if position is not None and position != link.current_position:
+        if position > link.current_position:
+            _chapter_milestones(
+                session, campaign_id, link.document_id, link.current_position, position
+            )
         link.current_position = position
         link.turns_off_plot = 0
         add_event(session, campaign_id, "adventure_part_reached", {"part": titles[position]})
@@ -464,6 +551,7 @@ def persist_narrative(
     session.add(state)
     _apply_inventory(session, request.campaign_id, world_update)
     _track_adventure(session, request.campaign_id, world_update)
+    _track_quests(session, request.campaign_id, world_update)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"

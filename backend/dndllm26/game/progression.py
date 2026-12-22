@@ -8,6 +8,7 @@ from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import (
     ActionRequest,
+    Campaign,
     CampaignOpening,
     Character,
     Encounter,
@@ -95,32 +96,22 @@ def rest_party(session: Session, campaign_id: int, kind: str, hit_dice: int) -> 
     return events
 
 
-def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
-    campaign = playable_campaign(session, campaign_id)
-    _require_idle(session, campaign_id)
-    quest = session.get(Quest, quest_id)
-    if not quest or quest.campaign_id != campaign_id:
-        raise NotFoundError("Quest not found.")
-    if quest.status != "active":
-        raise ConflictError("Only an active quest can be completed.")
-    quest.status = "complete"
-    quest.updated_at = now_utc()
-    if not quest.reward_claimed:
-        campaign.milestone_points += quest.milestone_reward
-        quest.reward_claimed = True
+def apply_levels(session: Session, campaign: Campaign) -> list[str]:
+    """Raise the party to the level its milestones earn. Returns announcements for any level-ups."""
     target_level = max(
         level
         for level, threshold in LEVEL_THRESHOLDS.items()
         if campaign.milestone_points >= threshold
     )
-    levelled: list[str] = []
+    announcements: list[str] = []
     for character in session.exec(
-        select(Character).where(Character.campaign_id == campaign_id)
+        select(Character).where(Character.campaign_id == campaign.id)
     ).all():
         resources = normalise_resources(
             character.character_class, character.level, json.loads(character.resources_json)
         )
         previous_level = character.level
+        previous_hp = character.max_hp
         while character.level < target_level:
             character.level += 1
             gain = max(
@@ -140,18 +131,74 @@ def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[st
         character.resources_json = json.dumps(resources)
         session.add(character)
         if character.level > previous_level:
-            levelled.append(character.name)
+            announcements.append(
+                f"{character.name} reaches level {character.level} "
+                f"(+{character.max_hp - previous_hp} max HP)."
+            )
+    return announcements
+
+
+def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:
+    """Add one milestone, level the party if earned, and tell the player in the story log."""
+    campaign.milestone_points += 1
     campaign.updated_at = now_utc()
-    session.add(quest)
     session.add(campaign)
+    levelled = apply_levels(session, campaign)
     session.add(
         Turn(
-            campaign_id=campaign_id,
+            campaign_id=campaign.id,
             speaker="System",
-            content=f"Quest completed: {quest.title}. Milestone total: {campaign.milestone_points}.",
+            content=" ".join([reason, *levelled]),
         )
     )
+
+
+def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
+    """Mark a quest complete and award its milestone once. Does not commit."""
+    quest.status = "complete"
+    quest.updated_at = now_utc()
+    session.add(quest)
+    if not quest.reward_claimed and quest.milestone_reward:
+        quest.reward_claimed = True
+        award_milestone(session, campaign, f"Quest completed: {quest.title}.")
+    else:
+        session.add(
+            Turn(
+                campaign_id=campaign.id,
+                speaker="System",
+                content=f"Quest completed: {quest.title}.",
+            )
+        )
+
+
+def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
+    campaign = playable_campaign(session, campaign_id)
+    _require_idle(session, campaign_id)
+    quest = session.get(Quest, quest_id)
+    if not quest or quest.campaign_id != campaign_id:
+        raise NotFoundError("Quest not found.")
+    if quest.status != "active":
+        raise ConflictError("Only an active quest can be completed.")
+    levels_before = {
+        character.id: character.level
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id)
+        ).all()
+    }
+    finish_quest(session, campaign, quest)
     session.commit()
+    levelled = [
+        character.name
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id)
+        ).all()
+        if character.level > levels_before.get(character.id, character.level)
+    ]
+    target_level = max(
+        level
+        for level, threshold in LEVEL_THRESHOLDS.items()
+        if campaign.milestone_points >= threshold
+    )
     return {
         "quest_id": quest.id,
         "milestone_points": campaign.milestone_points,

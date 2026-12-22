@@ -1,0 +1,146 @@
+"""The GM, not the player, opens and completes quests; milestones level the party up."""
+
+from __future__ import annotations
+
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Campaign, CampaignOpening, Character, Quest, Turn
+from dndllm26.game.campaigns import build_campaign_context
+from dndllm26.game.play import persist_narrative, prepare_action
+from dndllm26.game.prompts import build_dm_prompt, build_world_update_messages
+from dndllm26.game.types import WorldUpdate
+from tests.game.party import make_party
+
+
+def _ready(session: Session) -> int:
+    campaign_id = make_party(session, companions=0)
+    opening = session.exec(
+        select(CampaignOpening).where(CampaignOpening.campaign_id == campaign_id)
+    ).one()
+    opening.status = "complete"
+    session.add(opening)
+    session.commit()
+    return campaign_id
+
+
+def _turn(session: Session, campaign_id: int, key: str, **changes: str) -> None:
+    action = prepare_action(
+        session,
+        campaign_id=campaign_id,
+        idempotency_key=key,
+        action="Act.",
+        prompt_history_limit=10,
+        stale_seconds=900,
+    )
+    update = WorldUpdate(
+        location="Road", objective="Go on", summary="Things happen.", choices=("Go on.",), **changes
+    )
+    persist_narrative(session, request_id=action.request_id, dm_text="Story.", world_update=update)
+    session.commit()
+
+
+def _quests(session: Session, campaign_id: int) -> list[tuple[str, str]]:
+    return [
+        (quest.title, quest.status)
+        for quest in session.exec(
+            select(Quest).where(Quest.campaign_id == campaign_id).order_by(Quest.id)
+        ).all()
+    ]
+
+
+def test_the_story_opens_a_new_quest_once(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        _turn(
+            session,
+            campaign_id,
+            "q-0001",
+            quest_started="Rescue Sildar",
+            quest_objective="Free Sildar from the goblins.",
+        )
+        _turn(session, campaign_id, "q-0002", quest_started="Rescue Sildar Hallwinter")
+        assert _quests(session, campaign_id) == [
+            ("Answer the opening call", "active"),
+            ("Rescue Sildar", "active"),
+        ]
+        notes = [
+            turn.content
+            for turn in session.exec(select(Turn).where(Turn.speaker == "System")).all()
+        ]
+        assert any("New quest: Rescue Sildar" in note for note in notes)
+
+
+def test_finishing_a_quest_awards_a_milestone_and_levels_up(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+        hp_before = hero.max_hp
+        _turn(session, campaign_id, "c-0001", quest_completed="answer the opening call")
+        session.refresh(hero)
+        campaign = session.get(Campaign, campaign_id)
+        assert _quests(session, campaign_id) == [("Answer the opening call", "complete")]
+        assert campaign.milestone_points == 1
+        assert hero.level == 2 and hero.max_hp > hp_before
+        notes = " ".join(
+            turn.content
+            for turn in session.exec(select(Turn).where(Turn.speaker == "System")).all()
+        )
+        assert "Quest completed: Answer the opening call" in notes and "reaches level 2" in notes
+
+
+def test_a_quest_name_that_matches_nothing_completes_nothing(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        _turn(session, campaign_id, "n-0001", quest_completed="Slay the tarrasque")
+        assert _quests(session, campaign_id) == [("Answer the opening call", "active")]
+        assert session.get(Campaign, campaign_id).milestone_points == 0
+
+
+def test_the_gm_and_helper_know_the_active_quests(engine) -> None:
+    with Session(engine) as session:
+        context = build_campaign_context(session, _ready(session), turn_limit=10)
+    assert context.world.active_quests == ("Answer the opening call",)
+    _system, story = build_dm_prompt(context, "Look around.", [])
+    assert "Active quests: Answer the opening call" in story
+    _system, helper = build_world_update_messages("You find the goblin camp.", context.world)
+    assert (
+        "quest_completed" in helper
+        and "quest_started" in helper
+        and "Answer the opening call" in helper
+    )
+
+
+def test_finishing_an_adventure_chapter_is_a_milestone_once(engine) -> None:
+    from tests.game.test_adventure_play import _adventure
+    from tests.game.party import roster_hero
+    from dndllm26.game.campaigns import create_campaign
+
+    with Session(engine) as session:
+        hero = roster_hero(session, "Mira Voss")
+        campaign = create_campaign(
+            session,
+            title="P",
+            setting="S",
+            tone="T",
+            protagonist_id=hero.id,
+            companion_ids=[],
+            lore_document_ids=[],
+            adventure_document_id=_adventure(session),
+        )
+        session.commit()
+        opening = session.exec(
+            select(CampaignOpening).where(CampaignOpening.campaign_id == campaign.id)
+        ).one()
+        opening.status = "complete"
+        session.add(opening)
+        session.commit()
+        _turn(session, campaign.id, "a-0001", adventure_part="Phandalin")
+        _turn(session, campaign.id, "a-0002", adventure_part="Goblin Arrows")
+        _turn(session, campaign.id, "a-0003", adventure_part="Phandalin")
+        assert session.get(Campaign, campaign.id).milestone_points == 1
+        notes = " ".join(
+            turn.content
+            for turn in session.exec(select(Turn).where(Turn.speaker == "System")).all()
+        )
+        assert "Chapter complete: Goblin Arrows" in notes

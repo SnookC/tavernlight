@@ -265,6 +265,14 @@ def build_campaign_context(
             npcs=tuple(json.loads(state.npcs_json)),
             recent_choices=recent_suggestions(session, campaign_id),
             recent_actions=tuple(turn.content for turn in turns if turn.speaker == "Player")[-5:],
+            active_quests=tuple(
+                quest.title
+                for quest in session.exec(
+                    select(Quest)
+                    .where(Quest.campaign_id == campaign_id, Quest.status == "active")
+                    .order_by(Quest.id)
+                ).all()
+            ),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),

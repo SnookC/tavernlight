@@ -2104,3 +2104,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .chip-toggle.on { border-color: var(--gold-deep); color: var(--gold); background: rgba(245, 216, 138, 0.08); }
 .chip-toggle:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
 .lore-adventure { display: block; margin-top: 3px; color: var(--gold); font-size: 0.76rem; }
+
+/* Quests run by the GM */
+.quest-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.quest-list li { display: grid; gap: 1px; }
+.quest-list span { color: var(--muted); font-size: 0.8rem; }
+.quest-done { display: block; margin-top: 3px; color: var(--muted); }

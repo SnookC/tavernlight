@@ -71,6 +71,9 @@ class WorldUpdateOutput(BaseModel):
     items_lost: list[str] = Field(default_factory=list)
     adventure_part: str = ""
     on_plot: StrictBool = False
+    quest_started: str = ""
+    quest_objective: str = ""
+    quest_completed: str = ""
     location_changed: StrictBool = False
     objective_changed: StrictBool = False
 

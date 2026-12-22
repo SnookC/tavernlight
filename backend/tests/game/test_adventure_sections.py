@@ -80,7 +80,12 @@ def test_short_sections_are_one_part() -> None:
 
 
 def test_scanned_headings_with_a_missing_space_still_count() -> None:
-    pages = ("CHAPTER 1: GOBLIN ARROWS\ntext", "more", "CHAPTER2: PHANDALIN\ntext", "Partial cover rules apply.")
+    pages = (
+        "CHAPTER 1: GOBLIN ARROWS\ntext",
+        "more",
+        "CHAPTER2: PHANDALIN\ntext",
+        "Partial cover rules apply.",
+    )
     assert [section.title for section in sections_from_headings(pages)] == [
         "CHAPTER 1: GOBLIN ARROWS",
         "CHAPTER2: PHANDALIN",

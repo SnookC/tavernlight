@@ -37,6 +37,7 @@ class WorldSnapshot:
     npcs: tuple[str, ...] = ()
     recent_choices: tuple[str, ...] = ()
     recent_actions: tuple[str, ...] = ()
+    active_quests: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,3 +137,6 @@ class WorldUpdate:
     items_lost: tuple[str, ...] = ()
     adventure_part: str = ""
     on_plot: bool = False
+    quest_started: str = ""
+    quest_objective: str = ""
+    quest_completed: str = ""

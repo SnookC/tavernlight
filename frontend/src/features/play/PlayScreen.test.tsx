@@ -213,7 +213,6 @@ describe("PlayScreen recovery and accessibility", () => {
     renderScreen("history");
     expect(screen.getByRole("button", { name: "Loading..." })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Short Rest" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Mark complete" })).toBeDisabled();
   });
 
   test("has no automated accessibility violations in the stable state", async () => {
@@ -277,7 +276,6 @@ describe("PlayScreen recovery and accessibility", () => {
     }, "journal");
     expect(screen.getByRole("button", { name: "Short Rest" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Long Rest" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Mark complete" })).toBeDisabled();
   });
 
   test("keeps the roll outcome and the GM's story hidden until the dice land", () => {
@@ -316,5 +314,22 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(within(bag).getAllByRole("button").map((item) => item.getAttribute("aria-label"))).toEqual([
       "Gold pieces: 15", "Shortbow", "Healing potion: 2"
     ]);
+  });
+
+  test("the GM runs quests: no self-award button, every quest listed, milestones shown", () => {
+    renderScreen(null, false, {}, "journal", {
+      ...detail,
+      campaign: { ...detail.campaign, milestone_points: 1 },
+      quests: [
+        { id: 1, title: "Open the Gate", objective: "Find the key", status: "complete", milestone_reward: 1 },
+        { id: 2, title: "Rescue Sildar", objective: "Free him from the goblins", status: "active", milestone_reward: 1 },
+        { id: 3, title: "Find Cragmaw Castle", objective: "Learn where it lies", status: "active", milestone_reward: 1 }
+      ]
+    });
+    expect(screen.queryByRole("button", { name: "Mark complete" })).toBeNull();
+    expect(screen.getByText("Rescue Sildar")).toBeInTheDocument();
+    expect(screen.getByText("Find Cragmaw Castle")).toBeInTheDocument();
+    expect(screen.getByText("Completed: Open the Gate")).toBeInTheDocument();
+    expect(screen.getByText("Milestones: 1 · level 3 at 2")).toBeInTheDocument();
   });
 });

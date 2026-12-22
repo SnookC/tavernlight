@@ -28,6 +28,7 @@ import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
 import type { CampaignDetail, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
 import type { PlayState } from "./state";
+import { milestoneLabel } from "../../lib/milestones";
 
 export function PlayScreen({
   detail,
@@ -42,7 +43,6 @@ export function PlayScreen({
   onClearError,
   onLoadOlderTurns,
   onRest,
-  onCompleteQuest,
   onCreateCampaign,
   onOpenParty,
   onOpenJournal,
@@ -67,7 +67,7 @@ export function PlayScreen({
   onClearError: () => void;
   onLoadOlderTurns: () => Promise<void>;
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
-  onCompleteQuest: (questId: number) => Promise<void>;
+  onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
   onOpenJournal: () => void;
@@ -212,7 +212,7 @@ export function PlayScreen({
         <div className="journal-stack">
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onCompleteQuest={onCompleteQuest} />
+            onRest={onRest} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}
             onLoadOlder={onLoadOlderTurns} />
@@ -486,15 +486,15 @@ function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: F
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onCompleteQuest }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest }: {
   detail: CampaignDetail;
   mutationPending: string | null;
   interactionBlocked: boolean;
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
-  onCompleteQuest: (questId: number) => Promise<void>;
 }) {
-  const activeQuest = detail.quests.find((quest) => quest.status === "active");
-  const [confirmation, setConfirmation] = useState<{ kind: "short" | "long" | "quest"; questId?: number } | null>(null);
+  const activeQuests = detail.quests.filter((quest) => quest.status === "active");
+  const finishedQuests = detail.quests.filter((quest) => quest.status === "complete");
+  const [confirmation, setConfirmation] = useState<{ kind: "short" | "long" } | null>(null);
   const [hitDice, setHitDice] = useState(1);
   return (
     <section className="rail-panel">
@@ -509,21 +509,23 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onCom
         <dd>{detail.world_state.active_objective}</dd>
         <dt>Scene</dt>
         <dd>{detail.world_state.scene_summary || detail.campaign.setting}</dd>
-        {activeQuest && (
+        {activeQuests.length > 0 && (
           <>
-            <dt>Quest</dt>
+            <dt>Quests</dt>
             <dd>
-              <strong>{activeQuest.title}</strong>
-              <br />
-              {activeQuest.objective}
-              <button type="button" className="quest-complete"
-                disabled={mutationPending !== null || interactionBlocked}
-                onClick={() => setConfirmation({ kind: "quest", questId: activeQuest.id })}>
-                {mutationPending === `quest-${activeQuest.id}` ? "Completing..." : "Mark complete"}
-              </button>
+              <ul className="quest-list">
+                {activeQuests.map((quest) => (
+                  <li key={quest.id}><strong>{quest.title}</strong><span>{quest.objective}</span></li>
+                ))}
+              </ul>
             </dd>
           </>
         )}
+        <dt>Progress</dt>
+        <dd>
+          {milestoneLabel(detail.campaign.milestone_points)}
+          {finishedQuests.length > 0 && <small className="quest-done">Completed: {finishedQuests.map((quest) => quest.title).join(", ")}</small>}
+        </dd>
       </dl>
       {detail.encounter?.status !== "active" && (
         <div className="rest-actions">
@@ -537,11 +539,9 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onCom
       )}
       {confirmation && <Dialog titleId="confirm-world-action" onClose={() => setConfirmation(null)} className="confirm-dialog">
         <div className="modal-head"><div><span className="eyebrow">Confirm action</span>
-          <h2 id="confirm-world-action">{confirmation.kind === "quest" ? "Complete this quest?" : `Take a ${confirmation.kind} rest?`}</h2></div>
+          <h2 id="confirm-world-action">{`Take a ${confirmation.kind} rest?`}</h2></div>
           <button type="button" className="icon-button" onClick={() => setConfirmation(null)} aria-label="Cancel action"><X size={17} /></button></div>
-        <p className="dialog-copy">{confirmation.kind === "quest"
-          ? "This awards the quest milestone and cannot be undone."
-          : confirmation.kind === "short" ? "The party will spend one hit die where available and recover class resources." : "The party will recover fully and advance the world clock."}</p>
+        <p className="dialog-copy">{confirmation.kind === "short" ? "The party will spend one hit die where available and recover class resources." : "The party will recover fully and advance the world clock."}</p>
         {confirmation.kind === "short" && <label className="rest-dice-field"><span>Hit dice to spend per eligible hero</span>
           <select value={hitDice} onChange={(event) => setHitDice(Number(event.target.value))}>
             {[0, 1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}
@@ -549,8 +549,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onCom
         <div className="modal-actions"><button type="button" className="secondary" onClick={() => setConfirmation(null)}>Cancel</button>
           <button type="button" className="primary inline-primary" onClick={() => {
             const current = confirmation; setConfirmation(null);
-            if (current.kind === "quest" && current.questId) void onCompleteQuest(current.questId);
-            else if (current.kind !== "quest") void onRest(current.kind, current.kind === "short" ? hitDice : 0);
+            void onRest(current.kind, current.kind === "short" ? hitDice : 0);
           }}>Confirm</button></div>
       </Dialog>}
     </section>
