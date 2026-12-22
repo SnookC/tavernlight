@@ -833,6 +833,15 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         _clear_encounter_conditions(session, encounter)
     elif action_id == "flee":
         events.append(f"{actor.name} cannot find a safe route out.")
+    elif kind == "turn_undead":
+        character = session.get(Character, actor.character_id) if actor.character_id else None
+        level = character.level if character else 1
+        wisdom = character.wisdom if character else 10
+        foes = _combatants(session, encounter.id)
+        turn_undead(foes, dc=8 + proficiency_bonus(level) + ability_modifier(wisdom), events=events)
+        for foe in foes:
+            session.add(foe)
+        _settle_if_decided(session, encounter, events)
     elif kind == "move":
         actor.lane = str(context.get("destination_lane") or actor.lane)
         events.append(f"{actor.name} moves to the {actor.lane} lane.")
@@ -1149,6 +1158,35 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
     if enemy_key(actor) in ARCHERS:
         return min(standing, key=lambda item: (item.current_hp, item.armor_class))
     return next((item for item in standing if item.lane == "front"), standing[0])
+
+
+UNDEAD = frozenset({"skeleton", "zombie", "wight"})
+
+
+def turn_undead(
+    combatants: list[Combatant],
+    *,
+    dc: int,
+    events: list[str],
+    dice: RandomSource | None = None,
+) -> int:
+    """Each undead foe makes a Wisdom save; those that fail flee the fight."""
+    turned = 0
+    for foe in combatants:
+        if foe.side != "enemy" or foe.defeated or enemy_key(foe) not in UNDEAD:
+            continue
+        if roll_formula("1d20", random_source=dice).total >= dc:
+            events.append(f"{foe.name} resists the holy power.")
+            continue
+        resources = json.loads(foe.resources_json or "{}")
+        resources["fled"] = True
+        foe.resources_json = json.dumps(resources)
+        foe.defeated = True
+        turned += 1
+        events.append(f"{foe.name} flees from the holy power.")
+    if not any(enemy_key(foe) in UNDEAD for foe in combatants if foe.side == "enemy"):
+        events.append("There are no undead here to turn.")
+    return turned
 
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:

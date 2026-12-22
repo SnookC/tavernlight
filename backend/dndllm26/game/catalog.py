@@ -48,6 +48,7 @@ CLASSES: dict[str, dict[str, Any]] = {
         "actions": [
             "weapon_attack",
             "sacred_flame",
+            "turn_undead",
             "cure_wounds",
             "healing_word",
             "guiding_bolt",
@@ -440,6 +441,13 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "damage": "2d6+3",
         "min_level": 2,
         "uses": 2,
+    },
+    "turn_undead": {
+        "label": "Turn Undead",
+        "kind": "turn_undead",
+        "target": "none",
+        "min_level": 2,
+        "uses": 1,
     },
     "action_surge": {
         "label": "Action Surge",

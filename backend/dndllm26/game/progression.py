@@ -116,7 +116,7 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
 
 
 # Class features the rules give back on a short rest.
-SHORT_REST_USES = ("second_wind", "action_surge", "flurry_of_blows")
+SHORT_REST_USES = ("second_wind", "action_surge", "flurry_of_blows", "turn_undead")
 # Conditions that wear off within the hour a short rest takes.
 SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
 

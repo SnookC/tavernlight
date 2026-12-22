@@ -52,6 +52,8 @@ def describe_action(key: str) -> str:
         effect = "Move to the other lane."
     elif kind == "check":
         effect = "Try to get away; a dice check decides."
+    elif kind == "turn_undead":
+        effect = "Undead foes that fail a Wisdom save flee the fight."
     elif kind == "death_save":
         effect = "At 0 HP: roll to cling to life."
     else:

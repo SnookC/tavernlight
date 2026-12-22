@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.3",
+    title: "Turn Undead",
+    items: ["From level 2, Clerics can Turn Undead once per short rest: every skeleton, zombie and wight that fails a Wisdom save flees the fight."]
+  },
+  {
     version: "0.22.2",
     title: "Catch your breath",
     items: ["A short rest now gives back what the rules say it does: a Fighter's Second Wind and Action Surge, a Monk's Flurry of Blows, and a Warlock's pact spell slots."]
