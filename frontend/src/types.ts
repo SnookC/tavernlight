@@ -123,6 +123,7 @@ export type CampaignDetail = {
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string };
   avoid?: string;
+  notes?: string;
 };
 
 export type PlotPull = "loose" | "normal" | "firm";

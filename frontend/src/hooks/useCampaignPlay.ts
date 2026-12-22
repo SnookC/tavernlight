@@ -449,6 +449,16 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const setNotes = useCallback(async (text: string) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/notes`, { text });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const chooseSuccessor = useCallback(async (heroId: number) => {
     if (!campaignId || mutationPending) return;
     setMutationPending("successor");
@@ -492,6 +502,7 @@ export function useCampaignPlay(
     setPlotPull,
     spendAbilityIncrease,
     setAvoid,
+    setNotes,
     retry,
     cancel,
     loadOlderTurns,

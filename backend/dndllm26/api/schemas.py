@@ -144,6 +144,10 @@ class AbilityIncreaseRequest(BaseModel):
     abilities: list[AbilityName] = Field(min_length=2, max_length=2)
 
 
+class NotesRequest(BaseModel):
+    text: str = Field(default="", max_length=10_000)
+
+
 class AvoidRequest(BaseModel):
     text: str = Field(default="", max_length=500)
 
@@ -332,6 +336,7 @@ class CampaignDetailOut(BaseModel):
     adventure: dict[str, str] | None = None
     clock: dict[str, object] = {}
     avoid: str = ""
+    notes: str = ""
 
 
 class LoreDocumentOut(ORMModel):

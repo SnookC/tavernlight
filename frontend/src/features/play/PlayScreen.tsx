@@ -52,6 +52,7 @@ export function PlayScreen({
   onSetPlotPull,
   onSpendAbilityIncrease,
   onSetAvoid,
+  onSetNotes,
   holdDialogs = false,
   onCreateCampaign,
   onOpenParty,
@@ -80,6 +81,7 @@ export function PlayScreen({
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
+  onSetNotes?: (text: string) => Promise<void>;
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
@@ -232,6 +234,7 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onSetPlotPull={onSetPlotPull} />
+          <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
           <TravelMap map={detail.map} />
@@ -581,6 +584,23 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease }: {
           ))}
         </div>
       </>}
+    </section>
+  );
+}
+
+/** The player's private notes. The GM never sees them. */
+function NotesPanel({ value, onSave }: { value: string; onSave?: (text: string) => Promise<void> }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  if (!onSave) return null;
+  return (
+    <section className="rail-panel notes-panel">
+      <label>
+        <span>My notes</span>
+        <textarea aria-label="My notes" value={text} maxLength={10000} rows={5}
+          placeholder="Clues, names, plans… only you see these." onChange={(event) => setText(event.target.value)} />
+      </label>
+      <button type="button" disabled={text === value} onClick={() => void onSave(text)}>Save notes</button>
     </section>
   );
 }

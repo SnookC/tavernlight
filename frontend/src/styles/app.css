@@ -2209,3 +2209,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* Action and spell chips with hover help */
 .action-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .action-chips span { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); cursor: help; }
+
+/* My notes */
+.notes-panel { display: grid; gap: 6px; }
+.notes-panel label { display: grid; gap: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal); font-weight: 700; }
+.notes-panel textarea { text-transform: none; letter-spacing: normal; font-weight: 400; resize: vertical; min-height: 90px; }
+.notes-panel button { justify-self: end; min-height: 32px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); cursor: pointer; }
+.notes-panel button:disabled { opacity: 0.45; cursor: default; }

@@ -30,7 +30,7 @@ from dndllm26.db.models import (
 )
 from dndllm26.game.spellcasting import spell_summary
 from dndllm26.game.clock import clock_label, current_time, fresh_day
-from dndllm26.game.table_rules import avoided_topics
+from dndllm26.game.table_rules import avoided_topics, player_notes
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
@@ -574,6 +574,7 @@ def campaign_detail(
         "chronicle": _chronicle(session, campaign_id),
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),
+        "notes": player_notes(session, campaign_id),
         "clock": dict(zip(("day", "time"), current_time(session, campaign_id), strict=True)),
         "campaign": campaign,
         "characters": characters,

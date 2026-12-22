@@ -15,6 +15,7 @@ from dndllm26.api.schemas import (
     CampaignUpdate,
     AbilityIncreaseRequest,
     AvoidRequest,
+    NotesRequest,
     PlotPullRequest,
     RestRequest,
     SuccessorIn,
@@ -41,7 +42,7 @@ from dndllm26.game.campaigns import (
 )
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
-from dndllm26.game.table_rules import set_avoided_topics
+from dndllm26.game.table_rules import set_avoided_topics, set_player_notes
 from dndllm26.game.adventure_store import set_adventure_pull
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -264,6 +265,16 @@ def ability_increase(
     """Spend a level 4 ability increase: +2 to one ability or +1 to two."""
     character = spend_ability_increase(session, campaign_id, character_id, list(payload.abilities))
     return {"character_id": character.id, "level": character.level}
+
+
+@router.patch("/{campaign_id}/notes")
+def campaign_notes(
+    campaign_id: int, payload: NotesRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """The player's private notes for this campaign. The GM never sees them."""
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"notes": set_player_notes(session, campaign_id, payload.text)}
 
 
 @router.patch("/{campaign_id}/avoid")

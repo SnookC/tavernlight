@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.7",
+    title: "My notes",
+    items: ["The Journal has a private notepad for each campaign: clues, names, plans. The GM never sees it."]
+  },
+  {
     version: "0.17.6",
     title: "One window at a time",
     items: ["A dice check left waiting from your last session now waits until you close this window."]

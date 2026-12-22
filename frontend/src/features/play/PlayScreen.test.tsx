@@ -516,4 +516,12 @@ describe("PlayScreen recovery and accessibility", () => {
     }, null, detail, { holdDialogs: true });
     expect(screen.queryByRole("dialog", { name: /check/ })).toBeNull();
   });
+
+  test("the Journal keeps your own notes", async () => {
+    const onSetNotes = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", { ...detail, notes: "" }, { onSetNotes });
+    await userEvent.type(screen.getByRole("textbox", { name: "My notes" }), "Barkeep lied.");
+    await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
+    expect(onSetNotes).toHaveBeenCalledWith("Barkeep lied.");
+  });
 });
