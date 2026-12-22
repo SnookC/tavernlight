@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.2",
+    title: "Bigger foes",
+    items: ["Owlbears, wights, trolls, hill giants and young dragons can appear, but only once your party is strong enough to face them."]
+  },
+  {
     version: "0.17.1",
     title: "Stronger with levels",
     items: [

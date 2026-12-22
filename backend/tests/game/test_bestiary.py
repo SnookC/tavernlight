@@ -51,6 +51,9 @@ def test_the_referee_may_choose_every_monster() -> None:
         ("Dire Wolf", "dire_wolf"),
         ("Wolf 2", "wolf"),
         ("Sewer rat", "giant_rat"),
+        ("Hill Giant", "hill_giant"),
+        ("Young green dragon", "young_dragon"),
+        ("Troll", "troll"),
         ("Someone odd", "bandit"),
     ],
 )
@@ -70,3 +73,20 @@ def test_the_referee_is_told_what_each_template_is_for(engine) -> None:
     for key in ENEMIES:
         assert key in user
     assert "guard (watchmen, soldiers" in user
+
+
+def test_big_monsters_only_face_strong_parties(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Character
+    from dndllm26.game.combat import balanced_enemy_keys
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        assert balanced_enemy_keys(session, campaign_id, ["young_dragon"]) == ["bandit"]
+        hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+        hero.level = 10
+        session.add(hero)
+        session.commit()
+        assert balanced_enemy_keys(session, campaign_id, ["troll"]) == ["troll"]

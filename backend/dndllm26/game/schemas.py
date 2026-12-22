@@ -25,6 +25,11 @@ EnemyKey = Literal[
     "hobgoblin",
     "dire_wolf",
     "thug",
+    "owlbear",
+    "wight",
+    "troll",
+    "hill_giant",
+    "young_dragon",
 ]
 
 

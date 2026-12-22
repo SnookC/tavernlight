@@ -199,6 +199,33 @@ ENEMIES: dict[str, dict[str, Any]] = {
         "lane": "front",
     },
     "thug": {"name": "Thug", "hp": 32, "ac": 11, "attack": 4, "damage": "1d6+2", "lane": "front"},
+    # Tougher foes for parties of level 5 and up.
+    "owlbear": {
+        "name": "Owlbear",
+        "hp": 59,
+        "ac": 13,
+        "attack": 7,
+        "damage": "2d8+5",
+        "lane": "front",
+    },
+    "wight": {"name": "Wight", "hp": 45, "ac": 14, "attack": 4, "damage": "1d8+2", "lane": "front"},
+    "troll": {"name": "Troll", "hp": 84, "ac": 15, "attack": 7, "damage": "2d6+4", "lane": "front"},
+    "hill_giant": {
+        "name": "Hill Giant",
+        "hp": 105,
+        "ac": 13,
+        "attack": 8,
+        "damage": "3d8+5",
+        "lane": "front",
+    },
+    "young_dragon": {
+        "name": "Young Dragon",
+        "hp": 136,
+        "ac": 18,
+        "attack": 7,
+        "damage": "2d10+4",
+        "lane": "front",
+    },
 }
 
 # What each template stands for, so the referee picks the closest one.
@@ -218,7 +245,12 @@ ENEMY_GUIDE: dict[str, str] = {
     "giant_spider": "giant spiders",
     "skeleton": "skeletons, animated bones",
     "zombie": "zombies, walking dead",
-    "ogre": "ogres, giant brutes",
+    "ogre": "ogres, brutes",
+    "owlbear": "owlbears, savage beasts",
+    "wight": "wights, ghouls, hungry undead",
+    "troll": "trolls",
+    "hill_giant": "giants",
+    "young_dragon": "dragons, wyrms, drakes",
 }
 
 # Engine-owned action definitions. The model may describe these effects but never changes them.

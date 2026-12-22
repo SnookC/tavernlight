@@ -122,6 +122,11 @@ def normalise_npc_identity(value: str) -> str:
 
 _TEMPLATE_WORDS = (
     # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin".
+    ("young_dragon", r"dragons?|wyrms?|wyrmlings?|drakes?"),
+    ("hill_giant", r"giants?(?! (?:spiders?|rats?))"),
+    ("troll", r"trolls?"),
+    ("owlbear", r"owlbears?"),
+    ("wight", r"wights?|ghouls?"),
     ("dire_wolf", r"dire wol(?:f|ves)|worgs?"),
     ("giant_spider", r"spiders?"),
     ("giant_rat", r"rats?"),
@@ -1271,7 +1276,19 @@ def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     budget = max(1, sum(character.level for character in characters))
     limit = 2 if len(characters) == 1 else 4
-    costs = {"ogre": 6, "dire_wolf": 3, "giant_spider": 3, "bugbear": 3, "thug": 2, "zombie": 2}
+    costs = {
+        "ogre": 6,
+        "dire_wolf": 3,
+        "giant_spider": 3,
+        "bugbear": 3,
+        "thug": 2,
+        "zombie": 2,
+        "owlbear": 6,
+        "wight": 5,
+        "troll": 9,
+        "hill_giant": 10,
+        "young_dragon": 14,
+    }
     chosen: list[str] = []
     spent = 0
     for key in enemy_keys:

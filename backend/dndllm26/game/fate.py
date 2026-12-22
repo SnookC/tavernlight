@@ -29,6 +29,11 @@ FATE_BY_ENEMY: dict[str, Fate] = {
     "giant_spider": "killed",
     "giant_rat": "killed",
     "dire_wolf": "killed",
+    "owlbear": "killed",
+    "wight": "killed",
+    "troll": "killed",
+    "hill_giant": "robbed",
+    "young_dragon": "killed",
 }
 _SEVERITY = {"killed": 3, "captured": 2, "robbed": 1}
 PLURAL = {
@@ -48,6 +53,11 @@ PLURAL = {
     "giant_spider": "giant spiders",
     "giant_rat": "giant rats",
     "dire_wolf": "dire wolves",
+    "owlbear": "owlbears",
+    "wight": "wights",
+    "troll": "trolls",
+    "hill_giant": "hill giants",
+    "young_dragon": "young dragons",
 }
 
 
