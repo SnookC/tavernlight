@@ -43,6 +43,7 @@ _ENCOUNTER_CONDITIONS = {
     "exposed",
     "hindered",
     "inspired",
+    "burned",
     "mage_armor",
     "marked",
     "raging",
@@ -882,6 +883,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             recipient.current_hp = max(0, recipient.current_hp - max(1, roll.total))
             _remove_condition(recipient, "sleeping")
             recipient.defeated = recipient.current_hp == 0
+            if action_id in FIRE_ACTIONS and not recipient.defeated:
+                _add_condition(recipient, "burned")
             session.add(recipient)
         events.append(f"{actor.name} uses {definition['label']} for {max(1, roll.total)} damage.")
     elif target:
@@ -917,6 +920,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             _remove_condition(target, "sleeping")
             target.defeated = target.current_hp == 0
             events.append(f"{actor.name} hits {target.name} for {damage_total} damage.")
+            if action_id in FIRE_ACTIONS and not target.defeated:
+                _add_condition(target, "burned")
             if definition.get("condition") and not target.defeated:
                 _add_condition(target, str(definition["condition"]))
         else:
@@ -977,6 +982,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if style.is_true() and actor.side == "party" and _is_dying(protagonist):
             _try_stabilize(session, actor, protagonist, events)
             continue
+        regenerate(actor, events)
         if "sleeping" in _conditions(actor):
             _remove_condition(actor, "sleeping")
             events.append(f"{actor.name} is sleeping and loses the turn.")
@@ -1096,6 +1102,25 @@ HINDERED_ATTACK = frozenset(
     {"restrained", "poisoned", "frightened", "blinded", "prone", "exhausted"}
 )
 EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paralyzed"})
+
+
+FIRE_ACTIONS = frozenset(
+    {"fire_bolt", "fireball", "burning_hands", "produce_flame", "scorching_ray"}
+)
+
+
+def regenerate(actor: Combatant, events: list[str]) -> None:
+    """A troll regains 10 hit points at the start of its turn unless fire burned it."""
+    if enemy_key(actor) != "troll" or actor.defeated or actor.current_hp <= 0:
+        return
+    if "burned" in _conditions(actor):
+        _remove_condition(actor, "burned")
+        events.append(f"{actor.name}'s burns stop it from healing this turn: fire works on trolls.")
+        return
+    if actor.current_hp < actor.max_hp:
+        healed = min(10, actor.max_hp - actor.current_hp)
+        actor.current_hp += healed
+        events.append(f"{actor.name} regenerates: its wounds knit closed.")
 
 
 def _after_resistance(target: Combatant, damage: int) -> int:

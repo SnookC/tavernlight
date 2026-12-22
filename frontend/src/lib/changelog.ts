@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.4",
+    title: "Trolls regenerate",
+    items: ["Trolls now regain 10 hit points at the start of each of their turns, unless fire burned them since their last turn: Fire Bolt, Produce Flame, Scorching Ray, Burning Hands or Fireball. Foes faced remembers the trick once you've met one."]
+  },
+  {
     version: "0.21.3",
     title: "Not yet",
     items: ["A dice check no longer locks the whole app. Press \"Not yet\" (or Esc) to check your Journal, Party sheet or another campaign first; a bar keeps the check waiting until you're ready to roll."]

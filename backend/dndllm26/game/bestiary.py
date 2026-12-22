@@ -10,6 +10,7 @@ from dndllm26.db.models import Combatant, Encounter
 from dndllm26.game.catalog import ENEMIES
 
 KILLS_TO_KNOW = 2
+TRAITS = {"troll": "Regenerates each turn unless burned by fire."}
 
 
 def foes_faced(session: Session, campaign_id: int) -> list[dict[str, object]]:
@@ -44,5 +45,7 @@ def foes_faced(session: Session, campaign_id: int) -> list[dict[str, object]]:
             if row["defeated"] >= KILLS_TO_KNOW
             else ""
         )
+        if key in TRAITS and row["met"]:
+            known = f"{known}. {TRAITS[key]}".lstrip(". ")
         rows.append({"name": stats["name"], **row, "known": known})
     return rows
