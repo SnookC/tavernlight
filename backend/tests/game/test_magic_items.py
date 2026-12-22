@@ -6,7 +6,7 @@ import json
 
 from sqlmodel import Session, select
 
-from dndllm26.db.models import Combatant
+from dndllm26.db.models import Character, Combatant
 from dndllm26.game.combat import start_encounter
 from dndllm26.game.loot import roll_loot
 from dndllm26.game.magic_items import describe_item, item_bonuses
@@ -90,3 +90,42 @@ def test_great_foes_sometimes_carry_a_magic_item() -> None:
     plain = roll_loot(["troll"], dice=Rolls(*[3] * 4, 2))
     assert not any(describe_item(item) for item in plain)
     assert not any(describe_item(item) for item in roll_loot(["bandit"], dice=Rolls(3, 3, 3, 1)))
+
+
+def test_the_heros_own_attack_uses_the_magic_weapon(engine, monkeypatch) -> None:
+    from dndllm26.game import combat
+    from dndllm26.game.combat import encounter_detail
+    from tests.game.test_barbarian_paladin import _fight, _resolve
+
+    with Session(engine) as session:
+        encounter, me = _fight(session, "Fighter")
+        session.commit()
+        hero = session.get(Character, me.id)
+        hero.inventory_json = json.dumps(["+1 longsword"])
+        session.add(hero)
+        # Start a fresh fight so the pack is read.
+        encounter.status = "victory"
+        session.add(encounter)
+        session.commit()
+        encounter = start_encounter(session, encounter.campaign_id, ["bandit"])
+        actions = {
+            a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
+        }
+        assert "1d8+3 damage" in actions["weapon_attack"]["description"]
+        seen: list[str] = []
+        real = combat.roll_formula
+
+        def spy(formula, *args, **kwargs):
+            seen.append(formula)
+            return real(formula, *args, **kwargs)
+
+        monkeypatch.setattr(combat, "roll_formula", spy)
+        bandit = next(
+            c
+            for c in session.exec(
+                select(Combatant).where(Combatant.encounter_id == encounter.id)
+            ).all()
+            if c.side == "enemy"
+        )
+        _resolve(session, encounter, "weapon_attack", bandit.id, rolls=(15,), total=25)
+        assert "1d8+3" in seen

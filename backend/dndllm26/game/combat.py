@@ -406,7 +406,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         "label": definition["label"],
                         "target_type": target_type,
                         "requires_target": target_type in {"enemy", "ally"},
-                        "description": _action_description(definition),
+                        "description": _action_description(
+                            {**definition, "damage": _weapon_formula(protagonist)}
+                            if action_id == "weapon_attack"
+                            else definition
+                        ),
                         "resource": resource_label,
                     }
                 )
@@ -943,8 +947,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         if roll.outcome == "success":
             damage_formula = attack_damage_formula(
                 action_id,
-                WILD_SHAPE_BITE
-                if action_id == "weapon_attack" and "wild_shape" in _conditions(actor)
+                _weapon_formula(actor)
+                if action_id == "weapon_attack"
                 else str(definition.get("damage", actor.damage_formula)),
                 _character_level(session, actor),
             )
@@ -1185,6 +1189,11 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
             bonus -= 2
         return f"1d20{bonus:+d}"
     return "1d20"
+
+
+def _weapon_formula(actor: Combatant) -> str:
+    """The hero's own weapon damage: a wolf's bite in Wild Shape, else their weapon (magic included)."""
+    return WILD_SHAPE_BITE if "wild_shape" in _conditions(actor) else actor.damage_formula
 
 
 def _action_description(definition: dict[str, object]) -> str:

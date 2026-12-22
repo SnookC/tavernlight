@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.0",
+    title: "Your magic weapon really hits harder",
+    items: ["Fixed: your own Weapon Attack ignored a magic weapon's damage bonus (only to-hit counted). It now uses the full bonus, and the attack button shows the real damage, such as 1d8+3 with a +1 longsword."]
+  },
+  {
     version: "0.23.9",
     title: "Companions cast their cantrips",
     items: ["Spellcasting companions now fight with their own cantrips (\"Bryn hits the Troll with Fire Bolt\"), and fire from a companion stops a troll from regenerating, just like yours does.", "The shield tooltip no longer promises +2 AC for any shield you pick up. Your AC already counts the gear you started with."]
