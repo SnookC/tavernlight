@@ -2110,3 +2110,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .quest-list li { display: grid; gap: 1px; }
 .quest-list span { color: var(--muted); font-size: 0.8rem; }
 .quest-done { display: block; margin-top: 3px; color: var(--muted); }
+
+/* Previously on... */
+.recap-card { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--gold-deep); border-radius: var(--radius); background: linear-gradient(180deg, rgba(245, 216, 138, 0.08), rgba(0, 0, 0, 0.15)); color: var(--gold); }
+.recap-card p { margin: 4px 0 0; color: var(--text); font-family: ui-serif, Georgia, serif; line-height: 1.5; }

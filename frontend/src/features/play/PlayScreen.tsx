@@ -29,6 +29,7 @@ import { RollResultCard } from "../../components/RollResultCard";
 import type { CampaignDetail, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { milestoneLabel } from "../../lib/milestones";
+import { RecapCard } from "../../components/RecapCard";
 
 export function PlayScreen({
   detail,
@@ -163,12 +164,15 @@ export function PlayScreen({
               <OpeningCard opening={detail.opening} onGenerate={onGenerateOpening} />
             )
           ) : (
+            <>
+            <RecapCard campaignId={detail.campaign.id} title={detail.campaign.title} />
             <SceneViewport
               draft={view.draft}
               phase={state.phase}
               streaming={state.streaming}
               turns={view.turns}
             />
+            </>
           )}
           {openingReady && detail.needs_successor && successor && (
             <FallenPanel fallen={detail.fallen ?? []} heroes={successor.heroes}

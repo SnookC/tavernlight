@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlmodel import Session, select
@@ -37,6 +37,7 @@ from dndllm26.game.campaigns import (
     list_campaigns,
 )
 from dndllm26.game.progression import complete_quest, rest_party
+from dndllm26.game.recap import recap_for
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -246,3 +247,15 @@ def finish_quest(
     session: Session = Depends(get_session),
 ) -> dict[str, object]:
     return complete_quest(session, campaign_id, quest_id)
+
+
+@router.post("/{campaign_id}/recap")
+async def session_recap(
+    campaign_id: int,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """A 'Previously on...' recap after a break of two hours or more; null otherwise."""
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"recap": await recap_for(session, resources.models, campaign_id)}
