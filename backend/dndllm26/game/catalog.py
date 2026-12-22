@@ -433,13 +433,36 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
 
 
 def spell_slots(character_class: str, level: int) -> dict[str, int]:
+    # Player's Handbook spell slot tables, levels 1 to 10.
     if character_class in {"Cleric", "Wizard", "Bard"}:
-        rows = {1: (2, 0, 0), 2: (3, 0, 0), 3: (4, 2, 0), 4: (4, 3, 0), 5: (4, 3, 2)}
+        rows = {
+            1: (2,),
+            2: (3,),
+            3: (4, 2),
+            4: (4, 3),
+            5: (4, 3, 2),
+            6: (4, 3, 3),
+            7: (4, 3, 3, 1),
+            8: (4, 3, 3, 2),
+            9: (4, 3, 3, 3, 1),
+            10: (4, 3, 3, 3, 2),
+        }
     elif character_class == "Ranger" and level >= 2:
-        rows = {2: (2, 0, 0), 3: (3, 0, 0), 4: (3, 0, 0), 5: (4, 2, 0)}
+        rows = {
+            2: (2,),
+            3: (3,),
+            4: (3,),
+            5: (4, 2),
+            6: (4, 2),
+            7: (4, 3),
+            8: (4, 3),
+            9: (4, 3, 2),
+            10: (4, 3, 2),
+        }
     else:
         return {}
-    return {str(index): value for index, value in enumerate(rows[level], 1) if value}
+    row = rows[min(max(level, min(rows)), max(rows))]
+    return {str(index): value for index, value in enumerate(row, 1) if value}
 
 
 def normalise_resources(character_class: str, level: int, stored: dict[str, Any]) -> dict[str, Any]:

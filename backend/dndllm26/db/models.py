@@ -95,7 +95,7 @@ class Character(SQLModel, table=True):
     )
     inventory_json: str = "[]"
     role: str = Field(default="companion", max_length=20, index=True)
-    level: int = Field(default=1, ge=1, le=5)
+    level: int = Field(default=1, ge=1, le=10)
     strength: int = Field(default=10, ge=3, le=18)
     dexterity: int = Field(default=10, ge=3, le=18)
     constitution: int = Field(default=10, ge=3, le=18)
@@ -123,7 +123,7 @@ class Hero(SQLModel, table=True):
         max_length=4_000,
     )
     inventory_json: str = "[]"
-    level: int = Field(default=1, ge=1, le=5)
+    level: int = Field(default=1, ge=1, le=10)
     strength: int = Field(default=10, ge=3, le=18)
     dexterity: int = Field(default=10, ge=3, le=18)
     constitution: int = Field(default=10, ge=3, le=18)

@@ -47,7 +47,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Companions",
     points: [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
-      "At level 4 you choose your own ability increase on the Party sheet."
+      "At levels 4 and 8 you choose your own ability increase on the Party sheet. Heroes can reach level 10."
     ]
   },
   {

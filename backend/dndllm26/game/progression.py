@@ -19,7 +19,8 @@ from dndllm26.db.models import (
 from dndllm26.game.catalog import ABILITIES, CLASSES, ability_modifier, normalise_resources
 from dndllm26.game.dice import RandomSource, roll_formula
 
-LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6}
+LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16}
+ABILITY_INCREASE_LEVELS = frozenset({4, 8})
 
 
 def _require_idle(session: Session, campaign_id: int) -> None:
@@ -178,7 +179,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
             )
             character.max_hp += gain
             character.current_hp += gain
-            if character.level == 4:
+            if character.level in ABILITY_INCREASE_LEVELS:
                 if character.role == "protagonist":
                     points += 2  # the player chooses where these go
                 else:

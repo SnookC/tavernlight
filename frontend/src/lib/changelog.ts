@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.0",
+    title: "Levels 6 to 10",
+    items: [
+      "Long campaigns keep growing up to level 10 (two milestones per level after 5).",
+      "Spellcasters gain 4th- and 5th-level spell slots by the Player's Handbook tables, and you choose a second ability increase at level 8."
+    ]
+  },
+  {
     version: "0.16.6",
     title: "Your saves are backed up",
     items: ["Before an update changes your save file's format, the game keeps a copy of the old one beside it (tavernlight.before-v12.db)."]
