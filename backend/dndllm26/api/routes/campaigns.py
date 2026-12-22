@@ -17,6 +17,7 @@ from dndllm26.api.schemas import (
     AvoidRequest,
     NotesRequest,
     PlotPullRequest,
+    HealRequest,
     RestRequest,
     StoryHitOut,
     SuccessorIn,
@@ -44,6 +45,7 @@ from dndllm26.game.campaigns import (
     create_campaign,
     list_campaigns,
 )
+from dndllm26.game.field_healing import field_heal, heal_options
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
 from dndllm26.game.table_rules import set_avoided_topics, set_player_notes
@@ -298,6 +300,25 @@ def rest(
     return {
         "kind": payload.kind,
         "events": rest_party(session, campaign_id, payload.kind, payload.hit_dice),
+    }
+
+
+@router.get("/{campaign_id}/healing")
+def healing_options(campaign_id: int, session: Session = Depends(get_session)) -> list[dict]:
+    """Ways the party can heal right now, outside a fight."""
+    return heal_options(session, campaign_id)
+
+
+@router.post("/{campaign_id}/healing")
+def heal(
+    campaign_id: int,
+    payload: HealRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    return {
+        "message": field_heal(
+            session, campaign_id, payload.healer_id, payload.method, payload.target_id
+        )
     }
 
 

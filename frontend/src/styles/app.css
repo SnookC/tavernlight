@@ -2264,3 +2264,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .roll-waiting { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 1px solid var(--gold-deep); border-radius: 10px; background: rgba(240, 181, 82, .08); color: var(--gold); font-weight: 650; cursor: pointer; text-align: left; }
 .roll-later { grid-column: 1 / -1; justify-self: end; background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .class-icon { display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; }
+
+/* Patch up: healing between fights */
+.patch-up { border: 1px solid var(--line, #3a3226); border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; }
+.patch-up h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.patch-up ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.patch-up li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.patch-up li small { opacity: 0.75; }
+.patch-up [role="status"] { margin: 8px 0 0; font-size: 0.9rem; }
+.combatant small.holding { font-style: italic; }

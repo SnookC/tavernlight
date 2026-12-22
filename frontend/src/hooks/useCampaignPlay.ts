@@ -1,3 +1,4 @@
+import type { HealOption } from "../features/play/PatchUp";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type {
   PlotPull,
@@ -444,6 +445,19 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const loadHealing = useCallback(async (): Promise<HealOption[]> => {
+    if (!campaignId) return [];
+    return getJson<HealOption[]>(`/campaigns/${campaignId}/healing`);
+  }, [campaignId]);
+
+  const heal = useCallback(async (healerId: number, method: string, targetId: number): Promise<string> => {
+    if (!campaignId) return "";
+    const result = await postJson<{ message: string }>(`/campaigns/${campaignId}/healing`,
+      { healer_id: healerId, method, target_id: targetId });
+    await refreshDetail(campaignId);
+    return result.message;
+  }, [campaignId, refreshDetail]);
+
   const setAvoid = useCallback(async (text: string) => {
     if (!campaignId) return;
     try {
@@ -514,6 +528,8 @@ export function useCampaignPlay(
     setAvoid,
     setNotes,
     searchStory,
+    loadHealing,
+    heal,
     retry,
     cancel,
     loadOlderTurns,

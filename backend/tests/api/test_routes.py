@@ -332,3 +332,24 @@ def test_a_hero_sheet_downloads_as_a_file(settings) -> None:
         assert (
             client.get(f"/api/campaigns/{campaign['id']}/characters/9999/sheet").status_code == 404
         )
+
+
+def test_the_party_can_patch_up_between_fights(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        cid = campaign["id"]
+        assert client.get(f"/api/campaigns/{cid}/healing").status_code == 200
+        hero = client.get(f"/api/campaigns/{cid}").json()["characters"][0]
+        refused = client.post(
+            f"/api/campaigns/{cid}/healing",
+            json={"healer_id": hero["id"], "method": "potion", "target_id": hero["id"]},
+        )
+        assert refused.status_code == 422  # full health
+        assert (
+            client.post(
+                f"/api/campaigns/{cid}/healing",
+                json={"healer_id": hero["id"], "method": "fireball", "target_id": hero["id"]},
+            ).status_code
+            == 422
+        )

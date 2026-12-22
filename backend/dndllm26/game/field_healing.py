@@ -1,0 +1,149 @@
+"""Patching up between fights: potions, healing spells and Lay on Hands outside combat.
+
+The same rules as in a fight: spells spend a slot, Lay on Hands spends its use, a potion is drunk.
+"""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session, select
+
+from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
+from dndllm26.db.models import Campaign, Character, Turn, now_utc
+from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources, slot_for
+from dndllm26.game.combat import active_encounter, potions_in_pack
+from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.inventory import apply_inventory_changes
+
+SPELLS = ("cure_wounds", "healing_word")
+METHODS = ("potion", *SPELLS, "lay_on_hands")
+
+
+def _party(session: Session, campaign_id: int) -> list[Character]:
+    return list(
+        session.exec(
+            select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+        ).all()
+    )
+
+
+def _resources(character: Character) -> dict:
+    return normalise_resources(
+        character.character_class, character.level, json.loads(character.resources_json or "{}")
+    )
+
+
+def _can(character: Character, method: str) -> str | None:
+    """What the method would cost this healer, or None if they can't use it now."""
+    if character.current_hp <= 0:
+        return None
+    if method == "potion":
+        count = potions_in_pack(character)[1]
+        return f"{count} potion{'s' if count != 1 else ''} in pack" if count else None
+    if method not in CLASSES.get(character.character_class, {}).get("actions", []):
+        return None
+    definition = COMBAT_ACTIONS[method]
+    if int(definition.get("min_level") or 1) > character.level:
+        return None
+    resources = _resources(character)
+    if "spell_level" in definition:
+        slot = slot_for(resources.get("spell_slots", {}), str(definition["spell_level"]))
+        return f"level {slot} slot" if slot else None
+    left = int(resources.get("class_uses", {}).get(method, 0))
+    return f"{left} use{'s' if left != 1 else ''} left" if left > 0 else None
+
+
+def heal_options(session: Session, campaign_id: int) -> list[dict]:
+    """Every way the party can heal right now (nothing while a fight is on)."""
+    if active_encounter(session, campaign_id):
+        return []
+    options = []
+    for character in _party(session, campaign_id):
+        for method in METHODS:
+            cost = _can(character, method)
+            if cost:
+                options.append(
+                    {
+                        "healer_id": character.id,
+                        "healer": character.name,
+                        "method": method,
+                        "label": "Drink Healing Potion"
+                        if method == "potion"
+                        else str(COMBAT_ACTIONS[method]["label"]),
+                        "cost": cost,
+                        "self_only": method == "potion",
+                    }
+                )
+    return options
+
+
+def field_heal(
+    session: Session,
+    campaign_id: int,
+    healer_id: int,
+    method: str,
+    target_id: int,
+    *,
+    dice: RandomSource | None = None,
+) -> str:
+    """Heal one hero outside a fight, spend what it costs, and log it. Returns the message."""
+    from dndllm26.game.progression import _require_idle
+
+    campaign = session.get(Campaign, campaign_id)
+    if campaign is None:
+        raise NotFoundError("Campaign not found.")
+    if active_encounter(session, campaign_id):
+        raise ConflictError("Use the fight panel while a fight is on.")
+    _require_idle(session, campaign_id)
+    party = {character.id: character for character in _party(session, campaign_id)}
+    healer, target = party.get(healer_id), party.get(target_id)
+    if healer is None or target is None:
+        raise NotFoundError("That hero is not in this party.")
+    if method not in METHODS:
+        raise ValidationError("Unknown way to heal.")
+    if method == "potion" and target.id != healer.id:
+        raise ValidationError("A potion is drunk by whoever carries it.")
+    if target.current_hp >= target.max_hp:
+        raise ValidationError(f"{target.name} is already at full health.")
+    if _can(healer, method) is None:
+        if method == "potion":
+            raise ValidationError("There is no healing potion in that pack.")
+        if "spell_level" in COMBAT_ACTIONS.get(method, {}) and method in CLASSES.get(
+            healer.character_class, {}
+        ).get("actions", []):
+            raise ValidationError("No spell slot remains for that spell.")
+        raise ValidationError(f"{healer.name} can't do that right now.")
+
+    if method == "potion":
+        name, _count = potions_in_pack(healer)
+        healer.inventory_json = json.dumps(
+            apply_inventory_changes(json.loads(healer.inventory_json or "[]"), [], [name])
+        )
+        amount = roll_formula("2d4+2", random_source=dice).total
+        label = "drinks a healing potion"
+    else:
+        definition = COMBAT_ACTIONS[method]
+        resources = _resources(healer)
+        if "spell_level" in definition:
+            slot = slot_for(resources["spell_slots"], str(definition["spell_level"]))
+            resources["spell_slots"][str(slot)] -= 1
+        else:
+            resources["class_uses"][method] -= 1
+        healer.resources_json = json.dumps(resources)
+        amount = roll_formula(str(definition["effect"]), random_source=dice).total
+        if method == "lay_on_hands":
+            amount += healer.level
+        label = f"uses {definition['label']}" + (
+            "" if target.id == healer.id else f" on {target.name}"
+        )
+    healed = min(target.max_hp - target.current_hp, max(1, amount))
+    target.current_hp += healed
+    message = f"{healer.name} {label}: +{healed} HP ({target.current_hp}/{target.max_hp})."
+    session.add(healer)
+    session.add(target)
+    session.add(Turn(campaign_id=campaign_id, speaker="System", content=message))
+    campaign.updated_at = now_utc()
+    session.add(campaign)
+    session.commit()
+    return message

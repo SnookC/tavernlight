@@ -161,6 +161,12 @@ class RollResolveRequest(BaseModel):
     manual_rolls: list[int] | None = Field(default=None, max_length=10)
 
 
+class HealRequest(BaseModel):
+    healer_id: int
+    method: Literal["potion", "cure_wounds", "healing_word", "lay_on_hands"]
+    target_id: int
+
+
 class RestRequest(BaseModel):
     kind: Literal["short", "long"]
     hit_dice: int = Field(default=1, ge=0, le=5)

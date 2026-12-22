@@ -37,6 +37,7 @@ import { StorySearch } from "./StorySearch";
 import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
+import { PatchUp, type HealOption } from "./PatchUp";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
@@ -57,6 +58,8 @@ export function PlayScreen({
   onSetPlotPull,
   onSpendAbilityIncrease,
   onDownloadSheet,
+  onLoadHealing,
+  onHeal,
   onSetAvoid,
   onSetNotes,
   onSearchStory,
@@ -88,6 +91,8 @@ export function PlayScreen({
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
+  onLoadHealing?: () => Promise<HealOption[]>;
+  onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
@@ -246,7 +251,8 @@ export function PlayScreen({
       <DiceTray roll={state.lastRoll} onLanded={onDiceLanded} />
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
-          onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet} />
+          onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
+          onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -611,9 +617,12 @@ function AbilityIncrease({ character, onSpend }: {
   );
 }
 
-function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet }: {
+function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight }: {
   characters: Character[];
   fallen: FallenHero[];
+  onLoadHealing?: () => Promise<HealOption[]>;
+  onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
+  inFight?: boolean;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
 }) {
@@ -623,6 +632,7 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadShee
         <Shield size={16} aria-hidden="true" />
         <span>Party</span>
       </div>
+      {onLoadHealing && onHeal && !inFight && <PatchUp heroes={characters} load={onLoadHealing} onHeal={onHeal} />}
       <div className="party">
         {characters.length === 0 && <p className="hint">No heroes joined this campaign.</p>}
         {characters.map((character) => (

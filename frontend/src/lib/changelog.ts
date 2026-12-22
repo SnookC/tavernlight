@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.7",
+    title: "Patch up between fights",
+    items: ["When someone is hurt, the Party tab now has a Patch up box. Drink a potion, or have a healer cast Cure Wounds or Healing Word, or use Lay on Hands, without taking a rest.", "It costs the same as in a fight (a spell slot, a use, or the potion), and the story log notes who healed whom."]
+  },
+  {
     version: "0.23.6",
     title: "Cleaner fight wording",
     items: ["Fight results addressed to you now read correctly (\"you lose concentration\", \"you recover 4 HP\", \"you become a wolf\") instead of \"you loses\" and similar slips."]
