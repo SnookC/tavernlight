@@ -114,6 +114,10 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
     )
 
 
+# Conditions that wear off within the hour a short rest takes.
+SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
+
+
 def rest_party(
     session: Session,
     campaign_id: int,
@@ -171,6 +175,13 @@ def rest_party(
             character.conditions_json = "[]"
             events.append(f"{character.name} completes a long rest.")
         else:
+            conditions = json.loads(character.conditions_json or "[]")
+            passing = [condition for condition in conditions if condition in SHORT_REST_ENDS]
+            if passing:
+                character.conditions_json = json.dumps(
+                    [condition for condition in conditions if condition not in SHORT_REST_ENDS]
+                )
+                events.append(f"{character.name} is no longer {', '.join(passing)}.")
             available = int(resources.get("hit_dice", character.level))
             spent = min(hit_dice, available) if 0 < character.current_hp < character.max_hp else 0
             if spent:
