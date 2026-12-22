@@ -18,6 +18,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Inspiration",
     points: [
       "The GM may award it for play that is true to your hero, clever, or brave at a real cost.",
+      "Sneaking with companions is a group Stealth check: everyone rolls, and it works if at least half the party passes.",
       "Being poisoned, frightened or exhausted means disadvantage on checks: two d20s, keep the lower. A companion's help cancels it out.",
       "Ask a companion for help by name (\"Mara helps me lift the gate\") and, if a roll is needed, you roll with advantage: two d20s, keep the higher.",
       "On a dice check, press Roll with Inspiration to roll two d20s and keep the higher. You hold one at a time."

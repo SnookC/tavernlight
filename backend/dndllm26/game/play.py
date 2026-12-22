@@ -152,6 +152,42 @@ class _GivenDice:
         return self.values.pop(0)
 
 
+def _group_check(
+    session: Session,
+    campaign_id: int,
+    pending: PendingRoll,
+    hero_outcome: str,
+    dice: RandomSource | None,
+) -> tuple[str, str]:
+    """Sneaking as a party: everyone rolls, and it works if at least half of them pass."""
+    companions = [
+        character
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+        ).all()
+        if character.role != "protagonist" and character.current_hp > 0
+    ]
+    if not companions:
+        return hero_outcome, ""
+    passes = int(hero_outcome == "success")
+    parts = []
+    for companion in companions:
+        bonus = ability_modifier(companion.dexterity)
+        if "Stealth" in json.loads(companion.skills_json or "[]"):
+            bonus += proficiency_bonus(companion.level)
+        natural = roll_formula("1d20", random_source=dice).total
+        total = natural + bonus
+        passed = total >= pending.dc
+        passes += passed
+        parts.append(
+            f"{companion.name} {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} "
+            f"({'passes' if passed else 'fails'})"
+        )
+    size = len(companions) + 1
+    outcome = "success" if passes * 2 >= size else "failure"
+    return outcome, f" Group check: {'; '.join(parts)}. {passes} of {size} pass: {outcome}."
+
+
 def _given_dice(formula: str, values: Sequence[int], use_inspiration: bool) -> _GivenDice:
     match = ROLL_RE.match(normalize_formula(formula))
     if not match:
@@ -919,6 +955,11 @@ def prepare_roll_resolution(
                     outcome = "success"
                 elif natural == 1:
                     outcome = "failure"
+            if (pending.skill or "").casefold() == "stealth" and pending.purpose != "combat_action":
+                outcome, group_note = _group_check(
+                    session, campaign_id, pending, outcome, random_source
+                )
+                roll_note += group_note
             roll = DiceRoll(
                 campaign_id=campaign_id,
                 pending_roll_id=pending_roll_id,
