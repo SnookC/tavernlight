@@ -62,6 +62,17 @@ def _merge_npcs(
     return tuple(list(merged.values())[-20:])
 
 
+def _real_quest(extracted: WorldUpdateOutput) -> str:
+    """A new quest title, unless the model just copied the scene's summary or location into it."""
+    title = " ".join(extracted.quest_started.split())[:160]
+    filler = {
+        " ".join(value.split()).casefold().strip(" .")
+        for value in (extracted.summary, extracted.location, extracted.objective)
+        if value
+    }
+    return "" if title.casefold().strip(" .") in filler else title
+
+
 async def analyse_world_update(
     models: ModelService,
     dm_text: str,
@@ -163,7 +174,7 @@ async def analyse_world_update(
         items_lost=tuple(extracted.items_lost),
         adventure_part=" ".join(extracted.adventure_part.split())[:200],
         on_plot=extracted.on_plot,
-        quest_started=" ".join(extracted.quest_started.split())[:160],
+        quest_started=_real_quest(extracted),
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=" ".join(extracted.quest_completed.split())[:160],
     )

@@ -406,6 +406,26 @@ def _same_quest(first: str, second: str) -> bool:
     return bool(a and b) and (a == b or a in b or b in a or is_similar_choice(first, second))
 
 
+QUEST_COOLDOWN_TURNS = 3
+
+
+def _quest_cooldown_over(session: Session, campaign_id: int) -> bool:
+    """At most one new quest every few turns, so the quest list cannot flood."""
+    last = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "quest_started")
+        .order_by(GameEvent.id.desc())
+    ).first()
+    if last is None:
+        return True
+    since = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action")
+        .where(GameEvent.id > last.id)
+    ).all()
+    return len(since) >= QUEST_COOLDOWN_TURNS
+
+
 def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
     """The GM opens and completes quests from the story; the player never awards themselves."""
     campaign = session.get(Campaign, campaign_id)
@@ -426,6 +446,7 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
     title = world_update.quest_started.strip()
     if (
         title
+        and _quest_cooldown_over(session, campaign_id)
         and len(active) < MAX_ACTIVE_QUESTS
         and not any(_same_quest(quest.title, title) for quest in active)
     ):

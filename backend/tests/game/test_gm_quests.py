@@ -144,3 +144,41 @@ def test_finishing_an_adventure_chapter_is_a_milestone_once(engine) -> None:
             for turn in session.exec(select(Turn).where(Turn.speaker == "System")).all()
         )
         assert "Chapter complete: Goblin Arrows" in notes
+
+
+def test_a_quest_copied_from_the_scene_summary_is_ignored() -> None:
+    import asyncio
+
+    from dndllm26.game.schemas import WorldUpdateOutput
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import analyse_world_update
+
+    class Filler:
+        utility_model = "helper"
+
+        async def chat_structured(self, *_args, **_kwargs):
+            return WorldUpdateOutput(
+                location="Road",
+                objective="Go on",
+                summary="A quiet moment passes.",
+                choices=["Wait."],
+                quest_started="A quiet moment passes.",
+                quest_objective="A quiet moment passes.",
+            )
+
+    snapshot = WorldSnapshot(
+        current_location="Road", active_objective="Go", scene_summary="", choices=()
+    )
+    result = asyncio.run(analyse_world_update(Filler(), "Quiet.", snapshot))  # type: ignore[arg-type]
+    assert result.quest_started == ""
+
+
+def test_at_most_one_new_quest_every_three_turns(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        _turn(session, campaign_id, "f-0001", quest_started="Rescue Sildar")
+        _turn(session, campaign_id, "f-0002", quest_started="Find Cragmaw Castle")
+        _turn(session, campaign_id, "f-0003", quest_started="Help Sister Garaele")
+        _turn(session, campaign_id, "f-0004", quest_started="Explore Wave Echo Cave")
+        titles = [title for title, _status in _quests(session, campaign_id)]
+        assert titles == ["Answer the opening call", "Rescue Sildar", "Explore Wave Echo Cave"]
