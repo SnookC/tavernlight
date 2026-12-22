@@ -6,6 +6,10 @@ import type { TravelMapData } from "../../types";
 const WIDTH = 400;
 const HEIGHT = 260;
 
+// Names near an edge line up inward so they are never cut off.
+const anchor = (x: number) => (x < WIDTH / 3 ? "start" : x > (WIDTH * 2) / 3 ? "end" : "middle");
+const labelX = (x: number) => (x < WIDTH / 3 ? x - 10 : x > (WIDTH * 2) / 3 ? x + 10 : x);
+
 /** The places you've been and the roads between them, with you marked in gold. */
 export function TravelMap({ map }: { map: TravelMapData | undefined }) {
   const places = map?.places ?? [];
@@ -31,7 +35,7 @@ export function TravelMap({ map }: { map: TravelMapData | undefined }) {
           return (
             <g key={place.name} className={place.current ? "map-place current" : "map-place"}>
               <circle cx={point.x} cy={point.y} r={Math.min(5 + place.visits * 1.5, 11)} />
-              <text x={point.x} y={point.y + 22} textAnchor="middle">{place.name}</text>
+              <text x={labelX(point.x)} y={point.y + 22} textAnchor={anchor(point.x)}>{place.name}</text>
             </g>
           );
         })}

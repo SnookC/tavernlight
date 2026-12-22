@@ -62,6 +62,9 @@ def _merge_npcs(
     return tuple(list(merged.values())[-20:])
 
 
+MAX_QUEST_TITLE_WORDS = 8
+
+
 def _real_quest(extracted: WorldUpdateOutput) -> str:
     """A new quest title, unless the model just copied the scene's summary or location into it."""
     title = " ".join(extracted.quest_started.split())[:160]
@@ -70,7 +73,9 @@ def _real_quest(extracted: WorldUpdateOutput) -> str:
         for value in (extracted.summary, extracted.location, extracted.objective)
         if value
     }
-    return "" if title.casefold().strip(" .") in filler else title
+    if title.casefold().strip(" .") in filler or len(title.split()) > MAX_QUEST_TITLE_WORDS:
+        return ""
+    return title.rstrip(" .!")
 
 
 async def analyse_world_update(
@@ -147,6 +152,10 @@ async def analyse_world_update(
     )
     if protagonist:
         summary = safe_second_person_narration(summary, protagonist)
+    started = _real_quest(extracted)
+    completed = " ".join(extracted.quest_completed.split())[:160]
+    if started and completed.casefold().strip(" .!") == started.casefold():
+        started = completed = ""  # opening and closing the same quest at once is an echo
     return WorldUpdate(
         location=clean_extracted_text(
             extracted.location
@@ -174,8 +183,8 @@ async def analyse_world_update(
         items_lost=tuple(extracted.items_lost),
         adventure_part=" ".join(extracted.adventure_part.split())[:200],
         on_plot=extracted.on_plot,
-        quest_started=_real_quest(extracted),
+        quest_started=started,
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
-        quest_completed=" ".join(extracted.quest_completed.split())[:160],
+        quest_completed=completed,
         npc_attitudes=tuple(" ".join(line.split())[:240] for line in extracted.npc_attitudes[:6]),
     )

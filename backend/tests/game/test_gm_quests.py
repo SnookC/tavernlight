@@ -182,3 +182,51 @@ def test_at_most_one_new_quest_every_three_turns(engine) -> None:
         _turn(session, campaign_id, "f-0004", quest_started="Explore Wave Echo Cave")
         titles = [title for title, _status in _quests(session, campaign_id)]
         assert titles == ["Answer the opening call", "Rescue Sildar", "Explore Wave Echo Cave"]
+
+
+def _echo(**fields: str):
+    import asyncio
+
+    from dndllm26.game.schemas import WorldUpdateOutput
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import analyse_world_update
+
+    class Model:
+        utility_model = "helper"
+
+        async def chat_structured(self, *_args, **_kwargs):
+            return WorldUpdateOutput(
+                location="Road",
+                objective="Go on",
+                summary="Rain falls.",
+                choices=["Wait."],
+                **fields,
+            )
+
+    snapshot = WorldSnapshot(
+        current_location="Road", active_objective="Go", scene_summary="", choices=()
+    )
+    return asyncio.run(analyse_world_update(Model(), "Quiet.", snapshot))  # type: ignore[arg-type]
+
+
+def test_a_quest_started_and_completed_in_the_same_breath_is_an_echo() -> None:
+    result = _echo(quest_started="Find the bell", quest_completed="Find the bell")
+    assert result.quest_started == "" and result.quest_completed == ""
+
+
+def test_a_whole_sentence_is_not_a_quest_title() -> None:
+    long = "The hero decides to wait here quietly until the rain finally stops falling"
+    assert _echo(quest_started=long).quest_started == ""
+    assert _echo(quest_started="Rescue Sildar.").quest_started == "Rescue Sildar"
+
+
+def test_a_new_quest_cannot_be_finished_the_turn_after_it_starts(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        for number in range(3):
+            _turn(session, campaign_id, f"w-000{number}")
+        _turn(session, campaign_id, "s-0001", quest_started="Find the bell")
+        _turn(session, campaign_id, "s-0002", quest_completed="Find the bell")
+        assert ("Find the bell", "active") in _quests(session, campaign_id)
+        _turn(session, campaign_id, "s-0003", quest_completed="Find the bell")
+        assert ("Find the bell", "complete") in _quests(session, campaign_id)

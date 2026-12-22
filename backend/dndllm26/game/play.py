@@ -427,6 +427,30 @@ def _quest_cooldown_over(session: Session, campaign_id: int) -> bool:
     return len(since) >= QUEST_COOLDOWN_TURNS
 
 
+QUEST_MIN_TURNS = 2
+
+
+def _quest_old_enough(session: Session, campaign_id: int, title: str) -> bool:
+    """A quest the GM opened must stay open for two of the hero's turns before it can be done."""
+    started = [
+        event
+        for event in session.exec(
+            select(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "quest_started")
+            .order_by(GameEvent.id.desc())
+        ).all()
+        if _same_quest(str(json.loads(event.payload_json or "{}").get("title", "")), title)
+    ]
+    if not started:
+        return True  # quests from the campaign's opening have no start event
+    since = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action")
+        .where(GameEvent.id > started[0].id)
+    ).all()
+    return len(since) >= QUEST_MIN_TURNS
+
+
 def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
     """The GM opens and completes quests from the story; the player never awards themselves."""
     campaign = session.get(Campaign, campaign_id)
@@ -440,7 +464,7 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
             (quest for quest in active if _same_quest(quest.title, world_update.quest_completed)),
             None,
         )
-        if done is not None:
+        if done is not None and _quest_old_enough(session, campaign_id, done.title):
             finish_quest(session, campaign, done)
             add_event(session, campaign_id, "quest_completed", {"title": done.title})
             active = [quest for quest in active if quest.id != done.id]

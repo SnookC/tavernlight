@@ -33,3 +33,10 @@ test("a map from an older save without data draws nothing", () => {
   const { container } = render(<TravelMap map={undefined} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+test("names near the edge line up inward so they are never cut off", () => {
+  render(<TravelMap map={journey} />);
+  const anchors = [...document.querySelectorAll(".map-place text")].map((label) => label.getAttribute("text-anchor"));
+  expect(anchors).toContain("start");
+  expect(anchors).toContain("end");
+});

@@ -620,7 +620,7 @@ def _quest_tracking(current: WorldSnapshot | None) -> str:
 Quests. Active quests:
 {listed}
 In quest_completed copy the exact title of an active quest that this narration clearly shows
-achieved; otherwise leave it empty. In quest_started give a short title (and quest_objective one
+achieved; otherwise leave it empty. In quest_started give a short title of 2 to 6 words with no full stop (and quest_objective one
 sentence) only when the hero clearly took on a new, substantial task or goal in this narration that
 is not already an active quest; otherwise leave both empty. Never invent quests for small errands.
 """
