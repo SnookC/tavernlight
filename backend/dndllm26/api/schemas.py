@@ -309,6 +309,7 @@ class CampaignDetailOut(BaseModel):
     needs_successor: bool = False
     npcs: list[dict[str, str]] = []
     map: dict[str, object] = {}
+    chronicle: list[str] = []
 
 
 class LoreDocumentOut(ORMModel):

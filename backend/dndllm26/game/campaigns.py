@@ -212,6 +212,15 @@ def recent_suggestions(session: Session, campaign_id: int, *, sets: int = 3) -> 
     return tuple(seen)
 
 
+GM_CHRONICLE_ENTRIES = 8
+
+
+def _chronicle(session: Session, campaign_id: int) -> list[str]:
+    from dndllm26.game.chronicle import chronicle_entries
+
+    return chronicle_entries(session, campaign_id)
+
+
 def build_campaign_context(
     session: Session,
     campaign_id: int,
@@ -285,6 +294,7 @@ def build_campaign_context(
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
         adventure=adventure_snapshot(session, campaign_id),
+        chronicle=tuple(_chronicle(session, campaign_id)[-GM_CHRONICLE_ENTRIES:]),
     )
 
 
@@ -556,6 +566,7 @@ def campaign_detail(
         "needs_successor": needs_successor(session, campaign_id),
         "npcs": npc_journal(session, campaign_id),
         "map": travel_map(session, campaign_id),
+        "chronicle": _chronicle(session, campaign_id),
         "campaign": campaign,
         "characters": characters,
         "turns": turns,

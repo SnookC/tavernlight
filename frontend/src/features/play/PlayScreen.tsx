@@ -31,6 +31,7 @@ import type { PlayState } from "./state";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
+import { ChroniclePanel } from "./ChroniclePanel";
 import { readResources } from "../../lib/resources";
 
 export function PlayScreen({
@@ -219,6 +220,7 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} />
+          <ChroniclePanel entries={detail.chronicle} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}

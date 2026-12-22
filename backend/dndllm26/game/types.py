@@ -77,6 +77,7 @@ class CampaignContext:
     lore_documents: tuple[LoreReference, ...]
     failed_checks: tuple[str, ...] = ()
     adventure: AdventureSnapshot | None = None
+    chronicle: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

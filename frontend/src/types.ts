@@ -119,6 +119,7 @@ export type CampaignDetail = {
   needs_successor?: boolean;
   npcs?: NpcFeeling[];
   map?: TravelMapData;
+  chronicle?: string[];
 };
 
 export type TravelMapData = {

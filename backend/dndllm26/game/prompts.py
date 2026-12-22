@@ -450,7 +450,7 @@ memory that do so are mistaken and must not be repeated.
 Party:
 {party or "No party members."}
 
-Recent turns:
+{_chronicle_block(context)}Recent turns:
 {recent or "No turns yet."}
 {_adventure_block(context)}
 """.strip()
@@ -644,6 +644,13 @@ _SPELL_TRACKING = """
 Spells. In spells_cast list each spell a party member actually finished casting in this narration,
 as "Name: Spell". Leave it empty when nobody cast a spell.
 """
+
+
+def _chronicle_block(context: CampaignContext) -> str:
+    if not context.chronicle:
+        return ""
+    entries = "\n".join(f"- {entry}" for entry in context.chronicle)
+    return f"Story so far (older events, oldest first):\n{entries}\n\n"
 
 
 def _npc_tracking(current: WorldSnapshot | None) -> str:

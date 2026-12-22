@@ -1,4 +1,4 @@
 {
-  "version": "0.10.0",
-  "notes": "Danger is real outside fights: falls, traps and poison cost rolled hit points, potions heal, conditions stick, and 0 HP means death saves."
+  "version": "0.11.0",
+  "notes": "Chronicle: older events are summarised into a 'Story so far' the GM always sees, so long campaigns aren't forgotten. Shown in the Journal."
 }
