@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { Encounter } from "../../types";
+import { EncounterPanel } from "./PlayScreen";
+
+afterEach(cleanup);
+
+const encounter: Encounter = {
+  id: 3, name: "Battle with Bandits", status: "active", round_number: 1,
+  current_combatant_id: 10, protagonist_combatant_id: 10, recent_events: [],
+  combatants: [
+    { id: 10, character_id: 2, name: "Mira", side: "party", lane: "front", initiative: 11, max_hp: 9,
+      current_hp: 9, armor_class: 14, conditions: [], death_successes: 0, death_failures: 0, defeated: false },
+    { id: 11, character_id: null, name: "Bandit", side: "enemy", lane: "front", initiative: 10, max_hp: 11,
+      current_hp: 11, armor_class: 12, conditions: [], death_successes: 0, death_failures: 0, defeated: false }
+  ],
+  legal_actions: [
+    { id: "weapon_attack", label: "Weapon Attack", requires_target: true, target_type: "enemy",
+      description: "Attack", resource: null },
+    { id: "dodge", label: "Dodge", requires_target: false, target_type: "none", description: "Dodge", resource: null }
+  ]
+};
+
+test("number keys pick fight actions", () => {
+  const onAct = vi.fn(async () => undefined);
+  render(<EncounterPanel encounter={encounter} disabled={false} onAct={onAct} />);
+  expect(screen.getByRole("button", { name: /Weapon Attack/ })).toHaveTextContent("1");
+  fireEvent.keyDown(window, { key: "2" });
+  expect(onAct).toHaveBeenCalledWith(3, "dodge", null, null);
+  fireEvent.keyDown(window, { key: "1" });
+  expect(onAct).toHaveBeenLastCalledWith(3, "weapon_attack", 11, null);
+});
+
+test("number keys do nothing while typing or when the panel is busy", () => {
+  const onAct = vi.fn(async () => undefined);
+  const { rerender } = render(<><input aria-label="notes" /><EncounterPanel encounter={encounter} disabled={false} onAct={onAct} /></>);
+  fireEvent.keyDown(screen.getByLabelText("notes"), { key: "1" });
+  expect(onAct).not.toHaveBeenCalled();
+  rerender(<><input aria-label="notes" /><EncounterPanel encounter={encounter} disabled onAct={onAct} /></>);
+  fireEvent.keyDown(window, { key: "1" });
+  expect(onAct).not.toHaveBeenCalled();
+});

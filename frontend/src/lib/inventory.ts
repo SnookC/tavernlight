@@ -204,3 +204,22 @@ export function inventorySlots(entries: string[]): InventorySlot[] {
   }));
   return [...money, ...items.values()];
 }
+
+
+/** Extra AC from magic gear in the pack, counted like the game does in fights. */
+export function magicArmor(entries: string[]): number {
+  let armour = 0, shield = 0, flat = 0;
+  for (const entry of entries) {
+    const parsed = parse(entry);
+    if (!parsed || parsed.coin) continue;
+    const name = parsed.name;
+    const protection = PROTECTION.find((item) => item.match.test(name));
+    if (protection) { flat += protection.bonus; continue; }
+    const plus = /^\+([1-3])\s+(.+)$/.exec(name);
+    if (!plus) continue;
+    const bonus = Number(plus[1]);
+    if (/^(shield)$/.test(plus[2]!)) shield = Math.max(shield, bonus);
+    else if (/^(armou?r|leather( armou?r)?|studded leather|hide( armou?r)?|chain shirt|chain ?mail|scale mail|breastplate|half plate|ring mail|splint|plate( armou?r)?)$/.test(plus[2]!)) armour = Math.max(armour, bonus);
+  }
+  return armour + shield + flat;
+}

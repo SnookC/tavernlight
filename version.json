@@ -1,4 +1,4 @@
 {
-  "version": "0.24.0",
-  "notes": "Magic weapon damage fix."
+  "version": "0.24.1",
+  "notes": "Number keys in fights; AC shows magic."
 }

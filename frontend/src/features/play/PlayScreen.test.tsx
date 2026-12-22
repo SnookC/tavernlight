@@ -151,6 +151,21 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(container.querySelector(".status-pill")).toHaveAttribute("aria-live", "polite");
   });
 
+  test("the hero's AC counts magic armour", () => {
+    renderScreen(null, false, {}, null, {
+      ...detail,
+      characters: [{
+        id: 2, campaign_id: 1, role: "protagonist", name: "Mira Voss",
+        ancestry: "Human", character_class: "Rogue", backstory: "A scout.", level: 1,
+        strength: 10, dexterity: 16, constitution: 12,
+        intelligence: 12, wisdom: 12, charisma: 10, max_hp: 9, current_hp: 9,
+        armor_class: 14, speed: 30, skills_json: "[]", saves_json: "[]", spells_json: "[]",
+        inventory_json: JSON.stringify(["cloak of protection"]), resources_json: "{}", conditions_json: "[]"
+      }]
+    });
+    expect(screen.getByRole("region", { name: "Campaign status" })).toHaveTextContent("Mira Voss · 9/9 HP · AC 15");
+  });
+
   test("shows campaign context in one readable status strip", () => {
     renderScreen(null, false, {}, null, {
       ...detail,

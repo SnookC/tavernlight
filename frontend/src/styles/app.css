@@ -2275,3 +2275,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .patch-up li small { opacity: 0.75; }
 .patch-up [role="status"] { margin: 8px 0 0; font-size: 0.9rem; }
 .combatant small.holding { font-style: italic; }
+
+/* Number-key hints on fight actions */
+.action-key {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-right: 6px;
+  border: 1px solid var(--line-strong); border-radius: 4px; font: 600 11px/1 ui-monospace, monospace;
+  opacity: 0.8; vertical-align: 2px;
+}

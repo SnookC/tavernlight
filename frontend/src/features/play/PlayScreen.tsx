@@ -38,6 +38,7 @@ import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
+import { magicArmor } from "../../lib/inventory";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
@@ -384,7 +385,7 @@ function GameHud({
         <div>
           <Shield size={16} aria-hidden="true" />
           <dt>Hero</dt>
-          <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${protagonist.armor_class}` : "No protagonist"}</dd>
+          <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${heroAc(protagonist)}` : "No protagonist"}</dd>
         </div>
         <div>
           <MapPin size={16} aria-hidden="true" />
@@ -617,6 +618,10 @@ function AbilityIncrease({ character, onSpend }: {
   );
 }
 
+function heroAc(character: Character): number {
+  return character.armor_class + magicArmor(readStringList(character.inventory_json));
+}
+
 function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight }: {
   characters: Character[];
   fallen: FallenHero[];
@@ -642,7 +647,9 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadShee
             <p>
               Level {character.level} {character.ancestry} {character.character_class} · {character.role}
             </p>
-            <small>HP {character.current_hp}/{character.max_hp} · AC {character.armor_class}</small>
+            <small title={heroAc(character) > character.armor_class ? `${character.armor_class} + ${heroAc(character) - character.armor_class} from magic items` : undefined}>
+              HP {character.current_hp}/{character.max_hp} · AC {heroAc(character)}
+            </small>
             <div className="hp-track" aria-label={`${character.current_hp} of ${character.max_hp} hit points`}>
               <span style={{ width: `${Math.max(0, Math.min(100, character.current_hp / character.max_hp * 100))}%` }} />
             </div>
@@ -871,7 +878,7 @@ function QuickActions({
   );
 }
 
-function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
+export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   encounter: Encounter;
   disabled: boolean;
   classes?: Record<number, string>;
@@ -884,6 +891,19 @@ function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   const [allyTargetId, setAllyTargetId] = useState<number | null>(encounter.protagonist_combatant_id);
   const [selectedSide, setSelectedSide] = useState<"party" | "enemy">("enemy");
   const [destinationLane, setDestinationLane] = useState<"front" | "back">("front");
+  const actionButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  useEffect(() => {
+    // Number keys 1-9 pick fight actions, unless you are typing somewhere.
+    const pick = (event: globalThis.KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || !/^[1-9]$/.test(event.key)) return;
+      const place = event.target;
+      if (place instanceof Element && place.closest("input, textarea, select, [contenteditable=true]")) return;
+      const button = actionButtons.current[Number(event.key) - 1];
+      if (button && !button.disabled) { event.preventDefault(); button.click(); }
+    };
+    window.addEventListener("keydown", pick);
+    return () => window.removeEventListener("keydown", pick);
+  }, []);
   const enemies = encounter.combatants.filter((combatant) => combatant.side === "enemy" && !combatant.defeated);
   const protagonist = encounter.combatants.find((combatant) => combatant.id === encounter.protagonist_combatant_id);
   const allies = encounter.combatants.filter((combatant) => combatant.side === "party" && !combatant.defeated);
@@ -946,7 +966,7 @@ function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
         </div>
       )}
       <div className="combat-actions">
-        {encounter.legal_actions.map((action) => {
+        {encounter.legal_actions.map((action, index) => {
           const isMovement = movementActions.has(action.id);
           const actionTarget = action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null;
           const targetName = encounter.combatants.find((combatant) => combatant.id === actionTarget)?.name;
@@ -956,14 +976,16 @@ function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
               aria-label={`${action.label} destination`}>
               <option value="front">Front lane</option><option value="back">Back lane</option>
             </select></label>}
-            <button type="button" disabled={disabled || (action.requires_target &&
+            <button type="button" ref={(element) => { actionButtons.current[index] = element; }}
+              aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
+              disabled={disabled || (action.requires_target &&
             (action.target_type === "ally" ? !allyTargetId : !targetId))}
               title={`${action.description}${action.resource ? ` · ${action.resource}` : ""}`}
               onClick={() => void onAct(encounter.id, action.id,
                 action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null,
                 isMovement
                 ? destinationLane : null)}>
-              <strong>{action.label}</strong>
+              <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
               <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
               {targetName && <small className="action-target">Target: {targetName}</small>}
             </button>

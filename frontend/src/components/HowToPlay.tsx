@@ -51,6 +51,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Healer companions patch up anyone who drops below half health, while their spell slots last.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
+      "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
       "Lasting spells such as Bless, Hex, Hunter's Mark and Web need concentration. You hold one at a time, a hard hit may break it (a Constitution save), and dropping to 0 HP ends it. The fight panel shows what each hero is holding.",
       "Win and you search the fallen. People carry coin and now and then a potion of healing; beasts and the mindless dead carry nothing. Foes who ran took their purses with them."
