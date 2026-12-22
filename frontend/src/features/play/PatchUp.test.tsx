@@ -31,6 +31,17 @@ test("offers each way to heal the wounded and sends the chosen one", async () =>
   expect(await screen.findByText("Bryn uses Cure Wounds on Cole: +6 HP (9/9).")).toBeInTheDocument();
 });
 
+test("the result stays on screen after the last wound is healed", async () => {
+  const user = userEvent.setup();
+  const onHeal = vi.fn().mockResolvedValue("Ash drinks a healing potion: +9 HP (12/12).");
+  const one = [{ id: 1, name: "Ash", current_hp: 3, max_hp: 12 }];
+  const { rerender } = render(<PatchUp heroes={one} load={() => Promise.resolve(options)} onHeal={onHeal} />);
+  await user.click(await screen.findByRole("button", { name: "Ash: Drink Healing Potion" }));
+  rerender(<PatchUp heroes={[{ ...one[0]!, current_hp: 12 }]} load={() => Promise.resolve(options)} onHeal={onHeal} />);
+  expect(await screen.findByText("Ash drinks a healing potion: +9 HP (12/12).")).toBeInTheDocument();
+  expect(screen.getByText("Everyone is at full health.")).toBeInTheDocument();
+});
+
 test("a potion is for whoever carries it", async () => {
   const user = userEvent.setup();
   const onHeal = vi.fn().mockResolvedValue("ok");

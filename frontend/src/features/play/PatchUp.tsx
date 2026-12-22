@@ -38,7 +38,7 @@ export function PatchUp({ heroes, load, onHeal }: {
       return { option, choices };
     })
     .filter((row) => row.choices.length > 0);
-  if (!wounded.length || (!rows.length && !message)) return null;
+  if (!message && (!wounded.length || !rows.length)) return null;
 
   async function heal(option: HealOption, targetId: number) {
     setBusy(true);
@@ -54,7 +54,8 @@ export function PatchUp({ heroes, load, onHeal }: {
   return (
     <div className="patch-up">
       <h3>Patch up</h3>
-      <p className="muted">Heal between fights without resting. It costs the same as in a fight.</p>
+      {wounded.length > 0 && <p className="muted">Heal between fights without resting. It costs the same as in a fight.</p>}
+      {wounded.length === 0 && <p className="muted">Everyone is at full health.</p>}
       <ul>
         {rows.map(({ option, choices }) => {
           const key = `${option.healer_id}-${option.method}`;
@@ -62,7 +63,7 @@ export function PatchUp({ heroes, load, onHeal }: {
           const chosen = picked !== undefined && choices.some((hero) => hero.id === picked) ? picked : choices[0]!.id;
           return (
             <li key={key}>
-              <button type="button" disabled={busy} aria-label={`${option.healer}: ${option.label}`}
+              <button type="button" className="secondary" disabled={busy} aria-label={`${option.healer}: ${option.label}`}
                 onClick={() => void heal(option, chosen)}>
                 {option.healer}: {option.label}
               </button>
