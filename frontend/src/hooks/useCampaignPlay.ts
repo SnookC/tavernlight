@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type {
+  PlotPull,
   CampaignDetail,
   ChoiceUpdate,
   PendingRoll,
@@ -7,7 +8,7 @@ import type {
   StreamDone,
   TypedStreamEvent
 } from "../types";
-import { ApiError, errorMessage, getJson, isAbortError, postJson, streamRequest } from "../lib/api";
+import { ApiError, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   initialPlayState,
@@ -418,6 +419,16 @@ export function useCampaignPlay(
     }
   }, [campaignId, detail?.encounter?.status, mutationPending, onOperationSettled, refreshDetail, state.pendingRoll, state.retry, state.streaming]);
 
+  const setPlotPull = useCallback(async (pull: PlotPull) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/adventure/pull`, { pull });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const chooseSuccessor = useCallback(async (heroId: number) => {
     if (!campaignId || mutationPending) return;
     setMutationPending("successor");
@@ -458,6 +469,7 @@ export function useCampaignPlay(
     submitAction,
     submitCombatAction,
     resolvePendingRoll,
+    setPlotPull,
     retry,
     cancel,
     loadOlderTurns,

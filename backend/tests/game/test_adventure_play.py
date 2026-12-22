@@ -192,3 +192,59 @@ def test_the_opening_scene_starts_the_adventure(engine) -> None:
         )
     _system, user = build_campaign_intro_messages(with_adventure, [])
     assert "open the adventure at its current part" in user.casefold()
+
+
+@pytest.mark.parametrize(
+    ("pull", "turns", "expected"),
+    [
+        ("loose", 13, None),
+        ("loose", 14, "Bring a hook"),
+        ("loose", 28, "the plot comes to the hero"),
+        ("firm", 4, "Bring a hook"),
+        ("firm", 8, "the plot comes to the hero"),
+        ("firm", 3, None),
+    ],
+)
+def test_plot_pull_changes_how_soon_the_gm_steers(engine, pull, turns, expected) -> None:
+    from dndllm26.db.models import CampaignAdventure
+    from dndllm26.game.adventure_store import set_adventure_pull
+
+    with Session(engine) as session:
+        campaign_id = _campaign(session, _adventure(session))
+        set_adventure_pull(session, campaign_id, pull)
+        link = session.get(CampaignAdventure, campaign_id)
+        link.turns_off_plot = turns
+        session.add(link)
+        session.commit()
+        context = build_campaign_context(session, campaign_id, turn_limit=10)
+        _system, user = build_dm_prompt(context, "I wander.", [])
+        if expected is None:
+            assert "Bring a hook" not in user and "comes to the hero" not in user
+        else:
+            assert expected in user
+
+
+def test_the_journal_names_the_book_and_pull_but_no_chapters(engine) -> None:
+    from dndllm26.game.adventure_store import set_adventure_pull
+    from dndllm26.game.campaigns import campaign_detail
+
+    with Session(engine) as session:
+        campaign_id = _campaign(session, _adventure(session))
+        assert campaign_detail(session, campaign_id, turn_limit=10)["adventure"] == {
+            "book": "Lost Mine of Phandelver",
+            "pull": "normal",
+        }
+        set_adventure_pull(session, campaign_id, "firm")
+        assert campaign_detail(session, campaign_id, turn_limit=10)["adventure"]["pull"] == "firm"
+        plain = _campaign(session, None)
+        assert campaign_detail(session, plain, turn_limit=10)["adventure"] is None
+
+
+def test_pull_needs_an_adventure_campaign(engine) -> None:
+    from dndllm26.core.errors import NotFoundError
+    from dndllm26.game.adventure_store import set_adventure_pull
+
+    with Session(engine) as session:
+        plain = _campaign(session, None)
+        with pytest.raises(NotFoundError):
+            set_adventure_pull(session, plain, "firm")

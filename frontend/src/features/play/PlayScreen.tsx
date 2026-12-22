@@ -26,7 +26,7 @@ import { InventoryGrid } from "../../components/InventoryGrid";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { CampaignDetail, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
+import type { CampaignDetail, PlotPull, Character, Encounter, FallenHero, Hero, PendingRoll, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
@@ -47,6 +47,7 @@ export function PlayScreen({
   onClearError,
   onLoadOlderTurns,
   onRest,
+  onSetPlotPull,
   onCreateCampaign,
   onOpenParty,
   onOpenJournal,
@@ -71,6 +72,7 @@ export function PlayScreen({
   onClearError: () => void;
   onLoadOlderTurns: () => Promise<void>;
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
+  onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
@@ -220,7 +222,7 @@ export function PlayScreen({
         <div className="journal-stack">
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} />
+            onRest={onRest} onSetPlotPull={onSetPlotPull} />
           <ChroniclePanel entries={detail.chronicle} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
@@ -514,7 +516,8 @@ function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: F
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSetPlotPull }: {
+  onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   detail: CampaignDetail;
   mutationPending: string | null;
   interactionBlocked: boolean;
@@ -535,6 +538,23 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest }: {
         <dd>{detail.world_state.current_location}</dd>
         <dt>Objective</dt>
         <dd>{detail.world_state.active_objective}</dd>
+        {detail.adventure && (
+          <>
+            <dt>Adventure</dt>
+            <dd className="adventure-row">
+              <span>{detail.adventure.book}</span>
+              <label>
+                <span>Plot pull</span>
+                <select aria-label="Plot pull" value={detail.adventure.pull}
+                  onChange={(event) => void onSetPlotPull?.(event.target.value as PlotPull)}>
+                  <option value="loose">Loose: roam freely</option>
+                  <option value="normal">Normal</option>
+                  <option value="firm">Firm: stay on the story</option>
+                </select>
+              </label>
+            </dd>
+          </>
+        )}
         <dt>Scene</dt>
         <dd>{detail.world_state.scene_summary || detail.campaign.setting}</dd>
         {activeQuests.length > 0 && (

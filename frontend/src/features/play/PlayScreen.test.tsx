@@ -403,4 +403,18 @@ describe("PlayScreen recovery and accessibility", () => {
     });
     expect(screen.queryByRole("button", { name: /Inspiration/ })).toBeNull();
   });
+
+  test("an adventure campaign lets you set how firmly the GM steers", async () => {
+    const onSetPlotPull = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", { ...detail, adventure: { book: "Lost Mine of Phandelver", pull: "normal" } },
+      { onSetPlotPull });
+    expect(screen.getByText("Lost Mine of Phandelver")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Plot pull" }), "firm");
+    expect(onSetPlotPull).toHaveBeenCalledWith("firm");
+  });
+
+  test("no plot pull outside a published adventure", () => {
+    renderScreen(null, false, {}, "journal", { ...detail, adventure: null });
+    expect(screen.queryByRole("combobox", { name: "Plot pull" })).toBeNull();
+  });
 });

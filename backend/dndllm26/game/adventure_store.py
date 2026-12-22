@@ -72,6 +72,49 @@ def adventure_snapshot(session: Session, campaign_id: int) -> AdventureSnapshot 
         next_title=following.title if following else "",
         next_hooks=_strings(_notes(following).get("hooks")) if following else (),
         turns_off_plot=link.turns_off_plot,
+        steer_gently=PULLS[adventure_pull(session, campaign_id)][0],
+        steer_strongly=PULLS[adventure_pull(session, campaign_id)][1],
         notes_ready=current.status == "ready",
         section_titles=tuple(section.title for section in sections),
     )
+
+
+# How many turns off the plot before the GM brings a hook, then brings the plot to the hero.
+PULLS: dict[str, tuple[int, int]] = {"loose": (14, 28), "normal": (8, 16), "firm": (4, 8)}
+
+
+def adventure_pull(session: Session, campaign_id: int) -> str:
+    from dndllm26.db.models import GameEvent
+
+    payload = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "adventure_pull")
+        .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+    ).first()
+    pull = str(json.loads(payload).get("pull", "normal")) if payload else "normal"
+    return pull if pull in PULLS else "normal"
+
+
+def set_adventure_pull(session: Session, campaign_id: int, pull: str) -> str:
+    from dndllm26.core.errors import NotFoundError
+    from dndllm26.game.campaigns import add_event
+
+    if session.get(CampaignAdventure, campaign_id) is None:
+        raise NotFoundError("This campaign is not playing a published adventure.")
+    if pull not in PULLS:
+        raise ValueError(f"Unknown plot pull: {pull}")
+    add_event(session, campaign_id, "adventure_pull", {"pull": pull})
+    session.commit()
+    return pull
+
+
+def adventure_detail(session: Session, campaign_id: int) -> dict[str, str] | None:
+    """What the player may see: the book and the pull, never the chapters."""
+    link = session.get(CampaignAdventure, campaign_id)
+    if link is None:
+        return None
+    document = session.get(LoreDocument, link.document_id)
+    return {
+        "book": PurePath(document.filename).stem if document else "Adventure",
+        "pull": adventure_pull(session, campaign_id),
+    }

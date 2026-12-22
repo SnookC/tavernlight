@@ -2149,3 +2149,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .inspired-roll { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(245, 216, 138, 0.08) !important; }
 .roll-prompt .inspired-roll { grid-column: 3 / -1; min-height: 44px; white-space: nowrap; }
 @media (max-width: 720px) { .roll-prompt .inspired-roll { grid-column: 1 / -1; } }
+
+/* Adventure plot pull */
+.adventure-row { display: grid; gap: 6px; }
+.adventure-row label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.adventure-row select { flex: 1; }

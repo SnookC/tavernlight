@@ -377,13 +377,13 @@ def _adventure_block(context: CampaignContext) -> str:
         "Never force the hero's choice or block their way, and never mention this guidance "
         "out of character."
     )
-    if adventure.turns_off_plot >= STEER_STRONGLY_AFTER:
+    if adventure.turns_off_plot >= adventure.steer_strongly:
         lines.append(
             "The hero has roamed away from the main plot for a long time: now the plot comes to "
             "the hero. Someone or something from the current part reaches them where they are, "
             "in a way that fits the scene. " + rule
         )
-    elif adventure.turns_off_plot >= STEER_GENTLY_AFTER:
+    elif adventure.turns_off_plot >= adventure.steer_gently:
         lines.append(
             "The hero has roamed away from the main plot for a while. Bring a hook from the "
             "current part into the scene naturally: a messenger, a rumour, a sign, or a person "

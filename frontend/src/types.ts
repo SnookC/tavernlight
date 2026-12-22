@@ -120,7 +120,10 @@ export type CampaignDetail = {
   npcs?: NpcFeeling[];
   map?: TravelMapData;
   chronicle?: string[];
+  adventure?: { book: string; pull: PlotPull } | null;
 };
+
+export type PlotPull = "loose" | "normal" | "firm";
 
 export type TravelMapData = {
   places: { name: string; visits: number; current: boolean }[];

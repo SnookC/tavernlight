@@ -137,6 +137,10 @@ class CombatAction(BaseModel):
     destination_lane: Literal["front", "back"] | None = None
 
 
+class PlotPullRequest(BaseModel):
+    pull: Literal["loose", "normal", "firm"]
+
+
 class RollResolveRequest(BaseModel):
     use_inspiration: bool = False
 
@@ -314,6 +318,7 @@ class CampaignDetailOut(BaseModel):
     npcs: list[dict[str, str]] = []
     map: dict[str, object] = {}
     chronicle: list[str] = []
+    adventure: dict[str, str] | None = None
 
 
 class LoreDocumentOut(ORMModel):

@@ -13,6 +13,7 @@ from dndllm26.api.schemas import (
     CampaignOut,
     CampaignSummaryOut,
     CampaignUpdate,
+    PlotPullRequest,
     RestRequest,
     SuccessorIn,
 )
@@ -38,6 +39,7 @@ from dndllm26.game.campaigns import (
 )
 from dndllm26.game.progression import complete_quest, rest_party
 from dndllm26.game.recap import recap_for
+from dndllm26.game.adventure_store import set_adventure_pull
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -247,6 +249,14 @@ def finish_quest(
     session: Session = Depends(get_session),
 ) -> dict[str, object]:
     return complete_quest(session, campaign_id, quest_id)
+
+
+@router.patch("/{campaign_id}/adventure/pull")
+def plot_pull(
+    campaign_id: int, payload: PlotPullRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """How firmly the GM steers back toward the adventure's plot."""
+    return {"pull": set_adventure_pull(session, campaign_id, payload.pull)}
 
 
 @router.post("/{campaign_id}/recap")

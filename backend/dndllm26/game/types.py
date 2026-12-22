@@ -61,6 +61,8 @@ class AdventureSnapshot:
     next_title: str = ""
     next_hooks: tuple[str, ...] = ()
     turns_off_plot: int = 0
+    steer_gently: int = 8
+    steer_strongly: int = 16
     notes_ready: bool = True
     section_titles: tuple[str, ...] = ()
 

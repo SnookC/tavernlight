@@ -32,7 +32,7 @@ from dndllm26.game.spellcasting import spell_summary
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
-from dndllm26.game.adventure_store import adventure_snapshot
+from dndllm26.game.adventure_store import adventure_detail, adventure_snapshot
 from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
@@ -567,6 +567,7 @@ def campaign_detail(
         "npcs": npc_journal(session, campaign_id),
         "map": travel_map(session, campaign_id),
         "chronicle": _chronicle(session, campaign_id),
+        "adventure": adventure_detail(session, campaign_id),
         "campaign": campaign,
         "characters": characters,
         "turns": turns,
