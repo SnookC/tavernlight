@@ -117,6 +117,13 @@ export type CampaignDetail = {
   last_roll: RollResult | null;
   fallen?: FallenHero[];
   needs_successor?: boolean;
+  npcs?: NpcFeeling[];
+};
+
+export type NpcFeeling = {
+  name: string;
+  attitude: "hostile" | "wary" | "neutral" | "friendly" | "loyal";
+  note: string;
 };
 
 export type FallenHero = {

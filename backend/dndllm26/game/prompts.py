@@ -27,6 +27,8 @@ TRUE_GM_RULES = (
     "goals and may refuse, lie, bargain, or turn hostile. Actions the character could not "
     "possibly achieve simply fail. Information, treasure, and favours are earned, never handed "
     "out. Never soften a consequence: failure costs something, and heroes can die."
+    " Play every NPC consistent with how they feel about the hero: grudges and favours are"
+    " remembered, and feelings change only through what the hero does."
 )
 DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "
@@ -430,6 +432,7 @@ Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
+How NPCs feel about the hero: {"; ".join(context.world.npc_feelings) or "no one has strong feelings yet"}
 Selected references: {references or "None"}
 
 Player-character identity (authoritative): The human player controls {player_label}.
@@ -621,6 +624,17 @@ is not already an active quest; otherwise leave both empty. Never invent quests 
 """
 
 
+def _npc_tracking(current: WorldSnapshot | None) -> str:
+    known = "; ".join(current.npc_feelings) if current and current.npc_feelings else "none yet"
+    return f"""
+NPC feelings. Known so far: {known}
+In npc_attitudes add one line, "Name: feeling - short reason", for each named NPC whose feelings
+toward the hero clearly changed in this narration because of what the hero did or said. The feeling
+is one of: hostile, wary, neutral, friendly, loyal. Leave it empty when no one's feelings changed.
+Never include the hero or their companions.
+"""
+
+
 def _adventure_tracking(adventure: AdventureSnapshot | None) -> str:
     if adventure is None or not adventure.section_titles:
         return ""
@@ -708,7 +722,7 @@ had taken. Write each as a short item with its amount, e.g. "2 healing potions",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
 Leave both lists empty when nothing changed.
-{_quest_tracking(current)}{_adventure_tracking(adventure)}""".strip()
+{_quest_tracking(current)}{_npc_tracking(current)}{_adventure_tracking(adventure)}""".strip()
     return system, user
 
 

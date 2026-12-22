@@ -109,7 +109,7 @@ def test_schema_eight_migrates_without_changing_existing_campaign(settings) -> N
     with closing(sqlite3.connect(settings.database_path)) as db, db:
         db.execute("DROP TABLE modelprofilepreference")
         db.execute("DROP TABLE fallenhero")
-        for table in ("adventuresection", "adventurebook", "campaignadventure"):
+        for table in ("adventuresection", "adventurebook", "campaignadventure", "npcmemory"):
             db.execute(f"DROP TABLE {table}")
         db.execute("PRAGMA user_version=8")
     migrated = initialise_database(settings)
@@ -138,7 +138,7 @@ def test_schema_9_database_upgrades(settings) -> None:
     engine.dispose()
     with closing(sqlite3.connect(settings.database_path)) as db, db:
         db.execute("DROP TABLE fallenhero")
-        for table in ("adventuresection", "adventurebook", "campaignadventure"):
+        for table in ("adventuresection", "adventurebook", "campaignadventure", "npcmemory"):
             db.execute(f"DROP TABLE {table}")
         db.execute("PRAGMA user_version=9")
     migrated = initialise_database(settings)
@@ -167,7 +167,7 @@ def test_schema_10_save_gains_the_adventure_tables(settings) -> None:
         campaign_id = campaign.id
     engine.dispose()
     with closing(sqlite3.connect(settings.database_path)) as db, db:
-        for table in ("adventuresection", "adventurebook", "campaignadventure"):
+        for table in ("adventuresection", "adventurebook", "campaignadventure", "npcmemory"):
             db.execute(f"DROP TABLE {table}")
         db.execute("PRAGMA user_version=10")
     migrated = initialise_database(settings)
@@ -176,6 +176,34 @@ def test_schema_10_save_gains_the_adventure_tables(settings) -> None:
             assert session.get(Campaign, campaign_id).title == "The Shattered Gate"
             assert session.get(AdventureBook, 1) is None
         with closing(sqlite3.connect(settings.database_path)) as db:
-            assert db.execute("PRAGMA user_version").fetchone()[0] == 11
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 12
+    finally:
+        migrated.dispose()
+
+
+def test_schema_11_save_gains_npc_memory(settings) -> None:
+    """A Tavernlight 0.6.0 save (schema 11) opens in 0.7.0 and can remember NPCs."""
+    from sqlmodel import Session
+
+    from dndllm26.db.models import Campaign, NpcMemory
+
+    engine = initialise_database(settings)
+    with Session(engine) as session:
+        campaign = Campaign(title="The Shattered Gate")
+        session.add(campaign)
+        session.commit()
+        campaign_id = campaign.id
+    engine.dispose()
+    with closing(sqlite3.connect(settings.database_path)) as db, db:
+        db.execute("DROP TABLE npcmemory")
+        db.execute("PRAGMA user_version=11")
+    migrated = initialise_database(settings)
+    try:
+        with Session(migrated) as session:
+            assert session.get(Campaign, campaign_id).title == "The Shattered Gate"
+            session.add(NpcMemory(campaign_id=campaign_id, name="Mara", attitude="friendly"))
+            session.commit()
+        with closing(sqlite3.connect(settings.database_path)) as db:
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 12
     finally:
         migrated.dispose()

@@ -28,6 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
 from dndllm26.game.adventure_store import adventure_snapshot
 from dndllm26.game.inventory import with_starting_coins
@@ -273,6 +274,7 @@ def build_campaign_context(
                     .order_by(Quest.id)
                 ).all()
             ),
+            npc_feelings=npc_feelings(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -546,6 +548,7 @@ def campaign_detail(
     return {
         "fallen": fallen_heroes(session, campaign_id),
         "needs_successor": needs_successor(session, campaign_id),
+        "npcs": npc_journal(session, campaign_id),
         "campaign": campaign,
         "characters": characters,
         "turns": turns,

@@ -525,6 +525,24 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest }: {
             </dd>
           </>
         )}
+        {(detail.npcs?.length ?? 0) > 0 && (
+          <>
+            <dt>People</dt>
+            <dd>
+              <ul className="people-list" aria-label="People you've met">
+                {detail.npcs?.map((npc) => (
+                  <li key={npc.name}>
+                    <strong>{npc.name}</strong>
+                    <span className={`attitude attitude-${npc.attitude}`}>
+                      {npc.attitude.charAt(0).toUpperCase() + npc.attitude.slice(1)}
+                    </span>
+                    {npc.note && <small>{npc.note}</small>}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
         <dt>Progress</dt>
         <dd>
           {milestoneLabel(detail.campaign.milestone_points)}

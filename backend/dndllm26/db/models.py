@@ -438,3 +438,21 @@ class CampaignAdventure(SQLModel, table=True):
     current_position: int = 0
     turns_off_plot: int = 0
     updated_at: datetime = Field(default_factory=now_utc)
+
+
+class NpcMemory(SQLModel, table=True):
+    """How one NPC feels about the hero, and the last few reasons why."""
+
+    __table_args__ = (
+        CheckConstraint(
+            "attitude IN ('hostile', 'wary', 'neutral', 'friendly', 'loyal')",
+            name="ck_npcmemory_attitude",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    campaign_id: int = Field(index=True, foreign_key="campaign.id")
+    name: str = Field(max_length=60)
+    attitude: str = Field(default="neutral", max_length=20)
+    notes_json: str = "[]"
+    updated_at: datetime = Field(default_factory=now_utc, index=True)

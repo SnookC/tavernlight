@@ -38,6 +38,7 @@ class WorldSnapshot:
     recent_choices: tuple[str, ...] = ()
     recent_actions: tuple[str, ...] = ()
     active_quests: tuple[str, ...] = ()
+    npc_feelings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,3 +141,4 @@ class WorldUpdate:
     quest_started: str = ""
     quest_objective: str = ""
     quest_completed: str = ""
+    npc_attitudes: tuple[str, ...] = ()

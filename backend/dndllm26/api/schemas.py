@@ -307,6 +307,7 @@ class CampaignDetailOut(BaseModel):
     last_roll: DiceRollOut | None
     fallen: list[FallenHeroOut] = []
     needs_successor: bool = False
+    npcs: list[dict[str, str]] = []
 
 
 class LoreDocumentOut(ORMModel):

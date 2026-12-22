@@ -177,4 +177,5 @@ async def analyse_world_update(
         quest_started=_real_quest(extracted),
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=" ".join(extracted.quest_completed.split())[:160],
+        npc_attitudes=tuple(" ".join(line.split())[:240] for line in extracted.npc_attitudes[:6]),
     )

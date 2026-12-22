@@ -8,13 +8,14 @@ from typing import Any
 from sqlmodel import SQLModel, create_engine
 
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 # Tables added by each additive upgrade. Older saves are validated without them,
 # then create_all adds them in place.
 _ADDED_IN = {
     9: frozenset({"modelprofilepreference"}),
     10: frozenset({"fallenhero"}),
     11: frozenset({"adventurebook", "adventuresection", "campaignadventure"}),
+    12: frozenset({"npcmemory"}),
 }
 _OLDEST_SUPPORTED = 8
 

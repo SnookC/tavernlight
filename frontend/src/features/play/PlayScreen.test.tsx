@@ -332,4 +332,24 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getByText("Completed: Open the Gate")).toBeInTheDocument();
     expect(screen.getByText("Milestones: 1 · level 3 at 2")).toBeInTheDocument();
   });
+
+  test("the Journal lists the people you've met and how they feel about you", () => {
+    renderScreen(null, false, {}, "journal", {
+      ...detail,
+      npcs: [
+        { name: "Holt", attitude: "hostile", note: "you punched him" },
+        { name: "Mara", attitude: "friendly", note: "" }
+      ]
+    });
+    const people = screen.getByRole("list", { name: "People you've met" });
+    expect(within(people).getByText("Holt")).toBeInTheDocument();
+    expect(within(people).getByText("Hostile")).toHaveClass("attitude-hostile");
+    expect(within(people).getByText("you punched him")).toBeInTheDocument();
+    expect(within(people).getByText("Friendly")).toHaveClass("attitude-friendly");
+  });
+
+  test("no People section before you've met anyone", () => {
+    renderScreen(null, false, {}, "journal", { ...detail, npcs: [] });
+    expect(screen.queryByRole("list", { name: "People you've met" })).toBeNull();
+  });
 });
