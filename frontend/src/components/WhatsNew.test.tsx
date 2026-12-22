@@ -19,11 +19,11 @@ test("only versions after the one you last saw are listed", () => {
 });
 
 test("a returning player sees what changed once, then never again", () => {
-  window.localStorage.setItem("tavernlight.seenVersion", "0.19.6");
+  window.localStorage.setItem("tavernlight.seenVersion", CHANGELOG[3]!.version);
   const { unmount } = render(<WhatsNew hasCampaigns />);
   expect(screen.getByRole("dialog", { name: "What's new in Tavernlight" })).toBeInTheDocument();
-  expect(screen.getByText("Sleep matters")).toBeInTheDocument();
-  expect(screen.queryByText("Disadvantage")).toBeNull();
+  expect(screen.getByText(CHANGELOG[2]!.title)).toBeInTheDocument();
+  expect(screen.queryByText(CHANGELOG[3]!.title)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Got it" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   unmount();
