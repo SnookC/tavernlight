@@ -2284,4 +2284,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 /* After-fight summary under the outcome banner */
-.fight-summary { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; width: 100%; font-size: 0.9rem; opacity: 0.85; }
+.encounter-outcome:has(.fight-summary) { flex-wrap: wrap; }
+.fight-summary { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 0 25px; padding: 0; flex-basis: 100%; font-size: 0.9rem; color: var(--text); opacity: 0.85; }
