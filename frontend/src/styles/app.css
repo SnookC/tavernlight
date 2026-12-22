@@ -2186,3 +2186,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .how-to-play { display: grid; gap: 14px; }
 .how-to-play h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
 .how-to-play ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; line-height: 1.5; }
+.chronicle-more { margin-top: 8px; justify-self: start; background: none; border: 0; color: var(--gold); cursor: pointer; padding: 0; font-size: 13px; text-decoration: underline; }

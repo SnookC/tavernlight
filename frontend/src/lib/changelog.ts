@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.1",
+    title: "Fair prices",
+    items: [
+      "When you buy or sell, the GM uses the Player's Handbook price list, so a healing potion costs about 50 gp every time.",
+      "The Story so far shows the latest five entries, with a button to show them all."
+    ]
+  },
+  {
     version: "0.16.0",
     title: "The world keeps going",
     items: ["When a new day begins, the GM shows that the world moved on overnight: NPCs act on their own goals, news spreads, and old deeds come back around."]

@@ -1,0 +1,52 @@
+"""Standard prices from the 5e Player's Handbook, given to the GM when the hero shops."""
+
+from __future__ import annotations
+
+import re
+
+PRICES: dict[str, str] = {
+    "Potion of healing": "50 gp",
+    "Rations (1 day)": "5 sp",
+    "Rope, hempen (50 ft)": "1 gp",
+    "Torch": "1 cp",
+    "Lantern, hooded": "5 gp",
+    "Oil (flask)": "1 sp",
+    "Bedroll": "1 gp",
+    "Backpack": "2 gp",
+    "Waterskin": "2 sp",
+    "Healer's kit": "5 gp",
+    "Thieves' tools": "25 gp",
+    "Crowbar": "2 gp",
+    "Dagger": "2 gp",
+    "Shortsword": "10 gp",
+    "Longsword": "15 gp",
+    "Battleaxe": "10 gp",
+    "Shortbow": "25 gp",
+    "Longbow": "50 gp",
+    "Arrows (20)": "1 gp",
+    "Shield": "10 gp",
+    "Leather armor": "10 gp",
+    "Chain shirt": "50 gp",
+    "Chain mail": "75 gp",
+    "Riding horse": "75 gp",
+    "Inn stay, modest (per day)": "5 sp",
+    "Inn stay, comfortable (per day)": "8 sp",
+    "Meal, modest": "3 sp",
+    "Ale (mug)": "4 cp",
+}
+_SHOPPING = re.compile(
+    r"\b(buy|buys|bought|sell|sells|sold|shop|shops|store|merchant|trader|vendor|market|"
+    r"price|prices|cost|costs|how much|haggle|barter|purchase|pay for|hire)\b",
+    re.I,
+)
+
+
+def price_guide(action: str) -> str:
+    """The price list when the action is about buying or selling; empty otherwise."""
+    if not _SHOPPING.search(action):
+        return ""
+    listed = "; ".join(f"{item}: {price}" for item, price in PRICES.items())
+    return (
+        "Standard prices (Player's Handbook; merchants may haggle a little, and sell to the hero at "
+        f"these prices but buy for about half): {listed}."
+    )
