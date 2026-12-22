@@ -27,6 +27,7 @@ from dndllm26.game.catalog import (
     CLASSES,
     COMBAT_ACTIONS,
     ENEMIES,
+    slot_for,
     ability_modifier,
     normalise_resources,
     proficiency_bonus,
@@ -348,7 +349,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 if int(definition.get("min_level", 1)) > character.level:
                     continue
                 spell_level = str(definition.get("spell_level", ""))
-                if spell_level and resources.get("spell_slots", {}).get(spell_level, 0) <= 0:
+                slot = (
+                    slot_for(resources.get("spell_slots", {}), spell_level) if spell_level else None
+                )
+                if spell_level and slot is None:
                     continue
                 if (
                     definition.get("uses")
@@ -357,10 +361,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     continue
                 target_type = str(definition.get("target", "none"))
                 resource_label = None
-                if spell_level:
+                if spell_level and slot is not None:
                     resource_label = (
-                        f"Level {spell_level} slot · "
-                        f"{resources.get('spell_slots', {}).get(spell_level, 0)} remaining"
+                        f"Level {slot} slot · "
+                        f"{resources.get('spell_slots', {}).get(slot, 0)} remaining"
                     )
                 elif definition.get("uses"):
                     resource_label = (
@@ -681,9 +685,10 @@ def prepare_combat_action(
     )
     spell_level = str(definition.get("spell_level", ""))
     if spell_level:
-        if resources.get("spell_slots", {}).get(spell_level, 0) <= 0:
+        slot = slot_for(resources.get("spell_slots", {}), spell_level)
+        if slot is None:
             raise ValidationError("No spell slot remains for that action.")
-        resources["spell_slots"][spell_level] -= 1
+        resources["spell_slots"][slot] -= 1
     if definition.get("uses"):
         remaining = resources.get("class_uses", {}).get(action_id, 0)
         if remaining <= 0:

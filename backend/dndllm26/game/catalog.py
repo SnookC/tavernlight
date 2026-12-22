@@ -561,6 +561,14 @@ def spell_slots(character_class: str, level: int) -> dict[str, int]:
     return {str(index): value for index, value in enumerate(row, 1) if value}
 
 
+def slot_for(slots: dict[str, int], spell_level: str) -> str | None:
+    """The lowest free slot that can cast a spell of this level (a higher one if need be)."""
+    usable = sorted(
+        int(key) for key, left in slots.items() if int(key) >= int(spell_level) and left > 0
+    )
+    return str(usable[0]) if usable else None
+
+
 def normalise_resources(character_class: str, level: int, stored: dict[str, Any]) -> dict[str, Any]:
     resources = dict(stored)
     maximum_slots = spell_slots(character_class, level)

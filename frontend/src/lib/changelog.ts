@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.4",
+    title: "Use a bigger slot",
+    items: ["In fights, a spell whose own slots are used up can be cast with a higher-level slot, like in D&D."]
+  },
+  {
     version: "0.17.3",
     title: "High-level spells",
     items: ["New spells for levels 7 to 9: Ice Storm and Cone of Cold (Wizard), Guardian of Faith and Mass Cure Wounds (Cleric), Confusion and Mass Cure Wounds (Bard), Lightning Arrow (Ranger). Mass Cure Wounds heals the whole party at once."]

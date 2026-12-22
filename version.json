@@ -1,4 +1,4 @@
 {
-  "version": "0.17.3",
-  "notes": "4th- and 5th-level spells, including Mass Cure Wounds for the whole party."
+  "version": "0.17.4",
+  "notes": "Fight spells can use a higher-level slot when their own are gone."
 }

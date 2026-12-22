@@ -98,3 +98,62 @@ def test_mass_cure_wounds_heals_everyone_in_a_fight(engine) -> None:
         # Everyone is healed before the enemies' turn (which may hit back).
         assert "Tobin restores 18 HP to Tobin." in events
         assert "Tobin restores 18 HP to Wren." in events
+
+
+def test_a_spell_can_use_a_higher_slot_when_its_own_are_gone() -> None:
+    from dndllm26.game.catalog import slot_for
+
+    assert slot_for({"1": 0, "2": 1, "3": 2}, "1") == "2"
+    assert slot_for({"1": 2, "2": 1}, "1") == "1"
+    assert slot_for({"1": 0, "2": 0}, "1") is None
+    assert slot_for({"1": 3}, "2") is None
+
+
+def test_fights_offer_and_spend_a_higher_slot(engine) -> None:
+    import json
+
+    from dndllm26.game.combat import encounter_detail
+
+    with Session(engine) as session:
+        sheet = build_hero_sheet("Human", "Cleric")
+        hero = Hero(
+            name="Tobin",
+            ancestry="Human",
+            character_class="Cleric",
+            backstory="Brave.",
+            **{ability: sheet[ability] for ability in ABILITIES},
+            max_hp=sheet["max_hp"],
+            armor_class=sheet["armor_class"],
+            speed=sheet["speed"],
+        )
+        session.add(hero)
+        session.flush()
+        campaign = create_campaign(
+            session,
+            title="Slots",
+            setting="A keep",
+            tone="heroic",
+            protagonist_id=hero.id or 0,
+            companion_ids=[],
+            lore_document_ids=[],
+        )
+        tobin = session.exec(select(Character).where(Character.campaign_id == campaign.id)).one()
+        tobin.level = 3
+        tobin.resources_json = json.dumps({"spell_slots": {"1": 0, "2": 1}})
+        session.add(tobin)
+        session.flush()
+        encounter = start_encounter(session, campaign.id or 0, ["bandit"])
+        detail = encounter_detail(session, campaign.id or 0)
+        actions = {item["id"]: item for item in detail["legal_actions"]}
+        assert "cure_wounds" in actions
+        prepare_combat_action(
+            session,
+            campaign_id=campaign.id or 0,
+            encounter_id=encounter.id or 0,
+            idempotency_key="upcast-1",
+            action_id="cure_wounds",
+            target_id=None,
+            destination_lane=None,
+        )
+        session.refresh(tobin)
+        assert json.loads(tobin.resources_json)["spell_slots"] == {"1": 0, "2": 0}
