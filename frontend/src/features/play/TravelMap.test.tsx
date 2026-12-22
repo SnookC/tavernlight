@@ -40,3 +40,8 @@ test("names near the edge line up inward so they are never cut off", () => {
   expect(anchors).toContain("start");
   expect(anchors).toContain("end");
 });
+
+test("one place is not a map yet", () => {
+  const { container } = render(<TravelMap map={{ places: [{ name: "Lantern Gate", visits: 1, current: true }], routes: [] }} />);
+  expect(container).toBeEmptyDOMElement();
+});

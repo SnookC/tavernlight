@@ -15,7 +15,7 @@ export function TravelMap({ map }: { map: TravelMapData | undefined }) {
   const places = map?.places ?? [];
   const routes = map?.routes ?? [];
   const points = useMemo(() => layoutMap(places.length, routes, WIDTH, HEIGHT), [places.length, routes]);
-  if (places.length === 0) return null;
+  if (places.length < 2) return null; // one place is not a map yet
   const here = places.find((place) => place.current);
   const label = `Map of places you've visited.${here ? ` You are at ${here.name}.` : ""}`;
   return (

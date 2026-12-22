@@ -1,0 +1,120 @@
+export type ChangelogEntry = { version: string; title: string; items: string[] };
+
+/** Newest first. Plain words: this is what players read after an update. */
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.15.2",
+    title: "Small fixes",
+    items: [
+      "The Journal map now waits until you've been to two places.",
+      "This \"What's new\" window, so you never miss a feature after updating."
+    ]
+  },
+  {
+    version: "0.15.1",
+    title: "Your level 4 choice",
+    items: [
+      "At level 4 you choose your ability increase on the Party sheet: +2 to one ability or +1 to two.",
+      "The Party sheet shows every character in full; cards were squashed when you had companions."
+    ]
+  },
+  {
+    version: "0.15.0",
+    title: "More monsters",
+    items: ["Ten more monster types: guards, thugs, kobolds, orcs, hobgoblins, bugbears, zombies, giant rats, giant spiders and dire wolves. Each has its own fate if it beats you."]
+  },
+  {
+    version: "0.14.1",
+    title: "Companions and risky rests",
+    items: [
+      "An NPC who is friendly or loyal to you can join the party (up to 4). Companions can leave too.",
+      "A long rest outside an inn, town or other safe place has a 1-in-6 chance of being interrupted."
+    ]
+  },
+  {
+    version: "0.13.0",
+    title: "World clock",
+    items: ["The game keeps the day and time of day. The GM always knows when it is; a long rest wakes you next morning."]
+  },
+  {
+    version: "0.12.3",
+    title: "Conditions you can see",
+    items: [
+      "Conditions like Poisoned or Prone show on the Party sheet; hover to see what they do. They count in fights too.",
+      "Adventure campaigns have a Plot pull setting in the Journal: Loose, Normal or Firm."
+    ]
+  },
+  {
+    version: "0.12.0",
+    title: "Inspiration",
+    items: ["The GM can award Inspiration for great roleplay. Spend it on a dice check to roll two d20s and keep the higher."]
+  },
+  {
+    version: "0.11.0",
+    title: "The GM remembers",
+    items: [
+      "Older events are summarised into a Story so far that the GM reads every turn, so long campaigns aren't forgotten. It's in the Journal and your vault."
+    ]
+  },
+  {
+    version: "0.10.0",
+    title: "Danger is real",
+    items: [
+      "Outside fights, falls, traps and poison cost rolled hit points, and potions heal.",
+      "At 0 HP you are unconscious: a companion may stabilise you, otherwise death saves decide."
+    ]
+  },
+  {
+    version: "0.9.0",
+    title: "Spells follow the rules",
+    items: ["Outside fights the GM knows your spells and slots, and casting spends a slot. Long rests refill them."]
+  },
+  {
+    version: "0.8.0",
+    title: "Map",
+    items: ["The Journal draws the places you've been and the roads between them."]
+  },
+  {
+    version: "0.7.0",
+    title: "NPCs remember you",
+    items: ["Characters remember how they feel about you and why. The Journal lists the people you've met."]
+  },
+  {
+    version: "0.6.0",
+    title: "Previously on…",
+    items: ["Come back after a break and a short recap of your last session greets you."]
+  },
+  {
+    version: "0.5.0",
+    title: "Quests and levels",
+    items: ["The GM starts and completes quests from the story, and finishing them levels your party up."]
+  },
+  {
+    version: "0.4.0",
+    title: "Published adventures",
+    items: ["Mark an adventure PDF in Lore, then start a campaign from it. The GM follows its story but lets you roam."]
+  },
+  {
+    version: "0.3.0",
+    title: "A fairer GM",
+    items: ["Fewer pointless dice checks, failures that change the situation instead of dead ends, and less repetitive wording."]
+  }
+];
+
+function parts(version: string): number[] {
+  return version.split(".").map((part) => Number(part) || 0);
+}
+
+export function newer(a: string, b: string): boolean {
+  const [x, y] = [parts(a), parts(b)];
+  for (let index = 0; index < Math.max(x.length, y.length); index++) {
+    const diff = (x[index] ?? 0) - (y[index] ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return false;
+}
+
+/** Entries the player hasn't seen yet, newest first. */
+export function unseen(seen: string): ChangelogEntry[] {
+  return CHANGELOG.filter((entry) => newer(entry.version, seen));
+}

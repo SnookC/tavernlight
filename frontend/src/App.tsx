@@ -15,6 +15,7 @@ import { useCampaignPlay } from "./hooks/useCampaignPlay";
 import { deleteJson, downloadJson, errorMessage, getJson, getStatusJson, patchJson, postJson, uploadFile } from "./lib/api";
 import type { Campaign, CampaignPayload, Health, Hero, HeroPayload, LoreDocument } from "./types";
 import "./styles/app.css";
+import { WhatsNew } from "./components/WhatsNew";
 
 const CreateCampaignDialog = lazy(() => import("./features/campaigns/CreateCampaignDialog")
   .then((module) => ({ default: module.CreateCampaignDialog })));
@@ -39,6 +40,7 @@ function savedCampaignId(): number | null {
 
 export default function App() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignsLoaded, setCampaignsLoaded] = useState(false);
   const [activeId, setActiveIdState] = useState<number | null>(savedCampaignId);
   const [health, setHealth] = useState<Health | null>(null);
   const [heroes, setHeroes] = useState<Hero[]>([]);
@@ -69,6 +71,7 @@ export default function App() {
   const refreshCampaigns = useCallback(async () => {
     const rows = await getJson<Campaign[]>("/campaigns?include_archived=true");
     setCampaigns(rows);
+    setCampaignsLoaded(true);
     setActiveIdState((current) => {
       if (current && rows.some((campaign) => campaign.id === current && !campaign.archived_at)) return current;
       const next = rows.find((campaign) => !campaign.archived_at)?.id ?? null;
@@ -221,6 +224,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <a href="#main-play" className="skip-link">Skip to adventure</a>
+      <WhatsNew hasCampaigns={campaignsLoaded ? campaigns.length > 0 : undefined} />
       <header className="topbar">
         <div className="brand"><span className="brand-mark"><img src="/favicon.png" alt="" width={34} height={34} /></span>
           <div><strong>Tavernlight</strong><small>Your AI Game Master</small></div></div>

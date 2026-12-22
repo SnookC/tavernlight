@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { CHANGELOG, unseen } from "../lib/changelog";
+import version from "../../../version.json";
+import { WhatsNew } from "./WhatsNew";
+
+afterEach(cleanup);
+beforeEach(() => window.localStorage.clear());
+
+test("the changelog's newest entry is the version being released", () => {
+  expect(CHANGELOG[0]?.version).toBe(version.version);
+});
+
+test("only versions after the one you last saw are listed", () => {
+  expect(unseen("0.14.1").map((entry) => entry.version)).toEqual(["0.15.2", "0.15.1", "0.15.0"]);
+  expect(unseen(CHANGELOG[0]!.version)).toEqual([]);
+});
+
+test("a returning player sees what changed once, then never again", () => {
+  window.localStorage.setItem("tavernlight.seenVersion", "0.14.1");
+  const { unmount } = render(<WhatsNew hasCampaigns />);
+  expect(screen.getByRole("dialog", { name: "What's new in Tavernlight" })).toBeInTheDocument();
+  expect(screen.getByText("More monsters")).toBeInTheDocument();
+  expect(screen.queryByText("World clock")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  unmount();
+  render(<WhatsNew hasCampaigns />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("someone who played before this window existed sees everything since 0.2.0", () => {
+  render(<WhatsNew hasCampaigns />);
+  expect(screen.getByText("A fairer GM")).toBeInTheDocument();
+});
+
+test("a brand-new player is not shown a history lesson", () => {
+  render(<WhatsNew hasCampaigns={false} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(window.localStorage.getItem("tavernlight.seenVersion")).toBe(CHANGELOG[0]!.version);
+});
