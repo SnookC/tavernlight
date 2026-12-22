@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
+from dndllm26.db.models import Combatant
 from dndllm26.game.action_help import describe_action
 from dndllm26.game.combat import encounter_detail, turn_undead
 from tests.game.test_barbarian_paladin import _fight
@@ -22,6 +23,16 @@ def test_failed_saves_send_the_undead_running_and_the_living_ignore_it() -> None
 def test_clerics_can_turn_undead_from_level_two(engine) -> None:
     with Session(engine) as session:
         encounter, _me = _fight(session, "Cleric", level=2)
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "turn_undead" not in ids  # only offered when undead are in the fight
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).first()
+        foe.resources_json = '{"enemy_key": "skeleton"}'
+        session.add(foe)
+        session.commit()
         ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
         assert "turn_undead" in ids
     assert "undead" in describe_action("turn_undead").lower()

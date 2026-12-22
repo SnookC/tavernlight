@@ -359,6 +359,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     and protagonist.current_hp >= protagonist.max_hp
                 ):
                     continue
+                if action_id == "turn_undead" and not any(
+                    item.side == "enemy" and not item.defeated and enemy_key(item) in UNDEAD
+                    for item in combatants
+                ):
+                    continue
                 spell_level = str(definition.get("spell_level", ""))
                 slot = (
                     slot_for(resources.get("spell_slots", {}), spell_level) if spell_level else None
