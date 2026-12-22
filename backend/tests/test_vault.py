@@ -203,6 +203,8 @@ def test_the_campaign_note_tells_the_story_so_far(settings, tmp_path) -> None:
         overview = (vault / "Campaigns" / "Marsh Road" / "Marsh Road.md").read_text("utf-8")
         assert "## Story so far" in overview
         assert "Ash crossed the marsh and swore to find the bell." in overview
+        assert "## Adventure so far" in overview
+        assert "| Fights won | 0 |" in overview
 
 
 def test_place_notes_link_the_roads_between_them(settings, tmp_path) -> None:

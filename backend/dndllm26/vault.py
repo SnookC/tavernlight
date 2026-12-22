@@ -46,6 +46,22 @@ _BAD_CHARS = re.compile(r'[<>:"/\\|?*#^\[\]\x00-\x1f]')
 _SPEAKERS = {"Player": "You", "DM": "Game Master", "Roll": "Dice", "System": "Game"}
 
 
+_TALLY_ROWS = (
+    ("moves", "Moves made"),
+    ("fights_won", "Fights won"),
+    ("fights_fled", "Fights fled"),
+    ("foes_defeated", "Foes defeated"),
+    ("natural_20s", "Natural 20s"),
+    ("natural_1s", "Natural 1s"),
+    ("gold_found", "Coin found (gp)"),
+)
+
+
+def _tally_table(tally: dict[str, int]) -> str:
+    rows = "".join(f"| {label} | {tally.get(key, 0)} |\n" for key, label in _TALLY_ROWS)
+    return "\n## Adventure so far\n\n| | |\n|---|---|\n" + rows
+
+
 def safe_name(value: str, fallback: str = "Untitled") -> str:
     """A Windows- and Obsidian-safe note name."""
     cleaned = _BAD_CHARS.sub(" ", value)
@@ -203,6 +219,7 @@ class CampaignVault:
         place_links = [f"[[{safe_name(p)}]]" for p in places]
 
         from dndllm26.game.chronicle import chronicle_entries
+        from dndllm26.game.tally import campaign_tally
 
         story = chronicle_entries(session, campaign.id or 0)
         overview = (
@@ -220,6 +237,7 @@ class CampaignVault:
             + f"- **Goal:** {state.active_objective if state else 'Find an adventure.'}\n"
             + (f"- **Scene:** {state.scene_summary}\n" if state and state.scene_summary else "")
             + ("\n## Story so far\n\n" + "\n\n".join(story) + "\n" if story else "")
+            + _tally_table(campaign_tally(session, campaign.id or 0))
             + "\n## Party\n\n"
             + _bullets(party_links)
             + (

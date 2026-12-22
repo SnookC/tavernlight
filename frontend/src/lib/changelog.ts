@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.1",
+    title: "Tally in the vault",
+    items: ["Each campaign's page in your Obsidian vault now has an \"Adventure so far\" table: moves, fights, foes, natural 20s and 1s, and coin found."]
+  },
+  {
     version: "0.20.0",
     title: "Surrender",
     items: ["When beaten people lose their nerve (bandits, cultists, guards, goblins and the like), they may throw down their weapons and surrender instead of running. Now you decide what to do with your prisoners. Beasts and monsters still just run."]
