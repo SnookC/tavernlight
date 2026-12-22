@@ -34,6 +34,7 @@ import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
 import { ChroniclePanel } from "./ChroniclePanel";
 import { StorySearch } from "./StorySearch";
+import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
 import { actionName, readResources } from "../../lib/resources";
@@ -626,7 +627,7 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadShee
         {characters.map((character) => (
           <article key={character.id}>
             <Shield size={18} aria-hidden="true" />
-            <h2>{character.name}</h2>
+            <h2><ClassIcon characterClass={character.character_class} size={18} /> {character.name}</h2>
             <p>
               Level {character.level} {character.ancestry} {character.character_class} · {character.role}
             </p>

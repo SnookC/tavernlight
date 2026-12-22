@@ -1,3 +1,4 @@
+import { ClassIcon } from "../../components/ClassIcon";
 import { Edit3, Plus, Save, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
@@ -127,7 +128,7 @@ export function HeroManager({
         {heroes.length === 0 && <p className="empty-note">No reusable heroes yet. Create one to begin an adventure.</p>}
         {heroes.map((hero) => (
           <article className="hero-row" key={hero.id}>
-            <Shield size={16} aria-hidden="true" />
+            <ClassIcon characterClass={hero.character_class} />
             <div>
               <strong>{hero.name}</strong>
               <small>
