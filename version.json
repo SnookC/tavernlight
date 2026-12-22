@@ -1,4 +1,4 @@
 {
-  "version": "0.19.6",
-  "notes": "Disadvantage on checks from poison, fear and exhaustion."
+  "version": "0.19.7",
+  "notes": "Exhaustion after a day and night without a long rest."
 }

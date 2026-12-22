@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.7",
+    title: "Sleep matters",
+    items: ["Push on through a whole day and night without a long rest and the party becomes exhausted: disadvantage on checks and -2 to attacks until you take a long rest. Older saves start counting from today."]
+  },
+  {
     version: "0.19.6",
     title: "Disadvantage",
     items: [

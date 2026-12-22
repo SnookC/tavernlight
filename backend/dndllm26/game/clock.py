@@ -51,13 +51,19 @@ def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
     if time == now:
         return
     if TIMES.index(time) < TIMES.index(now):
+        from dndllm26.game.fatigue import new_day_without_rest
+
+        new_day_without_rest(session, campaign_id, day, day + 1)
         day += 1
     _set(session, campaign_id, day, time)
 
 
 def sleep_until_morning(session: Session, campaign_id: int) -> None:
+    from dndllm26.game.fatigue import mark_rested
+
     day, _now = current_time(session, campaign_id)
     _set(session, campaign_id, day + 1, "morning")
+    mark_rested(session, campaign_id, day + 1)
 
 
 def weather_for(campaign_id: int, day: int) -> str:
