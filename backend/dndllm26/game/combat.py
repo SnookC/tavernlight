@@ -44,6 +44,7 @@ _ENCOUNTER_CONDITIONS = {
     "hindered",
     "inspired",
     "burned",
+    "wild_shape",
     "mage_armor",
     "marked",
     "raging",
@@ -882,10 +883,14 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if definition.get("target") == "party"
             else [target or actor]
         )
-        for recipient in targets:
-            _add_condition(recipient, str(definition["condition"]))
-            session.add(recipient)
-        events.append(f"{definition['label']} takes effect.")
+        if definition.get("condition") == "wild_shape":
+            start_wild_shape(actor, events)
+            session.add(actor)
+        else:
+            for recipient in targets:
+                _add_condition(recipient, str(definition["condition"]))
+                session.add(recipient)
+            events.append(f"{definition['label']} takes effect.")
     elif kind in {"auto_damage", "area_damage"}:
         targets = (
             [
@@ -910,7 +915,9 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         if roll.outcome == "success":
             damage_formula = attack_damage_formula(
                 action_id,
-                str(definition.get("damage", actor.damage_formula)),
+                WILD_SHAPE_BITE
+                if action_id == "weapon_attack" and "wild_shape" in _conditions(actor)
+                else str(definition.get("damage", actor.damage_formula)),
                 _character_level(session, actor),
             )
             if (
@@ -1052,6 +1059,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
+            if target.side == "party":
+                damage = wild_shape_absorb(target, damage, events)
             before = damage
             if target.side == "party":
                 damage = uncanny_dodge(
@@ -1254,6 +1263,33 @@ def stunning_strike(
     _add_condition(target, "stunned")
     events.append(f"{target.name} is stunned and will lose its next turn.")
     return True
+
+
+WILD_SHAPE_HP = 11  # a wolf
+WILD_SHAPE_BITE = "2d4+2"
+
+
+def start_wild_shape(actor: Combatant, events: list[str]) -> None:
+    resources = json.loads(actor.resources_json or "{}")
+    resources["wild_hp"] = WILD_SHAPE_HP
+    actor.resources_json = json.dumps(resources)
+    _add_condition(actor, "wild_shape")
+    events.append(f"{actor.name} becomes a wolf ({WILD_SHAPE_HP} HP of wolf to lose first).")
+
+
+def wild_shape_absorb(target: Combatant, damage: int, events: list[str]) -> int:
+    """Damage comes off the beast form first; what's left over hits the druid."""
+    if "wild_shape" not in _conditions(target) or damage <= 0:
+        return damage
+    resources = json.loads(target.resources_json or "{}")
+    wild = int(resources.get("wild_hp", 0))
+    taken = min(wild, damage)
+    resources["wild_hp"] = wild - taken
+    target.resources_json = json.dumps(resources)
+    if resources["wild_hp"] <= 0:
+        _remove_condition(target, "wild_shape")
+        events.append(f"{target.name} drops out of wolf form.")
+    return damage - taken
 
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:

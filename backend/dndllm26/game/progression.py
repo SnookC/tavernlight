@@ -120,7 +120,13 @@ def song_of_rest_roll() -> int:
 
 
 # Class features the rules give back on a short rest.
-SHORT_REST_USES = ("second_wind", "action_surge", "flurry_of_blows", "turn_undead")
+SHORT_REST_USES = (
+    "second_wind",
+    "action_surge",
+    "flurry_of_blows",
+    "turn_undead",
+    "wild_shape",
+)
 # Conditions that wear off within the hour a short rest takes.
 SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
 

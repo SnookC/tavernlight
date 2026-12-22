@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.2",
+    title: "Wild Shape",
+    items: ["From level 2, Druids can Wild Shape into a wolf twice per short rest. Hits come off the wolf's 11 HP first, the wolf bites for 2d4+2, and when the wolf falls the druid is left standing."]
+  },
+  {
     version: "0.23.1",
     title: "Destroy Undead",
     items: ["From level 5, skeletons and zombies that fail to resist a Cleric's Turn Undead crumble to dust instead of running."]

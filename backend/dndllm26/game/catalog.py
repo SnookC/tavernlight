@@ -147,6 +147,7 @@ CLASSES: dict[str, dict[str, Any]] = {
         "equipment": ["quarterstaff", "leather armor", "wooden shield", "druidic focus"],
         "actions": [
             "produce_flame",
+            "wild_shape",
             "cure_wounds",
             "healing_word",
             "thunderwave",
@@ -439,6 +440,14 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "kind": "attack",
         "target": "enemy",
         "damage": "2d6+3",
+        "min_level": 2,
+        "uses": 2,
+    },
+    "wild_shape": {
+        "label": "Wild Shape (wolf)",
+        "kind": "condition",
+        "target": "self",
+        "condition": "wild_shape",
         "min_level": 2,
         "uses": 2,
     },

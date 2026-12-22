@@ -5,6 +5,7 @@ const EFFECTS: Record<string, string> = {
   frightened: "−2 to your attacks in fights and disadvantage on checks. A short rest ends it.",
   exhausted: "−2 to your attacks in fights and disadvantage on checks. A long rest ends it.",
   raging: "+2 weapon damage and half damage from blows until the fight ends.",
+  wild_shape: "In wolf form: hits come off the wolf's 11 HP first, and your bite does 2d4+2.",
   blinded: "−2 to attacks and −2 to defense in fights.",
   prone: "−2 to attacks and −2 to defense in fights. Stand up to end it.",
   restrained: "−2 to attacks and −2 to defense in fights.",
