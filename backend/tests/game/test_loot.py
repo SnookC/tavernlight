@@ -24,9 +24,9 @@ def test_people_carry_coin_and_beasts_carry_nothing() -> None:
 
 
 def test_a_healing_potion_turns_up_on_a_six_among_people_only() -> None:
-    assert "potion of healing" in roll_loot(["cultist"], dice=Die(6))
-    assert "potion of healing" not in roll_loot(["cultist"], dice=Die(5))
-    assert "potion of healing" not in roll_loot(["wolf"], dice=Die(6))
+    assert "healing potion" in roll_loot(["cultist"], dice=Die(6))
+    assert "healing potion" not in roll_loot(["cultist"], dice=Die(5))
+    assert "healing potion" not in roll_loot(["wolf"], dice=Die(6))
 
 
 def test_a_won_fight_puts_the_coin_in_the_heros_pack_with_a_note(engine, monkeypatch) -> None:
@@ -77,7 +77,7 @@ def test_the_gm_retelling_the_find_does_not_pay_out_twice(engine, monkeypatch) -
         return Update(location="", objective="", summary="", choices=(), items_gained=items_gained)
 
     monkeypatch.setattr(
-        loot_module, "roll_loot", lambda keys, dice=None: ["12 sp", "potion of healing"]
+        loot_module, "roll_loot", lambda keys, dice=None: ["12 sp", "healing potion"]
     )
     with Session(engine) as session:
         encounter, foes = _fight(session, ["bandit", "bandit"])
@@ -98,4 +98,4 @@ def test_the_gm_retelling_the_find_does_not_pay_out_twice(engine, monkeypatch) -
         session.refresh(hero)
         items = json.loads(hero.inventory_json)
         assert "24 sp" in items
-        assert "potion of healing" in items and "torn map" in items
+        assert "healing potion" in items and "torn map" in items

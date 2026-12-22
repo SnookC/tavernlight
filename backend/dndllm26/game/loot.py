@@ -38,7 +38,7 @@ LOOT: dict[str, tuple[str, str, int] | None] = {
 PEOPLE = frozenset(
     {"bandit", "bugbear", "cultist", "goblin", "guard", "hobgoblin", "kobold", "orc", "thug"}
 )
-POTION = "potion of healing"
+POTION = "healing potion"
 LOOT_EVENT = "loot_found"
 _SMALL_TO_LARGE = ("cp", "sp", "ep", "gp", "pp")
 

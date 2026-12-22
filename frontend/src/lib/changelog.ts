@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.6",
+    title: "Potions in a fight",
+    items: [
+      "With a healing potion in your pack, fights now offer Drink Healing Potion: 2d4+2 HP back, and the chip shows how many you have left.",
+      "Potions found on beaten foes now stack with the ones you started with."
+    ]
+  },
+  {
     version: "0.18.5",
     title: "Repeat your last move",
     items: ["Press the up arrow in an empty action box to bring back your last move, ready to tweak and send again."]

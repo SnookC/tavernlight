@@ -34,6 +34,7 @@ from dndllm26.game.catalog import (
 )
 from dndllm26.game import style
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
     "blessed",
@@ -340,6 +341,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "dodge",
                     "flee",
                     *CLASSES[character.character_class]["actions"],
+                    *(["drink_potion"] if potions_in_pack(character)[1] else []),
                 ]
             )
             for action_id in dict.fromkeys(action_ids):
@@ -370,6 +372,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     resource_label = (
                         f"{resources.get('class_uses', {}).get(action_id, 0)} uses remaining"
                     )
+                elif definition.get("item"):
+                    resource_label = f"{potions_in_pack(character)[1]} in your pack"
                 legal_actions.append(
                     {
                         "id": action_id,
@@ -694,6 +698,13 @@ def prepare_combat_action(
         if remaining <= 0:
             raise ValidationError("That class feature has no uses remaining.")
         resources["class_uses"][action_id] = remaining - 1
+    if definition.get("item"):
+        name, count = potions_in_pack(character)
+        if not count:
+            raise ValidationError("There is no healing potion in your pack.")
+        character.inventory_json = json.dumps(
+            apply_inventory_changes(json.loads(character.inventory_json or "[]"), [], [name])
+        )
     character.resources_json = json.dumps(resources)
     actor.resources_json = character.resources_json
     session.add(character)
@@ -1197,6 +1208,18 @@ def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> lis
     from dndllm26.game.fate import apply_defeat
 
     return apply_defeat(session, encounter, events)
+
+
+POTION_NAMES = frozenset({"healing potion", "potion of healing"})
+
+
+def potions_in_pack(character: Character) -> tuple[str, int]:
+    """The pack's healing-potion entry name and how many there are (both spellings count)."""
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(entry)
+        if parsed and parsed[0] in POTION_NAMES:
+            return parsed[0], parsed[1]
+    return "healing potion", 0
 
 
 FEARLESS = frozenset({"skeleton", "zombie", "wight"})
