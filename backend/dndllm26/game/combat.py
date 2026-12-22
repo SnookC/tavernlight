@@ -1972,18 +1972,26 @@ def check_morale(
         item.resources_json = json.dumps(resources)
         item.defeated = True
         session.add(item)
-    if surrender:
-        events.append(
-            f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
-            f"{', '.join(names)} throw down their weapons and surrender."
-        )
-    else:
-        events.append(
-            f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
-            f"{', '.join(names)} break and flee."
-        )
+    events.append(
+        f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
+        + morale_line(names, surrender=surrender)
+    )
     _finish_victory(session, encounter, events)
     return True
+
+
+def morale_line(names: list[str], *, surrender: bool) -> str:
+    """'Priest throws down its weapon and surrenders.' / 'Orc 1 and Orc 2 break and flee.'"""
+    who = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    if len(names) == 1:
+        return (
+            f"{who} throws down its weapon and surrenders."
+            if surrender
+            else f"{who} breaks and flees."
+        )
+    return (
+        f"{who} throw down their weapons and surrender." if surrender else f"{who} break and flee."
+    )
 
 
 def _settle_if_decided(session: Session, encounter: Encounter, events: list[str]) -> bool:

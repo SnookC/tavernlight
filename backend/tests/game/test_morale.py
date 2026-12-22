@@ -75,7 +75,7 @@ def test_when_half_the_bandits_fall_a_failed_nerve_sends_the_rest_running(engine
         events: list[str] = []
         assert check_morale(session, encounter, events, dice=Die(4)) is True
         assert encounter.status == "victory"
-        assert any("break and flee" in event for event in events)
+        assert any("breaks and flees" in event for event in events)  # one bandit left
         session.refresh(foes[1])
         assert foes[1].defeated and json.loads(foes[1].resources_json)["fled"] is True
 
@@ -188,4 +188,19 @@ def test_beasts_never_surrender(engine) -> None:
         _down(session, foes[0])
         events: list[str] = []
         assert check_morale(session, encounter, events, dice=Rolls(4, 1)) is True
-        assert any("break and flee" in event for event in events)
+        assert any("breaks and flees" in event for event in events)  # one wolf left
+
+
+def test_a_lone_survivor_surrenders_in_the_singular() -> None:
+    from dndllm26.game.combat import morale_line
+
+    assert morale_line(["Priest"], surrender=True).endswith(
+        "Priest throws down its weapon and surrenders."
+    )
+    assert morale_line(["Bandit 1", "Bandit 2"], surrender=True).endswith(
+        "Bandit 1 and Bandit 2 throw down their weapons and surrender."
+    )
+    assert morale_line(["Wolf"], surrender=False).endswith("Wolf breaks and flees.")
+    assert morale_line(["Orc 1", "Orc 2", "Orc 3"], surrender=False).endswith(
+        "Orc 1, Orc 2 and Orc 3 break and flee."
+    )
