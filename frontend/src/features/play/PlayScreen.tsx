@@ -33,6 +33,7 @@ import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
 import { ChroniclePanel } from "./ChroniclePanel";
 import { StorySearch } from "./StorySearch";
+import { TallyPanel } from "./TallyPanel";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
@@ -242,6 +243,7 @@ export function PlayScreen({
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />
+          <TallyPanel tally={detail.tally} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}

@@ -26,8 +26,11 @@ def test_the_potion_action_appears_only_with_a_potion_in_the_pack(engine) -> Non
         hero = _hero(session, encounter.campaign_id)
         hero.inventory_json = json.dumps(["torch", "10 gp"])
         session.add(hero)
-        me = session.exec(select(Combatant).where(
-            Combatant.encounter_id == encounter.id, Combatant.side == "party")).one()
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
         me.current_hp = 1
         session.add(me)
         session.commit()
@@ -96,8 +99,11 @@ def test_no_potion_offered_at_full_health(engine) -> None:
         hero = _hero(session, encounter.campaign_id)
         hero.inventory_json = json.dumps(["healing potion"])
         session.add(hero)
-        me = session.exec(select(Combatant).where(
-            Combatant.encounter_id == encounter.id, Combatant.side == "party")).one()
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
         me.current_hp = me.max_hp
         session.add(me)
         session.commit()

@@ -295,3 +295,11 @@ def test_the_story_can_be_searched(settings) -> None:
             ).status_code
             == 422
         )
+
+
+def test_campaign_detail_carries_the_tally(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        tally = client.get(f"/api/campaigns/{campaign['id']}").json()["tally"]
+        assert tally["fights_won"] == 0 and tally["moves"] == 0

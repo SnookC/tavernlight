@@ -2230,3 +2230,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .reading-size label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .reading-size label.chosen { border-color: var(--gold-deep); color: var(--gold); }
 .reading-size input { accent-color: var(--gold-deep); }
+
+.tally-panel dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+.tally-panel dl > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.tally-panel dt { color: var(--muted); font-size: 12px; }
+.tally-panel dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--gold); }

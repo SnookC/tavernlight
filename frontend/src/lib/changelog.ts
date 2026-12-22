@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.9",
+    title: "Adventure so far",
+    items: ["The Journal shows your adventure in numbers: moves made, fights won and fled, foes defeated, natural 20s and 1s, and coin found."]
+  },
+  {
     version: "0.18.8",
     title: "Story text size",
     items: ["Settings has a new Reading section: make the story text smaller, larger or largest. Your choice is remembered."]

@@ -340,6 +340,7 @@ class CampaignDetailOut(BaseModel):
     npcs: list[dict[str, str]] = []
     map: dict[str, object] = {}
     chronicle: list[str] = []
+    tally: dict[str, int] = {}
     adventure: dict[str, str] | None = None
     clock: dict[str, object] = {}
     avoid: str = ""

@@ -120,6 +120,7 @@ export type CampaignDetail = {
   npcs?: NpcFeeling[];
   map?: TravelMapData;
   chronicle?: string[];
+  tally?: Tally;
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };
   avoid?: string;
@@ -394,4 +395,14 @@ export interface StoryHit {
   turn_number: number;
   speaker: string;
   snippet: string;
+}
+
+export interface Tally {
+  moves: number;
+  fights_won: number;
+  fights_fled: number;
+  foes_defeated: number;
+  natural_20s: number;
+  natural_1s: number;
+  gold_found: number;
 }
