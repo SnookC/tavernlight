@@ -2223,3 +2223,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .story-hits li { border-left: 2px solid var(--gold-deep); padding: 2px 0 2px 10px; }
 .story-hits small { color: var(--muted); }
 .story-hits p { margin: 2px 0 0; }
+.story-hits mark { background: transparent; color: var(--gold); font-weight: 700; }

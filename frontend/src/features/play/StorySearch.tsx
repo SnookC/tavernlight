@@ -3,6 +3,13 @@ import type { StoryHit } from "../../types";
 
 const WHO: Record<string, string> = { DM: "GM", Player: "You", Roll: "Roll" };
 
+function highlighted(text: string, query: string) {
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.split(new RegExp(`(${escaped})`, "gi")).map((part, index) =>
+    index % 2 === 1 ? <mark key={index}>{part}</mark> : part
+  );
+}
+
 /** Find an old moment in a long story: a name, a clue, a promise. */
 export function StorySearch({ onSearch }: { onSearch?: (query: string) => Promise<StoryHit[]> }) {
   const [query, setQuery] = useState("");
@@ -41,7 +48,7 @@ export function StorySearch({ onSearch }: { onSearch?: (query: string) => Promis
           {hits.map((hit) => (
             <li key={hit.turn_id}>
               <small>{WHO[hit.speaker] ?? hit.speaker} · turn {hit.turn_number}</small>
-              <p>{hit.snippet}</p>
+              <p>{searched ? highlighted(hit.snippet, searched) : hit.snippet}</p>
             </li>
           ))}
         </ol>

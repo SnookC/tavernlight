@@ -15,9 +15,11 @@ test("finds an old moment and shows who said it and when", async () => {
   render(<StorySearch onSearch={onSearch} />);
   await userEvent.type(screen.getByRole("searchbox", { name: "Search the story" }), "berta{Enter}");
   expect(onSearch).toHaveBeenCalledWith("berta");
-  expect(await screen.findByText("a stout woman named Berta Hollow…")).toBeInTheDocument();
+  expect(await screen.findByText((_text, element) => element?.tagName === "P" && element.textContent === "a stout woman named Berta Hollow…")).toBeInTheDocument();
   expect(screen.getByText("GM · turn 12")).toBeInTheDocument();
   expect(screen.getByText("You · turn 5")).toBeInTheDocument();
+  expect(document.querySelectorAll("mark")).toHaveLength(2);
+  expect(document.querySelector("mark")?.textContent).toBe("Berta");
 });
 
 test("says so when nothing matches, and ignores one-letter searches", async () => {
