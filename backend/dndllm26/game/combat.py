@@ -33,7 +33,7 @@ from dndllm26.game.catalog import (
     proficiency_bonus,
 )
 from dndllm26.game import style
-from dndllm26.game.dice import roll_formula
+from dndllm26.game.dice import RandomSource, roll_formula
 
 _ENCOUNTER_CONDITIONS = {
     "blessed",
@@ -949,6 +949,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
     protagonist_index = combatants.index(protagonist)
     turn_order = combatants[protagonist_index + 1 :] + combatants[:protagonist_index]
     for actor in turn_order:
+        if check_morale(session, encounter, events):
+            return
         if actor.defeated or actor.current_hp <= 0:
             continue
         if style.is_true() and actor.side == "party" and _is_dying(protagonist):
@@ -1187,6 +1189,52 @@ def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> lis
     return apply_defeat(session, encounter, events)
 
 
+FEARLESS = frozenset({"skeleton", "zombie", "wight"})
+MORALE_DC = 10
+
+
+def check_morale(
+    session: Session,
+    encounter: Encounter,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """Once half the enemy side has fallen, the rest test their nerve once. True if they fled."""
+    if encounter.status != "active":
+        return False
+    enemies = [item for item in _combatants(session, encounter.id) if item.side == "enemy"]
+    standing = [item for item in enemies if not item.defeated]
+    if len(enemies) < 2 or not standing or (len(enemies) - len(standing)) * 2 < len(enemies):
+        return False
+    if any(json.loads(item.resources_json or "{}").get("morale_checked") for item in standing):
+        return False
+    if all(enemy_key(item) in FEARLESS for item in standing):
+        return False
+    nerve = roll_formula("1d20", random_source=dice).total
+    for item in standing:
+        resources = json.loads(item.resources_json or "{}")
+        resources["morale_checked"] = True
+        item.resources_json = json.dumps(resources)
+        session.add(item)
+    if nerve >= MORALE_DC:
+        events.append(f"Morale check: {nerve} vs DC {MORALE_DC}. The enemy holds its ground.")
+        return False
+    names = sorted({item.name for item in standing})
+    for item in standing:
+        resources = json.loads(item.resources_json)
+        resources["fled"] = True
+        item.resources_json = json.dumps(resources)
+        item.defeated = True
+        session.add(item)
+    events.append(
+        f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
+        f"{', '.join(names)} break and flee."
+    )
+    _finish_victory(session, encounter, events)
+    return True
+
+
 def _settle_if_decided(session: Session, encounter: Encounter, events: list[str]) -> bool:
     """End the fight if one side has nobody left standing. True if it ended."""
     if encounter.status != "active":
@@ -1210,7 +1258,9 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
     """The hero can't act (dead or unconscious): companions and foes fight it out."""
     for _round in range(AUTO_RESOLVE_ROUNDS):
         for actor in _combatants(session, encounter.id):
-            if _settle_if_decided(session, encounter, events):
+            if _settle_if_decided(session, encounter, events) or check_morale(
+                session, encounter, events
+            ):
                 return
             if actor.defeated or actor.current_hp <= 0:
                 continue

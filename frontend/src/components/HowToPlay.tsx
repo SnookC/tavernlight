@@ -34,7 +34,14 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "A short rest spends hit dice to heal a little.",
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning.",
-      "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted."
+      "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted. Whoever has the sharpest eyes keeps watch and may spot trouble in time."
+    ]
+  },
+  {
+    title: "Fights",
+    points: [
+      "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee and the fight is won. Mindless undead never run.",
+      "You can flee too: it takes a successful roll."
     ]
   },
   {

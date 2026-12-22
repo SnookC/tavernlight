@@ -1,4 +1,4 @@
 {
-  "version": "0.18.1",
-  "notes": "Keeping watch: a Perception check when a rest in the wild is broken."
+  "version": "0.18.2",
+  "notes": "Enemy morale: when half their side falls, the rest may flee."
 }
