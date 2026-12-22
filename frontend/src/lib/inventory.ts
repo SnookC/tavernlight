@@ -58,7 +58,7 @@ const CATALOG: { match: RegExp; icon: string; description: string }[] = [
   { match: /sling/, icon: "sling", description: "Hurls stones. 1d4 bludgeoning." },
   { match: /flail|morningstar|morning star/, icon: "flail", description: "A spiked weapon on a chain or haft. 1d8." },
   { match: /trident/, icon: "trident", description: "A three-pronged spear. 1d6 piercing." },
-  { match: /shield|buckler/, icon: "checked-shield", description: "Adds +2 to your Armor Class while carried." },
+  { match: /shield|buckler/, icon: "checked-shield", description: "Held on one arm to turn aside blows. The shield you start with is already in your AC." },
   { match: /chain ?mail|chain shirt|plate|splint|ring mail/, icon: "chain-mail", description: "Heavy metal armor. Strong protection, but noisy." },
   { match: /scale mail|breastplate|half plate/, icon: "scale-mail", description: "Medium armor of overlapping metal." },
   { match: /leather|hide armor|padded|armor|armour/, icon: "leather-armor", description: "Light armor that lets you move freely." },

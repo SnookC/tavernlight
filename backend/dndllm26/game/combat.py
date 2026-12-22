@@ -1127,7 +1127,12 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     f"{raw - before} and {damage} gets through."
                 )
                 events.extend(absorbed_events)
-            else:
+            elif not (
+                actor.side == "party"
+                and companion_cantrip_hit(
+                    _character_class(session, actor), actor.name, target, damage, events
+                )
+            ):
                 events.append(f"{actor.name} hits {target.name} for {damage} damage.")
             if target.side == "party" and damage < before:
                 events.append(f"{target.name} twists aside and takes only half (Uncanny Dodge).")
@@ -1451,6 +1456,30 @@ def concentration_check(
         return True
     _end_concentration(caster, everyone, events, "{name} loses concentration and {spell} ends.")
     return False
+
+
+COMPANION_CANTRIPS = {
+    "Cleric": "Sacred Flame",
+    "Wizard": "Fire Bolt",
+    "Sorcerer": "Fire Bolt",
+    "Warlock": "Eldritch Blast",
+    "Druid": "Produce Flame",
+    "Bard": "Vicious Mockery",
+}
+FIRE_CANTRIPS = frozenset({"Fire Bolt", "Produce Flame"})
+
+
+def companion_cantrip_hit(
+    character_class: str, name: str, target: Combatant, damage: int, events: list[str]
+) -> bool:
+    """A companion spellcaster's hit, told as their cantrip. Fire burns (trolls stop healing)."""
+    spell = COMPANION_CANTRIPS.get(character_class)
+    if spell is None:
+        return False
+    events.append(f"{name} hits {target.name} with {spell} for {damage} damage.")
+    if spell in FIRE_CANTRIPS and target.current_hp > 0:
+        _add_condition(target, "burned")
+    return True
 
 
 BREATH_DC = 15

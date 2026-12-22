@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.9",
+    title: "Companions cast their cantrips",
+    items: ["Spellcasting companions now fight with their own cantrips (\"Bryn hits the Troll with Fire Bolt\"), and fire from a companion stops a troll from regenerating, just like yours does.", "The shield tooltip no longer promises +2 AC for any shield you pick up. Your AC already counts the gear you started with."]
+  },
+  {
     version: "0.23.8",
     title: "Magic items",
     items: ["Magic gear in your pack now counts in fights. A +1 longsword adds to hit and damage, +1 armour or a shield adds AC, and a cloak or ring of protection adds +1 AC. Hover the item to see what it does.", "Trolls, giants, wights and ogres sometimes carry one, and a dragon's hoard always does. Items the GM hands out work too, and your hero sheet shows the AC with magic included."]
