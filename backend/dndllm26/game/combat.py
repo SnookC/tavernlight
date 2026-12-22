@@ -1025,6 +1025,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
         if attack.total >= defense:
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
+            life_drain(session, actor, target, damage, events)
             if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
                 _add_condition(target, "poisoned")
                 events.append(f"{target.name} is poisoned by the bite.")
@@ -1255,6 +1256,30 @@ def companion_heals(
         f"{actor.name} casts {COMBAT_ACTIONS[spell]['label']} and restores {healed} HP to {target.name}."
     )
     return True
+
+
+def life_drain(
+    session: Session, actor: Combatant, target: Combatant, damage: int, events: list[str]
+) -> None:
+    """A wight's blow also lowers the victim's hit point maximum until a long rest."""
+    if enemy_key(actor) != "wight" or damage <= 0 or target.side != "party":
+        return
+    drained = min(damage, target.max_hp - 1)
+    if drained <= 0:
+        return
+    target.max_hp -= drained
+    target.current_hp = min(target.current_hp, target.max_hp)
+    if target.character_id and (character := session.get(Character, target.character_id)):
+        resources = json.loads(character.resources_json or "{}")
+        resources["drained"] = int(resources.get("drained", 0)) + drained
+        character.resources_json = json.dumps(resources)
+        character.max_hp = max(1, character.max_hp - drained)
+        character.current_hp = min(character.current_hp, character.max_hp)
+        session.add(character)
+    events.append(
+        f"{actor.name} drains {target.name}'s life: their maximum HP drops by {drained} "
+        "until a long rest."
+    )
 
 
 def _after_resistance(target: Combatant, damage: int) -> int:

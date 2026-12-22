@@ -61,3 +61,29 @@ def test_a_dragon_breathes_fire_over_the_party_then_must_recharge() -> None:
     assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(4)) is False
     # recharge on a 6
     assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(6, 20, 20, *[1] * 8)) is True
+
+
+def test_a_wights_touch_drains_life_until_a_long_rest(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Character
+    from dndllm26.game.combat import life_drain
+    from dndllm26.game.progression import rest_party
+    from tests.game.test_clock import _ready
+
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+        full = hero.max_hp
+        target = _c("hero", side="party", hp=full)
+        target.character_id = hero.id
+        events: list[str] = []
+        life_drain(session, _c("wight"), target, 4, events)
+        assert target.max_hp == full - 4 and hero.max_hp == full - 4
+        assert any("drains" in e for e in events)
+        life_drain(session, _c("bandit"), target, 4, [])
+        assert hero.max_hp == full - 4
+        session.commit()
+        rest_party(session, campaign_id, "long", 0, dice=Rolls(6))
+        session.refresh(hero)
+        assert hero.max_hp == full and hero.current_hp == full

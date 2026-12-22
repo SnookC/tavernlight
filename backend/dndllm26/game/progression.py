@@ -160,6 +160,7 @@ def rest_party(
             character.character_class, character.level, json.loads(character.resources_json)
         )
         if kind == "long":
+            character.max_hp += int(resources.pop("drained", 0) or 0)
             character.current_hp = character.max_hp
             refreshed = normalise_resources(character.character_class, character.level, {})
             refreshed.update(

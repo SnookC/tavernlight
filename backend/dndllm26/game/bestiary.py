@@ -16,6 +16,7 @@ TRAITS = {
     "wolf": "Hunts in packs: harder to dodge while another wolf stands.",
     "dire_wolf": "Hunts in packs: harder to dodge while another wolf stands.",
     "giant_spider": "Its bite poisons.",
+    "wight": "Its touch drains life: lost maximum HP returns only after a long rest.",
     "kobold": "Fights in packs: harder to dodge while another kobold stands.",
     "young_dragon": "Breathes fire over the whole party; a quick dodge halves it.",
 }
