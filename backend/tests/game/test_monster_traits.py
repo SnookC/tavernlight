@@ -34,6 +34,8 @@ def test_wolves_hunt_better_in_packs() -> None:
     wolf, other, bandit = _c("wolf"), _c("wolf"), _c("bandit")
     assert pack_bonus(wolf, [wolf, other]) == 2
     assert pack_bonus(wolf, [wolf, bandit]) == 0
+    kobold, friend = _c("kobold"), _c("kobold")
+    assert pack_bonus(kobold, [kobold, friend]) == 2
     other.defeated = True
     assert pack_bonus(wolf, [wolf, other]) == 0
 

@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.6",
+    title: "Companions who heal",
+    items: [
+      "Companions with healing magic (Clerics, Druids, Bards, Paladins and Rangers) now spend a spell slot to heal a friend who drops below half health in a fight, instead of just attacking.",
+      "Kobolds fight in packs too."
+    ]
+  },
+  {
     version: "0.21.5",
     title: "Monsters with tricks",
     items: [

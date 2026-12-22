@@ -1008,6 +1008,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             )
         if not target:
             continue
+        if actor.side == "party" and companion_heals(session, actor, party, events):
+            continue
         if actor.side == "enemy" and dragon_breath(actor, party, events):
             for item in party:
                 session.add(item)
@@ -1141,7 +1143,7 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:
     """Wolves attack better with a packmate still standing."""
-    pack = {"wolf", "dire_wolf"}
+    pack = {"wolf", "dire_wolf", "kobold"}
     if enemy_key(actor) not in pack:
         return 0
     return (
@@ -1201,6 +1203,57 @@ def dragon_breath(
     resources["breath_used"] = True
     actor.resources_json = json.dumps(resources)
     events.append(f"{actor.name} breathes fire over the party: {', '.join(parts)}.")
+    return True
+
+
+HEALING_SPELLS = ("cure_wounds", "healing_word")
+
+
+def companion_heals(
+    session: Session, actor: Combatant, party: list[Combatant], events: list[str]
+) -> bool:
+    """A companion with healing magic spends a slot on a friend below half health."""
+    if actor.side != "party" or not actor.character_id:
+        return False
+    character = session.get(Character, actor.character_id)
+    if character is None or character.role == "protagonist":
+        return False
+    hurt = [
+        item
+        for item in party
+        if not item.defeated and item.max_hp > 0 and item.current_hp * 2 < item.max_hp
+    ]
+    if not hurt:
+        return False
+    spell = next(
+        (name for name in HEALING_SPELLS if name in CLASSES[character.character_class]["actions"]),
+        None,
+    )
+    if spell is None:
+        return False
+    resources = normalise_resources(
+        character.character_class, character.level, json.loads(character.resources_json or "{}")
+    )
+    slot = slot_for(resources.get("spell_slots", {}), str(COMBAT_ACTIONS[spell]["spell_level"]))
+    if slot is None:
+        return False
+    resources["spell_slots"][slot] -= 1
+    character.resources_json = json.dumps(resources)
+    actor.resources_json = character.resources_json
+    target = min(hurt, key=lambda item: item.current_hp / item.max_hp)
+    healed = min(
+        target.max_hp - target.current_hp,
+        max(1, roll_formula(str(COMBAT_ACTIONS[spell]["effect"])).total),
+    )
+    target.current_hp += healed
+    target.death_successes = target.death_failures = 0
+    if target.character_id and (patient := session.get(Character, target.character_id)):
+        patient.current_hp = target.current_hp
+        session.add(patient)
+    session.add_all([character, actor, target])
+    events.append(
+        f"{actor.name} casts {COMBAT_ACTIONS[spell]['label']} and restores {healed} HP to {target.name}."
+    )
     return True
 
 
