@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.0",
+    title: "Barbarians and Paladins",
+    items: [
+      "Two new classes. Barbarians (d12 hit dice) can Rage twice per long rest: +2 weapon damage and half damage from blows for the rest of the fight. Paladins wear heavy armour, heal with Lay on Hands, and from level 2 spend spell slots on Divine Smite, Cure Wounds and Bless.",
+      "Both get Extra Attack at level 5.",
+      "Fixed: the proficiency bonus now rises to +4 at level 9, as in the rules.",
+      "Condition notes now say that poison, fear and exhaustion also mean disadvantage on checks, and how each one ends."
+    ]
+  },
+  {
     version: "0.20.9",
     title: "More ancestries",
     items: ["Heroes can now be Half-Elves, Half-Orcs, Gnomes, Tieflings or Dragonborn, with their Player's Handbook ability bonuses and speed. Half-Elves, Half-Orcs, Gnomes and Tieflings see in the dark, and companions who join can be any of them too."]

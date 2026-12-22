@@ -90,7 +90,7 @@ def test_unknown_classes_and_ancestries_fall_back_sensibly(engine) -> None:
     with Session(engine) as session:
         campaign_id = _ready(session)
         _feels(session, campaign_id, "Grum", "friendly")
-        apply_recruits(session, campaign_id, _update(joined="Grum: lizardfolk barbarian"))
+        apply_recruits(session, campaign_id, _update(joined="Grum: lizardfolk gladiator"))
         grum = session.exec(select(Character).where(Character.name == "Grum")).one()
         assert (grum.ancestry, grum.character_class) == ("Human", "Fighter")
 

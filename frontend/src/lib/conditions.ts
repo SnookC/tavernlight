@@ -1,9 +1,10 @@
 import { actionName } from "./resources";
 
 const EFFECTS: Record<string, string> = {
-  poisoned: "−2 to your attacks in fights.",
-  frightened: "−2 to your attacks in fights.",
-  exhausted: "−2 to your attacks in fights.",
+  poisoned: "−2 to your attacks in fights and disadvantage on checks. A short rest ends it.",
+  frightened: "−2 to your attacks in fights and disadvantage on checks. A short rest ends it.",
+  exhausted: "−2 to your attacks in fights and disadvantage on checks. A long rest ends it.",
+  raging: "+2 weapon damage and half damage from blows until the fight ends.",
   blinded: "−2 to attacks and −2 to defense in fights.",
   prone: "−2 to attacks and −2 to defense in fights. Stand up to end it.",
   restrained: "−2 to attacks and −2 to defense in fights.",

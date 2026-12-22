@@ -19,6 +19,8 @@ _STARTING_COINS = {
     "Wizard": "10 gp",
     "Ranger": "10 gp",
     "Bard": "15 gp",
+    "Barbarian": "10 gp",
+    "Paladin": "15 gp",
 }
 _NUMBER_WORDS = {
     "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,

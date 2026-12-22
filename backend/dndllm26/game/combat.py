@@ -44,6 +44,7 @@ _ENCOUNTER_CONDITIONS = {
     "inspired",
     "mage_armor",
     "marked",
+    "raging",
     "restrained",
     "shielded",
     "sleeping",
@@ -485,7 +486,8 @@ def start_encounter(
                 name=character.name,
                 side="party",
                 lane="front"
-                if character.character_class in {"Fighter", "Rogue", "Ranger"}
+                if character.character_class
+                in {"Fighter", "Rogue", "Ranger", "Barbarian", "Paladin"}
                 else "back",
                 initiative=rng.randint(1, 20) + ability_modifier(character.dexterity),
                 max_hp=character.max_hp,
@@ -570,7 +572,7 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
             continue
         attack = roll_formula(f"1d20{actor.attack_bonus:+d}")
         if attack.total >= _effective_defense(target):
-            damage = roll_formula(actor.damage_formula).total
+            damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             target.current_hp = max(0, target.current_hp - damage)
             events.append(f"{actor.name} hits {target.name} for {damage} damage.")
             session.add(target)
@@ -836,7 +838,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         events.append(f"{actor.name} moves to the {actor.lane} lane.")
     elif kind == "heal" and (target or definition.get("target") == "party"):
         healing_total = roll.total + (
-            _character_level(session, actor) if action_id == "second_wind" else 0
+            _character_level(session, actor) if action_id in {"second_wind", "lay_on_hands"} else 0
         )
         recipients = (
             [
@@ -893,7 +895,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if (
                 action_id == "weapon_attack"
                 and _character_level(session, actor) >= 5
-                and _character_class(session, actor) in {"Fighter", "Ranger"}
+                and _character_class(session, actor)
+                in {"Fighter", "Ranger", "Barbarian", "Paladin"}
             ):
                 first = roll_formula(damage_formula).total
                 second = roll_formula(damage_formula).total
@@ -909,6 +912,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 _remove_condition(actor, "surging")
             if "marked" in _conditions(target):
                 damage_total += roll_formula("1d6").total
+            if "raging" in _conditions(actor) and action_id == "weapon_attack":
+                damage_total += 2
             target.current_hp = max(0, target.current_hp - damage_total)
             _remove_condition(target, "sleeping")
             target.defeated = target.current_hp == 0
@@ -999,7 +1004,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if "exposed" in target_conditions or "blessed" in _conditions(actor):
             attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
         if attack.total >= defense:
-            damage = roll_formula(actor.damage_formula).total
+            damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
             target.current_hp = max(0, target.current_hp - damage)
@@ -1092,6 +1097,11 @@ HINDERED_ATTACK = frozenset(
     {"restrained", "poisoned", "frightened", "blinded", "prone", "exhausted"}
 )
 EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paralyzed"})
+
+
+def _after_resistance(target: Combatant, damage: int) -> int:
+    """A raging barbarian shrugs off half of every weapon blow."""
+    return damage // 2 if "raging" in _conditions(target) else damage
 
 
 def _effective_defense(combatant: Combatant) -> int:
@@ -1332,7 +1342,7 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
                 continue
             attack = roll_formula(f"1d20{actor.attack_bonus:+d}")
             if attack.total >= _effective_defense(target):
-                damage = roll_formula(actor.damage_formula).total
+                damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
                 target.current_hp = max(0, target.current_hp - damage)
                 if target.side == "enemy":
                     target.defeated = target.current_hp == 0

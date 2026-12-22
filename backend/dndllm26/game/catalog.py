@@ -93,6 +93,24 @@ CLASSES: dict[str, dict[str, Any]] = {
             "lightning_arrow",
         ],
     },
+    "Barbarian": {
+        "array": (15, 13, 14, 8, 12, 10),
+        "hit_die": 12,
+        "ac": 14,
+        "saves": ["strength", "constitution"],
+        "skills": ["Athletics", "Survival"],
+        "equipment": ["greataxe", "handaxe (2)", "explorer's pack"],
+        "actions": ["weapon_attack", "rage"],
+    },
+    "Paladin": {
+        "array": (15, 10, 13, 8, 12, 14),
+        "hit_die": 10,
+        "ac": 18,
+        "saves": ["wisdom", "charisma"],
+        "skills": ["Athletics", "Persuasion"],
+        "equipment": ["longsword", "shield", "chain mail", "holy symbol"],
+        "actions": ["weapon_attack", "lay_on_hands", "divine_smite", "cure_wounds", "bless"],
+    },
     "Bard": {
         "array": (8, 14, 12, 10, 13, 15),
         "hit_die": 8,
@@ -294,6 +312,28 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "self",
         "effect": "1d10",
         "uses": 1,
+    },
+    "rage": {
+        "label": "Rage",
+        "kind": "condition",
+        "target": "self",
+        "condition": "raging",
+        "uses": 2,
+    },
+    "lay_on_hands": {
+        "label": "Lay on Hands",
+        "kind": "heal",
+        "target": "ally",
+        "effect": "1d10",
+        "uses": 1,
+    },
+    "divine_smite": {
+        "label": "Divine Smite",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "3d8+2",
+        "spell_level": 1,
+        "min_level": 2,
     },
     "action_surge": {
         "label": "Action Surge",
@@ -555,7 +595,7 @@ def spell_slots(character_class: str, level: int) -> dict[str, int]:
             9: (4, 3, 3, 3, 1),
             10: (4, 3, 3, 3, 2),
         }
-    elif character_class == "Ranger" and level >= 2:
+    elif character_class in {"Ranger", "Paladin"} and level >= 2:
         rows = {
             2: (2,),
             3: (3,),
@@ -601,7 +641,7 @@ def ability_modifier(score: int) -> int:
 
 
 def proficiency_bonus(level: int) -> int:
-    return 2 if level <= 4 else 3
+    return (max(1, level) - 1) // 4 + 2
 
 
 def build_hero_sheet(

@@ -152,7 +152,7 @@ export function HeroManager({
               value={draft.character_class}
               onChange={(event) => setDraft({ ...draft, character_class: event.target.value })}
             >
-              {['Fighter', 'Rogue', 'Cleric', 'Wizard', 'Ranger', 'Bard'].map((value) => <option key={value}>{value}</option>)}
+              {['Fighter', 'Barbarian', 'Paladin', 'Rogue', 'Cleric', 'Wizard', 'Ranger', 'Bard'].map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
         </div>

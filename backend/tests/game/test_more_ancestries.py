@@ -8,8 +8,13 @@ from dndllm26.game.prompts import DARKVISION
 
 @pytest.mark.parametrize(
     ("ancestry", "bonus", "speed"),
-    [("Half-Elf", "charisma", 30), ("Half-Orc", "strength", 30), ("Gnome", "intelligence", 25),
-     ("Tiefling", "charisma", 30), ("Dragonborn", "strength", 30)],
+    [
+        ("Half-Elf", "charisma", 30),
+        ("Half-Orc", "strength", 30),
+        ("Gnome", "intelligence", 25),
+        ("Tiefling", "charisma", 30),
+        ("Dragonborn", "strength", 30),
+    ],
 )
 def test_the_players_handbook_ancestries_can_be_chosen(ancestry, bonus, speed) -> None:
     assert ANCESTRIES[ancestry]["bonuses"][bonus] == 2
