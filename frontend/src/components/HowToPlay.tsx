@@ -51,6 +51,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Healer companions patch up anyone who drops below half health, while their spell slots last.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
+      "From level 2 a Rogue can Hide (a Stealth roll against 13). While hidden, foes go for someone else and your next attack has advantage.",
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
       "Lasting spells such as Bless, Hex, Hunter's Mark and Web need concentration. You hold one at a time, a hard hit may break it (a Constitution save), and dropping to 0 HP ends it. The fight panel shows what each hero is holding.",

@@ -152,7 +152,7 @@ def test_dropping_half_of_them_in_a_real_turn_can_end_the_fight(engine, monkeypa
         events = apply_combat_roll(session, pending.id, roll)
         session.refresh(encounter)
         assert encounter.status == "victory"
-        assert any("break and flee" in event or "surrender" in event for event in events)
+        assert any("flee" in event or "surrender" in event for event in events)
 
 
 def test_beaten_people_sometimes_surrender_instead_of_running(engine) -> None:

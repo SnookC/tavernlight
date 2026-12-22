@@ -40,6 +40,7 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
     "blessed",
+    "hidden",
     "paralyzed",
     "dodging",
     "exposed",
@@ -775,11 +776,15 @@ def prepare_combat_action(
         "destination_lane": destination_lane,
         "applied": False,
     }
+    if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
+        context["helped_by"] = "Hiding"  # striking from hiding: advantage
     pending = PendingRoll(
         campaign_id=campaign_id,
         action_request_id=request.id,
         action_text=action_id.replace("_", " "),
-        formula=_action_roll_formula(actor, definition),
+        formula=f"1d20{actor.dexterity_modifier + proficiency_bonus(character.level):+d}"
+        if definition.get("kind") == "hide"
+        else _action_roll_formula(actor, definition),
         ability="Combat",
         skill=action_id.replace("_", " ").title(),
         dc=(
@@ -787,6 +792,8 @@ def prepare_combat_action(
             if target and definition.get("kind") == "attack"
             else 10
             if definition.get("kind") in {"check", "death_save"}
+            else HIDE_DC
+            if definition.get("kind") == "hide"
             else 1
         ),
         reason=f"Resolve {action_id.replace('_', ' ')}.",
@@ -887,6 +894,12 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         for foe in foes:
             session.add(foe)
         _settle_if_decided(session, encounter, events)
+    elif kind == "hide":
+        if roll.outcome == "success":
+            _add_condition(actor, "hidden")
+            events.append(f"{actor.name} slips out of sight.")
+        else:
+            events.append(f"{actor.name} can't find anywhere to hide.")
     elif kind == "move":
         actor.lane = str(context.get("destination_lane") or actor.lane)
         events.append(f"{actor.name} moves to the {actor.lane} lane.")
@@ -1026,6 +1039,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             events.append(f"{actor.name} misses {target.name}.")
         session.add(target)
     _remove_condition(actor, "restrained")
+    if kind not in {"hide", "move"} and action_id != "dodge":
+        _remove_condition(actor, "hidden")  # attacking or casting gives you away
     session.add(actor)
     if encounter.status == "active":
         _run_automatic_turns(session, encounter, events)
@@ -1346,6 +1361,8 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
     standing = [item for item in party if item.current_hp > 0]
     if not standing:
         return None
+    seen = [item for item in standing if "hidden" not in _conditions(item)]
+    standing = seen or standing
     if enemy_key(actor) in ARCHERS:
         return min(standing, key=lambda item: (item.current_hp, item.armor_class))
     return next((item for item in standing if item.lane == "front"), standing[0])
@@ -1622,6 +1639,7 @@ def mimic_adhesive(actor: Combatant, target: Combatant, events: list[str]) -> No
     events.append(f"{target.name} is stuck fast to the mimic.")
 
 
+HIDE_DC = 13
 BREATH_DC = 15
 
 

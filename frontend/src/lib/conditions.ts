@@ -11,6 +11,7 @@ const EFFECTS: Record<string, string> = {
   restrained: "−2 to attacks and −2 to defense in fights.",
   stunned: "−2 to defense in fights; a stunned foe loses its next turn.",
   paralyzed: "−2 to defense in fights.",
+  hidden: "Out of sight: foes look for someone else, and your next attack has advantage. Attacking gives you away.",
   wounded: "Badly hurt after a lost fight. A long rest clears it.",
   blessed: "+2 to attacks.",
   inspired: "+2 to attacks.",

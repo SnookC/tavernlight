@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.6",
+    title: "Rogues can hide",
+    items: ["From level 2, a Rogue's Cunning Action can Hide: roll Stealth against 13. While hidden, foes go after someone else, and your next attack has advantage (two dice, keep the best). Attacking gives you away."]
+  },
+  {
     version: "0.24.5",
     title: "Enemy spellcasters",
     items: ["Two new foes cast spells. Mages hang back, open with a fireball over the whole party (a quick dodge halves it) and then throw fire bolts. Priests heal their hurt allies twice a fight, so strike them first.", "Mixed groups get clear names: \"Battle with a Priest and Orcs\", with Orc 1 and Orc 2 numbered but the priest left as just Priest. A lone survivor \"throws down its weapon and surrenders\"."]

@@ -36,7 +36,7 @@ CLASSES: dict[str, dict[str, Any]] = {
         "saves": ["dexterity", "intelligence"],
         "skills": ["Stealth", "Investigation", "Perception"],
         "equipment": ["shortsword", "shortbow", "leather armor", "thieves' tools"],
-        "actions": ["weapon_attack", "sneak_attack", "cunning_action"],
+        "actions": ["weapon_attack", "sneak_attack", "cunning_action", "cunning_hide"],
     },
     "Cleric": {
         "array": (13, 10, 14, 8, 15, 12),
@@ -513,6 +513,12 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "min_level": 1,
     },
     "cunning_action": {"label": "Cunning Action", "kind": "move", "target": "none", "min_level": 2},
+    "cunning_hide": {
+        "label": "Hide (Cunning Action)",
+        "kind": "hide",
+        "target": "none",
+        "min_level": 2,
+    },
     "sacred_flame": {
         "label": "Sacred Flame",
         "kind": "attack",
