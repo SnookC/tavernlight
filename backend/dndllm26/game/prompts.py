@@ -5,6 +5,7 @@ import json
 import re
 
 from dndllm26.game.text import MAX_DM_CHARS, MAX_DM_WORDS, trim_dm_text
+from dndllm26.game.catalog import ENEMY_GUIDE
 from dndllm26.game.types import (
     AdventureSnapshot,
     TurnSnapshot,
@@ -591,6 +592,9 @@ def _true_referee_rules(context: CampaignContext) -> str:
     )
 
 
+_ENEMY_GUIDE_TEXT = "; ".join(f"{key} ({what})" for key, what in ENEMY_GUIDE.items())
+
+
 def build_roll_decision_messages(context: CampaignContext, action: str) -> tuple[str, str]:
     system = (
         "You are the utility rules referee for a D&D web app. Decide whether the player's "
@@ -610,6 +614,7 @@ person or task (asking for more details, pressing an advantage) needs no new rol
 willing NPC would share needs no roll. Choose a plausible ability, optional
 skill and DC from 5-25; the engine calculates the formula from the protagonist's sheet. If
 hostilities begin, use encounter_enemies only as statistics templates and set requires_roll false.
+Pick the closest template for each foe: {_ENEMY_GUIDE_TEXT}.
 Put each exact established target identity in the matching encounter_names item; never rename a
 named NPC to the template name. Otherwise return empty encounter arrays. Provide a compact
 action_summary and a self-contained lore_query using the action's subject and current situation.

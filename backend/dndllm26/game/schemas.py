@@ -8,6 +8,26 @@ from dndllm26.game.dice import normalize_formula
 from dndllm26.game.text import clean_choice_list, clean_choice_value, clean_roll_text
 
 
+EnemyKey = Literal[
+    "bandit",
+    "goblin",
+    "wolf",
+    "skeleton",
+    "cultist",
+    "ogre",
+    "guard",
+    "kobold",
+    "orc",
+    "zombie",
+    "giant_spider",
+    "bugbear",
+    "giant_rat",
+    "hobgoblin",
+    "dire_wolf",
+    "thug",
+]
+
+
 class RollDecisionOutput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -18,9 +38,7 @@ class RollDecisionOutput(BaseModel):
     skill: str | None = None
     dc: StrictInt = Field(default=10, ge=5, le=25)
     reason: str = ""
-    encounter_enemies: list[Literal["bandit", "goblin", "wolf", "skeleton", "cultist", "ogre"]] = (
-        Field(default_factory=list, max_length=6)
-    )
+    encounter_enemies: list[EnemyKey] = Field(default_factory=list, max_length=6)
     encounter_names: list[str] = Field(default_factory=list, max_length=6)
     action_summary: str = ""
     lore_query: str = ""

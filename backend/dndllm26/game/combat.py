@@ -120,10 +120,31 @@ def normalise_npc_identity(value: str) -> str:
     return " ".join(words)[:120]
 
 
+_TEMPLATE_WORDS = (
+    # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin".
+    ("dire_wolf", r"dire wol(?:f|ves)|worgs?"),
+    ("giant_spider", r"spiders?"),
+    ("giant_rat", r"rats?"),
+    ("hobgoblin", r"hobgoblins?"),
+    ("bugbear", r"bugbears?"),
+    ("goblin", r"goblins?"),
+    ("kobold", r"kobolds?"),
+    ("orc", r"orcs?"),
+    ("zombie", r"zombies?"),
+    ("skeleton", r"skeletons?"),
+    ("wolf", r"wol(?:f|ves)"),
+    ("guard", r"guards?|watchm[ae]n|soldiers?|sentr(?:y|ies)"),
+    ("thug", r"thugs?|ruffians?|enforcers?|redbrands?"),
+    ("cultist", r"cultists?"),
+    ("ogre", r"ogres?"),
+    ("bandit", r"bandits?"),
+)
+
+
 def _enemy_template(value: str) -> str:
     lower = value.casefold()
-    for key in ("goblin", "wolf", "skeleton", "cultist", "ogre", "bandit"):
-        if re.search(rf"\b{key}(?:s)?\b", lower):
+    for key, words in _TEMPLATE_WORDS:
+        if re.search(rf"\b(?:{words})\b", lower):
             return key
     return "bandit"
 
@@ -1228,7 +1249,7 @@ def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     budget = max(1, sum(character.level for character in characters))
     limit = 2 if len(characters) == 1 else 4
-    costs = {"ogre": 6}
+    costs = {"ogre": 6, "dire_wolf": 3, "giant_spider": 3, "bugbear": 3, "thug": 2, "zombie": 2}
     chosen: list[str] = []
     spent = 0
     for key in enemy_keys:
