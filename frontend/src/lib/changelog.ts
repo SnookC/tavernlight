@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.1",
+    title: "Badges in battle",
+    items: ["Your party's class badges now show on their cards in fights too."]
+  },
+  {
     version: "0.22.0",
     title: "The back lane isn't safe",
     items: ["Goblin archers, kobold slingers and rock-throwing hill giants now aim past your front line at whoever looks weakest. Brutes still fight whoever stands in front."]

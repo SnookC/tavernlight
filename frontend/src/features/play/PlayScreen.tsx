@@ -216,6 +216,7 @@ export function PlayScreen({
           {openingReady && !detail.needs_successor && (activeEncounter ? (
             <EncounterPanel encounter={activeEncounter}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+              classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
               onAct={onSubmitCombatAction} />
           ) : (
             <QuickActions choices={state.choices} selectedAction={state.action}
@@ -860,9 +861,10 @@ function QuickActions({
   );
 }
 
-function EncounterPanel({ encounter, disabled, onAct }: {
+function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   encounter: Encounter;
   disabled: boolean;
+  classes?: Record<number, string>;
   onAct: (encounterId: number, actionId: string, targetId: number | null,
     destinationLane?: "front" | "back" | null) => Promise<void>;
 }) {
@@ -907,7 +909,8 @@ function EncounterPanel({ encounter, disabled, onAct }: {
                   if (combatant.side === "enemy") setTargetId(combatant.id);
                   else setAllyTargetId(combatant.id);
                 }}>
-                <span className="combatant-heading"><strong>{combatant.name}</strong>
+                <span className="combatant-heading"><strong>{combatant.character_id && classes[combatant.character_id]
+                  ? <><ClassIcon characterClass={classes[combatant.character_id]!} size={14} /> </> : null}{combatant.name}</strong>
                   {acting && <small className="acting-label">Acting</small>}
                   {selected && <small className="target-label">Target</small>}
                 </span>
