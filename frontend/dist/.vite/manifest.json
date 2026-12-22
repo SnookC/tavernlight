@@ -1,13 +1,17 @@
 {
-  "_trash-rQOIpUnd.js": {
-    "file": "assets/trash-rQOIpUnd.js",
+  "_adventure-DUHKLlDg.js": {
+    "file": "assets/adventure-DUHKLlDg.js",
+    "name": "adventure"
+  },
+  "_trash-CBHLrpNc.js": {
+    "file": "assets/trash-CBHLrpNc.js",
     "name": "trash",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "assets/index-CEbF4SOF.js",
+    "file": "assets/index-Dl1k7jPP.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -19,7 +23,7 @@
       "src/features/settings/ModelSettingsPanel.tsx"
     ],
     "css": [
-      "assets/index-DawdNLgR.css"
+      "assets/index-CG0vrn0S.css"
     ]
   },
   "node_modules/@3d-dice/dice-box-threejs/dist/dice-box-threejs.es.js": {
@@ -29,36 +33,38 @@
     "isDynamicEntry": true
   },
   "src/features/campaigns/CreateCampaignDialog.tsx": {
-    "file": "assets/CreateCampaignDialog-DJXdM-eI.js",
+    "file": "assets/CreateCampaignDialog-DEdDSDPl.js",
     "name": "CreateCampaignDialog",
     "src": "src/features/campaigns/CreateCampaignDialog.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "index.html"
+      "index.html",
+      "_adventure-DUHKLlDg.js"
     ]
   },
   "src/features/heroes/HeroManager.tsx": {
-    "file": "assets/HeroManager-6Hutlun9.js",
+    "file": "assets/HeroManager-Ba85p4JX.js",
     "name": "HeroManager",
     "src": "src/features/heroes/HeroManager.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_trash-rQOIpUnd.js"
+      "_trash-CBHLrpNc.js"
     ]
   },
   "src/features/lore/LorePanel.tsx": {
-    "file": "assets/LorePanel-DBdeTEfd.js",
+    "file": "assets/LorePanel-Hskln399.js",
     "name": "LorePanel",
     "src": "src/features/lore/LorePanel.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_trash-rQOIpUnd.js"
+      "_trash-CBHLrpNc.js",
+      "_adventure-DUHKLlDg.js"
     ]
   },
   "src/features/settings/ModelSettingsPanel.tsx": {
-    "file": "assets/ModelSettingsPanel-C2PfvEGE.js",
+    "file": "assets/ModelSettingsPanel-Bq7uKT6q.js",
     "name": "ModelSettingsPanel",
     "src": "src/features/settings/ModelSettingsPanel.tsx",
     "isDynamicEntry": true,

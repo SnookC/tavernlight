@@ -14,7 +14,7 @@ from dndllm26.game.text import (
     fallback_summary,
     fresh_choices,
 )
-from dndllm26.game.types import WorldSnapshot, WorldUpdate
+from dndllm26.game.types import AdventureSnapshot, WorldSnapshot, WorldUpdate
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
@@ -72,6 +72,7 @@ async def analyse_world_update(
     bootstrap: bool = False,
     protagonist: str = "",
     party_names: tuple[str, ...] = (),
+    adventure: AdventureSnapshot | None = None,
 ) -> WorldUpdate:
     parsed_choices = extract_choices(dm_text)
     fallback_choices = (
@@ -98,6 +99,7 @@ async def analyse_world_update(
         authoritative_events=authoritative_events,
         protagonist=protagonist,
         party_names=party_names,
+        adventure=adventure,
     )
     try:
         extracted = await models.chat_structured(
@@ -159,4 +161,6 @@ async def analyse_world_update(
         npcs=_merge_npcs(current.npcs, extracted.npcs, party_names),
         items_gained=tuple(extracted.items_gained),
         items_lost=tuple(extracted.items_lost),
+        adventure_part=" ".join(extracted.adventure_part.split())[:200],
+        on_plot=extracted.on_plot,
     )

@@ -8,7 +8,8 @@ from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import LoreDocumentOut
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.core.resources import AppResources
-from dndllm26.db.models import LoreDocument, now_utc
+from dndllm26.game.adventure_store import remove_adventure_guide
+from dndllm26.db.models import AdventureBook, LoreDocument, now_utc
 from dndllm26.rag.deletion import finalize_lore_deletion
 from dndllm26.rag.uploads import managed_pdf_path, store_pdf_upload
 
@@ -25,9 +26,15 @@ def list_lore(
         .where(LoreDocument.status != "deleting")
         .order_by(LoreDocument.created_at.desc())
     ).all()
+    books = {book.document_id: book for book in session.exec(select(AdventureBook)).all()}
     listed: list[LoreDocumentOut] = []
     for document in documents:
         entry = LoreDocumentOut.model_validate(document)
+        book = books.get(document.id) if document.id is not None else None
+        if book is not None:
+            entry.adventure_status = book.status
+            entry.adventure_done = book.sections_done
+            entry.adventure_total = book.sections_total
         progress = resources.lore_worker.progress(document.id) if document.id is not None else None
         if progress is not None:
             entry.progress_done, entry.progress_total, entry.reading_scans = progress
@@ -170,3 +177,26 @@ async def delete_lore_document(
             detail="Lore deletion is pending and will be retried at startup.",
         ) from exc
     return {"status": "deleted", "id": document_id}
+
+
+@router.post("/{document_id}/adventure")
+def mark_adventure(document_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    """Mark a lore PDF as an adventure; its GM-only guide is built in the background."""
+    document = session.get(LoreDocument, document_id)
+    if not document or document.status == "deleting":
+        raise HTTPException(status_code=404, detail="Lore document not found.")
+    book = session.get(AdventureBook, document_id)
+    if book is None:
+        book = AdventureBook(document_id=document_id)
+        session.add(book)
+        session.commit()
+    return {"id": document_id, "adventure_status": book.status}
+
+
+@router.delete("/{document_id}/adventure")
+def unmark_adventure(
+    document_id: int, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    remove_adventure_guide(session, document_id)
+    session.commit()
+    return {"id": document_id, "adventure_status": None}

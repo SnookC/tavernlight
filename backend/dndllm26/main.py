@@ -27,6 +27,7 @@ from dndllm26.core.resources import AppResources
 from dndllm26.core.settings import Settings
 from dndllm26.db.models import Hero  # noqa: F401 - ensures SQLModel metadata is registered
 from dndllm26.db.session import initialise_database
+from dndllm26.game.adventure_guide import AdventureWorker
 from dndllm26.game.campaigns import grant_missing_starting_coins, seed_default_heroes
 from dndllm26.game.openings import recover_openings
 from dndllm26.game.play import recover_stale_operations
@@ -84,6 +85,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 extra={"duration_ms": recovered_openings},
             )
         await worker.start()
+        adventure_worker = AdventureWorker(engine, resolved_settings, models, lore_worker=worker)
+        await adventure_worker.start()
         vault_worker = None
         vault_dir = resolved_settings.resolved_vault_dir
         if vault_dir is not None:
@@ -99,6 +102,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if vault_worker is not None:
                 with suppress(Exception):
                     await vault_worker.stop()
+            with suppress(Exception):
+                await adventure_worker.stop()
             with suppress(Exception):
                 await worker.stop()
             with suppress(Exception):

@@ -174,8 +174,12 @@ def test_a_failed_or_different_check_still_rolls() -> None:
 def test_names_and_places_in_the_world_are_not_flagged() -> None:
     turns = (
         TurnSnapshot("Player", "Explore the quieter thoroughfare."),
-        TurnSnapshot("DM", "The key or seal is not here. The quieter thoroughfare is empty, no new leads."),
-        TurnSnapshot("DM", "You think of the key or seal again. The quieter thoroughfare hums; no new leads."),
+        TurnSnapshot(
+            "DM", "The key or seal is not here. The quieter thoroughfare is empty, no new leads."
+        ),
+        TurnSnapshot(
+            "DM", "You think of the key or seal again. The quieter thoroughfare hums; no new leads."
+        ),
     )
     phrases = overused_phrases(turns, known_words={"key", "seal"})
     assert phrases == ["no new leads"]

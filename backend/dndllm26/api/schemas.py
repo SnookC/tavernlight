@@ -35,6 +35,7 @@ class CampaignCreate(BaseModel):
     protagonist_id: int = Field(gt=0)
     companion_ids: list[PositiveId] = Field(default_factory=list, max_length=5)
     lore_document_ids: list[PositiveId] = Field(default_factory=list, max_length=100)
+    adventure_document_id: PositiveId | None = None
 
     @field_validator("title", "setting", "tone")
     @classmethod
@@ -323,6 +324,9 @@ class LoreDocumentOut(ORMModel):
     progress_done: int | None = None
     progress_total: int | None = None
     reading_scans: bool = False
+    adventure_status: str | None = None
+    adventure_done: int = 0
+    adventure_total: int = 0
 
 
 class HealthComponent(BaseModel):

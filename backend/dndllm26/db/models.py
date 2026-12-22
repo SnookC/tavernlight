@@ -405,3 +405,36 @@ class FallenHero(SQLModel, table=True):
     cause: str = Field(default="Fell in battle.", max_length=400)
     place: str = Field(default="Unknown", max_length=240)
     died_at: datetime = Field(default_factory=now_utc, index=True)
+
+
+class AdventureBook(SQLModel, table=True):
+    """A lore PDF marked as an adventure. Its guide is GM-only and never shown to the player."""
+
+    document_id: int = Field(primary_key=True, foreign_key="loredocument.id")
+    status: str = Field(default="waiting", max_length=20)  # waiting, building, ready
+    sections_total: int = 0
+    sections_done: int = 0
+    created_at: datetime = Field(default_factory=now_utc)
+    updated_at: datetime = Field(default_factory=now_utc)
+
+
+class AdventureSection(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    document_id: int = Field(index=True, foreign_key="loredocument.id")
+    position: int = 0
+    title: str = Field(default="", max_length=200)
+    depth: int = 0
+    start_page: int = 0
+    end_page: int = 1
+    notes_json: str = "{}"
+    status: str = Field(default="pending", max_length=20)  # pending, ready
+
+
+class CampaignAdventure(SQLModel, table=True):
+    """Which adventure a campaign plays and where the hero is in it."""
+
+    campaign_id: int = Field(primary_key=True, foreign_key="campaign.id")
+    document_id: int = Field(index=True)
+    current_position: int = 0
+    turns_off_plot: int = 0
+    updated_at: datetime = Field(default_factory=now_utc)

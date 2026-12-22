@@ -1,4 +1,5 @@
-import { BookOpen, FileText, LoaderCircle, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { BookOpen, FileText, LoaderCircle, Map as MapIcon, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { adventureLabel } from "../../lib/adventure";
 import { loreProgress } from "../../lib/loreProgress";
 import { useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
@@ -15,13 +16,15 @@ export function LorePanel({
   worker,
   onRefresh,
   onUpload,
-  onDelete
+  onDelete,
+  onToggleAdventure
 }: {
   lore: LoreDocument[];
   worker: WorkerStatus | null;
   onRefresh: (force?: boolean) => Promise<void>;
   onUpload: (file: File) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
+  onToggleAdventure: (id: number, on: boolean) => Promise<void> | void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -116,8 +119,20 @@ export function LorePanel({
                   </div>
                 );
               })()}
+              {adventureLabel(document) && <span className="lore-adventure">{adventureLabel(document)}</span>}
               {document.error && <span className="lore-error">{document.error}</span>}
             </div>
+            <button
+              type="button"
+              className={document.adventure_status ? "chip-toggle on" : "chip-toggle"}
+              aria-pressed={Boolean(document.adventure_status)}
+              aria-label={`Use ${document.filename} as an adventure`}
+              title="Adventures get a private guide so the GM can run their story"
+              disabled={document.status === "deleting"}
+              onClick={() => void onToggleAdventure(document.id, !document.adventure_status)}
+            >
+              <MapIcon size={13} aria-hidden="true" /> Adventure
+            </button>
             <button
               type="button"
               className="icon-button danger"

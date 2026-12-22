@@ -103,6 +103,7 @@ def _chat_request(
     temperature: float,
     tokens: int,
     schema: dict[str, Any] | None = None,
+    context_window: int = 12288,
 ) -> tuple[str, dict[str, Any]]:
     if schema is not None and endpoint.protocol != "ollama":
         system += "\nReturn only one JSON object matching this schema:\n" + json.dumps(schema)
@@ -113,7 +114,7 @@ def _chat_request(
     payload["messages"] = [{"role": "system", "content": system}, user]
     if endpoint.protocol == "ollama":
         payload.update(
-            options={"temperature": temperature, "num_predict": tokens},
+            options={"temperature": temperature, "num_predict": tokens, "num_ctx": context_window},
             think=False,
             keep_alive="10m",
         )
@@ -140,6 +141,7 @@ class ModelService:
         self.utility_model = config.utility_model
         self.embed_model = config.embed_model
         self.timeout = settings.llm_timeout_seconds or settings.ollama_timeout_seconds
+        self.context_window = settings.ollama_context_window
         self.catalog_timeout = settings.ollama_health_timeout_seconds
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -297,6 +299,7 @@ class ModelService:
             stream=True,
             temperature=temperature,
             tokens=limit,
+            context_window=self.context_window,
         )
         emitted = False
         terminal = False
@@ -374,6 +377,7 @@ class ModelService:
                 temperature=temperature,
                 tokens=num_predict,
                 schema=format_schema,
+                context_window=self.context_window,
             )
             content = _assistant_text(
                 self.endpoint.protocol, await self._json(self.endpoint, path, body), stream=False

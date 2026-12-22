@@ -20,6 +20,37 @@ class ExtractedPdf:
     text: str
     page_count: int
     truncated: bool
+    pages: tuple[str, ...] = ()
+    # (title, depth, page index) for each PDF bookmark, in reading order
+    outline: tuple[tuple[str, int, int], ...] = ()
+
+    def __post_init__(self) -> None:  # JSON from the worker gives lists
+        object.__setattr__(self, "pages", tuple(self.pages))
+        object.__setattr__(self, "outline", tuple(tuple(item) for item in self.outline))  # type: ignore[misc]
+
+
+def _outline(reader: PdfReader) -> tuple[tuple[str, int, int], ...]:
+    """The PDF's bookmarks (title, depth, page index), skipping any that are broken."""
+    found: list[tuple[str, int, int]] = []
+
+    def walk(items: list, depth: int) -> None:
+        for item in items:
+            if isinstance(item, list):
+                walk(item, depth + 1)
+                continue
+            try:
+                title = " ".join(str(item.title).split())
+                page = reader.get_destination_page_number(item)
+            except Exception:
+                continue
+            if title and page is not None and page >= 0:
+                found.append((title[:200], depth, int(page)))
+
+    try:
+        walk(reader.outline, 0)
+    except Exception:
+        return ()
+    return tuple(found[:2000])
 
 
 OCR_MIN_CHARACTERS = 25
@@ -74,6 +105,7 @@ def extract_pdf_text(
                 if on_progress is not None:
                     on_progress(index + 1, page_count, scanned)
             text = "\n".join(part for part in parts if part.strip()).strip()
+            outline = _outline(reader)
     except LoreProcessingError:
         raise
     except Exception as exc:
@@ -89,7 +121,13 @@ def extract_pdf_text(
             if scanned
             else "No extractable text was found in this PDF."
         )
-    return ExtractedPdf(text=text, page_count=page_count, truncated=truncated)
+    return ExtractedPdf(
+        text=text,
+        page_count=page_count,
+        truncated=truncated,
+        pages=tuple(parts),
+        outline=outline,
+    )
 
 
 def _default_scan_reader(path: Path) -> Any:

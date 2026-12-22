@@ -7,6 +7,8 @@ from sqlmodel import Session, select
 
 from dndllm26.core.settings import Settings
 from dndllm26.db.models import CampaignLore, LoreDocument, now_utc
+from dndllm26.game.adventure_store import remove_adventure_guide
+from dndllm26.rag.pages import delete_page_cache
 from dndllm26.rag.store import RagStore
 from dndllm26.rag.uploads import managed_pdf_path
 
@@ -31,6 +33,7 @@ async def finalize_lore_deletion(
         path = managed_pdf_path(settings, storage_name)
         if path is not None:
             await asyncio.to_thread(path.unlink, missing_ok=True)
+        await asyncio.to_thread(delete_page_cache, settings, document_id)
         with Session(engine) as session:
             document = session.get(LoreDocument, document_id)
             if not document:
@@ -40,6 +43,8 @@ async def finalize_lore_deletion(
             ).all()
             for link in links:
                 session.delete(link)
+            remove_adventure_guide(session, document_id)
+            session.flush()
             session.delete(document)
             session.commit()
         return True

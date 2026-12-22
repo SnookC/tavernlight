@@ -11,6 +11,8 @@ from sqlmodel import Session, select
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
 from dndllm26.db.models import (
+    AdventureSection,
+    CampaignAdventure,
     ActionRequest,
     CampaignOpening,
     Character,
@@ -391,6 +393,35 @@ def _apply_inventory(session: Session, campaign_id: int, world_update: WorldUpda
     )
 
 
+def _track_adventure(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
+    """Move the 'you are here' marker and count turns spent away from the main plot."""
+    link = session.get(CampaignAdventure, campaign_id)
+    if link is None:
+        return
+    titles = [
+        section.title
+        for section in session.exec(
+            select(AdventureSection)
+            .where(AdventureSection.document_id == link.document_id)
+            .order_by(AdventureSection.position)
+        ).all()
+    ]
+    wanted = world_update.adventure_part.casefold().strip()
+    position = next(
+        (index for index, title in enumerate(titles) if wanted and title.casefold() == wanted), None
+    )
+    if position is not None and position != link.current_position:
+        link.current_position = position
+        link.turns_off_plot = 0
+        add_event(session, campaign_id, "adventure_part_reached", {"part": titles[position]})
+    elif world_update.on_plot:
+        link.turns_off_plot = 0
+    else:
+        link.turns_off_plot += 1
+    link.updated_at = now_utc()
+    session.add(link)
+
+
 def persist_narrative(
     session: Session,
     *,
@@ -432,6 +463,7 @@ def persist_narrative(
     state.updated_at = now_utc()
     session.add(state)
     _apply_inventory(session, request.campaign_id, world_update)
+    _track_adventure(session, request.campaign_id, world_update)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"

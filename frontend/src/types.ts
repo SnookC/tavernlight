@@ -152,6 +152,9 @@ export type LoreDocument = {
   progress_done?: number | null;
   progress_total?: number | null;
   reading_scans?: boolean;
+  adventure_status?: "waiting" | "building" | "ready" | null;
+  adventure_done?: number;
+  adventure_total?: number;
 };
 
 export type HealthComponent = {
@@ -233,6 +236,7 @@ export type CampaignPayload = {
   protagonist_id: number;
   companion_ids: number[];
   lore_document_ids: number[];
+  adventure_document_id?: number | null;
 };
 
 export type ChoiceUpdate = {

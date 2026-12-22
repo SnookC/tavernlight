@@ -109,6 +109,8 @@ def test_schema_eight_migrates_without_changing_existing_campaign(settings) -> N
     with closing(sqlite3.connect(settings.database_path)) as db, db:
         db.execute("DROP TABLE modelprofilepreference")
         db.execute("DROP TABLE fallenhero")
+        for table in ("adventuresection", "adventurebook", "campaignadventure"):
+            db.execute(f"DROP TABLE {table}")
         db.execute("PRAGMA user_version=8")
     migrated = initialise_database(settings)
     try:
@@ -136,6 +138,8 @@ def test_schema_9_database_upgrades(settings) -> None:
     engine.dispose()
     with closing(sqlite3.connect(settings.database_path)) as db, db:
         db.execute("DROP TABLE fallenhero")
+        for table in ("adventuresection", "adventurebook", "campaignadventure"):
+            db.execute(f"DROP TABLE {table}")
         db.execute("PRAGMA user_version=9")
     migrated = initialise_database(settings)
     try:
@@ -144,6 +148,34 @@ def test_schema_9_database_upgrades(settings) -> None:
             session.add(FallenHero(campaign_id=campaign_id, name="Ash", cause="Killed by wolves."))
             session.commit()
         with closing(sqlite3.connect(settings.database_path)) as db:
-            assert db.execute("PRAGMA user_version").fetchone()[0] == 10
+            assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    finally:
+        migrated.dispose()
+
+
+def test_schema_10_save_gains_the_adventure_tables(settings) -> None:
+    """A Tavernlight 0.3.0 save (schema 10) opens in 0.4.0 with its campaign intact."""
+    from sqlmodel import Session
+
+    from dndllm26.db.models import AdventureBook, Campaign
+
+    engine = initialise_database(settings)
+    with Session(engine) as session:
+        campaign = Campaign(title="The Shattered Gate")
+        session.add(campaign)
+        session.commit()
+        campaign_id = campaign.id
+    engine.dispose()
+    with closing(sqlite3.connect(settings.database_path)) as db, db:
+        for table in ("adventuresection", "adventurebook", "campaignadventure"):
+            db.execute(f"DROP TABLE {table}")
+        db.execute("PRAGMA user_version=10")
+    migrated = initialise_database(settings)
+    try:
+        with Session(migrated) as session:
+            assert session.get(Campaign, campaign_id).title == "The Shattered Gate"
+            assert session.get(AdventureBook, 1) is None
+        with closing(sqlite3.connect(settings.database_path)) as db:
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 11
     finally:
         migrated.dispose()

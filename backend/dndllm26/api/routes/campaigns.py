@@ -176,6 +176,7 @@ async def create(
         protagonist_id=payload.protagonist_id,
         companion_ids=payload.companion_ids,
         lore_document_ids=payload.lore_document_ids,
+        adventure_document_id=payload.adventure_document_id,
     )
     return CampaignOut.model_validate(campaign)
 

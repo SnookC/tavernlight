@@ -1,0 +1,1 @@
+function e(e){switch(e.adventure_status){case`waiting`:return`Adventure: reading the book first`;case`building`:return`Preparing adventure: section ${e.adventure_done??0} of ${e.adventure_total??0}`;case`ready`:return`Adventure guide ready`;default:return null}}function t(e){return e.filter(e=>!!e.adventure_status)}var n=e=>e.replace(/\.pdf$/i,``);export{e as n,n as r,t};

@@ -9,8 +9,10 @@ from typing import Any, Sequence
 from sqlalchemy import and_, or_
 from sqlmodel import Session, select
 
-from dndllm26.core.errors import NotFoundError, ValidationError
+from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import (
+    AdventureBook,
+    CampaignAdventure,
     ActionRequest,
     Campaign,
     CampaignOpening,
@@ -27,6 +29,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.checks import recent_failed_checks
+from dndllm26.game.adventure_store import adventure_snapshot
 from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
@@ -265,6 +268,7 @@ def build_campaign_context(
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
+        adventure=adventure_snapshot(session, campaign_id),
     )
 
 
@@ -354,6 +358,7 @@ def create_campaign(
     protagonist_id: int,
     companion_ids: Sequence[int],
     lore_document_ids: Sequence[int],
+    adventure_document_id: int | None = None,
 ) -> Campaign:
     campaign = Campaign(title=title, setting=setting, tone=tone)
     session.add(campaign)
@@ -405,6 +410,11 @@ def create_campaign(
         seen_heroes.add(hero_id)
         session.add(character_from_hero(hero, campaign.id, role))
 
+    if adventure_document_id is not None:
+        if session.get(AdventureBook, adventure_document_id) is None:
+            raise ConflictError("That book is not set up as an adventure yet.")
+        session.add(CampaignAdventure(campaign_id=campaign.id, document_id=adventure_document_id))
+        lore_document_ids = [adventure_document_id, *lore_document_ids]
     seen_lore: set[int] = set()
     for document_id in lore_document_ids:
         if document_id in seen_lore:

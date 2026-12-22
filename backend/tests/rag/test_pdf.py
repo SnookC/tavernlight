@@ -222,3 +222,43 @@ def test_a_huge_book_comes_back_in_one_piece(tmp_path: Path, monkeypatch) -> Non
         )
     )
     assert len(result.text) == 3_000_000
+
+
+def test_extraction_keeps_each_pages_text_and_the_bookmarks(tmp_path: Path) -> None:
+    from dndllm26.rag.pdf import extract_pdf_text
+
+    writer = PdfWriter()
+    for _ in range(3):
+        writer.add_blank_page(width=600, height=800)
+    chapter = writer.add_outline_item("Chapter 1: Goblin Arrows", 0)
+    writer.add_outline_item("Goblin Ambush", 1, parent=chapter)
+    writer.add_outline_item("Chapter 2: Phandalin", 2)
+    path = tmp_path / "adventure.pdf"
+    with path.open("wb") as output:
+        writer.write(output)
+    pages = {
+        0: "The road is quiet.",
+        1: "Four goblins wait in ambush.",
+        2: "Phandalin is a small town.",
+    }
+    result = extract_pdf_text(
+        path, max_pages=5, max_characters=5000, scan_reader=FakeScanReader(pages)
+    )
+    assert result.pages == (
+        "The road is quiet.",
+        "Four goblins wait in ambush.",
+        "Phandalin is a small town.",
+    )
+    assert result.outline == (
+        ("Chapter 1: Goblin Arrows", 0, 0),
+        ("Goblin Ambush", 1, 1),
+        ("Chapter 2: Phandalin", 0, 2),
+    )
+
+
+def test_isolated_reader_returns_pages_and_bookmarks(tmp_path: Path) -> None:
+    path = tmp_path / "lore.pdf"
+    write_lore_pdf(path)
+    result = asyncio.run(extract_pdf_isolated(path, max_pages=3, max_characters=300, timeout=6))
+    assert len(result.pages) == 1 and "Lantern Gate" in result.pages[0]
+    assert result.outline == ()

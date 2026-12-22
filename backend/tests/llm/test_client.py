@@ -142,3 +142,34 @@ def test_truncated_output_and_redirect_cannot_commit_or_forward_key(failure):
 
     asyncio.run(run())
     assert hits == ["https://api.openai.com/v1/chat/completions"]
+
+
+def test_ollama_requests_set_a_context_window_big_enough_for_the_gm_prompt():
+    """Real GM prompts reach ~4,000 tokens; Ollama's 4,096 default would silently drop the
+    instructions at the start. Every chat call sets the same window so the model never reloads."""
+    seen: list[dict] = []
+
+    def endpoint(request):
+        payload = json.loads(request.content)
+        seen.append(payload)
+        if payload.get("stream"):
+            body = json.dumps({"message": {"content": "The gate creaks."}, "done": True}) + "\n"
+            return httpx.Response(200, content=body.encode())
+        return httpx.Response(200, json={"message": {"content": "ok"}, "done": True})
+
+    async def run():
+        service = ModelService(
+            Settings(
+                llm_provider="ollama", ollama_chat_model="story", ollama_utility_model="helper"
+            ),
+            transport=httpx.MockTransport(endpoint),
+        )
+        try:
+            async for _ in service.stream_dm("system", "prompt"):
+                pass
+            await service.chat_text("system", "prompt")
+        finally:
+            await service.close()
+
+    asyncio.run(run())
+    assert [payload["options"]["num_ctx"] for payload in seen] == [12288, 12288]

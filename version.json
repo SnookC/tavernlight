@@ -1,4 +1,4 @@
 {
-  "version": "0.3.0",
-  "notes": "Better GM judgment: fewer pointless rolls (no rolls for safe, unhurried tasks or follow-ups to a success), failures that move the story forward with a cost instead of 'nothing happens', and less repetitive narration."
+  "version": "0.4.0",
+  "notes": "Adventure mode: mark a PDF as an adventure and the GM gets a private guide to its story. Start a campaign with it, roam freely, and the plot will find you. Also: the GM model now gets a big enough memory window for long prompts."
 }

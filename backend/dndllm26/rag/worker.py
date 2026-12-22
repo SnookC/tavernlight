@@ -12,6 +12,7 @@ from dndllm26.core.logging import log_event
 from dndllm26.core.settings import Settings
 from dndllm26.db.models import LoreDocument, now_utc
 from dndllm26.rag.deletion import finalize_lore_deletion
+from dndllm26.rag.pages import save_page_cache
 from dndllm26.rag.pdf import chunk_text, extract_pdf_isolated
 from dndllm26.rag.store import RagStore
 from dndllm26.rag.uploads import managed_pdf_path
@@ -233,6 +234,7 @@ class LoreIndexWorker:
                     document_id, done, total, scanned
                 ),
             )
+            await asyncio.to_thread(save_page_cache, self._settings, document_id, extracted)
             chunks = await asyncio.to_thread(
                 chunk_text,
                 extracted.text,

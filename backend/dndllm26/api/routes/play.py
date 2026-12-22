@@ -276,6 +276,7 @@ async def stream_action(
                 action=preparation.action_text,
                 protagonist=hero_name,
                 party_names=tuple(character.name for character in preparation.context.characters),
+                adventure=preparation.context.adventure,
             )
             if combat.starts and combat.display_names:
                 participants = list(world_update.npcs)
@@ -494,6 +495,7 @@ async def resolve_roll_stream(
                 authoritative_events=narrative_combat_events,
                 protagonist=hero_name,
                 party_names=tuple(character.name for character in preparation.context.characters),
+                adventure=preparation.context.adventure,
             )
             with Session(resources.engine) as session:
                 persist_narrative(

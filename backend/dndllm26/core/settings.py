@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     llm_embed_model: str = ""
     llm_allow_remote_embeddings: bool = False
     llm_timeout_seconds: float | None = Field(default=None, ge=5, le=600)
+    # Real GM prompts reach ~4,000 tokens; Ollama's smaller default would drop the instructions.
+    ollama_context_window: int = Field(default=12288, ge=2048, le=131072)
     pdf_parse_timeout_seconds: float = Field(default=600, ge=1, le=3_600)
     upload_seconds: float = Field(default=300, ge=10, le=3_600)
 

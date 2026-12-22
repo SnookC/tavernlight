@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { CreateCampaignDialog, type CampaignDraft } from "./CreateCampaignDialog";
+
+afterEach(cleanup);
 
 function Harness() {
   const [draft, setDraft] = useState<CampaignDraft>({
@@ -49,4 +51,26 @@ test("typing controlled campaign fields does not return focus to the close butto
   await user.clear(setting);
   await user.type(setting, "A flooded citadel wakes beneath the marsh.");
   expect(setting).toHaveFocus();
+});
+
+test("picking an adventure sets it on the campaign and names the campaign after the book", async () => {
+  const user = userEvent.setup();
+  const seen: CampaignDraft[] = [];
+  function AdventureHarness() {
+    const [draft, setDraft] = useState<CampaignDraft>({ title: "The Shattered Gate", setting: "A city.", tone: "grim" });
+    return <CreateCampaignDialog draft={draft} heroes={[]} protagonistId={null} companionIds={[]} selectedLoreIds={[]}
+      lore={[
+        { id: 4, filename: "Monster Manual.pdf", status: "ready", chunks: 1, size_bytes: 1, page_count: 1, attempts: 1, embed_model: "", created_at: "", updated_at: "", error: null },
+        { id: 7, filename: "Lost Mine of Phandelver.pdf", status: "ready", chunks: 1, size_bytes: 1, page_count: 1, attempts: 1, embed_model: "", created_at: "", updated_at: "", error: null, adventure_status: "building", adventure_done: 3, adventure_total: 20 }
+      ]}
+      creating={false} onDraftChange={(next) => { seen.push(next); setDraft(next); }}
+      onSelectProtagonist={vi.fn()} onToggleCompanion={vi.fn()} onToggleLore={vi.fn()} onCancel={() => undefined} onConfirm={vi.fn()} />;
+  }
+  render(<AdventureHarness />);
+  const picker = screen.getByRole("combobox", { name: "Play a published adventure" });
+  expect(Array.from((picker as HTMLSelectElement).options).map((option) => option.textContent)).toEqual([
+    "None: free play", "Lost Mine of Phandelver"
+  ]);
+  await user.selectOptions(picker, "7");
+  expect(seen.at(-1)).toMatchObject({ adventure_document_id: 7, title: "Lost Mine of Phandelver" });
 });

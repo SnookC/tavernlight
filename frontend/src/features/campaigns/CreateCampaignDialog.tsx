@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, LoaderCircle, Shield, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
+import { adventureBooks, bookName } from "../../lib/adventure";
 import type { CampaignPayload, Hero, LoreDocument } from "../../types";
 
 export type CampaignDraft = Omit<CampaignPayload, "protagonist_id" | "companion_ids" | "lore_document_ids">;
@@ -33,6 +34,17 @@ export function CreateCampaignDialog({ draft, heroes, lore, protagonistId, compa
     {step === 1 && <div className="wizard-page"><p className="step-intro">Give your Dungeon Master a strong starting point. You can keep the example or make it entirely yours.</p>
       <div className="campaign-form-grid"><label><span>Campaign title</span><input autoFocus data-dialog-initial-focus value={draft.title} maxLength={120} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} /></label>
         <label><span>Tone</span><input value={draft.tone} maxLength={160} placeholder="Hopeful, eerie, swashbuckling..." onChange={(event) => onDraftChange({ ...draft, tone: event.target.value })} /></label>
+        <label className="full-field"><span>Play a published adventure</span>
+          <select aria-label="Play a published adventure" value={draft.adventure_document_id ?? ""} onChange={(event) => {
+            const id = event.target.value ? Number(event.target.value) : null;
+            const book = lore.find((document) => document.id === id);
+            onDraftChange({ ...draft, adventure_document_id: id, ...(book ? { title: bookName(book.filename) } : {}) });
+          }}>
+            <option value="">None: free play</option>
+            {adventureBooks(lore).map((document) => <option key={document.id} value={document.id}>{bookName(document.filename)}</option>)}
+          </select>
+          <small className="hint">Mark a PDF as an adventure in the Lore Library. The GM follows its story, but you can roam.</small>
+        </label>
         <label className="full-field"><span>Setting brief</span><textarea value={draft.setting} maxLength={2000} placeholder="Where does this story begin, and what makes it interesting?" onChange={(event) => onDraftChange({ ...draft, setting: event.target.value })} /></label></div></div>}
 
     {step === 2 && <div className="wizard-page party-step"><section><div className="picker-section-title"><Shield size={14} /> Your protagonist</div>

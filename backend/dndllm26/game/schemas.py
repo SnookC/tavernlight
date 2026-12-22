@@ -69,6 +69,8 @@ class WorldUpdateOutput(BaseModel):
     resolved_facts: list[str] = Field(default_factory=list, max_length=20)
     items_gained: list[str] = Field(default_factory=list)
     items_lost: list[str] = Field(default_factory=list)
+    adventure_part: str = ""
+    on_plot: StrictBool = False
     location_changed: StrictBool = False
     objective_changed: StrictBool = False
 
@@ -219,3 +221,31 @@ def normalise_roll_decision(
             "encounter_names": decision.encounter_names[: len(decision.encounter_enemies)],
         }
     )
+
+
+class AdventureNotesOutput(BaseModel):
+    """Private GM notes for one section of a published adventure."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    summary: str = ""
+    npcs: list[str] = Field(default_factory=list)
+    places: list[str] = Field(default_factory=list)
+    hooks: list[str] = Field(default_factory=list)
+    secrets: list[str] = Field(default_factory=list)
+    read_aloud: str = ""
+
+    @field_validator("summary")
+    @classmethod
+    def short_summary(cls, value: str) -> str:
+        return " ".join(value.split())[:900]
+
+    @field_validator("read_aloud")
+    @classmethod
+    def short_read_aloud(cls, value: str) -> str:
+        return " ".join(value.split())[:500]
+
+    @field_validator("npcs", "places", "hooks", "secrets")
+    @classmethod
+    def short_lists(cls, values: list[str]) -> list[str]:
+        return [" ".join(str(value).split())[:200] for value in values if str(value).strip()][:6]

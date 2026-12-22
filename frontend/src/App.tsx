@@ -130,7 +130,8 @@ export default function App() {
   }, [refreshAll]);
 
   const indexingActive = useMemo(
-    () => lore.some((document) => document.status === "queued" || document.status === "indexing"), [lore]
+    () => lore.some((document) => document.status === "queued" || document.status === "indexing"
+      || document.adventure_status === "waiting" || document.adventure_status === "building"), [lore]
   );
   useEffect(() => {
     const heartbeat = window.setInterval(() => {
@@ -202,6 +203,13 @@ export default function App() {
   async function deleteLore(id: number) {
     try { await deleteJson(`/lore/${id}`); setSelectedLoreIds((current) => current.filter((value) => value !== id)); await refreshMetadata(); setNotice("Lore document removed."); }
     catch (error) { setGlobalError(errorMessage(error)); throw error; }
+  }
+  async function toggleAdventure(id: number, on: boolean) {
+    try {
+      if (on) await postJson(`/lore/${id}/adventure`); else await deleteJson(`/lore/${id}/adventure`);
+      await refreshMetadata();
+      setNotice(on ? "Preparing the adventure guide. You can keep playing meanwhile." : "This book is no longer an adventure.");
+    } catch (error) { setGlobalError(errorMessage(error)); }
   }
   async function updateCampaign(id: number, changes: { title?: string; archived?: boolean }) {
     try {
@@ -275,7 +283,7 @@ export default function App() {
       </Drawer>}
       <Suspense fallback={<div className="toast" role="status">Opening panel…</div>}>
       {drawer === "heroes" && <Drawer title="Hero Library" eyebrow="Reusable Characters" onClose={() => setDrawer(null)}><HeroManager heroes={heroes} onCreate={createHero} onUpdate={updateHero} onDelete={deleteHero} /></Drawer>}
-      {drawer === "lore" && <Drawer title="Lore Library" eyebrow="Campaign Sources" onClose={() => setDrawer(null)}><LorePanel lore={lore} worker={health?.worker ?? null} onRefresh={refreshLore} onUpload={uploadLore} onDelete={deleteLore} /></Drawer>}
+      {drawer === "lore" && <Drawer title="Lore Library" eyebrow="Campaign Sources" onClose={() => setDrawer(null)}><LorePanel lore={lore} worker={health?.worker ?? null} onRefresh={refreshLore} onUpload={uploadLore} onDelete={deleteLore} onToggleAdventure={toggleAdventure} /></Drawer>}
       {drawer === "runtime" && <Drawer title="Local Runtime" eyebrow="System Status" onClose={() => setDrawer(null)}><RuntimeDetails health={health} onRefresh={refreshMetadata} /></Drawer>}
       {drawer === "settings" && <Drawer title="Settings" eyebrow="Models & Adventure" onClose={() => setDrawer(null)}>
         <ApplicationSettings campaign={activeCampaign} onModelsSaved={async (message) => { await refreshMetadata(); setNotice(message); }}

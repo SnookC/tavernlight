@@ -2097,3 +2097,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .lore-progress { display: grid; gap: 4px; margin-top: 5px; color: var(--gold); font-size: 0.78rem; }
 .lore-progress-bar { height: 5px; overflow: hidden; border-radius: 999px; background: var(--surface-0); }
 .lore-progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); transition: width 400ms ease; }
+
+/* Adventure books */
+.chip-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
+.chip-toggle.on { border-color: var(--gold-deep); color: var(--gold); background: rgba(245, 216, 138, 0.08); }
+.chip-toggle:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.lore-adventure { display: block; margin-top: 3px; color: var(--gold); font-size: 0.76rem; }

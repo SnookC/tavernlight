@@ -40,6 +40,27 @@ class WorldSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class AdventureSnapshot:
+    """The GM-only guide for the part of the adventure the hero is in."""
+
+    book: str
+    outline: tuple[str, ...]
+    outline_here: int
+    current_title: str
+    summary: str = ""
+    npcs: tuple[str, ...] = ()
+    places: tuple[str, ...] = ()
+    hooks: tuple[str, ...] = ()
+    secrets: tuple[str, ...] = ()
+    read_aloud: str = ""
+    next_title: str = ""
+    next_hooks: tuple[str, ...] = ()
+    turns_off_plot: int = 0
+    notes_ready: bool = True
+    section_titles: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class CampaignContext:
     campaign_id: int
     title: str
@@ -50,6 +71,7 @@ class CampaignContext:
     world: WorldSnapshot
     lore_documents: tuple[LoreReference, ...]
     failed_checks: tuple[str, ...] = ()
+    adventure: AdventureSnapshot | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,3 +134,5 @@ class WorldUpdate:
     npcs: tuple[str, ...] = ()
     items_gained: tuple[str, ...] = ()
     items_lost: tuple[str, ...] = ()
+    adventure_part: str = ""
+    on_plot: bool = False
