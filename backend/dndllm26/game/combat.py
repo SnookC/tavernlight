@@ -843,7 +843,12 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         level = character.level if character else 1
         wisdom = character.wisdom if character else 10
         foes = _combatants(session, encounter.id)
-        turn_undead(foes, dc=8 + proficiency_bonus(level) + ability_modifier(wisdom), events=events)
+        turn_undead(
+            foes,
+            dc=8 + proficiency_bonus(level) + ability_modifier(wisdom),
+            events=events,
+            destroy=level >= 5,
+        )
         for foe in foes:
             session.add(foe)
         _settle_if_decided(session, encounter, events)
@@ -1195,8 +1200,10 @@ def turn_undead(
     dc: int,
     events: list[str],
     dice: RandomSource | None = None,
+    destroy: bool = False,
 ) -> int:
-    """Each undead foe makes a Wisdom save; those that fail flee the fight."""
+    """Each undead foe makes a Wisdom save; those that fail flee (or, from level 5, the weakest
+    are destroyed outright)."""
     turned = 0
     for foe in combatants:
         if foe.side != "enemy" or foe.defeated or enemy_key(foe) not in UNDEAD:
@@ -1204,11 +1211,15 @@ def turn_undead(
         if roll_formula("1d20", random_source=dice).total >= dc:
             events.append(f"{foe.name} resists the holy power.")
             continue
+        turned += 1
+        foe.defeated = True
+        if destroy and enemy_key(foe) in {"skeleton", "zombie"}:
+            foe.current_hp = 0
+            events.append(f"{foe.name} crumbles to dust before the holy power.")
+            continue
         resources = json.loads(foe.resources_json or "{}")
         resources["fled"] = True
         foe.resources_json = json.dumps(resources)
-        foe.defeated = True
-        turned += 1
         events.append(f"{foe.name} flees from the holy power.")
     if not any(enemy_key(foe) in UNDEAD for foe in combatants if foe.side == "enemy"):
         events.append("There are no undead here to turn.")

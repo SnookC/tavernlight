@@ -349,6 +349,8 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
         gained.append("Uncanny Dodge")
     if character_class == "Monk" and old_level < 5 <= new_level:
         gained.append("Stunning Strike")
+    if character_class == "Cleric" and old_level < 5 <= new_level:
+        gained.append("Destroy Undead")
     if character_class == "Bard" and old_level < 5 <= new_level:
         gained.append("Font of Inspiration (Bardic Inspiration returns on a short rest)")
     return f"New: {', '.join(gained)}." if gained else ""

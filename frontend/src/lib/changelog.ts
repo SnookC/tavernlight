@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    title: "Destroy Undead",
+    items: ["From level 5, skeletons and zombies that fail to resist a Cleric's Turn Undead crumble to dust instead of running."]
+  },
+  {
     version: "0.23.0",
     title: "Stunning Strike",
     items: ["From level 5, a Monk's Flurry of Blows can stun: a foe that fails its save loses its next turn."]

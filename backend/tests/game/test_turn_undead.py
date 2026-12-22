@@ -36,3 +36,12 @@ def test_clerics_can_turn_undead_from_level_two(engine) -> None:
         ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
         assert "turn_undead" in ids
     assert "undead" in describe_action("turn_undead").lower()
+
+
+def test_from_level_five_turned_skeletons_and_zombies_are_destroyed() -> None:
+    skeleton, wight = _c("skeleton"), _c("wight")
+    events: list[str] = []
+    turn_undead([skeleton, wight], dc=14, events=events, dice=Rolls(2, 2), destroy=True)
+    assert skeleton.defeated and '"fled"' not in skeleton.resources_json
+    assert wight.defeated and '"fled": true' in wight.resources_json
+    assert any("crumbles" in e for e in events)
