@@ -44,6 +44,7 @@ class WorldSnapshot:
     roads: tuple[str, ...] = ()
     clock: str = ""
     new_day: bool = False
+    weather: str = ""
     avoid: str = ""
 
 

@@ -86,10 +86,8 @@ def test_the_gm_and_the_journal_know_the_time(engine) -> None:
         assert "Time: Day 1, night" in story
         _system, helper = build_world_update_messages("Story.", context.world)
         assert "time_of_day" in helper and "It is now night" in helper
-        assert campaign_detail(session, campaign_id, turn_limit=10)["clock"] == {
-            "day": 1,
-            "time": "night",
-        }
+        clock = campaign_detail(session, campaign_id, turn_limit=10)["clock"]
+        assert (clock["day"], clock["time"]) == (1, "night")
 
 
 class Calm:
@@ -126,3 +124,18 @@ def test_a_new_day_tells_the_gm_the_world_moved_on_once(engine) -> None:
         context = build_campaign_context(session, campaign_id, turn_limit=10)
         _system, story = build_dm_prompt(context, "I eat.", [])
         assert "A new day has begun" not in story
+
+
+def test_each_day_has_steady_weather_the_gm_and_journal_see(engine) -> None:
+    from dndllm26.game.clock import WEATHER, weather_for
+
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        today = weather_for(campaign_id, 1)
+        assert today in [name for name, _w in WEATHER] and today == weather_for(campaign_id, 1)
+        days = {weather_for(campaign_id, day) for day in range(1, 60)}
+        assert len(days) >= 4  # it changes from day to day
+        context = build_campaign_context(session, campaign_id, turn_limit=10)
+        _system, story = build_dm_prompt(context, "I step outside.", [])
+        assert f"Weather today: {today}" in story and "only when outdoors" in story
+        assert campaign_detail(session, campaign_id, turn_limit=10)["clock"]["weather"] == today

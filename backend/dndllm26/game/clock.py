@@ -9,6 +9,17 @@ from sqlmodel import Session, select
 from dndllm26.db.models import GameEvent
 
 TIMES = ("dawn", "morning", "afternoon", "evening", "night")
+# Weighted like a temperate year: mostly fair, sometimes wet, rarely wild.
+WEATHER = (
+    ("clear skies", 30),
+    ("overcast", 22),
+    ("a light breeze and scattered clouds", 14),
+    ("light rain", 14),
+    ("thick fog", 8),
+    ("heavy rain", 6),
+    ("a thunderstorm", 4),
+    ("biting cold wind", 2),
+)
 
 
 def current_time(session: Session, campaign_id: int) -> tuple[int, str]:
@@ -47,6 +58,18 @@ def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
 def sleep_until_morning(session: Session, campaign_id: int) -> None:
     day, _now = current_time(session, campaign_id)
     _set(session, campaign_id, day + 1, "morning")
+
+
+def weather_for(campaign_id: int, day: int) -> str:
+    """The same weather all day, rolled once per campaign day."""
+    import hashlib
+
+    roll = int(hashlib.sha256(f"{campaign_id}:{day}".encode()).hexdigest(), 16) % 100
+    for weather, weight in WEATHER:
+        if roll < weight:
+            return weather
+        roll -= weight
+    return WEATHER[0][0]
 
 
 def clock_label(session: Session, campaign_id: int) -> str:

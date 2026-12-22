@@ -646,7 +646,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSet
         {detail.clock && (
           <>
             <dt>When</dt>
-            <dd>Day {detail.clock.day} · {detail.clock.time}</dd>
+            <dd>Day {detail.clock.day} · {detail.clock.time}{detail.clock.weather ? ` · ${detail.clock.weather}` : ""}</dd>
           </>
         )}
         <dt>Objective</dt>

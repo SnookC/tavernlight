@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.9",
+    title: "Weather",
+    items: ["Each day has its own weather (clear, fog, rain, the odd storm). The GM uses it outdoors, and the Journal shows it next to the time."]
+  },
+  {
     version: "0.17.8",
     title: "Type ahead",
     items: ["You can type your next move while the GM is still writing, then press Send once the turn is done."]

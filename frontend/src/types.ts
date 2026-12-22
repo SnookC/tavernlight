@@ -121,7 +121,7 @@ export type CampaignDetail = {
   map?: TravelMapData;
   chronicle?: string[];
   adventure?: { book: string; pull: PlotPull } | null;
-  clock?: { day: number; time: string };
+  clock?: { day: number; time: string; weather?: string };
   avoid?: string;
   notes?: string;
 };

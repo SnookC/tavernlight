@@ -435,8 +435,8 @@ describe("PlayScreen recovery and accessibility", () => {
   });
 
   test("the Journal shows the day and time of day", () => {
-    renderScreen(null, false, {}, "journal", { ...detail, clock: { day: 3, time: "evening" } });
-    expect(screen.getByText("Day 3 · evening")).toBeInTheDocument();
+    renderScreen(null, false, {}, "journal", { ...detail, clock: { day: 3, time: "evening", weather: "light rain" } });
+    expect(screen.getByText("Day 3 · evening · light rain")).toBeInTheDocument();
   });
 
   test("the hero spends a level 4 ability increase on the Party sheet", async () => {

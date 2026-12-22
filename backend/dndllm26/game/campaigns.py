@@ -29,7 +29,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.spellcasting import spell_summary
-from dndllm26.game.clock import clock_label, current_time, fresh_day
+from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
 from dndllm26.game.table_rules import avoided_topics, player_notes
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
@@ -294,6 +294,7 @@ def build_campaign_context(
             roads=travel[1],
             clock=clock_label(session, campaign_id),
             new_day=fresh_day(session, campaign_id),
+            weather=weather_for(campaign_id, current_time(session, campaign_id)[0]),
             avoid=avoided_topics(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
@@ -575,7 +576,10 @@ def campaign_detail(
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),
         "notes": player_notes(session, campaign_id),
-        "clock": dict(zip(("day", "time"), current_time(session, campaign_id), strict=True)),
+        "clock": {
+            **dict(zip(("day", "time"), current_time(session, campaign_id), strict=True)),
+            "weather": weather_for(campaign_id, current_time(session, campaign_id)[0]),
+        },
         "campaign": campaign,
         "characters": characters,
         "turns": turns,
