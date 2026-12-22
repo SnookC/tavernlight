@@ -493,6 +493,8 @@ def start_encounter(
         f"Conflict with {named[0]}"
         if len(keys) == 1 and named
         else f"Battle with {_plural_name(keys[0])}"
+        if len(keys) > 1
+        else f"Battle with {_a_name(keys[0])}"
     )
     encounter = Encounter(campaign_id=campaign_id, name=encounter_name)
     session.add(encounter)
@@ -1237,6 +1239,11 @@ def _has_magic_weapon(session: Session, combatant: Combatant) -> bool:
     if character is None:
         return False
     return item_bonuses(json.loads(character.inventory_json or "[]"))["attack"] > 0
+
+
+def _a_name(key: str) -> str:
+    name = str(ENEMIES[key]["name"])
+    return f"{'an' if name[0] in 'AEIOU' else 'a'} {name}"
 
 
 def _plural_name(key: str) -> str:

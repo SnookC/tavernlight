@@ -5,7 +5,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.24.3",
     title: "New monsters: fixes",
-    items: ["Fixed: losing to one of the new monsters said \"the bandits strip the fallen\". Each monster now has its own fate (veterans take captives, the rest show no mercy).", "Fight names use proper plurals (\"Battle with Wolves\", not \"Wolfs\")."]
+    items: ["Fixed: losing to one of the new monsters said \"the bandits strip the fallen\". Each monster now has its own fate (veterans take captives, the rest show no mercy).", "Fight names read properly: \"Battle with Wolves\" (not \"Wolfs\"), and \"Battle with an Orc\" when there's only one."]
   },
   {
     version: "0.24.2",

@@ -209,4 +209,15 @@ def test_fight_names_use_proper_plurals(engine) -> None:
 
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
-        assert start_encounter(session, campaign_id, ["wolf"]).name == "Battle with Wolves"
+        from tests.game.party import protagonist
+
+        hero = protagonist(session, campaign_id)
+        hero.level = 5  # strong enough to meet two wolves
+        session.add(hero)
+        session.commit()
+        first = start_encounter(session, campaign_id, ["wolf", "wolf"])
+        assert first.name == "Battle with Wolves"
+        first.status = "victory"
+        session.add(first)
+        session.commit()
+        assert start_encounter(session, campaign_id, ["orc"]).name == "Battle with an Orc"
