@@ -594,7 +594,14 @@ def _true_referee_rules(context: CampaignContext) -> str:
     )
 
 
-_ENEMY_GUIDE_TEXT = "; ".join(f"{key} ({what})" for key, what in ENEMY_GUIDE.items())
+def _enemy_guide(avoid: str) -> str:
+    """The monster templates, minus any the player asked to keep out of the game."""
+    stems = [term.strip().casefold().rstrip("s") for term in avoid.split(",") if term.strip()]
+    return "; ".join(
+        f"{key} ({what})"
+        for key, what in ENEMY_GUIDE.items()
+        if not any(len(stem) >= 3 and (stem in key or stem in what.casefold()) for stem in stems)
+    )
 
 
 def build_roll_decision_messages(context: CampaignContext, action: str) -> tuple[str, str]:
@@ -616,7 +623,7 @@ person or task (asking for more details, pressing an advantage) needs no new rol
 willing NPC would share needs no roll. Choose a plausible ability, optional
 skill and DC from 5-25; the engine calculates the formula from the protagonist's sheet. If
 hostilities begin, use encounter_enemies only as statistics templates and set requires_roll false.
-Pick the closest template for each foe: {_ENEMY_GUIDE_TEXT}.
+Pick the closest template for each foe: {_enemy_guide(context.world.avoid)}.
 Put each exact established target identity in the matching encounter_names item; never rename a
 named NPC to the template name. Otherwise return empty encounter arrays. Provide a compact
 action_summary and a self-contained lore_query using the action's subject and current situation.

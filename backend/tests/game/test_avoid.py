@@ -61,3 +61,15 @@ def test_the_api_saves_it_and_limits_its_length(settings) -> None:
         assert ok.status_code == 200 and ok.json() == {"avoid": "spiders"}
         long = client.patch(f"/api/campaigns/{campaign['id']}/avoid", json={"text": "x" * 501})
         assert long.status_code == 422
+
+
+def test_avoided_monsters_are_not_offered_to_the_referee(engine) -> None:
+    from dndllm26.game.prompts import build_roll_decision_messages
+
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        set_avoided_topics(session, campaign_id, "spiders, rats")
+        context = build_campaign_context(session, campaign_id, turn_limit=10)
+    _system, user = build_roll_decision_messages(context, "I attack.")
+    assert "giant_spider" not in user and "giant_rat" not in user
+    assert "goblin (goblins)" in user
