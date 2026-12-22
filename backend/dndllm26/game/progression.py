@@ -16,7 +16,7 @@ from dndllm26.db.models import (
     Turn,
     now_utc,
 )
-from dndllm26.game.catalog import CLASSES, ability_modifier, normalise_resources
+from dndllm26.game.catalog import ABILITIES, CLASSES, ability_modifier, normalise_resources
 from dndllm26.game.dice import RandomSource, roll_formula
 
 LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6}
@@ -168,6 +168,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
         )
         previous_level = character.level
         previous_hp = character.max_hp
+        points = 0
         while character.level < target_level:
             character.level += 1
             gain = max(
@@ -178,11 +179,18 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
             character.max_hp += gain
             character.current_hp += gain
             if character.level == 4:
-                primary = str(resources.get("primary_ability", "strength"))
-                setattr(character, primary, min(20, int(getattr(character, primary)) + 2))
+                if character.role == "protagonist":
+                    points += 2  # the player chooses where these go
+                else:
+                    primary = str(resources.get("primary_ability", "strength"))
+                    setattr(character, primary, min(20, int(getattr(character, primary)) + 2))
         resources = normalise_resources(
             character.character_class, character.level, json.loads(character.resources_json)
         )
+        if points:
+            resources["ability_increase_pending"] = (
+                int(resources.get("ability_increase_pending", 0)) + points
+            )
         resources["class_actions"] = CLASSES[character.character_class]["actions"]
         character.resources_json = json.dumps(resources)
         session.add(character)
@@ -190,6 +198,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
             announcements.append(
                 f"{character.name} reaches level {character.level} "
                 f"(+{character.max_hp - previous_hp} max HP)."
+                + (" Choose an ability increase on the Party sheet." if points else "")
             )
     return announcements
 
@@ -261,3 +270,42 @@ def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[st
         "level": target_level,
         "levelled_characters": levelled,
     }
+
+
+def spend_ability_increase(
+    session: Session, campaign_id: int, character_id: int | None, abilities: list[str]
+) -> Character:
+    """Spend the hero's two ability points: +2 to one ability or +1 to two. 20 is the ceiling."""
+    if len(abilities) != 2 or any(ability not in ABILITIES for ability in abilities):
+        raise ValueError("Choose two abilities from the six.")
+    character = session.get(Character, character_id) if character_id else None
+    if character is None or character.campaign_id != campaign_id:
+        raise ConflictError("That hero is not in this campaign.")
+    resources = json.loads(character.resources_json or "{}")
+    pending = int(resources.get("ability_increase_pending", 0))
+    if pending < 2:
+        raise ConflictError("No ability increase is waiting to be chosen.")
+    new = {ability: int(getattr(character, ability)) for ability in abilities}
+    for ability in abilities:
+        new[ability] += 1
+    if any(value > 20 for value in new.values()):
+        raise ConflictError("An ability score cannot go above 20.")
+    for ability, value in new.items():
+        setattr(character, ability, value)
+    resources["ability_increase_pending"] = pending - 2
+    character.resources_json = json.dumps(resources)
+    session.add(character)
+    gains = (
+        f"{abilities[0].title()} +2"
+        if abilities[0] == abilities[1]
+        else f"{abilities[0].title()} +1, {abilities[1].title()} +1"
+    )
+    session.add(
+        Turn(
+            campaign_id=campaign_id,
+            speaker="System",
+            content=f"{character.name} improves: {gains}.",
+        )
+    )
+    session.commit()
+    return character

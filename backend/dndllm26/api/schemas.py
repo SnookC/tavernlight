@@ -137,6 +137,13 @@ class CombatAction(BaseModel):
     destination_lane: Literal["front", "back"] | None = None
 
 
+AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
+
+
+class AbilityIncreaseRequest(BaseModel):
+    abilities: list[AbilityName] = Field(min_length=2, max_length=2)
+
+
 class PlotPullRequest(BaseModel):
     pull: Literal["loose", "normal", "firm"]
 

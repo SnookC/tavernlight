@@ -438,4 +438,23 @@ describe("PlayScreen recovery and accessibility", () => {
     renderScreen(null, false, {}, "journal", { ...detail, clock: { day: 3, time: "evening" } });
     expect(screen.getByText("Day 3 · evening")).toBeInTheDocument();
   });
+
+  test("the hero spends a level 4 ability increase on the Party sheet", async () => {
+    const onSpendAbilityIncrease = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "party", {
+      ...detail,
+      characters: [{
+        id: 3, campaign_id: 1, role: "protagonist", name: "Tobin",
+        ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 4,
+        strength: 12, dexterity: 10, constitution: 14, intelligence: 10, wisdom: 16, charisma: 10,
+        max_hp: 30, current_hp: 30, armor_class: 16, speed: 25, skills_json: "[]", saves_json: "[]",
+        spells_json: "[]", inventory_json: "[]", conditions_json: "[]",
+        resources_json: JSON.stringify({ ability_increase_pending: 2 })
+      }]
+    }, { onSpendAbilityIncrease });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "First point" }), "dexterity");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Second point" }), "constitution");
+    await userEvent.click(screen.getByRole("button", { name: "Apply increase" }));
+    expect(onSpendAbilityIncrease).toHaveBeenCalledWith(3, ["dexterity", "constitution"]);
+  });
 });

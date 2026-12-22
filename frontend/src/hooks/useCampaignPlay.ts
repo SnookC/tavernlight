@@ -429,6 +429,16 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const spendAbilityIncrease = useCallback(async (characterId: number, abilities: string[]) => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/characters/${characterId}/ability-increase`, { abilities });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const chooseSuccessor = useCallback(async (heroId: number) => {
     if (!campaignId || mutationPending) return;
     setMutationPending("successor");
@@ -470,6 +480,7 @@ export function useCampaignPlay(
     submitCombatAction,
     resolvePendingRoll,
     setPlotPull,
+    spendAbilityIncrease,
     retry,
     cancel,
     loadOlderTurns,

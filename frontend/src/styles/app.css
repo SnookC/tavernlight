@@ -2158,3 +2158,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* Condition chips on the Party sheet */
 .condition-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; }
 .condition-chips li { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid #e3b260; color: #e3b260; cursor: help; }
+
+/* Level 4 ability increase */
+.ability-increase { display: grid; gap: 6px; margin: 10px 0; padding: 10px; border: 1px solid var(--gold); border-radius: var(--radius); }
+.ability-increase strong { color: var(--gold); }
+.ability-increase small { color: var(--muted); }
+.ability-increase label { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }

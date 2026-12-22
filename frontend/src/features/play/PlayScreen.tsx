@@ -49,6 +49,7 @@ export function PlayScreen({
   onLoadOlderTurns,
   onRest,
   onSetPlotPull,
+  onSpendAbilityIncrease,
   onCreateCampaign,
   onOpenParty,
   onOpenJournal,
@@ -74,6 +75,7 @@ export function PlayScreen({
   onLoadOlderTurns: () => Promise<void>;
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
+  onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
@@ -217,7 +219,8 @@ export function PlayScreen({
       </div>
       <DiceTray roll={state.lastRoll} onLanded={onDiceLanded} />
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
-        <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []} />
+        <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
+          onSpendAbilityIncrease={onSpendAbilityIncrease} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -468,7 +471,47 @@ function RollPrompt({
   );
 }
 
-function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: FallenHero[] }) {
+const ABILITY_NAMES = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"] as const;
+
+function pendingIncrease(character: Character): number {
+  try {
+    return Number(JSON.parse(character.resources_json || "{}").ability_increase_pending ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+function AbilityIncrease({ character, onSpend }: {
+  character: Character;
+  onSpend?: (characterId: number, abilities: string[]) => Promise<void>;
+}) {
+  const [first, setFirst] = useState<string>("strength");
+  const [second, setSecond] = useState<string>("strength");
+  if (character.role !== "protagonist" || pendingIncrease(character) < 2 || !onSpend) return null;
+  return (
+    <div className="ability-increase">
+      <strong>Ability increase: 2 points</strong>
+      <small>+2 to one ability, or +1 to two. No score can go above 20.</small>
+      <label><span>First point</span>
+        <select aria-label="First point" value={first} onChange={(event) => setFirst(event.target.value)}>
+          {ABILITY_NAMES.map((name) => <option key={name} value={name}>{actionName(name)}</option>)}
+        </select>
+      </label>
+      <label><span>Second point</span>
+        <select aria-label="Second point" value={second} onChange={(event) => setSecond(event.target.value)}>
+          {ABILITY_NAMES.map((name) => <option key={name} value={name}>{actionName(name)}</option>)}
+        </select>
+      </label>
+      <button type="button" onClick={() => void onSpend(character.id, [first, second])}>Apply increase</button>
+    </div>
+  );
+}
+
+function PartyPanel({ characters, fallen, onSpendAbilityIncrease }: {
+  characters: Character[];
+  fallen: FallenHero[];
+  onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
+}) {
   return (
     <section className="rail-panel">
       <div className="rail-title">
@@ -500,6 +543,7 @@ function PartyPanel({ characters, fallen }: { characters: Character[]; fallen: F
                 ["INT", character.intelligence], ["WIS", character.wisdom], ["CHA", character.charisma]].map(([label, value]) =>
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
+            <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} />
             <details><summary>Inventory & resources</summary>
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               <SheetResources json={character.resources_json} />
