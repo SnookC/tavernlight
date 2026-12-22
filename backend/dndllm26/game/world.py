@@ -65,6 +65,10 @@ def _merge_npcs(
 MAX_QUEST_TITLE_WORDS = 8
 
 
+def _lines(values: list[str], limit: int = 6) -> tuple[str, ...]:
+    return tuple(" ".join(value.split())[:200] for value in values[:limit] if value.strip())
+
+
 def _real_quest(extracted: WorldUpdateOutput) -> str:
     """A new quest title, unless the model just copied the scene's summary or location into it."""
     title = " ".join(extracted.quest_started.split())[:160]
@@ -186,6 +190,10 @@ async def analyse_world_update(
         quest_started=started,
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=completed,
+        harm=_lines(extracted.harm),
+        healing=_lines(extracted.healing),
+        conditions_gained=_lines(extracted.conditions_gained),
+        conditions_lost=_lines(extracted.conditions_lost),
         spells_cast=tuple(" ".join(line.split())[:120] for line in extracted.spells_cast[:6]),
         npc_attitudes=tuple(" ".join(line.split())[:240] for line in extracted.npc_attitudes[:6]),
     )

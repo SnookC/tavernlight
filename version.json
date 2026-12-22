@@ -1,4 +1,4 @@
 {
-  "version": "0.9.0",
-  "notes": "Spells follow the rules outside fights: the GM knows each caster's spells and slots, casting spends slots, and the Party sheet shows them in plain words."
+  "version": "0.10.0",
+  "notes": "Danger is real outside fights: falls, traps and poison cost rolled hit points, potions heal, conditions stick, and 0 HP means death saves."
 }

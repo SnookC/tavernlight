@@ -31,6 +31,8 @@ TRUE_GM_RULES = (
     " remembered, and feelings change only through what the hero does."
     " Only spells on a character's sheet can be cast. A spell of 1st level or higher needs a free"
     " spell slot of that level or higher; with none left, the magic fails to come. Cantrips are free."
+    " Outside fights, real dangers (falls, traps, poison, fire, exposure) cost hit points: describe"
+    " the injury and the game rolls the damage; never say how many hit points were lost."
 )
 DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "
@@ -629,6 +631,15 @@ is not already an active quest; otherwise leave both empty. Never invent quests 
 """
 
 
+_HARM_TRACKING = """
+Harm and healing outside fights. In harm add "Name: dice - cause" for each party member this
+narration clearly hurt (a fall, trap, poison, fire, a blow); pick dice a GM would roll, from 1d4 for a
+scrape to 4d10 for a deadly trap. In healing add "Name: dice - source" for healing actually received
+(a potion of healing is 2d4+2). In conditions_gained and conditions_lost add "Name: condition" using
+only: blinded, charmed, deafened, exhausted, frightened, grappled, incapacitated, paralyzed,
+poisoned, prone, restrained, stunned, wounded. Leave each empty when nothing like that happened.
+"""
+
 _SPELL_TRACKING = """
 Spells. In spells_cast list each spell a party member actually finished casting in this narration,
 as "Name: Spell". Leave it empty when nobody cast a spell.
@@ -733,7 +744,7 @@ had taken. Write each as a short item with its amount, e.g. "2 healing potions",
 "silver dagger". Money must always have a number; leave it out if the amount is not stated. Only
 include things that clearly changed hands, never things merely seen, offered or hoped for.
 Leave both lists empty when nothing changed.
-{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_adventure_tracking(adventure)}""".strip()
+{_quest_tracking(current)}{_npc_tracking(current)}{_SPELL_TRACKING}{_HARM_TRACKING}{_adventure_tracking(adventure)}""".strip()
     return system, user
 
 

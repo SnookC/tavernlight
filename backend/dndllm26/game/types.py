@@ -146,3 +146,7 @@ class WorldUpdate:
     quest_completed: str = ""
     npc_attitudes: tuple[str, ...] = ()
     spells_cast: tuple[str, ...] = ()
+    harm: tuple[str, ...] = ()
+    healing: tuple[str, ...] = ()
+    conditions_gained: tuple[str, ...] = ()
+    conditions_lost: tuple[str, ...] = ()

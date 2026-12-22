@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
+from dndllm26.game.harm import apply_harm
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
 from dndllm26.db.models import (
@@ -604,6 +605,7 @@ def persist_narrative(
 
     if active_encounter(session, request.campaign_id) is None:  # fights spend their own slots
         spend_spells(session, request.campaign_id, world_update.spells_cast)
+    apply_harm(session, request.campaign_id, world_update)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"
