@@ -437,9 +437,9 @@ Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
-Places the hero has been: {"; ".join(context.world.places_visited) or "only here so far"}
-Roads the hero has travelled: {"; ".join(context.world.roads) or "none yet"}
-How NPCs feel about the hero: {"; ".join(context.world.npc_feelings) or "no one has strong feelings yet"}
+Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
+Roads the hero has travelled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
+How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelings, 1500, newest_first=True)) or "no one has strong feelings yet"}
 Selected references: {references or "None"}
 
 Player-character identity (authoritative): The human player controls {player_label}.
@@ -646,10 +646,23 @@ as "Name: Spell". Leave it empty when nobody cast a spell.
 """
 
 
+def _newest_within(items: Sequence[str], budget: int, *, newest_first: bool = False) -> list[str]:
+    """Keep the newest items that fit in budget characters, in their original order."""
+    ordered = list(items) if newest_first else list(reversed(items))
+    kept: list[str] = []
+    used = 0
+    for item in ordered:
+        if kept and used + len(item) > budget:
+            break
+        kept.append(item[:budget])
+        used += len(item)
+    return kept if newest_first else list(reversed(kept))
+
+
 def _chronicle_block(context: CampaignContext) -> str:
     if not context.chronicle:
         return ""
-    entries = "\n".join(f"- {entry}" for entry in context.chronicle)
+    entries = "\n".join(f"- {entry}" for entry in _newest_within(context.chronicle, 3000))
     return f"Story so far (older events, oldest first):\n{entries}\n\n"
 
 

@@ -1,4 +1,4 @@
 {
-  "version": "0.11.0",
-  "notes": "Chronicle: older events are summarised into a 'Story so far' the GM always sees, so long campaigns aren't forgotten. Shown in the Journal."
+  "version": "0.11.1",
+  "notes": "Keeps every GM prompt inside the model's window, even in long campaigns with big adventure books."
 }
