@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.17.1",
+    title: "Stronger with levels",
+    items: [
+      "Cantrips like Fire Bolt and Sacred Flame roll two damage dice from level 5.",
+      "A natural 20 rolled with Inspiration in a fight now counts as a critical hit."
+    ]
+  },
+  {
     version: "0.17.0",
     title: "Levels 6 to 10",
     items: [

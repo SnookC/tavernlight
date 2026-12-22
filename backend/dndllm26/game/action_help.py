@@ -73,7 +73,10 @@ def describe_action(key: str) -> str:
         if entry.get("uses")
         else ""
     )
-    return f"{prefix}{effect}{uses}"
+    scaling = " Two damage dice from level 5." if key in CANTRIPS and kind == "attack" else ""
+    if key == "sneak_attack":
+        scaling = " Grows by 1d6 every two levels."
+    return f"{prefix}{effect}{uses}{scaling}"
 
 
 def all_action_help() -> dict[str, dict[str, str]]:

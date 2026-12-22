@@ -141,6 +141,27 @@ _TEMPLATE_WORDS = (
 )
 
 
+def attack_damage_formula(action_id: str, base: str, level: int) -> str:
+    """Damage dice as the 5e rules scale them: cantrips double at level 5, sneak attack grows."""
+    from dndllm26.game.spellcasting import CANTRIPS
+
+    if action_id == "sneak_attack":
+        return f"{1 + (level - 1) // 2}d6"
+    if action_id in CANTRIPS and level >= 5:
+        count, _d, rest = base.partition("d")
+        return f"{int(count or 1) * 2}d{rest}"
+    return base
+
+
+def natural_d20(formula: str, rolls: list[int]) -> int:
+    """The d20 that decides a hit: the single die, or the kept die of an inspired roll."""
+    if not rolls:
+        return 0
+    if formula.startswith("2d20kh1"):
+        return max(int(value) for value in rolls)
+    return int(rolls[0]) if formula.startswith("1d20") else 0
+
+
 def _enemy_template(value: str) -> str:
     lower = value.casefold()
     for key, words in _TEMPLATE_WORDS:
@@ -825,10 +846,11 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         events.append(f"{actor.name} uses {definition['label']} for {max(1, roll.total)} damage.")
     elif target:
         if roll.outcome == "success":
-            damage_formula = str(definition.get("damage", actor.damage_formula))
-            if action_id == "sneak_attack":
-                dice = 1 + (_character_level(session, actor) - 1) // 2
-                damage_formula = f"{dice}d6"
+            damage_formula = attack_damage_formula(
+                action_id,
+                str(definition.get("damage", actor.damage_formula)),
+                _character_level(session, actor),
+            )
             if (
                 action_id == "weapon_attack"
                 and _character_level(session, actor) >= 5
@@ -839,7 +861,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 damage_total = first + second
             else:
                 damage_total = roll_formula(damage_formula).total
-            natural = int(json.loads(roll.rolls_json)[0]) if roll.formula.startswith("1d20") else 0
+            natural = natural_d20(roll.formula, json.loads(roll.rolls_json))
             if natural == 20:
                 damage_total += roll_formula(damage_formula).total
                 events.append("Critical hit!")

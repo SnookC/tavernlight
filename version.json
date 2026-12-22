@@ -1,4 +1,4 @@
 {
-  "version": "0.17.0",
-  "notes": "Levels 6 to 10: more spell slots and a second ability increase at level 8."
+  "version": "0.17.1",
+  "notes": "Cantrips scale at level 5; inspired natural 20s are critical hits in fights."
 }

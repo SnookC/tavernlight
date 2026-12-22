@@ -9,7 +9,9 @@ from dndllm26.game.catalog import COMBAT_ACTIONS
 
 
 def test_spells_and_actions_explain_themselves() -> None:
-    assert describe_action("sacred_flame") == "Cantrip. Attack an enemy at any range: 1d8 damage."
+    assert describe_action("sacred_flame") == (
+        "Cantrip. Attack an enemy at any range: 1d8 damage. Two damage dice from level 5."
+    )
     assert describe_action("cure_wounds") == "1st-level spell. Heal an ally: 1d8+3 HP."
     assert (
         describe_action("bless") == "1st-level spell. The whole party is blessed (+2 to attacks)."
@@ -21,7 +23,8 @@ def test_spells_and_actions_explain_themselves() -> None:
     assert describe_action("second_wind") == "Heal yourself: 1d10 HP. 1 use per rest."
     assert describe_action("cunning_action") == "Move to the other lane (from level 2)."
     assert describe_action("vicious_mockery") == (
-        "Cantrip. Attack an enemy at any range: 1d4 damage, and the target is hindered (worse at attacking)."
+        "Cantrip. Attack an enemy at any range: 1d4 damage, and the target is hindered "
+        "(worse at attacking). Two damage dice from level 5."
     )
 
 
