@@ -1001,11 +1001,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if actor.side == "party":
             target = min(enemies, key=lambda item: item.current_hp, default=None)
         else:
-            standing = [item for item in party if item.current_hp > 0]
-            target = next(
-                (item for item in standing if item.lane == "front"),
-                standing[0] if standing else None,
-            )
+            target = enemy_target(actor, party)
         if not target:
             continue
         if actor.side == "party" and companion_heals(session, actor, party, events):
@@ -1140,6 +1136,19 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
         healed = min(10, actor.max_hp - actor.current_hp)
         actor.current_hp += healed
         events.append(f"{actor.name} regenerates: its wounds knit closed.")
+
+
+ARCHERS = frozenset({"goblin", "kobold", "hill_giant"})
+
+
+def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
+    """Brutes hit whoever stands in front; archers and rock-throwers pick off the weakest."""
+    standing = [item for item in party if item.current_hp > 0]
+    if not standing:
+        return None
+    if enemy_key(actor) in ARCHERS:
+        return min(standing, key=lambda item: (item.current_hp, item.armor_class))
+    return next((item for item in standing if item.lane == "front"), standing[0])
 
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:

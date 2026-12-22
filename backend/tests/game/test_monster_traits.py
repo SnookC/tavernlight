@@ -87,3 +87,16 @@ def test_a_wights_touch_drains_life_until_a_long_rest(engine) -> None:
         rest_party(session, campaign_id, "long", 0, dice=Rolls(6))
         session.refresh(hero)
         assert hero.max_hp == full and hero.current_hp == full
+
+
+def test_archers_shoot_past_the_front_line_while_brutes_fight_whoever_is_in_front() -> None:
+    from dndllm26.game.combat import enemy_target
+
+    front = _c("hero", side="party", hp=30)
+    front.lane = "front"
+    back = _c("wizard", side="party", hp=8)
+    back.lane = "back"
+    assert enemy_target(_c("goblin"), [front, back]) is back
+    assert enemy_target(_c("bandit"), [front, back]) is front
+    front.current_hp = 0
+    assert enemy_target(_c("bandit"), [front, back]) is back
