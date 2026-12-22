@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.18.5",
+    title: "Repeat your last move",
+    items: ["Press the up arrow in an empty action box to bring back your last move, ready to tweak and send again."]
+  },
+  {
     version: "0.18.4",
     title: "Spoils of battle",
     items: ["Win a fight and you search the fallen: bandits carry silver, ogres gold, goblins copper, and people sometimes carry a potion of healing. It goes straight into your pack. Beasts and the mindless dead carry nothing, and foes who ran took their purses with them."]

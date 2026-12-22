@@ -525,6 +525,26 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onSetNotes).toHaveBeenCalledWith("Barkeep lied.");
   });
 
+  test("the up arrow in an empty action box brings back your last move", async () => {
+    const onSetAction = vi.fn();
+    const turns = [...detail.turns,
+      { id: 2, campaign_id: 1, speaker: "Player" as const, content: "Climb the wall.", created_at: "2026-08-21T00:00:00Z" },
+      { id: 3, campaign_id: 1, speaker: "Player" as const, content: "Search the crates.", created_at: "2026-08-21T00:01:00Z" }];
+    renderScreen(null, false, {}, null, { ...detail, turns }, { onSetAction });
+    const box = screen.getByRole("textbox", { name: "Describe your character action" });
+    box.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(onSetAction).toHaveBeenLastCalledWith("Search the crates.");
+  });
+
+  test("the up arrow leaves a half-written move alone", async () => {
+    const onSetAction = vi.fn();
+    renderScreen(null, false, { action: "I open" }, null, detail, { onSetAction });
+    screen.getByRole("textbox", { name: "Describe your character action" }).focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(onSetAction).not.toHaveBeenCalled();
+  });
+
   test("you can type your next move while the GM is still writing, but not send it yet", async () => {
     const onSetAction = vi.fn();
     const onSubmitAction = vi.fn(async () => undefined);

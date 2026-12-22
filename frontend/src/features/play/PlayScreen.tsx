@@ -219,6 +219,7 @@ export function PlayScreen({
               streaming={state.streaming}
               blocked={Boolean(state.retry)}
               maxActionChars={maxActionChars}
+              lastMove={[...detail.turns].reverse().find((turn) => turn.speaker === "Player")?.content ?? ""}
               onSetAction={onSetAction}
               onSubmit={submit}
               onCancel={onCancel}
@@ -957,6 +958,7 @@ function ActionComposer({
   streaming,
   blocked,
   maxActionChars,
+  lastMove = "",
   onSetAction,
   onSubmit,
   onCancel
@@ -967,11 +969,17 @@ function ActionComposer({
   streaming: boolean;
   blocked: boolean;
   maxActionChars: number;
+  lastMove?: string;
   onSetAction: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
 }) {
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "ArrowUp" && !action && lastMove && !event.shiftKey) {
+      event.preventDefault();
+      onSetAction(lastMove);
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && action.trim() &&
       !streaming && !pendingRoll && !blocked) {
       event.preventDefault();
@@ -998,7 +1006,7 @@ function ActionComposer({
               ? "Type your next move while the GM finishes..."
               : blocked
                 ? "Retry the interrupted operation to continue..."
-                : "Describe what your character does..."
+                : "Describe what your character does... (↑ brings back your last move)"
         }
         disabled={Boolean(pendingRoll) || (blocked && !streaming)}
         rows={2}
