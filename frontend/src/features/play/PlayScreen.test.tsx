@@ -613,6 +613,20 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getByText("Mara's help and being poisoned cancel out: one ordinary roll.")).toBeInTheDocument();
   });
 
+  test("each party member's sheet can be downloaded from the Party drawer", async () => {
+    const onDownloadSheet = vi.fn(async () => undefined);
+    const hero = {
+      id: 3, campaign_id: 1, role: "protagonist" as const, name: "Tobin",
+      ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 1,
+      strength: 12, dexterity: 10, constitution: 14, intelligence: 10, wisdom: 16, charisma: 10,
+      max_hp: 10, current_hp: 10, armor_class: 16, speed: 25, skills_json: "[]", saves_json: "[]",
+      spells_json: "[]", inventory_json: "[]", conditions_json: "[]", resources_json: "{}"
+    };
+    renderScreen(null, false, {}, "party", { ...detail, characters: [hero] }, { onDownloadSheet });
+    await userEvent.click(screen.getByRole("button", { name: `Download ${hero.name}'s sheet` }));
+    expect(onDownloadSheet).toHaveBeenCalledWith(hero.id, hero.name);
+  });
+
   test("damage dice each get their own box", async () => {
     localStorage.removeItem("tavernlight.ownDice");
     const onResolve = vi.fn(async () => undefined);

@@ -54,6 +54,7 @@ export function PlayScreen({
   onRest,
   onSetPlotPull,
   onSpendAbilityIncrease,
+  onDownloadSheet,
   onSetAvoid,
   onSetNotes,
   onSearchStory,
@@ -84,6 +85,7 @@ export function PlayScreen({
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
+  onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
@@ -233,7 +235,7 @@ export function PlayScreen({
       <DiceTray roll={state.lastRoll} onLanded={onDiceLanded} />
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
-          onSpendAbilityIncrease={onSpendAbilityIncrease} />
+          onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -586,10 +588,11 @@ function AbilityIncrease({ character, onSpend }: {
   );
 }
 
-function PartyPanel({ characters, fallen, onSpendAbilityIncrease }: {
+function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet }: {
   characters: Character[];
   fallen: FallenHero[];
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
+  onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
 }) {
   return (
     <section className="rail-panel">
@@ -627,6 +630,10 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease }: {
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               <SheetResources json={character.resources_json} />
             </details>
+            {onDownloadSheet && (
+              <button type="button" className="link-button sheet-download" aria-label={`Download ${character.name}'s sheet`}
+                onClick={() => void onDownloadSheet(character.id, character.name)}>Download sheet</button>
+            )}
           </article>
         ))}
       </div>

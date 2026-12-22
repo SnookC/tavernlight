@@ -22,6 +22,7 @@ from dndllm26.api.schemas import (
     SuccessorIn,
 )
 from dndllm26.core.resources import AppResources
+from dndllm26.game.hero_sheet import sheet_markdown
 from dndllm26.game.story_export import story_markdown
 from dndllm26.game.story_search import search_story
 from dndllm26.db.models import (
@@ -188,6 +189,25 @@ def search_campaign_story(
     if not session.get(Campaign, campaign_id):
         raise NotFoundError("Campaign not found.")
     return search_story(session, campaign_id, q)
+
+
+@router.get("/{campaign_id}/characters/{character_id}/sheet")
+def download_sheet(
+    campaign_id: int,
+    character_id: int,
+    session: Session = Depends(get_session),
+) -> Response:
+    character = session.get(Character, character_id)
+    if not character or character.campaign_id != campaign_id:
+        raise NotFoundError("Character not found.")
+    name = "".join(c if (c.isascii() and c.isalnum()) else "-" for c in character.name.lower())
+    return Response(
+        content=sheet_markdown(session, character),
+        media_type="text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name.strip("-") or "hero"}-sheet.md"'
+        },
+    )
 
 
 @router.get("/{campaign_id}/story")

@@ -317,3 +317,18 @@ def test_backups_can_be_listed_and_one_chosen_for_the_next_start(settings) -> No
             "name"
         ]
         assert client.post("/api/backups/restore", json={"name": "../test.db"}).status_code == 422
+
+
+def test_a_hero_sheet_downloads_as_a_file(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        detail = client.get(f"/api/campaigns/{campaign['id']}").json()
+        hero = detail["characters"][0]
+        response = client.get(f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/sheet")
+        assert response.status_code == 200
+        assert response.text.startswith(f"# {hero['name']}\n")
+        assert "sheet.md" in response.headers["content-disposition"]
+        assert (
+            client.get(f"/api/campaigns/{campaign['id']}/characters/9999/sheet").status_code == 404
+        )

@@ -1,0 +1,51 @@
+"""A character sheet as a plain file: what a player would write on paper."""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session
+
+from dndllm26.db.models import Character
+from dndllm26.game.catalog import ability_modifier, proficiency_bonus
+from dndllm26.game.spellcasting import spell_summary
+
+ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
+
+
+def sheet_markdown(session: Session, character: Character) -> str:
+    del session  # kept for symmetry with the other exports
+    skills = json.loads(character.skills_json or "[]")
+    passive = (
+        10
+        + ability_modifier(character.wisdom)
+        + (proficiency_bonus(character.level) if "Perception" in skills else 0)
+    )
+    lines = [
+        f"# {character.name}",
+        "",
+        f"{character.ancestry} {character.character_class}, level {character.level}",
+        "",
+        f"- HP: {character.current_hp}/{character.max_hp}",
+        f"- AC: {character.armor_class}",
+        f"- Speed: {character.speed} ft",
+        f"- Proficiency bonus: +{proficiency_bonus(character.level)}",
+        f"- Passive Perception: {passive}",
+        "",
+        "| Ability | Score | Modifier |",
+        "|---|---|---|",
+    ]
+    for name in ABILITY_NAMES:
+        score = int(getattr(character, name))
+        lines.append(f"| {name.title()} | {score} | {ability_modifier(score):+d} |")
+    lines += ["", "## Skills", "", ", ".join(skills) or "None", ""]
+    spells = spell_summary(character)
+    if spells:
+        lines += ["## Spells", "", spells.removeprefix("spells ").replace("; ", "\n\n"), ""]
+    inventory = json.loads(character.inventory_json or "[]")
+    lines += ["## Inventory", "", *(f"- {item}" for item in inventory or ["(empty)"]), ""]
+    conditions = json.loads(character.conditions_json or "[]")
+    lines += [f"Conditions: {', '.join(conditions) or 'none'}", ""]
+    if character.backstory:
+        lines += ["## Backstory", "", character.backstory.strip(), ""]
+    return "\n".join(lines)

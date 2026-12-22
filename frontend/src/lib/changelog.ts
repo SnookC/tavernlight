@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.7",
+    title: "Hero sheets",
+    items: ["Each party card in the Party drawer has a Download sheet link: the character's sheet as a file, with abilities and modifiers, skills, spells and slots, inventory and backstory. Handy to print or keep beside you."]
+  },
+  {
     version: "0.20.6",
     title: "Group stealth",
     items: ["Sneaking with companions is now a group check, as in the rules: everyone rolls Stealth, and it works if at least half the party passes. The roll result shows each companion's roll."]
