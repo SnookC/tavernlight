@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.0",
+    title: "Daily backups",
+    items: ["Your save is now copied once a day into the data\\backups folder, and the last seven days are kept. If something ever goes wrong, you lose at most a day."]
+  },
+  {
     version: "0.18.9",
     title: "Adventure so far",
     items: ["The Journal shows your adventure in numbers: moves made, fights won and fled, foes defeated, natural 20s and 1s, and coin found."]

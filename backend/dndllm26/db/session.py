@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from datetime import date
+from pathlib import Path
+
 from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, create_engine
 
 from dndllm26.core.settings import Settings
-from pathlib import Path
 
 from dndllm26.db.schema import SCHEMA_VERSION, validate_existing_database
 from dndllm26.db import models as _models  # noqa: F401 - register SQLModel tables
@@ -48,6 +50,32 @@ def _backup_before_upgrade(path: Path | None) -> None:
             db.backup(copy)  # SQLite's own consistent copy, safe even with a WAL journal
 
 
+BACKUPS_KEPT = 7
+
+
+def daily_backup(path: Path | None, *, today: date | None = None) -> Path | None:
+    """Copy the save into data/backups once a day; keep the newest seven."""
+    import sqlite3
+    from contextlib import closing
+
+    if path is None or not path.exists():
+        return None
+    folder = path.parent / "backups"
+    folder.mkdir(exist_ok=True)
+    target = folder / f"{path.stem}-{(today or date.today()).isoformat()}.db"
+    made: Path | None = None
+    if not target.exists():
+        partial = target.with_suffix(".partial")
+        with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(partial)) as copy:
+            db.backup(copy)
+        partial.replace(target)
+        made = target
+    old = sorted(folder.glob(f"{path.stem}-????-??-??.db"))
+    for stale in old[:-BACKUPS_KEPT]:
+        stale.unlink(missing_ok=True)
+    return made
+
+
 def initialise_database(settings: Settings) -> Engine:
     settings.prepare_filesystem()
     validate_existing_database(settings.database_path)
@@ -64,4 +92,8 @@ def initialise_database(settings: Settings) -> Engine:
         enabled = connection.execute(text("PRAGMA foreign_keys")).scalar_one()
         if int(enabled) != 1:
             raise RuntimeError("SQLite foreign-key enforcement could not be enabled")
+    try:
+        daily_backup(settings.database_path)
+    except OSError:
+        pass  # a backup must never stop the game from starting
     return engine

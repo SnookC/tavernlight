@@ -1,4 +1,4 @@
 {
-  "version": "0.18.9",
-  "notes": "Adventure tally in the Journal."
+  "version": "0.19.0",
+  "notes": "Daily save backups, last seven kept."
 }

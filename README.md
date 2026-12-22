@@ -41,6 +41,9 @@ saves, settings and vault. Before a new version changes your save file's format,
 save is kept beside it (`tavernlight.before-v<N>.db`), and a "What's new" window lists what
 changed since the version you last used.
 
+The app also copies your save into `data\backups` once a day and keeps the last seven, so a
+bad day never costs more than a day.
+
 ## Credits
 
 Built on DNDLLM26 by tegridydev. See `NOTICE.md` for credits and licences, including the
