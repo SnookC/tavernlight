@@ -475,7 +475,7 @@ function RollPrompt({
         </div>
         <button type="button" onClick={() => void onResolve(false)} disabled={streaming}>
           {streaming ? <LoaderCircle className="spin" size={20} /> : <Dice5 size={20} />}
-          {streaming ? "Resolving..." : resuming ? "Resume Resolution" : "Roll Dice"}
+          {streaming ? "Resolving..." : resuming ? "Continue roll" : "Roll Dice"}
         </button>
         {inspired && !resuming && /^1d20/i.test(pendingRoll.formula) && (
           <button type="button" className="inspired-roll" onClick={() => void onResolve(true)} disabled={streaming}>
