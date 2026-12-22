@@ -2164,3 +2164,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ability-increase strong { color: var(--gold); }
 .ability-increase small { color: var(--muted); }
 .ability-increase label { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+/* Party drawer: show every card in full; the drawer itself scrolls. Cards never squash. */
+.app-drawer .rail-panel { max-height: none; overflow: visible; }
+.app-drawer .party { max-height: none; overflow: visible; }
+.party { grid-auto-rows: max-content; }
