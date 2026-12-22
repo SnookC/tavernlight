@@ -191,6 +191,23 @@ def rest_party(
                 if resources.get("spell_slots") != full:
                     recharged.append("pact spell slots")
                 resources["spell_slots"] = dict(full)
+            if character.character_class == "Wizard" and not resources.get("arcane_recovery_used"):
+                budget = (character.level + 1) // 2
+                full = spell_slots("Wizard", character.level)
+                regained = 0
+                for level in sorted(full, key=int):
+                    while (
+                        resources["spell_slots"].get(level, 0) < full[level]
+                        and int(level) <= budget
+                    ):
+                        resources["spell_slots"][level] = resources["spell_slots"].get(level, 0) + 1
+                        budget -= int(level)
+                        regained += 1
+                if regained:
+                    resources["arcane_recovery_used"] = True
+                    recharged.append(
+                        f"{regained} spell slot{'s' if regained > 1 else ''} (Arcane Recovery)"
+                    )
             if recharged:
                 events.append(f"{character.name} recovers {', '.join(recharged)}.")
             conditions = json.loads(character.conditions_json or "[]")

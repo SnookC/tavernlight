@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.22.4",
+    title: "Arcane Recovery",
+    items: ["Wizards now get some spell slots back on their first short rest after a long rest (Arcane Recovery): slots adding up to half their level, rounded up."]
+  },
+  {
     version: "0.22.3",
     title: "Turn Undead",
     items: ["From level 2, Clerics can Turn Undead once per short rest: every skeleton, zombie and wight that fails a Wisdom save flees the fight."]

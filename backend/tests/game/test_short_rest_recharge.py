@@ -42,9 +42,28 @@ def test_a_warlock_gets_pact_slots_back_but_a_wizard_does_not(engine) -> None:
         session.refresh(hero)
         assert json.loads(hero.resources_json)["spell_slots"] == {"2": 2}
         hero.character_class = "Wizard"
-        hero.resources_json = json.dumps({"spell_slots": {"1": 0, "2": 0}})
+        hero.resources_json = json.dumps(
+            {"spell_slots": {"1": 0, "2": 0}, "arcane_recovery_used": True}
+        )
         session.add(hero)
         session.commit()
         rest_party(session, campaign_id, "short", 0)
         session.refresh(hero)
         assert json.loads(hero.resources_json)["spell_slots"] == {"1": 0, "2": 0}
+
+
+def test_a_wizard_recovers_a_few_slots_on_the_first_short_rest_of_the_day(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        hero = _hero(session, campaign_id)
+        hero.character_class, hero.level = "Wizard", 3  # recovers up to 2 levels of slots
+        hero.resources_json = json.dumps({"spell_slots": {"1": 0, "2": 0}})
+        session.add(hero)
+        session.commit()
+        events = rest_party(session, campaign_id, "short", 0)
+        session.refresh(hero)
+        slots = json.loads(hero.resources_json)["spell_slots"]
+        assert slots == {"1": 2, "2": 0} and any("Arcane Recovery" in e for e in events)
+        rest_party(session, campaign_id, "short", 0)  # only once per long rest
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["spell_slots"] == {"1": 2, "2": 0}
