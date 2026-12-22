@@ -12,6 +12,22 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Desktop app:** one installer, a desktop icon, no console windows, and an in-app Update
   button that installs new versions from this repository.
 
+### What the GM keeps track of
+
+- **The rules, not the AI:** dice checks only when the outcome is uncertain, failures that move
+  the story, rolled damage from falls, traps and poison, conditions, death saves, spell slots
+  in and out of fights, Inspiration, and fair prices from the Player's Handbook.
+- **A living world:** NPCs remember how they feel about you and why, companions can join a
+  friendly party, the day and time of day pass, and each new day the world moves on.
+- **Memory:** a "Story so far" chronicle of older events, a "Previously on…" recap after a
+  break, quests that the GM opens and closes, and a map of the places you've been.
+- **Growth:** milestones level the party to 10, with ability increases you choose at levels 4
+  and 8, 4th- and 5th-level spells, and tougher monsters as you grow.
+- **Published adventures:** mark an adventure PDF in Lore and the GM follows its story while
+  letting you roam; "Plot pull" sets how firmly it steers you back.
+- **Your table, your rules:** a "Keep out of my game" list the GM never crosses, and private
+  notes the GM never sees. A "How to play" guide sits behind the **?** button.
+
 ## Install
 
 Download `TavernlightSetup-<version>.exe`, run it, and follow the window. You need
@@ -21,7 +37,9 @@ Python 3.11–3.14 and Ollama installed.
 
 The app reads `version.json` on the `main` branch. When the version is newer than yours, the
 Update button appears; it downloads this repository, swaps the new version in, and keeps your
-saves, settings and vault.
+saves, settings and vault. Before a new version changes your save file's format, a copy of the old
+save is kept beside it (`tavernlight.before-v<N>.db`), and a "What's new" window lists what
+changed since the version you last used.
 
 ## Credits
 
