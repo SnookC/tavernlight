@@ -14,6 +14,7 @@ import {
   Send,
   Shield,
   Sparkles,
+  Sun,
   Square,
   Users,
   X
@@ -382,6 +383,13 @@ function GameHud({
           <dt>Location</dt>
           <dd>{detail.world_state.current_location}</dd>
         </div>
+        {detail.clock && (
+          <div>
+            <Sun size={16} aria-hidden="true" />
+            <dt>When</dt>
+            <dd>Day {detail.clock.day} · {detail.clock.time}{detail.clock.weather ? ` · ${detail.clock.weather}` : ""}</dd>
+          </div>
+        )}
         <div className="context-objective">
           <ScrollText size={16} aria-hidden="true" />
           <dt>Objective</dt>

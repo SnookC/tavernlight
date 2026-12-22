@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.21.8",
+    title: "Day and weather at a glance",
+    items: ["The status bar above the story now shows the day, time of day and weather next to your location."]
+  },
+  {
     version: "0.21.7",
     title: "Life drain",
     items: ["A wight's blow now also drains life: the victim's maximum HP drops by the damage taken until their next long rest. Foes faced notes it."]

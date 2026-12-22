@@ -439,7 +439,7 @@ describe("PlayScreen recovery and accessibility", () => {
 
   test("the Journal shows the day and time of day", () => {
     renderScreen(null, false, {}, "journal", { ...detail, clock: { day: 3, time: "evening", weather: "light rain" } });
-    expect(screen.getByText("Day 3 · evening · light rain")).toBeInTheDocument();
+    expect(screen.getAllByText("Day 3 · evening · light rain")).toHaveLength(2); // status strip and Journal
   });
 
   test("the hero spends a level 4 ability increase on the Party sheet", async () => {
@@ -637,6 +637,12 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Back to the dice check: Strength (Athletics), DC 15" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  test("the status strip shows the day, time and weather", () => {
+    renderScreen(null, false, {}, null, { ...detail, clock: { day: 4, time: "evening", weather: "thick fog" } });
+    const strip = screen.getByRole("region", { name: "Campaign status" });
+    expect(strip).toHaveTextContent("Day 4 · evening · thick fog");
   });
 
   test("damage dice each get their own box", async () => {
