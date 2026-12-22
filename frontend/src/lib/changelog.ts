@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.20.2",
+    title: "Light and dark",
+    items: ["The GM now knows who in the party has darkvision (elves and dwarves) and what light you carry, such as torches and lanterns. Wander into the dark without either and you won't see much."]
+  },
+  {
     version: "0.20.1",
     title: "Tally in the vault",
     items: ["Each campaign's page in your Obsidian vault now has an \"Adventure so far\" table: moves, fights, foes, natural 20s and 1s, and coin found."]

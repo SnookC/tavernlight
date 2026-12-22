@@ -405,6 +405,23 @@ _TROUBLE = (
 )
 
 
+DARKVISION = frozenset({"elf", "dwarf", "half-elf", "half-orc", "gnome", "tiefling", "drow"})
+_LIGHT = re.compile(r"\b(?:torch|torches|lantern|candle|candles|lamp|everburning)\b", re.IGNORECASE)
+
+
+def light_line(characters: Sequence[CharacterSnapshot]) -> str:
+    """Who can see in the dark, and what light the party carries."""
+    seers = [c.name for c in characters if c.ancestry.casefold() in DARKVISION]
+    lights = [item for c in characters for item in c.inventory if _LIGHT.search(item)]
+    return (
+        "Seeing in the dark: "
+        + (f"darkvision: {', '.join(seers)}" if seers else "no one has darkvision")
+        + "; "
+        + (f"light carried: {', '.join(lights)}" if lights else "no light source carried")
+        + ". In darkness without light, those without darkvision cannot see.\n"
+    )
+
+
 def _passive_perception(character: CharacterSnapshot) -> int:
     wisdom = dict(character.abilities).get("wisdom", 10)
     proficient = any(skill.casefold() == "perception" for skill in character.skills)
@@ -470,7 +487,7 @@ memory that do so are mistaken and must not be repeated.
 
 Party:
 {party or "No party members."}
-
+{light_line(context.characters) if context.characters else ""}
 {_chronicle_block(context)}Recent turns:
 {recent or "No turns yet."}
 {_adventure_block(context)}
