@@ -2181,3 +2181,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .whats-new-list h3 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .whats-new-list ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.45; }
 .whats-new-close { justify-self: end; min-height: 40px; padding: 0 22px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.14); color: var(--gold); font-weight: 600; cursor: pointer; }
+
+/* How to play */
+.how-to-play { display: grid; gap: 14px; }
+.how-to-play h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
+.how-to-play ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; line-height: 1.5; }

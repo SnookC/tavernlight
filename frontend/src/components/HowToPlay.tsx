@@ -1,0 +1,80 @@
+const SECTIONS: { title: string; points: string[] }[] = [
+  {
+    title: "Taking a turn",
+    points: [
+      "Type what your hero does, or pick a suggested action and edit it. The GM describes what happens.",
+      "Be specific: \"I ask the guard who passed through tonight\" works better than \"talk\"."
+    ]
+  },
+  {
+    title: "Dice checks",
+    points: [
+      "When the outcome is uncertain and failing would matter, the GM asks for a check. Press Roll Dice.",
+      "You need to meet or beat the DC. A natural 20 always succeeds and a natural 1 always fails.",
+      "A failure still moves the story: expect a cost, a new danger or a price for what you learn."
+    ]
+  },
+  {
+    title: "Inspiration",
+    points: [
+      "The GM may award it for play that is true to your hero, clever, or brave at a real cost.",
+      "On a dice check, press Roll with Inspiration to roll two d20s and keep the higher. You hold one at a time."
+    ]
+  },
+  {
+    title: "Hit points and danger",
+    points: [
+      "Falls, traps, poison and fire hurt even outside fights; the game rolls the damage.",
+      "At 0 HP you fall unconscious. A conscious companion may stabilise you; otherwise death saves decide: three successes and you wake with 1 HP, three failures and your hero dies.",
+      "If your hero dies, the story goes on: choose another hero from your library to carry it."
+    ]
+  },
+  {
+    title: "Resting",
+    points: [
+      "A short rest spends hit dice to heal a little.",
+      "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning.",
+      "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted."
+    ]
+  },
+  {
+    title: "Conditions",
+    points: [
+      "Poisoned, frightened, prone and the like show on the Party sheet. Hover one to see what it does; most cost 2 in fights."
+    ]
+  },
+  {
+    title: "Companions",
+    points: [
+      "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
+      "At level 4 you choose your own ability increase on the Party sheet."
+    ]
+  },
+  {
+    title: "Published adventures",
+    points: [
+      "In Lore, mark an adventure PDF with the Adventure button, then pick it when you start a new campaign.",
+      "The GM follows its story but lets you roam. Plot pull in the Journal sets how soon it steers you back."
+    ]
+  },
+  {
+    title: "Your Journal",
+    points: [
+      "Where you are and when, your quests, the people you've met and how they feel, the Story so far and a map of your travels."
+    ]
+  }
+];
+
+/** A plain-words guide to how play works, for players new to D&D. */
+export function HowToPlay() {
+  return (
+    <div className="how-to-play">
+      {SECTIONS.map((section) => (
+        <section key={section.title}>
+          <h3>{section.title}</h3>
+          <ul>{section.points.map((point) => <li key={point}>{point}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.15.3",
+    title: "How to play",
+    items: ["A plain-words guide to dice checks, Inspiration, danger, rests, conditions, companions and more. Open it with the ? button at the top."]
+  },
+  {
     version: "0.15.2",
     title: "Small fixes",
     items: [

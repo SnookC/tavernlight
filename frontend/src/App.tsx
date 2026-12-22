@@ -1,7 +1,6 @@
 import {
   AlertTriangle, Archive, BookOpen, BrainCircuit, Check, Download, Menu,
-  RefreshCw, ScrollText, Settings, UserRound, Users, X
-} from "lucide-react";
+  RefreshCw, ScrollText, Settings, UserRound, Users, X, CircleHelp } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Drawer } from "./components/Drawer";
 import { revealedView } from "./features/play/reveal";
@@ -16,6 +15,7 @@ import { deleteJson, downloadJson, errorMessage, getJson, getStatusJson, patchJs
 import type { Campaign, CampaignPayload, Health, Hero, HeroPayload, LoreDocument } from "./types";
 import "./styles/app.css";
 import { WhatsNew } from "./components/WhatsNew";
+import { HowToPlay } from "./components/HowToPlay";
 
 const CreateCampaignDialog = lazy(() => import("./features/campaigns/CreateCampaignDialog")
   .then((module) => ({ default: module.CreateCampaignDialog })));
@@ -30,7 +30,7 @@ const DEFAULT_CAMPAIGN: CampaignDraft = {
   tone: "tense heroic fantasy"
 };
 
-type DrawerName = "campaigns" | "library" | "heroes" | "lore" | "runtime" | "settings" | "party" | "journal";
+type DrawerName = "campaigns" | "library" | "heroes" | "lore" | "runtime" | "settings" | "party" | "journal" | "help";
 
 function savedCampaignId(): number | null {
   const value = window.localStorage.getItem("tavernlight.activeCampaign");
@@ -239,6 +239,7 @@ export default function App() {
           </button>
           <VoiceButton voice={voice} onNotice={setNotice} />
           <DesktopControls onNotice={setNotice} />
+          <button type="button" className="icon-button" onClick={() => setDrawer("help")} aria-label="How to play"><CircleHelp size={17} /></button>
           <button type="button" className="icon-button settings-button" onClick={() => setDrawer("settings")} aria-label="Application settings"><Settings size={17} /></button>
         </div>
       </header>
@@ -288,6 +289,7 @@ export default function App() {
       <Suspense fallback={<div className="toast" role="status">Opening panel…</div>}>
       {drawer === "heroes" && <Drawer title="Hero Library" eyebrow="Reusable Characters" onClose={() => setDrawer(null)}><HeroManager heroes={heroes} onCreate={createHero} onUpdate={updateHero} onDelete={deleteHero} /></Drawer>}
       {drawer === "lore" && <Drawer title="Lore Library" eyebrow="Campaign Sources" onClose={() => setDrawer(null)}><LorePanel lore={lore} worker={health?.worker ?? null} onRefresh={refreshLore} onUpload={uploadLore} onDelete={deleteLore} onToggleAdventure={toggleAdventure} /></Drawer>}
+      {drawer === "help" && <Drawer title="How to play" eyebrow="Guide" onClose={() => setDrawer(null)}><HowToPlay /></Drawer>}
       {drawer === "runtime" && <Drawer title="Local Runtime" eyebrow="System Status" onClose={() => setDrawer(null)}><RuntimeDetails health={health} onRefresh={refreshMetadata} /></Drawer>}
       {drawer === "settings" && <Drawer title="Settings" eyebrow="Models & Adventure" onClose={() => setDrawer(null)}>
         <ApplicationSettings campaign={activeCampaign} onModelsSaved={async (message) => { await refreshMetadata(); setNotice(message); }}
