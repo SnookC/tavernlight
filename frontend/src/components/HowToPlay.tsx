@@ -9,7 +9,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Dice checks",
     points: [
-      "When the outcome is uncertain and failing would matter, the GM asks for a check. Press Roll Dice.",
+      "When the outcome is uncertain and failing would matter, the GM asks for a check. Press Roll Dice, or choose \"I rolled my own dice\" and type in what your real dice show.",
       "You need to meet or beat the DC. A natural 20 always succeeds and a natural 1 always fails.",
       "A failure still moves the story: expect a cost, a new danger or a price for what you learn."
     ]

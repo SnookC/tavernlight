@@ -255,8 +255,11 @@ export function useCampaignPlay(
           ? { content: operation.content }
           : operation.kind === "combat"
             ? { action_id: operation.actionId, target_id: operation.targetId, destination_lane: operation.destinationLane }
-            : operation.kind === "roll" && operation.useInspiration
-              ? { use_inspiration: true }
+            : operation.kind === "roll" && (operation.useInspiration || operation.manualRolls)
+              ? {
+                  ...(operation.useInspiration ? { use_inspiration: true } : {}),
+                  ...(operation.manualRolls ? { manual_rolls: operation.manualRolls } : {})
+                }
               : undefined;
         await streamRequest({
           path,
@@ -346,7 +349,7 @@ export function useCampaignPlay(
     );
   }, [campaignId, detail, runOperation, state.streaming]);
 
-  const resolvePendingRoll = useCallback(async (useInspiration = false) => {
+  const resolvePendingRoll = useCallback(async (useInspiration = false, manualRolls?: number[]) => {
     if (!campaignId || !state.pendingRoll || state.streaming) return;
     if (state.retry?.kind === "roll" && state.retry.pendingRollId === state.pendingRoll.id) {
       await runOperation(state.retry, false);
@@ -358,7 +361,8 @@ export function useCampaignPlay(
         campaignId,
         pendingRollId: state.pendingRoll.id,
         idempotencyKey: createIdempotencyKey(),
-        useInspiration
+        useInspiration,
+        ...(manualRolls ? { manualRolls } : {})
       },
       false
     );

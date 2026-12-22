@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.19.4",
+    title: "Roll your own dice",
+    items: ["Like rolling real dice? Every dice check now has \"I rolled my own dice\": type in what your dice show, one box per die, and the game uses your numbers."]
+  },
+  {
     version: "0.19.3",
     title: "Dangerous roads",
     items: ["Setting out on a journey now makes the GM roll for wandering trouble, like a real table: 18 or more on a d20 by day, 16 or more at night. You see the roll, and if trouble comes, the GM brings it in on the way."]

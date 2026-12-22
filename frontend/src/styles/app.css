@@ -2242,3 +2242,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .backup-confirm { margin-top: 10px; padding: 10px; border: 1px solid var(--gold-deep); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .backup-confirm p { flex-basis: 100%; margin: 0; }
 .backup-message { margin-top: 8px; color: var(--gold); }
+
+.own-dice { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.own-dice input { width: 72px; padding: 8px; font-size: 18px; text-align: center; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); }
+.own-dice-toggle { grid-column: 1 / -1; justify-self: start; background: none; border: 0; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; }

@@ -74,7 +74,7 @@ export function PlayScreen({
   onSubmitAction: (content: string) => Promise<void>;
   onSubmitCombatAction: (encounterId: number, actionId: string, targetId: number | null,
     destinationLane?: "front" | "back" | null) => Promise<void>;
-  onResolvePendingRoll: (useInspiration?: boolean) => Promise<void>;
+  onResolvePendingRoll: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
   onGenerateOpening: () => Promise<void>;
   onRetry: () => Promise<void>;
   onCancel: () => void;
@@ -461,9 +461,17 @@ function RollPrompt({
   pendingRoll: PendingRoll;
   streaming: boolean;
   inspired: boolean;
-  onResolve: (useInspiration?: boolean) => Promise<void>;
+  onResolve: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
 }) {
   const resuming = pendingRoll.status === "resolved";
+  const dice = /^(\d*)d(\d+)/i.exec(pendingRoll.formula);
+  const count = dice ? Number(dice[1] || "1") : 0;
+  const sides = dice ? Number(dice[2]) : 0;
+  const [ownDice, setOwnDice] = useState(false);
+  const [values, setValues] = useState<string[]>(() => Array.from({ length: count }, () => ""));
+  const numbers = values.map((value) => Number(value));
+  const valid = count > 0 && values.length === count &&
+    numbers.every((value, index) => values[index] !== "" && Number.isInteger(value) && value >= 1 && value <= sides);
   return (
     <Dialog titleId="dice-check-title" onClose={() => undefined} className="dice-dialog">
       <div className="roll-prompt">
@@ -487,6 +495,18 @@ function RollPrompt({
           {streaming ? <LoaderCircle className="spin" size={20} /> : <Dice5 size={20} />}
           {streaming ? "Resolving..." : resuming ? "Continue roll" : "Roll Dice"}
         </button>
+        {!resuming && count > 0 && count <= 10 && (ownDice ? (
+          <div className="own-dice">
+            {values.map((value, index) => (
+              <input key={index} type="number" min={1} max={sides} inputMode="numeric" aria-label={`d${sides} result`}
+                value={value} onChange={(event) => setValues(values.map((item, at) => at === index ? event.target.value : item))} />
+            ))}
+            <button type="button" className="secondary" disabled={!valid || streaming}
+              onClick={() => void onResolve(false, numbers)}>Use my roll</button>
+          </div>
+        ) : (
+          <button type="button" className="link-button own-dice-toggle" onClick={() => setOwnDice(true)}>I rolled my own dice</button>
+        ))}
         {inspired && !resuming && /^1d20/i.test(pendingRoll.formula) && (
           <button type="button" className="inspired-roll" onClick={() => void onResolve(true)} disabled={streaming}>
             <Sparkles size={18} aria-hidden="true" />

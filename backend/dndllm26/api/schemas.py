@@ -158,6 +158,7 @@ class PlotPullRequest(BaseModel):
 
 class RollResolveRequest(BaseModel):
     use_inspiration: bool = False
+    manual_rolls: list[int] | None = Field(default=None, max_length=10)
 
 
 class RestRequest(BaseModel):

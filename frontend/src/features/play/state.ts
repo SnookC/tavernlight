@@ -19,6 +19,7 @@ export type RetryOperation =
       pendingRollId: number;
       idempotencyKey: string;
       useInspiration?: boolean;
+      manualRolls?: number[];
     }
   | {
       kind: "combat";

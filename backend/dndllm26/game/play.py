@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timezone
+from collections.abc import Sequence
 from dataclasses import replace
 import json
 import logging
@@ -16,7 +17,12 @@ from dndllm26.game.clock import advance_clock, current_time
 from dndllm26.game.recruits import apply_recruits
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
 from dndllm26.game.lifecycle import playable_campaign
-from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
+from dndllm26.core.errors import (
+    ConflictError,
+    NotFoundError,
+    OperationInProgressError,
+    ValidationError,
+)
 from dndllm26.db.models import (
     Campaign,
     GameEvent,
@@ -42,7 +48,14 @@ from dndllm26.game.campaigns import (
     pending_roll_snapshot,
     touch_campaign,
 )
-from dndllm26.game.dice import RandomSource, RollResult, outcome_for, roll_formula
+from dndllm26.game.dice import (
+    ROLL_RE,
+    RandomSource,
+    RollResult,
+    normalize_formula,
+    outcome_for,
+    roll_formula,
+)
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.progression import award_milestone, finish_quest
 from dndllm26.game.text import is_similar_choice
@@ -124,6 +137,29 @@ def recover_stale_operations(engine: Engine) -> int:
 
 
 ROAD_DIE: RandomSource | None = None  # tests swap in a fixed die
+
+
+class _GivenDice:
+    """Numbers the player rolled on real dice, handed out in order."""
+
+    def __init__(self, values: Sequence[int]) -> None:
+        self.values = list(values)
+
+    def randint(self, _low: int, _high: int) -> int:
+        return self.values.pop(0)
+
+
+def _given_dice(formula: str, values: Sequence[int], use_inspiration: bool) -> _GivenDice:
+    match = ROLL_RE.match(normalize_formula(formula))
+    if not match:
+        raise ValidationError("This roll cannot be entered by hand.")
+    count, sides = int(match.group(1) or "1"), int(match.group(2))
+    allowed = {count, count + 1} if use_inspiration and count == 1 and sides == 20 else {count}
+    if len(values) not in allowed:
+        raise ValidationError(f"Enter {count} die result{'s' if count > 1 else ''} for {formula}.")
+    if any(not 1 <= int(value) <= sides for value in values):
+        raise ValidationError(f"Each die must show a number from 1 to {sides}.")
+    return _GivenDice([int(value) for value in values])
 
 
 def prepare_action(
@@ -683,11 +719,14 @@ def prepare_roll_resolution(
     stale_seconds: int = 900,
     random_source: RandomSource | None = None,
     use_inspiration: bool = False,
+    manual_rolls: Sequence[int] | None = None,
 ) -> RollPreparation:
     playable_campaign(session, campaign_id)
     pending = session.get(PendingRoll, pending_roll_id)
     if not pending or pending.campaign_id != campaign_id:
         raise NotFoundError("Pending roll not found.")
+    if manual_rolls is not None:
+        random_source = _given_dice(pending.formula, manual_rolls, use_inspiration)
 
     existing = _request_by_key(session, campaign_id, idempotency_key, "roll_resolution")
     if existing:

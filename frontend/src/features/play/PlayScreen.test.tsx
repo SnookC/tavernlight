@@ -545,6 +545,39 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onSetAction).not.toHaveBeenCalled();
   });
 
+  test("a player rolling real dice can type in what they rolled", async () => {
+    const onResolve = vi.fn(async () => undefined);
+    const pendingRoll = {
+      id: 4, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const
+    };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail, { onResolvePendingRoll: onResolve });
+    await userEvent.click(screen.getByRole("button", { name: "I rolled my own dice" }));
+    const die = screen.getByRole("spinbutton", { name: "d20 result" });
+    await userEvent.type(die, "21");
+    expect(screen.getByRole("button", { name: "Use my roll" })).toBeDisabled();
+    await userEvent.clear(die);
+    await userEvent.type(die, "17");
+    await userEvent.click(screen.getByRole("button", { name: "Use my roll" }));
+    expect(onResolve).toHaveBeenCalledWith(false, [17]);
+  });
+
+  test("damage dice each get their own box", async () => {
+    const onResolve = vi.fn(async () => undefined);
+    const pendingRoll = {
+      id: 5, campaign_id: 1, action_text: "drink potion", formula: "2d4+2", ability: "Combat",
+      skill: "Drink Potion", dc: 1, reason: "Resolve drink potion.", narration: "", status: "pending" as const
+    };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail, { onResolvePendingRoll: onResolve });
+    await userEvent.click(screen.getByRole("button", { name: "I rolled my own dice" }));
+    const boxes = screen.getAllByRole("spinbutton", { name: "d4 result" });
+    expect(boxes).toHaveLength(2);
+    await userEvent.type(boxes[0]!, "3");
+    await userEvent.type(boxes[1]!, "4");
+    await userEvent.click(screen.getByRole("button", { name: "Use my roll" }));
+    expect(onResolve).toHaveBeenCalledWith(false, [3, 4]);
+  });
+
   test("you can type your next move while the GM is still writing, but not send it yet", async () => {
     const onSetAction = vi.fn();
     const onSubmitAction = vi.fn(async () => undefined);
