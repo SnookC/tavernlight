@@ -38,6 +38,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.help_action import helper_in
 from dndllm26.game.road import check_note, is_travel, trouble_check
 from dndllm26.game.campaigns import (
     add_event,
@@ -337,6 +338,10 @@ def create_pending_roll(
         if skill_name and skill_name in json.loads(protagonist.skills_json):
             modifier += proficiency_bonus(protagonist.level)
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
+    party = session.exec(
+        select(Character).where(Character.campaign_id == request.campaign_id)
+    ).all()
+    helper = helper_in(request.action_text, party)
     pending = PendingRoll(
         campaign_id=request.campaign_id,
         action_request_id=request.id,
@@ -348,6 +353,7 @@ def create_pending_roll(
         reason=decision.reason or "Resolve the uncertain outcome.",
         narration=decision.narration,
         status="pending",
+        context_json=json.dumps({"helped_by": helper} if helper else {}),
     )
     try:
         session.add(pending)
@@ -726,7 +732,8 @@ def prepare_roll_resolution(
     if not pending or pending.campaign_id != campaign_id:
         raise NotFoundError("Pending roll not found.")
     if manual_rolls is not None:
-        random_source = _given_dice(pending.formula, manual_rolls, use_inspiration)
+        helped = bool(json.loads(pending.context_json or "{}").get("helped_by"))
+        random_source = _given_dice(pending.formula, manual_rolls, use_inspiration or helped)
 
     existing = _request_by_key(session, campaign_id, idempotency_key, "roll_resolution")
     if existing:
@@ -850,7 +857,8 @@ def prepare_roll_resolution(
             if result.rowcount != 1:
                 raise ConflictError("This roll has already been claimed by another request.")
             dice = roll_formula(pending.formula, random_source=random_source)
-            inspired = (
+            helped = bool(json.loads(pending.context_json or "{}").get("helped_by"))
+            inspired = (helped and dice.formula.startswith("1d20")) or (
                 use_inspiration
                 and dice.formula.startswith("1d20")
                 and spend_inspiration(session, campaign_id)

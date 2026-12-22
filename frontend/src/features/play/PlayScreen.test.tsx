@@ -576,6 +576,24 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getByRole("button", { name: "I rolled my own dice" })).toBeInTheDocument();
   });
 
+  test("a companion's help is shown and both real d20s can be entered", async () => {
+    localStorage.removeItem("tavernlight.ownDice");
+    const onResolve = vi.fn(async () => undefined);
+    const pendingRoll = {
+      id: 7, campaign_id: 1, action_text: "Mara helps me lift the gate", formula: "1d20+2", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Heavy gate.", narration: "", status: "pending" as const, helped_by: "Mara"
+    };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail, { onResolvePendingRoll: onResolve });
+    expect(screen.getByText("Mara is helping: roll two d20s and keep the higher.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "I rolled my own dice" }));
+    const boxes = screen.getAllByRole("spinbutton", { name: "d20 result" });
+    expect(boxes).toHaveLength(2);
+    await userEvent.type(boxes[0]!, "4");
+    await userEvent.type(boxes[1]!, "15");
+    await userEvent.click(screen.getByRole("button", { name: "Use my roll" }));
+    expect(onResolve).toHaveBeenCalledWith(false, [4, 15]);
+  });
+
   test("damage dice each get their own box", async () => {
     localStorage.removeItem("tavernlight.ownDice");
     const onResolve = vi.fn(async () => undefined);

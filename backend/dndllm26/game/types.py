@@ -100,6 +100,7 @@ class PendingRollSnapshot:
     reason: str
     narration: str
     status: str
+    helped_by: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -272,6 +272,7 @@ class PendingRollOut(BaseModel):
     reason: str
     narration: str
     status: Literal["pending", "resolving", "resolved", "cancelled", "failed"]
+    helped_by: str = ""
 
 
 class DiceRollOut(BaseModel):
