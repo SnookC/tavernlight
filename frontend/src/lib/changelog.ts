@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.23.6",
+    title: "Cleaner fight wording",
+    items: ["Fight results addressed to you now read correctly (\"you lose concentration\", \"you recover 4 HP\", \"you become a wolf\") instead of \"you loses\" and similar slips."]
+  },
+  {
     version: "0.23.5",
     title: "Concentration",
     items: ["Lasting spells (Bless, Hex, Hunter's Mark, Web, Faerie Fire, Confusion) now need concentration, as in the rules. You hold one at a time, and casting another ends the first.", "A hard hit calls for a Constitution save to keep the spell, and dropping to 0 HP ends it. The fight panel shows \"Holding Bless\" under whoever is concentrating."]

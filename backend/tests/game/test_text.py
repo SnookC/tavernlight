@@ -229,3 +229,30 @@ def test_fight_lines_about_the_hero_read_as_you() -> None:
         "You suffer 3 damage. You stabilize. You fail a death save. You succeed. "
         "You roll 12. You slip. You try again. You use Second Wind. You restore 7 HP. You die."
     )
+
+
+def test_second_person_repair_fixes_the_verbs_in_fight_results() -> None:
+    from dndllm26.game.prompts import safe_second_person_narration
+
+    text = (
+        "Bandit hits Soak for 7 damage. Soak loses concentration and Bless ends. "
+        "Soak recovers 2 HP. Soak regains Rage. Soak spends 1 hit dice. Soak becomes a wolf. "
+        "Soak twists aside. Soak gains Inspiration. Soak survives the night. Soak casts Bless. "
+        "Soak wakes up. Soak drops the torch."
+    )
+    fixed = safe_second_person_narration(text, "Soak")
+    for verb in (
+        "lose",
+        "recover",
+        "regain",
+        "spend",
+        "become",
+        "twist",
+        "gain",
+        "survive",
+        "cast",
+        "wake",
+        "drop",
+    ):
+        assert f"you {verb} " in fixed.replace("You ", "you ") or fixed.endswith(f"you {verb}.")
+    assert "loses" not in fixed and "becomes" not in fixed
