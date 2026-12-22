@@ -457,4 +457,12 @@ describe("PlayScreen recovery and accessibility", () => {
     await userEvent.click(screen.getByRole("button", { name: "Apply increase" }));
     expect(onSpendAbilityIncrease).toHaveBeenCalledWith(3, ["dexterity", "constitution"]);
   });
+
+  test("the Journal lets you keep topics out of your game", async () => {
+    const onSetAvoid = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", { ...detail, avoid: "" }, { onSetAvoid });
+    await userEvent.type(screen.getByRole("textbox", { name: "Keep out of my game" }), "spiders");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSetAvoid).toHaveBeenCalledWith("spiders");
+  });
 });

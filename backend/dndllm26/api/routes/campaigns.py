@@ -14,6 +14,7 @@ from dndllm26.api.schemas import (
     CampaignSummaryOut,
     CampaignUpdate,
     AbilityIncreaseRequest,
+    AvoidRequest,
     PlotPullRequest,
     RestRequest,
     SuccessorIn,
@@ -40,6 +41,7 @@ from dndllm26.game.campaigns import (
 )
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
+from dndllm26.game.table_rules import set_avoided_topics
 from dndllm26.game.adventure_store import set_adventure_pull
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -262,6 +264,16 @@ def ability_increase(
     """Spend a level 4 ability increase: +2 to one ability or +1 to two."""
     character = spend_ability_increase(session, campaign_id, character_id, list(payload.abilities))
     return {"character_id": character.id, "level": character.level}
+
+
+@router.patch("/{campaign_id}/avoid")
+def avoid_topics(
+    campaign_id: int, payload: AvoidRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Lines and veils: topics the player wants kept out of their game."""
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"avoid": set_avoided_topics(session, campaign_id, payload.text)}
 
 
 @router.patch("/{campaign_id}/adventure/pull")

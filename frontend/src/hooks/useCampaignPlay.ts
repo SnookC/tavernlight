@@ -439,6 +439,16 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const setAvoid = useCallback(async (text: string) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/avoid`, { text });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const chooseSuccessor = useCallback(async (heroId: number) => {
     if (!campaignId || mutationPending) return;
     setMutationPending("successor");
@@ -481,6 +491,7 @@ export function useCampaignPlay(
     resolvePendingRoll,
     setPlotPull,
     spendAbilityIncrease,
+    setAvoid,
     retry,
     cancel,
     loadOlderTurns,

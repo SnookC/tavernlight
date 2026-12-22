@@ -50,6 +50,7 @@ export function PlayScreen({
   onRest,
   onSetPlotPull,
   onSpendAbilityIncrease,
+  onSetAvoid,
   onCreateCampaign,
   onOpenParty,
   onOpenJournal,
@@ -76,6 +77,7 @@ export function PlayScreen({
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
+  onSetAvoid?: (text: string) => Promise<void>;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
@@ -227,6 +229,7 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onSetPlotPull={onSetPlotPull} />
+          <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
@@ -564,6 +567,24 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease }: {
           ))}
         </div>
       </>}
+    </section>
+  );
+}
+
+/** Lines and veils: topics the player wants kept out of their game. */
+function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) => Promise<void> }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  if (!onSave) return null;
+  return (
+    <section className="rail-panel avoid-panel">
+      <label>
+        <span>Keep out of my game</span>
+        <input aria-label="Keep out of my game" value={text} maxLength={500}
+          placeholder="e.g. spiders, harm to animals" onChange={(event) => setText(event.target.value)} />
+      </label>
+      <small>The GM will never include these, not even as a hint. Separate topics with commas.</small>
+      <button type="button" disabled={text === value} onClick={() => void onSave(text)}>Save</button>
     </section>
   );
 }

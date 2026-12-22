@@ -60,7 +60,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Your Journal",
     points: [
-      "Where you are and when, your quests, the people you've met and how they feel, the Story so far and a map of your travels."
+      "Where you are and when, your quests, the people you've met and how they feel, the Story so far and a map of your travels.",
+      "Keep out of my game: list anything you don't want in your story, and the GM will leave it out."
     ]
   }
 ];

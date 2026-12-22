@@ -435,7 +435,7 @@ Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}
-Objective: {context.world.active_objective}
+{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
@@ -687,6 +687,15 @@ _NEW_DAY = (
     "goals, news or rumours spread, or a consequence of earlier events arrives. Keep it brief and "
     "true to what came before."
 )
+
+
+def _avoid_rule(avoid: str) -> str:
+    if not avoid:
+        return ""
+    return (
+        f"Keep out of this game (the player's wish): {avoid}. Whatever happens, never include it, "
+        "not even as a hint; steer the story elsewhere.\n"
+    )
 
 
 def _chronicle_block(context: CampaignContext) -> str:

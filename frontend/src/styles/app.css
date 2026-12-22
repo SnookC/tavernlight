@@ -2187,3 +2187,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .how-to-play h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
 .how-to-play ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; line-height: 1.5; }
 .chronicle-more { margin-top: 8px; justify-self: start; background: none; border: 0; color: var(--gold); cursor: pointer; padding: 0; font-size: 13px; text-decoration: underline; }
+
+/* Lines and veils */
+.avoid-panel { display: grid; gap: 6px; }
+.avoid-panel label { display: grid; gap: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal); font-weight: 700; }
+.avoid-panel input { text-transform: none; letter-spacing: normal; font-weight: 400; }
+.avoid-panel small { color: var(--muted); }
+.avoid-panel button { justify-self: end; min-height: 32px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); cursor: pointer; }
+.avoid-panel button:disabled { opacity: 0.45; cursor: default; }

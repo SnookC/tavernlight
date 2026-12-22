@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.16.2",
+    title: "Keep out of my game",
+    items: ["In the Journal, list anything you don't want in your story (spiders, harm to animals…). The GM will never include it."]
+  },
+  {
     version: "0.16.1",
     title: "Fair prices",
     items: [
