@@ -2376,6 +2376,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .orders-field { display: grid; gap: 4px; margin: 6px 0; color: var(--muted); }
 .orders-field select { padding: 6px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
 .portrait { display: grid; gap: 4px; margin-bottom: 6px; }
-.portrait img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.portrait img { width: 100%; max-height: 220px; object-fit: cover; object-position: center top; border-radius: 10px; border: 1px solid var(--line); }
+.hero-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: center top; border: 1px solid var(--line); }
 .portrait-actions { display: flex; gap: 12px; }
 .portrait-actions .link-button { display: inline-flex; align-items: center; gap: 4px; }

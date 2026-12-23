@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.67.1",
+    title: "Your face in the corner",
+    items: ["Your hero's portrait now also shows as a small picture beside their name in the bar above the story, and portraits are framed from the top so faces aren't cut off."]
+  },
+  {
     version: "0.67.0",
     title: "Portraits",
     items: ["Give your heroes a face: each card in the Party tab has Add a portrait. Pick a PNG, JPEG or WebP picture (up to 5 MB), for example one you made in ComfyUI, and it shows at the top of their card. Change or remove it any time."]

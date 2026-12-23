@@ -465,7 +465,9 @@ function GameHud({
       </div>
       <dl className="context-facts">
         <div>
-          <Shield size={16} aria-hidden="true" />
+          {protagonist && detail.portraits?.[String(protagonist.id)]
+            ? <img className="hero-avatar" alt="" src={`${API_BASE}/campaigns/${detail.campaign.id}/characters/${protagonist.id}/portrait?v=${detail.portraits[String(protagonist.id)]}`} />
+            : <Shield size={16} aria-hidden="true" />}
           <dt>Hero</dt>
           <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${heroAc(protagonist)}` : "No protagonist"}</dd>
         </div>
