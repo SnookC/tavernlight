@@ -748,11 +748,14 @@ def _true_referee_rules(context: CampaignContext) -> str:
     )
 
 
+_NOTE = re.compile(r"\s*\([^()]*\)$")
+
+
 def _enemy_guide(avoid: str) -> str:
     """The monster templates, minus any the player asked to keep out of the game."""
     stems = [term.strip().casefold().rstrip("s") for term in avoid.split(",") if term.strip()]
     return "; ".join(
-        f"{key} ({what})"
+        f"{key} ({_NOTE.sub('', what)})"  # the referee only needs who's who
         for key, what in ENEMY_GUIDE.items()
         if not any(len(stem) >= 3 and (stem in key or stem in what.casefold()) for stem in stems)
     )

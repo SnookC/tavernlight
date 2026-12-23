@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.77.3",
+    title: "A quicker referee",
+    items: [
+      "The rules referee (which decides whether your move needs a roll) reads a shorter monster list each turn, so a local model answers a little faster. Nothing about how monsters fight has changed."
+    ]
+  },
+  {
     version: "0.77.2",
     title: "A tidier GM memory",
     items: [
