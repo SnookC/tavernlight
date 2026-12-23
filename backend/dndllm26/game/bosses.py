@@ -78,9 +78,13 @@ def spell_save_targets(
     return caught
 
 
-def sleep_takes(target: Combatant, *, dice: RandomSource | None = None) -> bool:
-    """Sleep rolls 5d8; the foe drops only if its current hit points fit inside the total."""
-    return target.current_hp <= roll_formula(SLEEP_POOL, random_source=dice).total
+def sleep_takes(
+    target: Combatant, *, extra_levels: int = 0, dice: RandomSource | None = None
+) -> bool:
+    """Sleep rolls 5d8 (2d8 more per slot level above 1st); the foe drops only if its current
+    hit points fit inside the total."""
+    pool = f"{5 + 2 * max(0, extra_levels)}d8"
+    return target.current_hp <= roll_formula(pool, random_source=dice).total
 
 
 def legendary_strikes(enemies: Sequence[Combatant], party: Sequence[Combatant]) -> int:

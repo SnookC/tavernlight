@@ -57,6 +57,7 @@ from dndllm26.game.subclasses import (
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.weapons import hero_damage
+from dndllm26.game.upcast import UPCAST, upcast_formula
 from dndllm26.game.saves import aura_bonus, dex_save_profile
 from dndllm26.game.masteries import (
     mastery_note,
@@ -454,7 +455,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             "requires_target": target_type in {"enemy", "ally"},
                             "description": "Casts it once without a spell slot; the scroll "
                             "crumbles. " + _action_description(spell_def),
-                            "resource_label": f"{scrolls_in_pack(character)[read][1]} in your pack",
+                            "resource": f"{scrolls_in_pack(character)[read][1]} in your pack",
                         }
                     )
                     continue
@@ -490,6 +491,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         f"Level {slot} slot · "
                         f"{resources.get('spell_slots', {}).get(slot, 0)} remaining"
                     )
+                    if int(slot) > int(spell_level) and action_id in UPCAST:
+                        resource_label += f" · stronger at level {slot}"
                 elif definition.get("uses"):
                     resource_label = (
                         f"{resources.get('class_uses', {}).get(action_id, 0)} uses remaining"
@@ -949,11 +952,13 @@ def prepare_combat_action(
         character.character_class, character.level, json.loads(character.resources_json)
     )
     spell_level = str(definition.get("spell_level", ""))
+    upcast = 0
     if spell_level and not scroll_spell:
         slot = slot_for(resources.get("spell_slots", {}), spell_level)
         if slot is None:
             raise ValidationError("No spell slot remains for that action.")
         resources["spell_slots"][slot] -= 1
+        upcast = int(slot) - int(spell_level)
     if definition.get("uses"):
         remaining = resources.get("class_uses", {}).get(action_id, 0)
         if remaining <= 0:
@@ -994,6 +999,8 @@ def prepare_combat_action(
     }
     if scroll_spell:
         context["scroll"] = True
+    if upcast > 0:
+        context["upcast"] = upcast
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
     elif action_id in {"weapon_attack", "reckless_attack"} and "vexing" in _conditions(actor):
@@ -1020,6 +1027,8 @@ def prepare_combat_action(
         action_text=action_id.replace("_", " "),
         formula=f"1d20{actor.dexterity_modifier + proficiency_bonus(character.level):+d}"
         if definition.get("kind") == "hide"
+        else upcast_formula(_action_roll_formula(actor, definition), action_id, upcast)
+        if definition.get("kind") in {"heal", "auto_damage", "area_damage"}
         else _action_roll_formula(actor, definition),
         ability="Combat",
         skill=action_id.replace("_", " ").title(),
@@ -1211,7 +1220,9 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 awake = [
                     item
                     for item in targets
-                    if item is not None and item.side == "enemy" and not sleep_takes(item)
+                    if item is not None
+                    and item.side == "enemy"
+                    and not sleep_takes(item, extra_levels=int(context.get("upcast") or 0))
                 ]
                 targets = [item for item in targets if item not in awake]
                 for item in awake:
@@ -1283,12 +1294,16 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         if action_id == "reckless_attack":
             _add_condition(actor, "reckless")
         if roll.outcome == "success":
-            damage_formula = attack_damage_formula(
+            damage_formula = upcast_formula(
+                attack_damage_formula(
+                    action_id,
+                    _weapon_formula(actor)
+                    if weapon_id == "weapon_attack"
+                    else str(definition.get("damage", actor.damage_formula)),
+                    _character_level(session, actor),
+                ),
                 action_id,
-                _weapon_formula(actor)
-                if weapon_id == "weapon_attack"
-                else str(definition.get("damage", actor.damage_formula)),
-                _character_level(session, actor),
+                int(context.get("upcast") or 0),
             )
             if action_id == "eldritch_blast" and actor.character_id:
                 caster = session.get(Character, actor.character_id)

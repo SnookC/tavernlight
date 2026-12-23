@@ -94,6 +94,7 @@ def test_reading_a_scroll_in_a_fight_casts_without_a_slot_and_uses_it_up(engine)
         legal = {item["id"]: item for item in detail["legal_actions"]}
         assert "scroll_magic_missile" in legal
         assert legal["scroll_magic_missile"]["label"] == "Read Scroll of Magic Missile"
+        assert legal["scroll_magic_missile"]["resource"] == "1 in your pack"
         slots_before = normalise_resources("Wizard", 5, json.loads(me.resources_json))[
             "spell_slots"
         ]

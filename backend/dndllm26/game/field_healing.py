@@ -15,6 +15,7 @@ from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources, 
 from dndllm26.game.combat import active_encounter, potions_in_pack
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
+from dndllm26.game.upcast import upcast_formula
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.subclasses import heal_bonus, subclass_of
 
@@ -153,13 +154,16 @@ def field_heal(
     else:
         definition = COMBAT_ACTIONS[method]
         resources = _resources(healer)
+        extra = 0
         if "spell_level" in definition:
             slot = slot_for(resources["spell_slots"], str(definition["spell_level"]))
             resources["spell_slots"][str(slot)] -= 1
+            extra = int(slot or 0) - int(definition["spell_level"])
         else:
             resources["class_uses"][method] -= 1
         healer.resources_json = json.dumps(resources)
-        amount = roll_formula(str(definition["effect"]), random_source=dice).total
+        effect = upcast_formula(str(definition["effect"]), method, extra)
+        amount = roll_formula(effect, random_source=dice).total
         amount += heal_bonus(subclass_of(healer.resources_json), method)
         if method == "lay_on_hands":
             amount += healer.level

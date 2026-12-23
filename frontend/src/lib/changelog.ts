@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.38.0",
+    title: "Upcasting",
+    items: [
+      "When a spell uses a higher slot than it needs (because the lower ones are spent), it grows stronger, as in the rules: Magic Missile fires an extra dart per level, Fireball and Lightning Bolt add a d6, Cure Wounds a d8, Scorching Ray another ray, Sleep reaches tougher foes, and so on. The fight button tells you when a spell will be cast stronger. Healing from Patch up grows the same way.",
+      "Fixed: a scroll's button didn't show how many of that scroll you carry."
+    ]
+  },
+  {
     version: "0.37.0",
     title: "Parting swings",
     items: ["Opportunity attacks: if you step back from the front line to the back while a foe stands in the front line, it gets a parting swing at you. A rogue's Cunning Action and Misty Step get you out cleanly, and a foe that's asleep, stunned, held or knocked down can't swing."]
