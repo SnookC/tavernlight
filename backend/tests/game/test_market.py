@@ -133,3 +133,33 @@ def test_the_fallen_do_not_shop(engine) -> None:
         with pytest.raises(ConflictError):
             buy(session, cid, hero.id, "rope")
         assert isinstance(session.get(Character, hero.id), Character)
+
+
+def test_a_room_at_the_inn_makes_tonights_rest_safe(engine) -> None:
+    from dndllm26.game.campaigns import campaign_detail
+    from dndllm26.game.progression import _safe_to_rest
+
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["1 gp"], place="Lantern Gate")
+        assert _safe_to_rest(session, cid) is False
+        line = buy(session, cid, hero.id, "a room at the inn")
+        assert "takes a room at the inn" in line
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["longsword", "5 sp"]  # not carried
+        assert _safe_to_rest(session, cid) is True
+        assert campaign_detail(session, cid, turn_limit=5)["safe_place"] is True
+        with pytest.raises(ConflictError, match="already has a room"):
+            buy(session, cid, hero.id, "a room at the inn")
+
+
+def test_the_inn_takes_guests_at_night_when_the_shops_are_shut(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["1 gp"], place="Lantern Gate")
+        advance_clock(session, cid, "night")
+        view = market_view(session, cid)
+        assert view["open"] is False and "inn will still rent you a room" in view["reason"]
+        assert {s["item"]: s["available"] for s in view["stock"]}["a room at the inn"] is True
+        assert {s["item"]: s["available"] for s in view["stock"]}["rope"] is False
+        buy(session, cid, hero.id, "a room at the inn")
+        with pytest.raises(ConflictError):
+            buy(session, cid, hero.id, "rope")

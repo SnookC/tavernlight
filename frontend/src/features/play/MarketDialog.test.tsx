@@ -54,6 +54,16 @@ test("sell what the market will take", async () => {
   expect(screen.getByText(/Gems, magic items/)).toBeInTheDocument();
 });
 
+test("at night the inn still rents a room", async () => {
+  const night = view(1400, false);
+  night.stock = [...night.stock.map((entry) => ({ ...entry, available: false })),
+    { item: "a room at the inn", price: "5 sp", price_cp: 50, shelf: "Services", bundle: 1, available: true }];
+  render(<MarketDialog load={vi.fn().mockResolvedValue(night)} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  expect(screen.getByRole("button", { name: "Buy a room at the inn, 5 sp" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Buy rope, 1 gp" })).toBeDisabled();
+});
+
 test("a shut market says why and sells nothing", async () => {
   render(<MarketDialog load={vi.fn().mockResolvedValue(view(1400, false))} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
   expect(await screen.findByText(/shut for the night/)).toBeInTheDocument();

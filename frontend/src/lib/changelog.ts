@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.88.0",
+    title: "A room at the inn",
+    items: [
+      "The Market has a Services shelf: a room at the inn for the party, 5 sp. In a town whose name doesn't say it's safe (a gate, a square, a crossroads), a long rest can be broken by trouble in the night. A room makes that night's rest safe, and lets you take Downtime there.",
+      "The inn takes guests at any hour, even when the shops are shut for the night.",
+      "The Market's Buy and Sell switch is easier to see, and the hero picker is wide enough to read their name."
+    ]
+  },
+  {
     version: "0.87.1",
     title: "Market beside Journal",
     items: ["The Market button now sits at the top beside Party and Journal whenever there's a market to visit, as well as in the Journal's World panel."]

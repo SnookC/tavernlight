@@ -5,7 +5,7 @@ import { Dialog } from "../../components/Dialog";
 export type MarketView = {
   open: boolean;
   reason: string | null;
-  stock: { item: string; price: string; price_cp: number; shelf: string; bundle: number }[];
+  stock: { item: string; price: string; price_cp: number; shelf: string; bundle: number; available?: boolean }[];
   heroes: {
     id: number;
     name: string;
@@ -16,7 +16,7 @@ export type MarketView = {
   }[];
 };
 
-const SHELVES = ["All", "Potions", "Supplies", "Weapons", "Armour"];
+const SHELVES = ["All", "Potions", "Supplies", "Weapons", "Armour", "Services"];
 
 /** Buy gear at Player's Handbook prices in town, and sell it back for half. */
 export function MarketDialog({ load, onBuy, onSell, onClose }: {
@@ -72,8 +72,8 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
                 <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select></label>
           <div className="market-modes" role="group" aria-label="Buy or sell">
-            <button type="button" aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>Buy</button>
-            <button type="button" aria-pressed={mode === "sell"} onClick={() => setMode("sell")}>Sell</button>
+            <button type="button" className="secondary" aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>Buy</button>
+            <button type="button" className="secondary" aria-pressed={mode === "sell"} onClick={() => setMode("sell")}>Sell</button>
           </div>
         </div>
         {hero && <p className="market-purse">{hero.name}'s purse: {hero.purse}</p>}
@@ -89,7 +89,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
               return <li key={entry.item}>
                 <span>{label}</span>
                 <span className="market-price">{entry.price}</span>
-                <button type="button" className="secondary" disabled={busy || closed || short}
+                <button type="button" className="secondary" disabled={busy || short || !(entry.available ?? !closed)}
                   aria-label={`Buy ${entry.item}, ${entry.price}`}
                   title={short ? "Not enough coin" : undefined}
                   onClick={() => void trade(onBuy, entry.item)}>Buy</button>

@@ -91,7 +91,11 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     place = (state.current_location if state else "").casefold()
-    return any(re.search(rf"\b{word}s?\b", place) for word in SAFE_PLACES)
+    if any(re.search(rf"\b{word}s?\b", place) for word in SAFE_PLACES):
+        return True
+    from dndllm26.game.market import room_tonight
+
+    return room_tonight(session, campaign_id)
 
 
 WATCH_DC = 13

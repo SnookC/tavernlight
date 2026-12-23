@@ -75,7 +75,11 @@ STOCK: tuple[tuple[str, int, str, int], ...] = (
     ("chain mail", 7500, "Armour", 1),
     ("splint armor", 20000, "Armour", 1),
     ("plate armor", 150000, "Armour", 1),
+    ("a room at the inn", 50, "Services", 1),
 )
+# Bought for the party and used, not carried: a room makes tonight's long rest a safe one.
+SERVICES = frozenset({"a room at the inn"})
+ROOM_EVENT = "room_rented"
 _BY_KEY = {_key(name): (name, price, shelf, bundle) for name, price, shelf, bundle in STOCK}
 # Other names the same goods go by in a pack.
 _ALIASES = {
@@ -169,10 +173,42 @@ def _shopper(session: Session, campaign_id: int, character_id: int) -> Character
     return character
 
 
-def _open(session: Session, campaign_id: int) -> None:
+def _open(session: Session, campaign_id: int, item: str = "") -> None:
     open_now, why = market_status(session, campaign_id)
-    if not open_now:
-        raise ConflictError(why)
+    if open_now:
+        return
+    if item in SERVICES and _inn_open(session, campaign_id):
+        return
+    raise ConflictError(why)
+
+
+def _inn_open(session: Session, campaign_id: int) -> bool:
+    """The inn takes guests at any hour, wherever there's a market by day."""
+    from dndllm26.game.combat import active_encounter
+    from dndllm26.game.progression import in_the_wild
+
+    return not active_encounter(session, campaign_id) and not in_the_wild(session, campaign_id)
+
+
+def room_tonight(session: Session, campaign_id: int) -> bool:
+    """A room was taken today, here: tonight's rest is under a roof."""
+    from sqlmodel import col
+
+    from dndllm26.db.models import GameEvent, WorldState
+    from dndllm26.game.clock import current_time
+
+    day, _time = current_time(session, campaign_id)
+    payload = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == ROOM_EVENT)
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    if not payload:
+        return False
+    rented = json.loads(payload)
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    place = state.current_location if state else ""
+    return rented.get("day") == day and rented.get("place") == place
 
 
 def _label(name: str, count: int) -> str:
@@ -192,9 +228,9 @@ def _refresh_armour(session: Session, campaign_id: int, name: str) -> None:
 
 def buy(session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1) -> str:
     """Pay for goods from the market. Returns the line written into the story."""
-    _open(session, campaign_id)
-    character = _shopper(session, campaign_id, character_id)
     entry = stocked(item)
+    _open(session, campaign_id, entry[0] if entry else "")
+    character = _shopper(session, campaign_id, character_id)
     if entry is None:
         raise ValidationError("The market doesn't sell that. Ask around in the story instead.")
     if not 1 <= quantity <= MAX_QUANTITY:
@@ -206,6 +242,8 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
             f"{character.name} can't afford that: it costs {price_text(cost)} and they have "
             f"{purse_text(character)}."
         )
+    if name in SERVICES:
+        return _rent_room(session, campaign_id, character, price)
     count = bundle * quantity
     pack = json.loads(character.inventory_json or "[]")
     character.inventory_json = json.dumps(
@@ -218,6 +256,33 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
     )
     _note(session, campaign_id, line)
     _refresh_armour(session, campaign_id, name)
+    session.commit()
+    return line
+
+
+def _rent_room(session: Session, campaign_id: int, character: Character, price: int) -> str:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.clock import current_time
+
+    if room_tonight(session, campaign_id):
+        raise ConflictError("The party already has a room here tonight.")
+    pack = json.loads(character.inventory_json or "[]")
+    character.inventory_json = json.dumps(apply_inventory_changes(pack, [], [f"{price} cp"]))
+    session.add(character)
+    day, _time = current_time(session, campaign_id)
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    add_event(
+        session,
+        campaign_id,
+        ROOM_EVENT,
+        {"day": day, "place": state.current_location if state else ""},
+    )
+    line = (
+        f"{character.name} takes a room at the inn for the party ({price_text(price)}). Tonight's "
+        f"long rest is under a roof. Purse: {purse_text(character)}."
+    )
+    _note(session, campaign_id, line)
     session.commit()
     return line
 
@@ -266,6 +331,9 @@ def sell(
 def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     """What the market sells, whether it's open, each hero's purse and what they could sell."""
     open_now, why = market_status(session, campaign_id)
+    inn = _inn_open(session, campaign_id)
+    if not open_now and inn and "night" in why:
+        why = "The shops are shut for the night, but the inn will still rent you a room."
     party = session.exec(
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()
@@ -307,6 +375,7 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "price_cp": price,
                 "shelf": shelf,
                 "bundle": bundle,
+                "available": open_now or (name in SERVICES and inn),
             }
             for name, price, shelf, bundle in STOCK
         ],
