@@ -210,6 +210,10 @@ class HealRequest(BaseModel):
     target_id: int
 
 
+class ForgetPerson(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
 class FactsEdit(BaseModel):
     add: str = Field(default="", max_length=160)
     remove: str = Field(default="", max_length=200)

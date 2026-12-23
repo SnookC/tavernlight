@@ -27,6 +27,7 @@ from dndllm26.api.schemas import (
     DowntimeRequest,
     AskRequest,
     FactsEdit,
+    ForgetPerson,
     StoryHitOut,
     SuccessorIn,
 )
@@ -476,6 +477,19 @@ def edit_gm_facts(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"facts": edit_facts(session, campaign_id, add=payload.add, remove=payload.remove)}
+
+
+@router.post("/{campaign_id}/people/forget")
+def forget_npc(
+    campaign_id: int, payload: ForgetPerson, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    """Take someone the GM recorded by mistake off the People list."""
+    from dndllm26.game.gm_memory import forget_person
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    forget_person(session, campaign_id, payload.name)
+    return {"forgotten": True}
 
 
 @router.post("/{campaign_id}/ask")

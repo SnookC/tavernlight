@@ -577,6 +577,16 @@ export function useCampaignPlay(
     }
   }, [campaignId, mutationPending, onOperationSettled, refreshDetail]);
 
+  const forgetPerson = useCallback(async (name: string) => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/people/forget`, { name });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const abandonQuest = useCallback(async (questId: number) => {
     if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
     setMutationPending(`quest-${questId}`);
@@ -640,6 +650,7 @@ export function useCampaignPlay(
     editFacts,
     completeQuest,
     abandonQuest,
+    forgetPerson,
     chooseSuccessor,
     generateOpening
   };

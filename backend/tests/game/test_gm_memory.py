@@ -70,3 +70,24 @@ def test_facts_route(settings) -> None:
         assert response.status_code == 200
         assert response.json()["facts"][-1] == "The gate is cursed"
         assert client.patch(f"/api/campaigns/{cid}/facts", json={}).status_code in {400, 422}
+
+
+def test_forget_someone_the_gm_got_wrong(engine) -> None:
+    from dndllm26.db.models import NpcMemory
+    from dndllm26.game.gm_memory import forget_person
+    from dndllm26.game.npc_memory import npc_journal, record_attitudes
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        record_attitudes(session, cid, ("Holt: hostile - you punched him", "Mara: friendly"))
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        state.npcs_json = json.dumps(["Holt (a dockhand)", "Mara (lantern keeper)"])
+        session.add(state)
+        session.commit()
+        forget_person(session, cid, "holt")
+        assert [entry["name"] for entry in npc_journal(session, cid)] == ["Mara"]
+        session.refresh(state)
+        assert json.loads(state.npcs_json) == ["Mara (lantern keeper)"]
+        assert session.exec(select(NpcMemory).where(NpcMemory.name == "Holt")).first() is None
+        with pytest.raises(ValidationError):
+            forget_person(session, cid, " ")

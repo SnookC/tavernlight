@@ -35,3 +35,28 @@ def edit_facts(session: Session, campaign_id: int, *, add: str = "", remove: str
     add_event(session, campaign_id, "facts_edited", {"added": add, "removed": remove})
     session.commit()
     return facts
+
+
+def forget_person(session: Session, campaign_id: int, name: str) -> None:
+    """Strike someone the GM recorded by mistake from its memory and from the People list."""
+    from sqlmodel import select
+
+    from dndllm26.db.models import NpcMemory
+
+    key = " ".join(name.split()).casefold()
+    if not key:
+        raise ValidationError("Say who to forget.")
+    for memory in session.exec(select(NpcMemory).where(NpcMemory.campaign_id == campaign_id)).all():
+        if memory.name.casefold() == key:
+            session.delete(memory)
+    state = get_or_create_world_state(session, campaign_id)
+    known = [str(entry) for entry in json.loads(state.npcs_json or "[]")]
+    kept = [
+        entry
+        for entry in known
+        if entry.casefold() != key and not entry.casefold().startswith((key + " ", key + ","))
+    ]
+    state.npcs_json = json.dumps(kept, ensure_ascii=False)
+    session.add(state)
+    add_event(session, campaign_id, "npc_forgotten", {"name": name.strip()[:80]})
+    session.commit()

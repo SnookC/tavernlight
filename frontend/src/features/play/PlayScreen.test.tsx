@@ -431,6 +431,13 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(within(groups).getByText("you fled from a guard")).toBeInTheDocument();
   });
 
+  test("someone recorded by mistake can be taken off the People list", () => {
+    const onForgetPerson = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", { ...detail, npcs: [{ name: "Holt", attitude: "hostile", note: "" }] }, { onForgetPerson });
+    fireEvent.click(screen.getByRole("button", { name: "Forget Holt" }));
+    expect(onForgetPerson).toHaveBeenCalledWith("Holt");
+  });
+
   test("no People section before you've met anyone", () => {
     renderScreen(null, false, {}, "journal", { ...detail, npcs: [] });
     expect(screen.queryByRole("list", { name: "People you've met" })).toBeNull();

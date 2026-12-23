@@ -95,6 +95,7 @@ export function PlayScreen({
   onAskGm,
   onEditFacts,
   onAbandonQuest,
+  onForgetPerson,
   onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
@@ -144,6 +145,7 @@ export function PlayScreen({
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
+  onForgetPerson?: (name: string) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
   onOpenJournal: () => void;
@@ -313,7 +315,7 @@ export function PlayScreen({
         <div className="journal-stack">
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} />
+            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson} />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} onEdit={onEditFacts} />
@@ -874,8 +876,9 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull, onAbandonQuest }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull, onAbandonQuest, onForgetPerson }: {
   onAbandonQuest?: (questId: number) => Promise<void>;
+  onForgetPerson?: (name: string) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   detail: CampaignDetail;
@@ -937,7 +940,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
                       ? <span className="quest-give-up">
                         <button type="button" className="secondary" onClick={() => setGivingUp(null)}>Keep it</button>
                         <button type="button" disabled={mutationPending !== null || interactionBlocked}
-                          onClick={() => { setGivingUp(null); void onAbandonQuest(quest.id); }}>Yes, give up {quest.title}</button>
+                          aria-label={`Yes, give up ${quest.title}`}
+                          onClick={() => { setGivingUp(null); void onAbandonQuest(quest.id); }}>Yes, give up</button>
                       </span>
                       : <button type="button" className="link-button" disabled={mutationPending !== null || interactionBlocked}
                         onClick={() => setGivingUp(quest.id)} aria-label={`Give up ${quest.title}`}>Give up</button>)}
@@ -959,6 +963,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
                       {npc.attitude.charAt(0).toUpperCase() + npc.attitude.slice(1)}
                     </span>
                     {npc.note && <small>{npc.note}</small>}
+                    {onForgetPerson && <button type="button" className="icon-button" aria-label={`Forget ${npc.name}`}
+                      title="Not someone you've met? Take them off the list." onClick={() => void onForgetPerson(npc.name)}><X size={14} /></button>}
                   </li>
                 ))}
               </ul>
