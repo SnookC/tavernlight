@@ -253,3 +253,29 @@ def test_hero_notes_show_path_style_and_feats(settings, tmp_path) -> None:
         assert "**Fighting style** Defense" in note
         assert "**Feats** Tough" in note
         assert 'path: "Champion"' in note
+
+
+def test_earned_deeds_reach_the_vault(settings, tmp_path) -> None:
+    import json as _json
+
+    from dndllm26.db.models import GameEvent, now_utc
+
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Renown")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            session.add(
+                GameEvent(
+                    campaign_id=campaign_id,
+                    event_type="deed_earned",
+                    payload_json=_json.dumps({"deed": "dragonslayer"}),
+                )
+            )
+            campaign = session.get(Campaign, campaign_id)
+            campaign.updated_at = now_utc()
+            session.add(campaign)
+            session.commit()
+        sync_all(engine, vault, {})
+        overview = (vault / "Campaigns" / "Renown" / "Renown.md").read_text("utf-8")
+    assert "## Deeds" in overview and "**Dragonslayer**" in overview

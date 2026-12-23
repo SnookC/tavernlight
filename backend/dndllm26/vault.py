@@ -71,6 +71,15 @@ def hero_choices(resources_json: str) -> dict[str, str]:
     }
 
 
+def _deeds_section(session, campaign_id: int) -> str:
+    from dndllm26.game.deeds import campaign_deeds
+
+    earned = [deed for deed in campaign_deeds(session, campaign_id) if deed["earned"]]
+    if not earned:
+        return ""
+    return "\n## Deeds\n\n" + "".join(f"- 🏅 **{d['title']}**: {d['how']}\n" for d in earned)
+
+
 def _tally_table(tally: dict[str, int]) -> str:
     rows = "".join(f"| {label} | {tally.get(key, 0)} |\n" for key, label in _TALLY_ROWS)
     return "\n## Adventure so far\n\n| | |\n|---|---|\n" + rows
@@ -252,6 +261,7 @@ class CampaignVault:
             + (f"- **Scene:** {state.scene_summary}\n" if state and state.scene_summary else "")
             + ("\n## Story so far\n\n" + "\n\n".join(story) + "\n" if story else "")
             + _tally_table(campaign_tally(session, campaign.id or 0))
+            + _deeds_section(session, campaign.id or 0)
             + "\n## Party\n\n"
             + _bullets(party_links)
             + (

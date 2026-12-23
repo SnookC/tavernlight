@@ -125,6 +125,7 @@ export type CampaignDetail = {
   tally?: Tally;
   deeds?: Deed[];
   dice_log?: DiceLog;
+  foes_at_large?: string[];
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   foes_faced?: FoeFaced[];

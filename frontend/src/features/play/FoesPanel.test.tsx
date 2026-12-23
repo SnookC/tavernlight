@@ -21,3 +21,8 @@ test("nothing shows before the first fight", () => {
   const { container } = render(<FoesPanel foes={[]} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+test("foes who got away are listed even before any are beaten", () => {
+  render(<FoesPanel foes={[]} atLarge={["Captain Rusk (fled: Conflict with Captain Rusk)"]} />);
+  expect(screen.getByRole("list", { name: "Foes still at large" })).toHaveTextContent("Captain Rusk");
+});

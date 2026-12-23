@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.50.0",
+    title: "Foes at large",
+    items: [
+      "Enemies who flee a fight, or whom you flee from, are now remembered. The GM knows who's still out there and may bring them back for revenge, have them warn their friends, or let you run into them again. The Journal's Foes panel lists who's still at large, and a foe you beat later drops off the list.",
+      "Your earned deeds now also appear in your Obsidian vault's campaign note."
+    ]
+  },
+  {
     version: "0.49.1",
     title: "Thieves' tools",
     items: ["A rogue carrying thieves' tools or lockpicks now adds their proficiency when picking a lock or disarming a trap, however the GM names the check."]

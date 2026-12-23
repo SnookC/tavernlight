@@ -41,6 +41,7 @@ class WorldSnapshot:
     active_quests: tuple[str, ...] = ()
     renown: str = ""
     camp_companion: str = ""
+    foes_at_large: tuple[str, ...] = ()
     npc_feelings: tuple[str, ...] = ()
     places_visited: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()

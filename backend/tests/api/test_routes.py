@@ -314,6 +314,7 @@ def test_campaign_detail_carries_the_deeds(settings) -> None:
         campaign = _create_campaign(client)
         detail = client.get(f"/api/campaigns/{campaign['id']}").json()
         assert detail["dice_log"]["rolls"] == [] and detail["dice_log"]["d20_count"] == 0
+        assert detail["foes_at_large"] == []
         hero_id = str(detail["characters"][0]["id"])
         assert isinstance(detail["features"][hero_id], list)
         assert "Stealth" in detail["skill_sheets"][hero_id]["bonuses"]

@@ -499,7 +499,7 @@ Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}{_camp_line(context.world.camp_companion)}
 {_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
-{_renown_line(context.world.renown)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
+{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
@@ -767,6 +767,16 @@ def _camp_line(companion: str) -> str:
         "something personal by the fire (a memory, a worry, a hope, or what they make of recent "
         "events), true to their backstory and to what has happened. Two to four sentences, in "
         "their own voice, then carry on with the player's action."
+    )
+
+
+def _at_large_line(foes: tuple[str, ...]) -> str:
+    """Enemies who got away remember the party."""
+    if not foes:
+        return ""
+    return (
+        f"Foes still at large: {'; '.join(foes)}. They remember the party: when it fits the "
+        "story, they may come back for revenge, warn others, or turn up again.\n"
     )
 
 

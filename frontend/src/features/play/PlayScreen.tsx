@@ -301,7 +301,7 @@ export function PlayScreen({
           <TallyPanel tally={detail.tally} />
           <DeedsPanel deeds={detail.deeds} />
           <DiceLogPanel log={detail.dice_log} />
-          <FoesPanel foes={detail.foes_faced} />
+          <FoesPanel foes={detail.foes_faced} atLarge={detail.foes_at_large} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}

@@ -33,6 +33,7 @@ from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
 from dndllm26.game.camp import camp_companion
+from dndllm26.game.foes_at_large import foes_at_large
 from dndllm26.game.dice_log import dice_log
 from dndllm26.game.skills import skill_sheet
 from dndllm26.game.bestiary import foes_faced
@@ -307,6 +308,7 @@ def build_campaign_context(
             clock=clock_label(session, campaign_id),
             new_day=fresh_day(session, campaign_id),
             camp_companion=camp_companion(session, campaign_id),
+            foes_at_large=tuple(foes_at_large(session, campaign_id)),
             weather=weather_for(campaign_id, current_time(session, campaign_id)[0]),
             avoid=avoided_topics(session, campaign_id),
             trouble=trouble_pending(session, campaign_id),
@@ -590,6 +592,7 @@ def campaign_detail(
         "tally": campaign_tally(session, campaign_id),
         "deeds": campaign_deeds(session, campaign_id),
         "dice_log": dice_log(session, campaign_id),
+        "foes_at_large": foes_at_large(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(

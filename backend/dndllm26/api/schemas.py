@@ -395,6 +395,7 @@ class CampaignDetailOut(BaseModel):
     tally: dict[str, int] = {}
     deeds: list[dict[str, object]] = []
     dice_log: dict[str, object] = {}
+    foes_at_large: list[str] = []
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
