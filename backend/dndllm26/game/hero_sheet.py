@@ -36,6 +36,16 @@ def _weapon_line(character: Character) -> str:
     return f"{line}; {note}" if note else line
 
 
+def _trained_saves(character: Character) -> str:
+    trained = [str(name).casefold() for name in json.loads(character.saves_json or "[]")]
+    return ", ".join(
+        f"{name.title()} "
+        f"{ability_modifier(int(getattr(character, name))) + proficiency_bonus(character.level):+d}"
+        for name in ABILITY_NAMES
+        if name in trained
+    )
+
+
 def sheet_markdown(session: Session, character: Character) -> str:
     del session  # kept for symmetry with the other exports
     skills = json.loads(character.skills_json or "[]")
@@ -86,6 +96,11 @@ def sheet_markdown(session: Session, character: Character) -> str:
         f"- Speed: {speed_for(character)} ft",
         f"- Weapon: {_weapon_line(character)}",
         f"- Proficiency bonus: +{proficiency_bonus(character.level)}",
+        *(
+            [f"- Saving throws (trained): {_trained_saves(character)}"]
+            if _trained_saves(character)
+            else []
+        ),
         f"- Passive Perception: {passive}",
         "",
         "| Ability | Score | Modifier |",

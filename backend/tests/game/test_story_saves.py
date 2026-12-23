@@ -91,3 +91,15 @@ def test_traits_do_not_reach_other_saves(engine) -> None:
         _hero(session, cid, "Fighter", "Gnome", ["strength", "constitution"])
         pending = _save(session, cid, "Dexterity", "I dive aside", "4", "A blade trap swings")
         assert not pending.helped_by
+
+
+def test_the_downloaded_sheet_lists_trained_saves(engine) -> None:
+    from dndllm26.game.hero_sheet import sheet_markdown
+
+    with Session(engine) as session:
+        cid, _ = _party(session)
+        hero = _hero(session, cid, "Rogue", "Gnome", ["dexterity", "intelligence"])
+        text = sheet_markdown(session, hero)
+        dex = ability_modifier(hero.dexterity) + proficiency_bonus(hero.level)
+        assert f"- Saving throws (trained): Dexterity {dex:+d}, Intelligence" in text
+        assert "Gnome Cunning" in text

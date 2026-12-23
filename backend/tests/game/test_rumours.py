@@ -83,6 +83,7 @@ def test_rumours_route_and_detail(settings) -> None:
     from dndllm26.main import create_app
 
     with TestClient(create_app(settings)) as client:
+        client.app.state.resources.models = Teller(LEADS)  # no real model server needed
         with Session(client.app.state.resources.engine) as session:
             cid = make_party(session)
         heard = client.post(f"/api/campaigns/{cid}/rumours")

@@ -103,3 +103,35 @@ test("an action that only works on some foes says so and waits for one of them",
   fireEvent.keyDown(window, { key: "1" });
   expect(onAct).not.toHaveBeenCalled();
 });
+
+test("a bow held up close says how to get clear", () => {
+  const cornered: Encounter = {
+    ...encounter,
+    legal_actions: [
+      { id: "weapon_attack", label: "Weapon Attack", requires_target: true, target_type: "enemy",
+        description: "Attack", resource: null, edge: "Disadvantage: Shooting in melee" },
+      { id: "disengage", label: "Disengage", requires_target: false, target_type: "none", description: "Back out", resource: null }
+    ]
+  };
+  render(<EncounterPanel encounter={cornered} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  expect(screen.getByText(/Disengage to the back lane/)).toBeInTheDocument();
+});
+
+test("no such hint when nothing is shot up close", () => {
+  render(<EncounterPanel encounter={encounter} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  expect(screen.queryByText(/Disengage to the back lane/)).not.toBeInTheDocument();
+});
+
+test("a rogue is pointed at Cunning Action instead", () => {
+  const rogue: Encounter = {
+    ...encounter,
+    legal_actions: [
+      { id: "weapon_attack", label: "Weapon Attack", requires_target: true, target_type: "enemy",
+        description: "Attack", resource: null, edge: "Disadvantage: Shooting in melee" },
+      { id: "disengage", label: "Disengage", requires_target: false, target_type: "none", description: "Back out", resource: null },
+      { id: "cunning_action", label: "Cunning Action", requires_target: false, target_type: "none", description: "Slip away", resource: null }
+    ]
+  };
+  render(<EncounterPanel encounter={rogue} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  expect(screen.getByText(/Cunning Action slips you to the back lane/)).toBeInTheDocument();
+});

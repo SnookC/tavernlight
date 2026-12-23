@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.93.1",
+    title: "Bows up close",
+    items: [
+      "When your hero holds a bow or crossbow in the front lane with a foe beside them, the fight panel now says why the shot is at disadvantage and how to get clear: Disengage to the back lane, or for rogues, Cunning Action as a bonus action and shoot the same turn.",
+      "The downloaded hero sheet lists the saving throws your class is trained in, with their bonuses."
+    ]
+  },
+  {
     version: "0.93.0",
     title: "Saving throws",
     items: [

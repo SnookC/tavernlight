@@ -1422,6 +1422,12 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fight
         </div>
       )}
       {fightsWon !== undefined && <FightTips fightsWon={fightsWon} />}
+      {encounter.legal_actions.some((action) => action.edge?.includes("Shooting in melee"))
+        && encounter.legal_actions.some((action) => action.id === "disengage") && (
+        <p className="close-quarters-hint">{encounter.legal_actions.some((action) => action.id === "cunning_action")
+          ? "Your shot is at disadvantage with a foe this close. Cunning Action slips you to the back lane as a bonus action, and you can still shoot this turn."
+          : "Your shot is at disadvantage with a foe this close. Disengage to the back lane (no parting swing), then shoot from there next turn."}</p>
+      )}
       <div className="combat-actions">
         {encounter.legal_actions.map((action, index) => {
           const isMovement = movementActions.has(action.id);
