@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    title: "Ambushes and Counterspell",
+    items: [
+      "Ambushes: if your last roll was a successful Stealth check and a fight starts right after, your foes are caught off guard and lose their first turn. That pairs well with an Assassin.",
+      "Counterspell: a Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball, spending a 3rd-level slot.",
+      "Obsidian: hero notes now list each hero's path, fighting style and feats."
+    ]
+  },
+  {
     version: "0.26.0",
     title: "Feats, fighting styles and greater potions",
     items: [

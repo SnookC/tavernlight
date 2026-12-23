@@ -609,6 +609,7 @@ def start_encounter(
                 resources_json=json.dumps(fight_resources),
             )
         )
+    off_guard = _party_snuck_up(session, campaign_id)
     for index, key in enumerate(keys, start=1):
         enemy = ENEMIES[key]
         session.add(
@@ -630,6 +631,7 @@ def start_encounter(
                 attack_bonus=enemy["attack"],
                 damage_formula=enemy["damage"],
                 resources_json=json.dumps({"enemy_key": key}),
+                conditions_json=json.dumps(["surprised"] if off_guard else []),
             )
         )
     session.flush()
@@ -1288,6 +1290,11 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             events.append(f"{actor.name} is sleeping and loses the turn.")
             session.add(actor)
             continue
+        if actor.side == "enemy" and "surprised" in _conditions(actor):
+            _remove_condition(actor, "surprised")
+            events.append(f"{actor.name} is caught off guard and loses its turn.")
+            session.add(actor)
+            continue
         if actor.side == "enemy" and "prone" in _conditions(actor):
             _remove_condition(actor, "prone")
             events.append(f"{actor.name} gets back up.")
@@ -1309,6 +1316,18 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if not target:
             continue
         if actor.side == "party" and companion_heals(session, actor, party, events):
+            continue
+        if (
+            actor.side == "enemy"
+            and enemy_key(actor) == "mage"
+            and not _resources_of(actor).get("breath_used")
+            and counterspell(session, party, events)
+        ):
+            fizzled = _resources_of(actor)
+            fizzled["breath_used"] = True
+            actor.resources_json = json.dumps(fizzled)
+            session.add(actor)
+            session.add_all(party)
             continue
         hp_before = {item.id: item.current_hp for item in party}
         if actor.side == "enemy" and enemy_heals(
@@ -1514,6 +1533,52 @@ def savage_damage(feats: list[str], formula: str, *, dice: RandomSource | None =
     if "savage_attacker" not in feats:
         return first
     return max(first, roll_formula(formula, random_source=dice).total)
+
+
+COUNTER_CASTERS = frozenset({"Wizard", "Sorcerer", "Warlock"})
+
+
+def counterspell(session: Session, party: list[Combatant], events: list[str]) -> bool:
+    """A party caster of level 5 or more spends a 3rd-level slot to stop a mage's fireball."""
+    for item in party:
+        if item.current_hp <= 0 or not item.character_id:
+            continue
+        character = session.get(Character, item.character_id)
+        if character is None or character.character_class not in COUNTER_CASTERS:
+            continue
+        if character.level < 5:
+            continue
+        resources = normalise_resources(
+            character.character_class, character.level, _resources_of(item)
+        )
+        slot = slot_for(resources.get("spell_slots", {}), "3")
+        if slot is None:
+            continue
+        resources["spell_slots"][slot] -= 1
+        item.resources_json = json.dumps(resources)
+        events.append(f"{item.name} snuffs out the fireball with Counterspell.")
+        return True
+    return False
+
+
+def _party_snuck_up(session: Session, campaign_id: int) -> bool:
+    """True if the last roll in the campaign was a successful Stealth check: the foes are surprised."""
+    last = session.exec(
+        select(DiceRoll).where(DiceRoll.campaign_id == campaign_id).order_by(DiceRoll.id.desc())
+    ).first()
+    if last is None or last.outcome != "success" or last.pending_roll_id is None:
+        return False
+    pending = session.get(PendingRoll, last.pending_roll_id)
+    if not (pending and (pending.skill or "").casefold() == "stealth"):
+        return False
+    moves_since = session.exec(
+        select(Turn.id).where(
+            Turn.campaign_id == campaign_id,
+            Turn.speaker == "Player",
+            Turn.created_at > last.created_at,
+        )
+    ).all()
+    return len(moves_since) <= 1  # the sneak, then at most the move that starts the fight
 
 
 def companion_path_bonus(

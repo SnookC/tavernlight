@@ -57,6 +57,20 @@ _TALLY_ROWS = (
 )
 
 
+def hero_choices(resources_json: str) -> dict[str, str]:
+    """A hero's path, fighting style and feats, by name, for their note."""
+    from dndllm26.game.feats import FEATS, feats_of
+    from dndllm26.game.fighting_styles import STYLES, style_of
+    from dndllm26.game.subclasses import subclass_name, subclass_of
+
+    style = style_of(resources_json)
+    return {
+        "path": subclass_name(subclass_of(resources_json)),
+        "style": STYLES[style]["name"] if style in STYLES else "",
+        "feats": ", ".join(FEATS[f]["name"] for f in feats_of(resources_json) if f in FEATS),
+    }
+
+
 def _tally_table(tally: dict[str, int]) -> str:
     rows = "".join(f"| {label} | {tally.get(key, 0)} |\n" for key, label in _TALLY_ROWS)
     return "\n## Adventure so far\n\n| | |\n|---|---|\n" + rows
@@ -279,6 +293,7 @@ class CampaignVault:
                     "charisma",
                 )
             }
+            choices = hero_choices(character.resources_json)
             sheet = (
                 _frontmatter(
                     {
@@ -291,6 +306,7 @@ class CampaignVault:
                         "hp": character.current_hp,
                         "max_hp": character.max_hp,
                         "ac": character.armor_class,
+                        **({"path": choices["path"]} if choices["path"] else {}),
                     }
                 )
                 + f"\n# {character.name}\n\n"
@@ -299,6 +315,16 @@ class CampaignVault:
                 + f" in [[{folder_name}]]\n\n"
                 + f"**HP** {character.current_hp}/{character.max_hp} · **AC** {character.armor_class}"
                 + f" · **Speed** {character.speed} ft\n\n"
+                + "".join(
+                    f"**{label}** {value}  \n"
+                    for label, value in (
+                        ("Path", choices["path"]),
+                        ("Fighting style", choices["style"]),
+                        ("Feats", choices["feats"]),
+                    )
+                    if value
+                )
+                + ("\n" if any(choices.values()) else "")
                 + "| STR | DEX | CON | INT | WIS | CHA |\n|---|---|---|---|---|---|\n|"
                 + "|".join(f" {v} " for v in scores.values())
                 + "|\n\n"

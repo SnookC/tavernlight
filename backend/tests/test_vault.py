@@ -229,3 +229,27 @@ def test_place_notes_link_the_roads_between_them(settings, tmp_path) -> None:
         assert "[[Market]]" in gate and "[[Old Mill]]" in gate
         mill = (places / "Old Mill.md").read_text("utf-8")
         assert "[[Lantern Gate]]" in mill and "[[Market]]" not in mill
+
+
+def test_hero_notes_show_path_style_and_feats(settings, tmp_path) -> None:
+    from dndllm26.db.models import Character
+
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Path Notes")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+            hero.character_class, hero.level = "Fighter", 4
+            hero.resources_json = json.dumps(
+                {"subclass": "champion", "fighting_style": "defense", "feats": ["tough"]}
+            )
+            session.add(hero)
+            session.commit()
+            name = hero.name
+        sync_all(engine, vault, {})
+        note = (vault / "Campaigns" / "Path Notes" / "Party" / f"{name}.md").read_text("utf-8")
+        assert "**Path** Champion" in note
+        assert "**Fighting style** Defense" in note
+        assert "**Feats** Tough" in note
+        assert 'path: "Champion"' in note
