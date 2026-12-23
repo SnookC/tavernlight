@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.70.2",
+    title: "The GM answers out loud",
+    items: ["With the GM's voice switched on, answers to Ask the GM are now read aloud too."]
+  },
+  {
     version: "0.70.1",
     title: "Magic for sale (rarely)",
     items: ["When you shop, the GM now knows what magic items cost: uncommon ones such as boots of elvenkind or a wand of magic missiles are 400 gp each, but only in big cities and rarely in stock. It also uses the exact names, so whatever you buy works in play."]

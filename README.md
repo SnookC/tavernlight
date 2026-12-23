@@ -49,8 +49,23 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   and exhaustion, group Stealth checks, passive Perception, darkvision and light, wandering
   trouble on the road, and exhaustion if you skip sleep. Roll your own dice if you like and
   type in the numbers. Patch up between fights with potions, healing spells or Lay on Hands.
-- **Your table, your rules:** a "Keep out of my game" list the GM never crosses, and private
-  notes the GM never sees. A "How to play" guide sits behind the **?** button.
+- **Your table, your rules:** a "Keep out of my game" list the GM never crosses, a "More of
+  this, please" list it leans into, your hero's own goal for it to weave in, and private notes
+  the GM never sees. A "How to play" guide sits behind the **?** button.
+- **When the AI gets it wrong:** "Tell it again" retells the last scene (unless dice were
+  rolled or anything mechanical changed); "What the GM remembers" lets you strike a wrong fact,
+  add a reminder or pin up to five facts so they're never forgotten; "Ask the GM" answers
+  out-of-character questions without moving the story; and stray names can be taken off the
+  People list.
+- **A world with memory:** groups such as the city watch or a guild remember you as a whole,
+  foes who got away hold grudges and come back, the slain stay slain, quests can fail or be
+  given up, and after downtime the world has moved on.
+- **Between adventures:** downtime in town for working, brewing potions, carousing or research;
+  companions you can order to hold their magic; portraits for your heroes (shown in the vault
+  too); and wondrous items like boots of elvenkind and a wand of magic missiles.
+- **Every option at the table:** Grapple, Shove, Help, Hide, Study, Disengage and off-hand
+  attacks for everyone; Steady Aim, Reliable Talent, Patient Defense, Step of the Wind and
+  other class features as you level.
 - **Your story, kept safe:** search the whole story from the Journal, see the adventure in
   numbers, earn deeds the world remembers (Dragonslayer, Against the Odds and more), check every roll in the dice log, download it as a readable book or a hero's sheet, choose a comfortable text size,
   and get a daily backup of your save that Settings can restore.

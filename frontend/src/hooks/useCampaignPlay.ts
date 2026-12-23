@@ -581,13 +581,15 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
-  const askGm = useCallback(async (question: string) => {
-    if (!campaignId) return;
+  const askGm = useCallback(async (question: string): Promise<string> => {
+    if (!campaignId) return "";
     try {
-      await postJson(`/campaigns/${campaignId}/ask`, { question });
+      const { answer } = await postJson<{ answer: string }>(`/campaigns/${campaignId}/ask`, { question });
       await refreshDetail(campaignId);
+      return answer;
     } catch (error: unknown) {
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+      return "";
     }
   }, [campaignId, refreshDetail]);
 

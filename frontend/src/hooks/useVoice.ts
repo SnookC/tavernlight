@@ -150,7 +150,12 @@ export function useVoice(campaignId: number | null, turns: Turn[] | null) {
     if (latest) void readAloud(latest.content);
   }, [turns, readAloud]);
 
-  return { status, enabled, speaking, toggle, stop, readLatest };
+  /** Read any text aloud, but only when the player has the voice switched on. */
+  const speakIfOn = useCallback((text: string) => {
+    if (enabled && status?.state === "ready") void readAloud(text);
+  }, [enabled, status?.state, readAloud]);
+
+  return { status, enabled, speaking, toggle, stop, readLatest, speakIfOn };
 }
 
 export type VoiceControls = ReturnType<typeof useVoice>;
