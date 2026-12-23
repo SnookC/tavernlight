@@ -532,6 +532,16 @@ export function useCampaignPlay(
     return getJson<StoryHit[]>(`/campaigns/${campaignId}/search?q=${encodeURIComponent(query)}`);
   }, [campaignId]);
 
+  const askGm = useCallback(async (question: string) => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/ask`, { question });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const setNotes = useCallback(async (text: string) => {
     if (!campaignId) return;
     try {
@@ -603,6 +613,7 @@ export function useCampaignPlay(
     loadOlderTurns,
     rest,
     downtime,
+    askGm,
     completeQuest,
     chooseSuccessor,
     generateOpening

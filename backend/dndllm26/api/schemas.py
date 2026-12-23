@@ -210,6 +210,10 @@ class HealRequest(BaseModel):
     target_id: int
 
 
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=400)
+
+
 class DowntimeRequest(BaseModel):
     activity: Literal["work", "brew", "carouse", "research"]
     days: int = Field(default=1, ge=1, le=7)
@@ -404,6 +408,7 @@ class CampaignDetailOut(BaseModel):
     foes_at_large: list[str] = []
     factions: list[dict[str, Any]] = []
     safe_place: bool = False
+    table_talk: list[dict[str, str]] = []
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

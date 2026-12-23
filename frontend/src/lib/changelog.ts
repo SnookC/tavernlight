@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.57.0",
+    title: "Ask the GM",
+    items: [
+      "New Ask the GM box at the top of the Journal: ask a question out of character, the way you would across a real table. \"Would Mira know who runs this town?\", \"How does grappling work?\". The GM answers from what's been established and the rules, and won't give away secrets.",
+      "Asking never moves the story, the clock or the dice, and isn't written into your adventure. Your last few questions and answers stay in the box."
+    ]
+  },
+  {
     version: "0.56.0",
     title: "Two blades",
     items: [

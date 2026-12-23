@@ -128,6 +128,7 @@ export type CampaignDetail = {
   foes_at_large?: string[];
   factions?: Faction[];
   safe_place?: boolean;
+  table_talk?: TableTalk[];
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   foes_faced?: FoeFaced[];
@@ -142,6 +143,11 @@ export type PlotPull = "loose" | "normal" | "firm";
 export type TravelMapData = {
   places: { name: string; visits: number; current: boolean }[];
   routes: [number, number][];
+};
+
+export type TableTalk = {
+  question: string;
+  answer: string;
 };
 
 export type Faction = {

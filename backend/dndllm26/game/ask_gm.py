@@ -1,0 +1,114 @@
+"""Ask the GM: an out-of-character question at the table ("What would my hero know about the
+watch?", "How does hiding work?"). The GM answers from what is established, without moving the
+story, the clock or the dice. Nothing goes into the story; the exchange is kept as table talk."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from sqlmodel import Session
+
+from dndllm26.core.errors import ValidationError
+from dndllm26.game.campaigns import add_event, build_campaign_context
+from dndllm26.game.types import CampaignContext
+
+if TYPE_CHECKING:
+    from dndllm26.llm.client import ModelService
+
+MAX_QUESTION = 400
+ASK_SYSTEM = (
+    "You are the game master of a solo tabletop fantasy game, answering the player's question "
+    "out of character, across the table. You do not narrate, take actions for the hero or move "
+    "the story on. Answer in plain, friendly words, in at most 120 words."
+)
+RULES = (
+    "How this game plays: the GM asks for a d20 check when the outcome is uncertain (d20 + skill "
+    "bonus against a DC: 5 trivial, 10 easy, 15 medium, 20 hard). Fights use a front and a back "
+    "lane; the back lane is safer, archers shoot best from it, and leaving the front draws a "
+    "parting swing unless you Disengage. Each turn the hero gets one action and maybe one bonus "
+    "action (marked on its button). Shove knocks a foe prone, Grapple holds it so it can't run. "
+    "Short rests are an hour; a long rest is a night's sleep, once a day. Downtime is a few days "
+    "spent in a safe place working, brewing potions, carousing or researching."
+)
+
+
+def _party(context: CampaignContext) -> str:
+    lines = []
+    for hero in context.characters:
+        conditions = f", {', '.join(hero.conditions)}" if hero.conditions else ""
+        lines.append(
+            f"- {hero.name} ({hero.role}): level {hero.level} {hero.ancestry} "
+            f"{hero.character_class}, {hero.current_hp}/{hero.max_hp} HP, AC {hero.armor_class}"
+            f"{conditions}. Skills: {', '.join(hero.skills) or 'none'}. Carrying: "
+            f"{', '.join(hero.inventory) or 'nothing'}."
+        )
+    return "\n".join(lines)
+
+
+def ask_prompt(context: CampaignContext, question: str) -> str:
+    world = context.world
+    recent = "\n".join(
+        f"{turn.speaker}: {' '.join(turn.content.split())[:400]}" for turn in context.turns[-8:]
+    )
+    known = "; ".join(world.facts) or "nothing yet"
+    people = "; ".join(world.npc_feelings) or ", ".join(world.npcs) or "no one yet"
+    groups = "; ".join(world.factions) or "none yet"
+    return f"""Setting: {context.setting} ({context.tone})
+Where: {world.current_location}
+Objective: {world.active_objective}
+Active quests: {", ".join(world.active_quests) or "none"}
+Established facts: {known}
+People and how they feel: {people}
+Groups and how they regard the hero: {groups}
+Party:
+{_party(context)}
+
+The story so far, most recent last:
+{recent or "(it has only just begun)"}
+
+{RULES}
+
+The player asks you, out of character: {question}
+
+Answer only from what is established above, from what the hero would reasonably know, and from
+the rules. If the hero couldn't know the answer, say so and suggest a way to find out in the game.
+Never reveal hidden plans, secrets, traps or monster statistics the hero hasn't learned, and never
+decide what happens next: the story moves only when the player acts."""
+
+
+def table_talk(session: Session, campaign_id: int, limit: int = 5) -> list[dict[str, str]]:
+    """The last few questions and answers, oldest first."""
+    import json
+
+    from sqlmodel import col, select
+
+    from dndllm26.db.models import GameEvent
+
+    rows = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "table_talk")
+        .order_by(col(GameEvent.id).desc())
+        .limit(limit)
+    ).all()
+    return [
+        {"question": str(entry.get("question", "")), "answer": str(entry.get("answer", ""))}
+        for entry in (json.loads(row) for row in reversed(rows))
+    ]
+
+
+async def ask_gm(session: Session, models: ModelService, campaign_id: int, question: str) -> str:
+    question = " ".join(question.split())[:MAX_QUESTION]
+    if not question:
+        raise ValidationError("Ask the GM a question.")
+    context = build_campaign_context(session, campaign_id, turn_limit=10)
+    answer = await models.chat_text(
+        ASK_SYSTEM,
+        ask_prompt(context, question),
+        model=models.chat_model or None,
+        temperature=0.4,
+        num_predict=260,
+    )
+    answer = " ".join(answer.split()).strip().strip('"').strip()[:1500]
+    add_event(session, campaign_id, "table_talk", {"question": question, "answer": answer})
+    session.commit()
+    return answer

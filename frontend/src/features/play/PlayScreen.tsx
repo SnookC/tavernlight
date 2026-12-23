@@ -40,6 +40,7 @@ import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
 import { FoesPanel } from "./FoesPanel";
+import { AskGmPanel } from "./AskGmPanel";
 import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
@@ -81,6 +82,7 @@ export function PlayScreen({
   onChooseSubclass,
   onSetAvoid,
   onSetNotes,
+  onAskGm,
   onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
@@ -124,6 +126,7 @@ export function PlayScreen({
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
+  onAskGm?: (question: string) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
@@ -297,6 +300,7 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} />
+          <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />

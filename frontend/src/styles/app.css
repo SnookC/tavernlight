@@ -2353,3 +2353,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .action-edge { color: #e07a6a; font-weight: 650; }
 .action-edge[data-good="yes"] { color: var(--teal); }
+
+.ask-gm-panel { display: grid; gap: 8px; }
+.ask-gm-panel small { color: var(--muted); }
+.ask-gm-panel textarea { width: 100%; padding: 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); resize: vertical; }
+.table-talk { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: 260px; overflow-y: auto; }
+.table-talk li { padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.table-talk p { margin: 4px 0 0; color: var(--subtle); }

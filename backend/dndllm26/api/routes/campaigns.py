@@ -25,6 +25,7 @@ from dndllm26.api.schemas import (
     ReviveRequest,
     RestRequest,
     DowntimeRequest,
+    AskRequest,
     StoryHitOut,
     SuccessorIn,
 )
@@ -451,6 +452,21 @@ def plot_pull(
 ) -> dict[str, str]:
     """How firmly the GM steers back toward the adventure's plot."""
     return {"pull": set_adventure_pull(session, campaign_id, payload.pull)}
+
+
+@router.post("/{campaign_id}/ask")
+async def ask_the_gm(
+    campaign_id: int,
+    payload: AskRequest,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """An out-of-character question for the GM; the story doesn't move."""
+    from dndllm26.game.ask_gm import ask_gm
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"answer": await ask_gm(session, resources.models, campaign_id, payload.question)}
 
 
 @router.post("/{campaign_id}/recap")
