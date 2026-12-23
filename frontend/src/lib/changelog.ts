@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.95.2",
+    title: "Suggestions that fit the scene",
+    items: [
+      "When the GM's own suggestions were all repeats of things you'd already seen or done, the game topped them up from a stock list, which is how you got \"Ask someone nearby what they know.\" while alone in a passage. The extra suggestions now come from the scene itself (press on down the corridor, creep toward the light, try the door, follow the tracks). Asking around is only offered when someone is actually there.",
+      "A check the GM called without naming an ability rolled with no bonus at all: your hide from the guards was a bare d20 instead of d20 + 5 for Stealth. The game now works the ability out from the skill or from what you're doing, so your bonuses count."
+    ]
+  },
+  {
     version: "0.95.1",
     title: "Heal where it matters",
     items: [

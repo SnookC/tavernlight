@@ -268,12 +268,41 @@ def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> Rol
     )
 
 
+_ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
+
+
+def _real_ability(decision: RollDecisionOutput, fallback: RollDecisionOutput) -> dict[str, object]:
+    """A check needs a real ability, or the hero rolls with no bonus at all. When the GM gave
+    none ("Ability"), take it from the skill, else from what the player is doing."""
+    from dndllm26.game.catalog import SKILL_ABILITIES
+
+    first = (decision.ability.split() or [""])[0].casefold()
+    if not decision.requires_roll or first in _ABILITY_NAMES:
+        return {}
+    skill = next(
+        (
+            known
+            for known in SKILL_ABILITIES
+            if known.casefold() == (decision.skill or "").casefold()
+        ),
+        None,
+    )
+    if skill:
+        return {"ability": SKILL_ABILITIES[skill].title(), "skill": skill}
+    if "sav" in (decision.skill or "").casefold():
+        return {"ability": "Dexterity"}
+    if fallback.requires_roll:
+        return {"ability": fallback.ability, "skill": fallback.skill}
+    return {"ability": "Wisdom"}
+
+
 def normalise_roll_decision(
     decision: RollDecisionOutput,
     *,
     action: str,
 ) -> RollDecisionOutput:
     fallback = fallback_roll_decision(action)
+    decision = decision.model_copy(update=_real_ability(decision, fallback))
     return decision.model_copy(
         update={
             "reason": clean_roll_text(

@@ -184,3 +184,31 @@ def test_opening_scene_suggestions_count_as_recent(engine) -> None:
         session.commit()
         world = build_campaign_context(session, campaign_id, turn_limit=20).world
     assert "Ask Mara about the footprints" in world.recent_choices
+
+
+ESCAPE = (
+    "The flickering light ahead grows more intense as you press deeper into the shadows. The "
+    "guards pass without noticing your presence. As they round the corner, their heavy boots "
+    "echo through the corridor before fading away. The passage ahead now offers a momentary "
+    "respite, the flickering light inviting you to proceed further into the stone labyrinth."
+)
+
+
+def test_padding_comes_from_the_scene_not_a_stock_list() -> None:
+    """After Mira hid from the guards and was alone in a passage, the padding offered
+    'Ask someone nearby what they know.' and 'Change your approach entirely.' The padding now
+    reads the scene: here, the passage ahead and the light."""
+    result = fresh_choices([], ["Hide in the shadows until the guards pass."], scene=ESCAPE)
+    assert len(result) >= 2
+    joined = " ".join(result).casefold()
+    assert "passage" in joined or "light" in joined, result
+    assert not any("someone nearby" in choice.casefold() for choice in result), result
+    assert "Change your approach entirely." not in result
+
+
+def test_asking_around_is_offered_only_when_someone_is_there() -> None:
+    crowd = "A tired keeper named Mara sits beside a brass lantern, turning a scrap of cloth."
+    assert any(
+        "Mara" in choice or "nearby" in choice
+        for choice in fresh_choices([], ["Look around."], scene=crowd)
+    )

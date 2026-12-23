@@ -191,7 +191,7 @@ async def analyse_world_update(
         *current.recent_actions,
         *([action] if action else []),
     ]
-    choices = fresh_choices(choices, recent)
+    choices = fresh_choices(choices, recent, scene=dm_text)
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
     summary = clean_extracted_text(

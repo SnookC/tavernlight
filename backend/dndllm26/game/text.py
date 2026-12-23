@@ -165,19 +165,71 @@ def is_similar_choice(first: str, second: str) -> bool:
     return shared >= 2 and shared / min(len(a), len(b)) > 0.5
 
 
-def fresh_choices(choices: list[str], recent: list[str], *, minimum: int = 2) -> list[str]:
-    """Drop suggestions that repeat recent suggestions or things the player already did."""
+_SCENE_IDEAS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bnamed ([A-Z][a-z]+)"), "Talk to {0}."),
+    (
+        re.compile(r"\b(passage|corridor|tunnel|hallway|labyrinth|stairs|stairway|path)\b", re.I),
+        "Press on down the {0} and see where it leads.",
+    ),
+    (
+        re.compile(r"\b(light|glow|flicker\w*|torchlight|lantern)\b", re.I),
+        "Creep toward the light to see what's there.",
+    ),
+    (re.compile(r"\b(door|gate|grate|hatch|trapdoor)\b", re.I), "Try the {0}."),
+    (re.compile(r"\b(footprints|tracks|trail)\b", re.I), "Follow the {0}."),
+    (
+        re.compile(r"\b(guards?|patrol|soldiers|footsteps|boots)\b", re.I),
+        "Listen for anyone coming back this way.",
+    ),
+    (
+        re.compile(r"\b(respite|quiet|alone|safe|catch your breath)\b", re.I),
+        "Catch your breath and take stock.",
+    ),
+)
+_PEOPLE_HERE = re.compile(
+    r"\b(keeper|merchant|innkeeper|stranger|villagers?|farmer|priest|woman|man|child|"
+    r"bartender|barkeep|crowd|traveller|traveler|old\s+\w+|named [A-Z])",
+)
+_NEEDS_PEOPLE = "Ask someone nearby what they know."
+_NEEDS_FAILURE = "Change your approach entirely."
+
+
+def scene_ideas(scene: str) -> list[str]:
+    """Suggestions drawn from what the narration describes (a passage, a light, a door)."""
+    ideas: list[str] = []
+    for pattern, template in _SCENE_IDEAS:
+        match = pattern.search(scene or "")
+        if match:
+            word = match.group(1)
+            if (
+                template.startswith("Press on")
+                or template.startswith("Try the")
+                or (template.startswith("Follow"))
+            ):
+                word = word.casefold()
+            ideas.append(template.format(word))
+    return ideas
+
+
+def fresh_choices(
+    choices: list[str], recent: list[str], *, minimum: int = 2, scene: str = ""
+) -> list[str]:
+    """Drop suggestions that repeat recent suggestions or things the player already did. When
+    too few are left, top up first with ideas from the scene, then with general ones that fit
+    it (asking around only when someone is there)."""
     kept = [
         choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
     ]
-    if len(kept) == len(choices) or len(kept) >= minimum:
+    if (kept and len(kept) == len(choices)) or len(kept) >= minimum:
         return kept
-    unused = [
-        spare
-        for spare in _FRESH_FALLBACKS
-        if not any(is_similar_choice(spare, old) for old in recent)
-    ]
-    for spare in [*unused, *_FRESH_FALLBACKS]:
+    general = list(_FRESH_FALLBACKS)
+    if scene:
+        if not _PEOPLE_HERE.search(scene):
+            general.remove(_NEEDS_PEOPLE)
+        general.remove(_NEEDS_FAILURE)  # nothing says the last approach failed
+    spares = [*scene_ideas(scene), *general]
+    unused = [spare for spare in spares if not any(is_similar_choice(spare, old) for old in recent)]
+    for spare in [*unused, *spares]:
         if len(kept) >= minimum:
             break
         if not any(is_similar_choice(spare, other) for other in kept):
