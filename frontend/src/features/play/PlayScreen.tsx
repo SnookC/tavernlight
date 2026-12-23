@@ -926,7 +926,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             <small title={heroAc(character) > character.armor_class ? `${character.armor_class} + ${heroAc(character) - character.armor_class} from magic items` : undefined}>
               HP {character.current_hp}/{character.max_hp} · AC {heroAc(character)}
             </small>
-            <div className="hp-track" aria-label={`${character.current_hp} of ${character.max_hp} hit points`}>
+            <div className="hp-track" role="img" aria-label={`${character.current_hp} of ${character.max_hp} hit points`}>
               <span style={{ width: `${Math.max(0, Math.min(100, character.current_hp / character.max_hp * 100))}%` }} />
             </div>
             {readConditions(character.conditions_json).length > 0 && (
@@ -969,7 +969,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               <SheetResources json={character.resources_json} />
             </details>
             {onDownloadSheet && (
-              <button type="button" className="link-button sheet-download" aria-label={`Download ${character.name}'s sheet`}
+              <button type="button" className="link-button sheet-download" aria-label={`Download sheet: ${character.name}`}
                 onClick={() => void onDownloadSheet(character.id, character.name)}>Download sheet</button>
             )}
           </article>
@@ -1137,7 +1137,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
               <ul className="quest-list">
                 {activeQuests.map((quest) => (
                   <li key={quest.id}><strong>{quest.title}</strong><span>{quest.objective}</span>
-                    {onSeek && givingUp !== quest.id && <button type="button" className="link-button" aria-label={`Work on ${quest.title}`}
+                    {onSeek && givingUp !== quest.id && <button type="button" className="link-button" aria-label={`Work on it: ${quest.title}`}
                       onClick={() => onSeek(`I work on the quest: ${quest.title}.`)}>Work on it</button>}
                     {onAbandonQuest && (givingUp === quest.id
                       ? <span className="quest-give-up">

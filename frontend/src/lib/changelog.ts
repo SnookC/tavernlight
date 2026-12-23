@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.81.3",
+    title: "Screen reader fixes",
+    items: ["The voice button, Work on it, Download sheet and the hit point bar now read out names that match what's on screen, so voice control and screen readers find them."]
+  },
+  {
     version: "0.81.2",
     title: "Small things",
     items: [

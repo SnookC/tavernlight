@@ -59,9 +59,9 @@ function Harness({ turns }: { turns: Turn[] }) {
 
 test("turning voice on reads each new GM turn aloud, segment by segment", async () => {
   const { rerender } = render(<Harness turns={[dm(1, "Old scene.")]} />);
-  const toggle = await screen.findByRole("button", { name: /Turn voice on/ });
+  const toggle = await screen.findByRole("button", { name: /turn voice on/i });
   await userEvent.click(toggle);
-  expect(screen.getByRole("button", { name: /Turn voice off/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /turn voice off/i })).toBeInTheDocument();
   // The scene already on screen is not read again on its own.
   expect(fetchCalls.some((call) => call.includes("/voice/segments"))).toBe(false);
 
@@ -75,10 +75,10 @@ test("turning voice on reads each new GM turn aloud, segment by segment", async 
 test("stops talking when turned off", async () => {
   window.localStorage.setItem("tavernlight.voice", "on");
   const { rerender } = render(<Harness turns={[dm(1, "Old.")]} />);
-  await screen.findByRole("button", { name: /Turn voice off/ });
+  await screen.findByRole("button", { name: /turn voice off/i });
   rerender(<Harness turns={[dm(1, "Old."), dm(2, "New scene.")]} />);
   await waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
-  await userEvent.click(screen.getByRole("button", { name: /Turn voice off/ }));
+  await userEvent.click(screen.getByRole("button", { name: /turn voice off/i }));
   expect(FakeAudio.instances[0]?.paused).toBe(true);
   await act(async () => { FakeAudio.instances[0]?.finish(); });
   expect(FakeAudio.instances).toHaveLength(1);
@@ -89,7 +89,7 @@ test("asks before downloading the voice the first time", async () => {
   const confirm = vi.fn(() => true);
   vi.stubGlobal("confirm", confirm);
   render(<Harness turns={[]} />);
-  await userEvent.click(await screen.findByRole("button", { name: /Turn voice on/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /turn voice on/i }));
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining("120 MB"));
   expect(fetchCalls).toContain("POST /api/voice/download");
 });
@@ -105,7 +105,7 @@ test("offers to install the voice add-on, then downloads the voice", async () =>
   canInstall = true;
   vi.stubGlobal("confirm", vi.fn(() => true));
   render(<Harness turns={[]} />);
-  await userEvent.click(await screen.findByRole("button", { name: /Turn voice on/ }));
+  await userEvent.click(await screen.findByRole("button", { name: /turn voice on/i }));
   expect(fetchCalls).toContain("POST /api/voice/install");
   await waitFor(() => expect(fetchCalls).toContain("POST /api/voice/download"), { timeout: 4000 });
 });
@@ -118,7 +118,7 @@ function CampaignHarness({ campaign, turns }: { campaign: number | null; turns: 
 test("reads the opening scene of a new campaign", async () => {
   window.localStorage.setItem("tavernlight.voice", "on");
   const { rerender } = render(<CampaignHarness campaign={8} turns={null} />);
-  await screen.findByRole("button", { name: /Turn voice off/ });
+  await screen.findByRole("button", { name: /turn voice off/i });
   rerender(<CampaignHarness campaign={8} turns={[]} />);
   rerender(<CampaignHarness campaign={8} turns={[dm(10, "The opening scene.")]} />);
   await waitFor(() => expect(fetchCalls.some((call) => call.includes("/voice/segments"))).toBe(true));
@@ -127,7 +127,7 @@ test("reads the opening scene of a new campaign", async () => {
 test("opening an existing campaign doesn't re-read its last scene", async () => {
   window.localStorage.setItem("tavernlight.voice", "on");
   const { rerender } = render(<CampaignHarness campaign={8} turns={null} />);
-  await screen.findByRole("button", { name: /Turn voice off/ });
+  await screen.findByRole("button", { name: /turn voice off/i });
   rerender(<CampaignHarness campaign={9} turns={null} />);
   rerender(<CampaignHarness campaign={9} turns={[dm(3, "Old scene.")]} />);
   await new Promise((resolve) => setTimeout(resolve, 50));

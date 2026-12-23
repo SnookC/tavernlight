@@ -9,7 +9,9 @@ export function VoiceButton({ voice, onNotice }: { voice: VoiceControls; onNotic
       <VolumeX size={17} /></button>;
   }
   const downloading = state === "downloading" || state === "installing";
-  const label = voice.enabled ? "Turn voice off" : "Turn voice on";
+  const shown = state === "installing" ? "Installing voice" : downloading ? `Voice ${Math.round((voice.status?.progress ?? 0) * 100)}%` : voice.enabled ? (voice.speaking ? "Speaking" : "Voice on") : "Voice off";
+  // The spoken name starts with the words on the button (they hide on narrow windows).
+  const label = `${shown}: ${voice.enabled ? "turn voice off" : "turn voice on"}`;
   return <>
     {voice.enabled && state === "ready" && <button type="button" className="icon-button settings-button"
       aria-label="Read the scene aloud" title="Read the scene aloud" onClick={voice.readLatest}>
@@ -18,7 +20,7 @@ export function VoiceButton({ voice, onNotice }: { voice: VoiceControls; onNotic
       title={downloading ? "Downloading the voice…" : state === "error" ? voice.status?.message : label}
       onClick={async () => { const message = await voice.toggle(); if (message) onNotice(message); }}>
       {downloading ? <LoaderCircle size={17} className="spin" /> : voice.enabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-      <span>{state === "installing" ? "Installing voice" : downloading ? `Voice ${Math.round((voice.status?.progress ?? 0) * 100)}%` : voice.enabled ? (voice.speaking ? "Speaking" : "Voice on") : "Voice off"}</span>
+      <span>{shown}</span>
     </button>
   </>;
 }
