@@ -130,6 +130,7 @@ export type CampaignDetail = {
   safe_place?: boolean;
   table_talk?: TableTalk[];
   pinned_facts?: string[];
+  portraits?: Record<string, number>;
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   foes_faced?: FoeFaced[];

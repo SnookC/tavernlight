@@ -12,7 +12,7 @@ import type {
   StreamDone,
   TypedStreamEvent
 } from "../types";
-import { ApiError, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest } from "../lib/api";
+import { ApiError, deleteJson, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest, uploadFile } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   initialPlayState,
@@ -477,6 +477,24 @@ export function useCampaignPlay(
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
     }
   }, [campaignId, refreshDetail]);
+  const uploadPortrait = useCallback(async (characterId: number, file: File) => {
+    if (!campaignId) return;
+    try {
+      await uploadFile(`/campaigns/${campaignId}/characters/${characterId}/portrait`, file);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+  const removePortrait = useCallback(async (characterId: number) => {
+    if (!campaignId) return;
+    try {
+      await deleteJson(`/campaigns/${campaignId}/characters/${characterId}/portrait`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
@@ -667,6 +685,8 @@ export function useCampaignPlay(
     forgetPerson,
     retell,
     setOrders,
+    uploadPortrait,
+    removePortrait,
     chooseSuccessor,
     generateOpening
   };

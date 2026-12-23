@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_resources, get_session
@@ -274,6 +274,11 @@ def detail(
         turn_limit=limit or 100,
         cursor=cursor,
     )
+    from dndllm26.game.portraits import campaign_portraits
+
+    result["portraits"] = campaign_portraits(
+        session, resources.settings.resolved_upload_dir, campaign_id
+    )
     pending = result["pending_roll"]
     if pending is not None:
         result["pending_roll"] = asdict(pending)
@@ -413,6 +418,44 @@ def fighting_style(
 ) -> dict[str, object]:
     character = choose_style(session, campaign_id, character_id, payload.style)
     return {"character_id": character.id, "style": payload.style}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/portrait")
+async def upload_portrait(
+    campaign_id: int,
+    character_id: int,
+    file: UploadFile = File(...),
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, bool]:
+    """Choose a picture for a party member (PNG, JPEG or WebP, up to 5 MB)."""
+    from dndllm26.game.portraits import MAX_PORTRAIT_BYTES, save_portrait
+
+    data = await file.read(MAX_PORTRAIT_BYTES + 1)
+    save_portrait(session, resources.settings.resolved_upload_dir, campaign_id, character_id, data)
+    return {"saved": True}
+
+
+@router.get("/{campaign_id}/characters/{character_id}/portrait")
+def show_portrait(
+    campaign_id: int, character_id: int, resources: AppResources = Depends(get_resources)
+) -> FileResponse:
+    from dndllm26.game.portraits import portrait_file
+
+    found = portrait_file(resources.settings.resolved_upload_dir, campaign_id, character_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="No portrait.")
+    return FileResponse(found[0], media_type=found[1], headers={"Cache-Control": "no-cache"})
+
+
+@router.delete("/{campaign_id}/characters/{character_id}/portrait")
+def delete_portrait(
+    campaign_id: int, character_id: int, resources: AppResources = Depends(get_resources)
+) -> dict[str, bool]:
+    from dndllm26.game.portraits import remove_portrait
+
+    remove_portrait(resources.settings.resolved_upload_dir, campaign_id, character_id)
+    return {"removed": True}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/orders")

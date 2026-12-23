@@ -41,6 +41,8 @@ import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
 import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
+import { Portrait } from "./Portrait";
+import { API_BASE } from "../../lib/api";
 import { GmMemoryPanel } from "./GmMemoryPanel";
 
 function ordersOf(raw: string): string {
@@ -97,6 +99,8 @@ export function PlayScreen({
   onChooseStyle,
   onWield,
   onSetOrders,
+  onUploadPortrait,
+  onRemovePortrait,
   onLoadRevive,
   onRevive,
   onChooseSubclass,
@@ -146,6 +150,8 @@ export function PlayScreen({
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
+  onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
+  onRemovePortrait?: (characterId: number) => Promise<void>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
@@ -323,7 +329,9 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} features={detail.features} skillSheets={detail.skill_sheets} />
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders}
+          portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
+          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -755,7 +763,10 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, features = {}, skillSheets = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {} }: {
+  portraitUrl?: (characterId: number) => string | undefined;
+  onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
+  onRemovePortrait?: (characterId: number) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   features?: Record<string, string[]>;
   skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
@@ -793,6 +804,9 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
         {characters.length === 0 && <p className="hint">No heroes joined this campaign.</p>}
         {characters.map((character) => (
           <article key={character.id}>
+            <Portrait name={character.name} src={portraitUrl?.(character.id)}
+              onUpload={onUploadPortrait ? (file) => onUploadPortrait(character.id, file) : undefined}
+              onRemove={onRemovePortrait ? () => onRemovePortrait(character.id) : undefined} />
             <Shield size={18} aria-hidden="true" />
             <h2><ClassIcon characterClass={character.character_class} size={18} /> {character.name}</h2>
             <p>

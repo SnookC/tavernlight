@@ -425,6 +425,7 @@ class CampaignDetailOut(BaseModel):
     safe_place: bool = False
     table_talk: list[dict[str, str]] = []
     pinned_facts: list[str] = []
+    portraits: dict[str, int] = {}
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

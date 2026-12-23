@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.67.0",
+    title: "Portraits",
+    items: ["Give your heroes a face: each card in the Party tab has Add a portrait. Pick a PNG, JPEG or WebP picture (up to 5 MB), for example one you made in ComfyUI, and it shows at the top of their card. Change or remove it any time."]
+  },
+  {
     version: "0.66.2",
     title: "Groups in your vault",
     items: ["Your Obsidian vault's campaign note now has a Groups section: how the city watch, guilds and others regard you, and why. How to Play explains Help in fights."]
