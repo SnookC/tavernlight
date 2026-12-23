@@ -370,7 +370,9 @@ export function PlayScreen({
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson} />
+            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
+            onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
+              : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
@@ -1061,7 +1063,8 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull, onAbandonQuest, onForgetPerson }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull, onAbandonQuest, onForgetPerson, onSeek }: {
+  onSeek?: (move: string) => void;
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
@@ -1148,6 +1151,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
                       {npc.attitude.charAt(0).toUpperCase() + npc.attitude.slice(1)}
                     </span>
                     {npc.note && <small>{npc.note}</small>}
+                    {onSeek && <button type="button" className="link-button" aria-label={`Talk to ${npc.name}`}
+                      onClick={() => onSeek(`I seek out ${npc.name} to talk.`)}>Talk</button>}
                     {onForgetPerson && <button type="button" className="icon-button" aria-label={`Forget ${npc.name}`}
                       title="Not someone you've met? Take them off the list." onClick={() => void onForgetPerson(npc.name)}><X size={14} /></button>}
                   </li>

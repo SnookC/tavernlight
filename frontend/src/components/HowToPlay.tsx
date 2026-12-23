@@ -109,7 +109,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Where you are and when, your quests, the people you've met and how they feel, the Story so far and a map of your travels. Head to, under the map, puts a trip back to any place you've been into your next move.",
       "Keep out of my game: list anything you don't want in your story, and the GM will leave it out.",
-      "Rumours: hear three leads you could chase from where you stand. Follow this puts one in your next move. Topics you keep out of your game never turn up.",
+      "Rumours: hear three leads you could chase from where you stand. Follow puts one in your next move. Topics you keep out of your game never turn up.",
       "My notes: a private notepad for clues and plans. The GM never sees it.",
       "Dice log: every roll, newest first, with its dice, bonus, total and DC, and how your d20s have averaged. The GM never fudges a roll, and this is how you can check.",
       "Deeds: renown the party earns, like Dragonslayer or Against the Odds. Once earned, a deed is yours for good, and people in the world may have heard of it.",

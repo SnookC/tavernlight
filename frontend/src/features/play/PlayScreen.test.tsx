@@ -523,6 +523,13 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onForgetPerson).toHaveBeenCalledWith("Holt");
   });
 
+  test("seek someone out from the People list: it becomes your next move", () => {
+    const onSetAction = vi.fn();
+    renderScreen(null, false, {}, "journal", { ...detail, npcs: [{ name: "Holt", attitude: "friendly", note: "" }] }, { onSetAction });
+    fireEvent.click(screen.getByRole("button", { name: "Talk to Holt" }));
+    expect(onSetAction).toHaveBeenCalledWith("I seek out Holt to talk.");
+  });
+
   test("no People section before you've met anyone", () => {
     renderScreen(null, false, {}, "journal", { ...detail, npcs: [] });
     expect(screen.queryByRole("list", { name: "People you've met" })).toBeNull();

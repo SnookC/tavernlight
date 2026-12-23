@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.78.1",
+    title: "Seek them out",
+    items: [
+      "Each person on your People list has a Talk button: \"I seek out Mara to talk.\" becomes your next move, ready to send or change."
+    ]
+  },
+  {
     version: "0.78.0",
     title: "Head back",
     items: [

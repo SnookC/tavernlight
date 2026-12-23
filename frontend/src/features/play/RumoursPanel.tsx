@@ -18,7 +18,7 @@ export function RumoursPanel({ rumours, onListen, onFollow, disabled = false }: 
         {rumours.map((lead) => <li key={lead}>
           <span>{lead}</span>
           <button type="button" className="link-button" aria-label={`Follow: ${lead}`} disabled={disabled}
-            onClick={() => onFollow(`I look into the rumour: ${lead}`)}>Follow this</button>
+            onClick={() => onFollow(`I look into the rumour: ${lead}`)}>Follow</button>
         </li>)}
       </ul>}
       <button type="button" className="secondary" disabled={disabled || listening}
