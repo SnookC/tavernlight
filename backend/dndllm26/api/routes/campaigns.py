@@ -22,6 +22,7 @@ from dndllm26.api.schemas import (
     FeatRequest,
     StyleRequest,
     WieldRequest,
+    OrdersRequest,
     ReviveRequest,
     RestRequest,
     DowntimeRequest,
@@ -412,6 +413,20 @@ def fighting_style(
 ) -> dict[str, object]:
     character = choose_style(session, campaign_id, character_id, payload.style)
     return {"character_id": character.id, "style": payload.style}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/orders")
+def companion_orders(
+    campaign_id: int,
+    character_id: int,
+    payload: OrdersRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Tell a companion to go all out or to hold their magic for later."""
+    from dndllm26.game.companion_orders import set_orders
+
+    character = set_orders(session, campaign_id, character_id, payload.orders)
+    return {"character_id": character.id, "orders": payload.orders}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/wield")

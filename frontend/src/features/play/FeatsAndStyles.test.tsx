@@ -70,3 +70,17 @@ test("a hero card lists the hero's features", async () => {
   await user.click(screen.getByText("Features"));
   expect(screen.getByRole("list", { name: "Ash's features" })).toHaveTextContent("Longsword mastery (Sap)");
 });
+
+test("companions take orders; the hero doesn't", async () => {
+  const user = userEvent.setup();
+  const onSetOrders = vi.fn(async () => undefined);
+  const hero = { ...base, id: 1, character_class: "Rogue", level: 1, resources_json: "{}" };
+  const mara = { ...base, id: 2, name: "Mara", role: "companion", character_class: "Cleric", level: 1,
+    resources_json: JSON.stringify({ orders: "hold_magic" }) };
+  render(<PartyPanel characters={[hero, mara] as never} fallen={[]} onSetOrders={onSetOrders} />);
+  expect(screen.queryByRole("combobox", { name: "Orders for Ash" })).toBeNull();
+  const orders = screen.getByRole("combobox", { name: "Orders for Mara" });
+  expect(orders).toHaveValue("hold_magic");
+  await user.selectOptions(orders, "all_out");
+  expect(onSetOrders).toHaveBeenCalledWith(2, "all_out");
+});

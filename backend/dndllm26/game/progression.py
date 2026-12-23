@@ -234,6 +234,7 @@ def rest_party(
                 "feats",
                 "fighting_style",
                 "inspiration",
+                "orders",
             ):
                 if resources.get(kept):
                     refreshed[kept] = resources[kept]

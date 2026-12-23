@@ -477,6 +477,7 @@ export function useCampaignPlay(
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
     }
   }, [campaignId, refreshDetail]);
+  const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
   const wield = useCallback((characterId: number, item: string) => characterChoice(characterId, "wield", { item }), [characterChoice]);
@@ -665,6 +666,7 @@ export function useCampaignPlay(
     abandonQuest,
     forgetPerson,
     retell,
+    setOrders,
     chooseSuccessor,
     generateOpening
   };

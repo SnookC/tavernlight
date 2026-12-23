@@ -1906,7 +1906,11 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 if actor.side == "party" and target.side == "enemy":
                     if "raging" in _conditions(actor):
                         damage += rage_damage(_character_level(session, actor))
-                    damage += paladin_smite(_character_class(session, actor), actor, target, events)
+                    damage += (
+                        0
+                        if _holding_magic(session, actor)
+                        else paladin_smite(_character_class(session, actor), actor, target, events)
+                    )
                     if _character_class(session, actor) == "Rogue" and sneak_attack_ready(
                         actor, target, combatants
                     ):
@@ -2338,7 +2342,12 @@ def companion_tactics(
         actor.current_hp += healed
         save()
         events.append(f"{actor.name} catches a Second Wind and recovers {healed} HP.")
-    # Actions: bless the party at the start, or blast a crowd once.
+    # Actions: bless the party at the start, or blast a crowd once (unless told to hold
+    # their magic).
+    from dndllm26.game.companion_orders import holding_magic
+
+    if holding_magic(character):
+        return False
     if (
         klass in {"Cleric", "Paladin"}
         and encounter.round_number <= 1
@@ -2383,6 +2392,12 @@ def companion_tactics(
             _settle_if_decided(session, encounter, events)
             return True
     return False
+
+
+def _holding_magic(session: Session, actor: Combatant) -> bool:
+    from dndllm26.game.companion_orders import holding_magic
+
+    return holding_magic(session.get(Character, actor.character_id) if actor.character_id else None)
 
 
 def paladin_smite(
@@ -3394,10 +3409,15 @@ def companion_heals(
     character = session.get(Character, actor.character_id)
     if character is None or character.role == "protagonist":
         return False
+    from dndllm26.game.companion_orders import holding_magic
+
     hurt = [
         item
         for item in party
-        if not item.defeated and item.max_hp > 0 and item.current_hp * 2 < item.max_hp
+        if not item.defeated
+        and item.max_hp > 0
+        and item.current_hp * 2 < item.max_hp
+        and (item.current_hp == 0 or not holding_magic(character))
     ]
     if not hurt:
         return False

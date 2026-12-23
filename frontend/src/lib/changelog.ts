@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.66.0",
+    title: "Orders for companions",
+    items: [
+      "Each companion's card in the Party tab now has Orders for fights: Go all out (as before), or Hold their magic. Holding, they fight with weapons and cantrips and keep their spell slots for later, only spending one to heal someone who has dropped to 0 HP.",
+      "Orders stick until you change them, even through rests."
+    ]
+  },
+  {
     version: "0.65.0",
     title: "Pin what matters",
     items: ["The GM keeps up to 20 facts in mind, so the oldest drop off as new ones arrive. Now you can pin up to five in the Journal's What the GM remembers list, and pinned facts never drop off."]

@@ -43,6 +43,15 @@ import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
 import { GmMemoryPanel } from "./GmMemoryPanel";
 
+function ordersOf(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw || "{}") as { orders?: unknown };
+    return parsed.orders === "hold_magic" ? "hold_magic" : "all_out";
+  } catch {
+    return "all_out";
+  }
+}
+
 function readFacts(raw: string | undefined): string[] {
   try {
     const parsed: unknown = JSON.parse(raw || "[]");
@@ -87,6 +96,7 @@ export function PlayScreen({
   onLoadStyles,
   onChooseStyle,
   onWield,
+  onSetOrders,
   onLoadRevive,
   onRevive,
   onChooseSubclass,
@@ -135,6 +145,7 @@ export function PlayScreen({
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
+  onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
@@ -312,7 +323,7 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} features={detail.features} skillSheets={detail.skill_sheets} />
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} features={detail.features} skillSheets={detail.skill_sheets} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -744,7 +755,8 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, features = {}, skillSheets = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, features = {}, skillSheets = {} }: {
+  onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   features?: Record<string, string[]>;
   skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
@@ -825,6 +837,14 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 {features[String(character.id)]!.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
             </details>}
+            {onSetOrders && character.role !== "protagonist" && <label className="orders-field">
+              <span>Orders in a fight</span>
+              <select aria-label={`Orders for ${character.name}`} value={ordersOf(character.resources_json)}
+                onChange={(event) => void onSetOrders(character.id, event.target.value)}>
+                <option value="all_out">Go all out</option>
+                <option value="hold_magic">Hold their magic (heal only the fallen)</option>
+              </select>
+            </label>}
             <details><summary>Inventory & resources</summary>
               {onWield && <WeaponPicker name={character.name} entries={readStringList(character.inventory_json)}
                 inFight={Boolean(inFight)} onWield={(item) => onWield(character.id, item)} />}
