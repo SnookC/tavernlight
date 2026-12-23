@@ -118,7 +118,7 @@ def test_the_market_view_lists_purses_and_what_each_hero_can_sell(engine) -> Non
     assert view["open"] is True
     me = next(h for h in view["heroes"] if h["id"] == hero.id)
     assert me["purse"] == "2 gp, 5 sp" and me["purse_cp"] == 250
-    assert me["sellable"] == [{"item": "longsword", "count": 1, "each": "7 gp 5 sp"}]
+    assert me["sellable"] == [{"item": "longsword", "count": 1, "each": "7 gp 5 sp", "in_use": True}]
     assert any(
         item["item"] == "healing potion" and item["price"] == "50 gp" for item in view["stock"]
     )

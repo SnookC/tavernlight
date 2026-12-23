@@ -3764,6 +3764,8 @@ def companion_heals(
     ]
     if not hurt:
         return False
+    if _divine_spark(session, character, actor, hurt, events):
+        return True
     spell = next(
         (name for name in HEALING_SPELLS if name in CLASSES[character.character_class]["actions"]),
         None,
@@ -4534,4 +4536,41 @@ def companion_cantrip_miss(
     if not spell:
         return False
     events.append(f"{name}'s {spell} misses {target.name}.")
+    return True
+
+
+def _divine_spark(
+    session: Session,
+    character: Character,
+    actor: Combatant,
+    hurt: list[Combatant],
+    events: list[str],
+) -> bool:
+    """A cleric companion spends Channel Divinity on Divine Spark before a spell slot."""
+    if character.character_class != "Cleric" or character.level < 2:
+        return False
+    resources = normalise_resources(
+        character.character_class, character.level, json.loads(character.resources_json or "{}")
+    )
+    uses = resources.setdefault("class_uses", {})
+    if int(uses.get("turn_undead", 0)) <= 0:
+        return False
+    uses["turn_undead"] = int(uses["turn_undead"]) - 1
+    resources.update(
+        {flag: value for flag, value in _resources_of(actor).items() if flag in CARRIED_IN_FIGHT}
+    )
+    character.resources_json = actor.resources_json = json.dumps(resources)
+    target = min(hurt, key=lambda item: item.current_hp / item.max_hp)
+    healed = min(
+        target.max_hp - target.current_hp, max(1, roll_formula(spark_dice(character)).total)
+    )
+    target.current_hp += healed
+    target.death_successes = target.death_failures = 0
+    if target.character_id and (patient := session.get(Character, target.character_id)):
+        patient.current_hp = target.current_hp
+        session.add(patient)
+    session.add_all([character, actor, target])
+    events.append(
+        f"{actor.name} channels a Divine Spark and restores {healed} HP to {target.name}."
+    )
     return True

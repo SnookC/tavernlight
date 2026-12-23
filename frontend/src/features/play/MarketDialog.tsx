@@ -12,7 +12,7 @@ export type MarketView = {
     purse: string;
     purse_cp: number;
     able: boolean;
-    sellable: { item: string; count: number; each: string }[];
+    sellable: { item: string; count: number; each: string; in_use?: boolean }[];
   }[];
 };
 
@@ -32,6 +32,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const next = await load();
@@ -101,13 +102,21 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
           <p className="dialog-copy">The market pays half the shop price. Gems, magic items and odd finds are sold through the story: tell the GM who you're selling to.</p>
           {hero && hero.sellable.length === 0 && <p className="dialog-copy">{hero.name} has nothing the market buys.</p>}
           <ul className="market-list" aria-label="To sell">
-            {hero?.sellable.map((entry) => <li key={entry.item}>
-              <span>{entry.count > 1 ? `${entry.item} (${entry.count})` : entry.item}</span>
-              <span className="market-price">{entry.each} each</span>
-              <button type="button" className="secondary" disabled={busy || closed}
-                aria-label={`Sell one ${entry.item} for ${entry.each}`}
-                onClick={() => void trade(onSell, entry.item)}>Sell</button>
-            </li>)}
+            {hero?.sellable.map((entry) => {
+              const asking = confirming === entry.item;
+              return <li key={entry.item}>
+                <span>{entry.count > 1 ? `${entry.item} (${entry.count})` : entry.item}
+                  {asking && <small className="market-warning"> {hero.name} is using this.</small>}</span>
+                <span className="market-price">{entry.each} each</span>
+                <button type="button" className="secondary" disabled={busy || closed}
+                  aria-label={`${asking ? "Yes, sell" : "Sell"} one ${entry.item} for ${entry.each}`}
+                  onClick={() => {
+                    if (entry.in_use && !asking) { setConfirming(entry.item); return; }
+                    setConfirming(null);
+                    void trade(onSell, entry.item);
+                  }}>{asking ? "Sell anyway" : "Sell"}</button>
+              </li>;
+            })}
           </ul>
         </>}
       </>}

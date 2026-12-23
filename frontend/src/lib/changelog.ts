@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.6",
+    title: "Smarter cleric companions, safer selling",
+    items: [
+      "A cleric companion of level 2 or more heals with Divine Spark (Channel Divinity) before spending a spell slot, saving the slots for later.",
+      "The Market asks twice before you sell the armour a hero is wearing or the weapon they're wielding."
+    ]
+  },
+  {
     version: "0.90.5",
     title: "Misses are shown",
     items: [

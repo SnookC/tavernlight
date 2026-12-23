@@ -72,3 +72,20 @@ def test_no_healing_when_everyone_is_fine_or_slots_are_gone(engine) -> None:
         session.add(cleric)
         session.flush()
         assert companion_heals(session, me, [me, hurt], []) is False
+
+
+def test_a_seasoned_cleric_companion_heals_with_divine_spark_before_a_slot(engine) -> None:
+    with Session(engine) as session:
+        cleric, me, hurt = _setup(session)
+        cleric.level = 2
+        cleric.resources_json = json.dumps(
+            {"spell_slots": {"1": 3}, "class_uses": {"turn_undead": 2}}
+        )
+        session.add(cleric)
+        session.flush()
+        events: list[str] = []
+        assert companion_heals(session, me, [me, hurt], events) is True
+        assert any("Divine Spark" in e for e in events), events
+        session.refresh(cleric)
+        stored = json.loads(cleric.resources_json)
+        assert stored["class_uses"]["turn_undead"] == 1 and stored["spell_slots"]["1"] == 3

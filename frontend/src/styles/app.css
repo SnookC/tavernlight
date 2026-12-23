@@ -2444,3 +2444,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .market-price { color: #c2c8de; font-variant-numeric: tabular-nums; }
 .market-note:empty { display: none; }
 .market-note { color: #a6e3a1; }
+.market-warning { color: #fab387; }

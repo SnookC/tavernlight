@@ -339,7 +339,13 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()
     heroes = []
+    from dndllm26.game.armor import worn_armor
+    from dndllm26.game.weapons import main_weapon
+
     for character in party:
+        in_use = {worn_armor(character), main_weapon(character)[0]}
+        if any("shield" in str(raw) for raw in json.loads(character.inventory_json or "[]")):
+            in_use.add("shield")
         sellable = []
         for raw in json.loads(character.inventory_json or "[]"):
             parsed = parse_entry(str(raw))
@@ -354,6 +360,7 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                     "item": parsed[0],
                     "count": parsed[1],
                     "each": price_text(price // 2 if bundle == 1 else price // (2 * bundle)),
+                    "in_use": parsed[0] in in_use,
                 }
             )
         heroes.append(

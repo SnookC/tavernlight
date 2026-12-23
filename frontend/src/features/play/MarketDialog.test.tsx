@@ -76,3 +76,17 @@ test("the market has no automated accessibility problems", async () => {
   await screen.findByText("Mira's purse: 14 gp");
   expect((await axe(container)).violations).toEqual([]);
 });
+
+test("selling what a hero is wearing or wielding asks twice", async () => {
+  const onSell = vi.fn().mockResolvedValue("Mira sells dagger for 1 gp.");
+  const inUse = view();
+  inUse.heroes[0]!.sellable = [{ item: "dagger", count: 2, each: "1 gp", in_use: true }];
+  render(<MarketDialog load={vi.fn().mockResolvedValue(inUse)} onBuy={vi.fn()} onSell={onSell} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  await userEvent.click(screen.getByRole("button", { name: "Sell" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sell one dagger for 1 gp" }));
+  expect(onSell).not.toHaveBeenCalled();
+  expect(screen.getByText(/Mira is using this/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Yes, sell one dagger for 1 gp" }));
+  expect(onSell).toHaveBeenCalledWith(1, "dagger", 1);
+});
