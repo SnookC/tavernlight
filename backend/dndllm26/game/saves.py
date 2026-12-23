@@ -55,6 +55,10 @@ def passive_save_features(character: Character) -> list[str]:
     found = []
     if character.character_class == "Barbarian" and character.level >= DANGER_SENSE_LEVEL:
         found.append("Danger Sense (advantage on Dex saves)")
+    if character.character_class == "Monk" and character.level >= 6:
+        found.append("Empowered Strikes (your blows count as magical)")
+    if character.character_class == "Paladin" and character.level >= 10:
+        found.append("Aura of Courage (the party can't be frightened while you stand)")
     if character.character_class == "Rogue" and character.level >= 7:
         found.append("Reliable Talent (a d20 below 10 counts as 10 on trained skill checks)")
     if character.character_class == "Barbarian" and character.level >= 7:

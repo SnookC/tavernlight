@@ -2094,12 +2094,17 @@ def has_silver_weapon(entries: list[str]) -> bool:
     return False
 
 
+EMPOWERED_STRIKES_LEVEL = 6
+
+
 def _has_magic_weapon(
     session: Session, combatant: Combatant, target: Combatant | None = None
 ) -> bool:
     character = session.get(Character, combatant.character_id) if combatant.character_id else None
     if character is None:
         return False
+    if character.character_class == "Monk" and character.level >= EMPOWERED_STRIKES_LEVEL:
+        return True  # Empowered Strikes
     pack = json.loads(character.inventory_json or "[]")
     if target is not None and enemy_key(target) == "werewolf" and has_silver_weapon(pack):
         return True

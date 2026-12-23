@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.61.1",
+    title: "More level features",
+    items: [
+      "Monks get Empowered Strikes at level 6: their blows count as magical, so stony and ghostly hides no longer shrug them off.",
+      "Paladins get Aura of Courage at level 10: while they're on their feet, the party can't be frightened."
+    ]
+  },
+  {
     version: "0.61.0",
     title: "Seasoned heroes",
     items: [

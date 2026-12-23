@@ -173,6 +173,19 @@ def _set_conditions(character: Character, add: set[str], remove: set[str]) -> No
     character.conditions_json = json.dumps(sorted((current | add) - remove))
 
 
+AURA_OF_COURAGE_LEVEL = 10
+
+
+def _courage(party: list[Character]) -> bool:
+    """Aura of Courage: a conscious paladin of level 10 or more keeps the party from fear."""
+    return any(
+        member.character_class == "Paladin"
+        and member.level >= AURA_OF_COURAGE_LEVEL
+        and member.current_hp > 0
+        for member in party
+    )
+
+
 def apply_harm(
     session: Session,
     campaign_id: int,
@@ -198,6 +211,8 @@ def apply_harm(
         if character is None or condition not in CONDITIONS:
             continue
         gained = line in update.conditions_gained
+        if gained and condition == "frightened" and _courage(party):
+            continue
         _set_conditions(
             character, {condition} if gained else set(), set() if gained else {condition}
         )
