@@ -138,6 +138,36 @@ def _research(
     )
 
 
+_DOING = {
+    "work": "working",
+    "brew": "brewing potions",
+    "carouse": "carousing",
+    "research": "researching",
+}
+
+
+def time_passed(session: Session, campaign_id: int) -> str:
+    """'4 days of downtime (working)' when downtime happened since the GM last told a scene."""
+    from sqlmodel import col
+
+    from dndllm26.db.models import GameEvent
+
+    last = session.exec(
+        select(GameEvent)
+        .where(
+            GameEvent.campaign_id == campaign_id,
+            col(GameEvent.event_type).in_(["downtime", "dm_response"]),
+        )
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    if last is None or last.event_type != "downtime":
+        return ""
+    payload = json.loads(last.payload_json)
+    days = int(payload.get("days", 1))
+    doing = _DOING.get(str(payload.get("activity")), "busy")
+    return f"{days} day{'s' if days != 1 else ''} of downtime ({doing})"
+
+
 def spend_downtime(
     session: Session,
     campaign_id: int,

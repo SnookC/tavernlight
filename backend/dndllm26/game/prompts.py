@@ -501,7 +501,7 @@ Campaign: {context.title}
 Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
-Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}{_camp_line(context.world.camp_companion)}
+Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_camp_line(context.world.camp_companion)}
 {_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 {_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
@@ -810,6 +810,16 @@ def _factions_line(factions: tuple[str, ...]) -> str:
     return (
         f"How groups regard the hero: {'; '.join(factions)}. Their members share these feelings "
         "and act on them.\n"
+    )
+
+
+def _downtime_line(time_passed: str) -> str:
+    if not time_passed:
+        return ""
+    return (
+        f"\nThe hero has just spent {time_passed}. The world did not stand still meanwhile: open "
+        "the scene by showing one thing that changed (news, a rumour, a foe at large or a group "
+        "making a move), true to what came before, then let the hero act."
     )
 
 

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.68.0",
+    title: "The world moves on",
+    items: ["After you spend a few days in downtime, the GM opens your next scene by showing something that changed while you were busy: news, a rumour, or a foe or group making its move."]
+  },
+  {
     version: "0.67.3",
     title: "Portraits in your vault",
     items: ["Hero portraits are copied into your Obsidian vault (a Portraits folder in each campaign) and shown at the top of each hero's note."]

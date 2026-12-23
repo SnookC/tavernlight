@@ -309,6 +309,7 @@ def build_campaign_context(
             roads=travel[1],
             clock=clock_label(session, campaign_id),
             new_day=fresh_day(session, campaign_id),
+            time_passed=_time_passed(session, campaign_id),
             camp_companion=camp_companion(session, campaign_id),
             foes_at_large=tuple(foes_at_large(session, campaign_id)),
             fallen_foes=tuple(fallen_foes(session, campaign_id)),
@@ -546,6 +547,12 @@ def decode_turn_cursor(value: str) -> tuple[datetime, int]:
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, binascii.Error) as exc:
         raise ValidationError("The history cursor is malformed or unsupported.") from exc
     return created_at, turn_id
+
+
+def _time_passed(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.downtime import time_passed
+
+    return time_passed(session, campaign_id)
 
 
 def _pins(session: Session, campaign_id: int) -> list[str]:
