@@ -45,7 +45,7 @@ SUBCLASSES: dict[str, dict[str, dict[str, str]]] = {
         },
         "war": {
             "name": "War Domain",
-            "summary": "War Priest: your weapon hits deal 1d6 more damage.",
+            "summary": "War Priest: your weapon hits and Sacred Flame deal 1d6 more damage.",
         },
     },
     "Druid": {
@@ -259,7 +259,7 @@ def hit_bonus(
     """
     if subclass == "berserker" and weapon and raging:
         return roll_formula("1d6", random_source=dice).total, "Frenzy"
-    if subclass == "war" and weapon:
+    if subclass == "war" and (weapon or spell_id == "sacred_flame"):
         return roll_formula("1d6", random_source=dice).total, "War Priest"
     if subclass == "battle_master" and weapon:
         uses = resources.setdefault("class_uses", {})

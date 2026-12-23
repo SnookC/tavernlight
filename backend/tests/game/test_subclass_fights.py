@@ -432,3 +432,34 @@ def test_companions_pick_paths_when_a_fight_starts(engine) -> None:
         session.refresh(ally)
         assert json.loads(ally.resources_json)["subclass"] == "life"
         assert Encounter  # keep the import honest
+
+
+def test_companions_use_their_paths_in_their_own_attacks(engine, monkeypatch) -> None:
+    from dndllm26.game.combat import companion_path_bonus
+
+    _fixed_dice(monkeypatch)
+    with Session(engine):
+        ally = Combatant(
+            encounter_id=1,
+            name="Sera",
+            side="party",
+            initiative=1,
+            max_hp=20,
+            current_hp=20,
+            armor_class=12,
+            resources_json=json.dumps({"subclass": "war"}),
+        )
+        foe = Combatant(
+            encounter_id=1,
+            name="Orc",
+            side="enemy",
+            initiative=1,
+            max_hp=15,
+            current_hp=15,
+            armor_class=13,
+        )
+        assert companion_path_bonus(ally, "Cleric", foe, round_number=2, int_mod=0) == 4
+        ally.resources_json = json.dumps({"subclass": "evocation"})
+        assert companion_path_bonus(ally, "Wizard", foe, round_number=2, int_mod=3) == 3
+        ally.resources_json = json.dumps({"subclass": "life"})
+        assert companion_path_bonus(ally, "Cleric", foe, round_number=2, int_mod=0) == 0

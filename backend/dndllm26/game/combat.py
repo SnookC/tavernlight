@@ -1321,6 +1321,13 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 target, roll_formula(actor.damage_formula).total + minotaur_charge(actor, events)
             )
             if actor.side == "party" and target.side == "enemy":
+                damage += companion_path_bonus(
+                    actor,
+                    _character_class(session, actor),
+                    target,
+                    round_number=encounter.round_number,
+                    int_mod=_int_mod(session, actor),
+                )
                 damage = stone_skin(
                     target,
                     damage,
@@ -1471,6 +1478,27 @@ FIGHT_FLAGS = ("concentrating", "tides_used", "ward_hp")
 def _int_mod(session: Session, combatant: Combatant) -> int:
     character = session.get(Character, combatant.character_id) if combatant.character_id else None
     return ability_modifier(character.intelligence) if character else 0
+
+
+def companion_path_bonus(
+    actor: Combatant, character_class: str, target: Combatant, *, round_number: int, int_mod: int
+) -> int:
+    """A companion's path adds to its own hits too: casters strike with their cantrip."""
+    cantrip = COMPANION_CANTRIPS.get(character_class)
+    resources = _resources_of(actor)
+    extra, _note = hit_bonus(
+        subclass_of(resources),
+        weapon=cantrip is None,
+        raging="raging" in _conditions(actor),
+        round_number=round_number,
+        target_hurt=target.current_hp < target.max_hp,
+        spell_id=cantrip.casefold().replace(" ", "_") if cantrip else "",
+        int_mod=int_mod,
+        resources=resources,
+    )
+    if extra:
+        actor.resources_json = json.dumps(resources)
+    return extra
 
 
 def bear_totem_refund(target: Combatant, lost: int) -> int:
