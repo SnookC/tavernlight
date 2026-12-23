@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.86.4",
+    title: "The GM knows your ancestry",
+    items: [
+      "The Game Master is told each hero's ancestry traits (a halfling's luck, a dwarf's resistance to poison, a dragonborn's breath), so the story can take them into account.",
+      "While you choose who carries the story on, the header says who has fallen instead of \"No protagonist\"."
+    ]
+  },
+  {
     version: "0.86.3",
     title: "Clearer when a hero falls",
     items: [

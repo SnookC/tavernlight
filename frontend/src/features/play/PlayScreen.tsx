@@ -520,7 +520,8 @@ function GameHud({
             ? <img className="hero-avatar" alt="" src={`${API_BASE}/campaigns/${detail.campaign.id}/characters/${protagonist.id}/portrait?v=${detail.portraits[String(protagonist.id)]}`} />
             : <Shield size={16} aria-hidden="true" />}
           <dt>Hero</dt>
-          <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${heroAc(protagonist, detail.magic_ac)}` : "No protagonist"}</dd>
+          <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${heroAc(protagonist, detail.magic_ac)}`
+            : fallenHeroName(detail.fallen) ? `${fallenHeroName(detail.fallen)} has fallen` : "No hero yet"}</dd>
         </div>
         <div>
           <MapPin size={16} aria-hidden="true" />
@@ -1690,4 +1691,10 @@ function SheetResources({ json }: { json: string }) {
       )}
     </dl>
   );
+}
+
+/** The most recently fallen protagonist, for the header while a successor is chosen. */
+export function fallenHeroName(fallen: FallenHero[] | undefined): string | null {
+  const hero = [...(fallen ?? [])].reverse().find((dead) => dead.role === "protagonist");
+  return hero?.name ?? null;
 }

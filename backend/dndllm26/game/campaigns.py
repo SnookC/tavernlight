@@ -28,6 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.ancestry import ancestry_traits
 from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
@@ -279,6 +280,7 @@ def build_campaign_context(
                 max_hp=character.max_hp,
                 armor_class=character.armor_class,
                 armor_worn=_worn(character),
+                traits="; ".join(ancestry_traits(character.ancestry)),
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),

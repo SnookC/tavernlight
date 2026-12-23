@@ -21,6 +21,7 @@ class CharacterSnapshot:
     conditions: tuple[str, ...]
     spells: str = ""
     armor_worn: str = ""
+    traits: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -252,3 +252,14 @@ def test_a_damage_roll_reads_as_a_total_in_the_story(engine) -> None:
         ).first()
     assert line.startswith("Combat (Breath Weapon): 1d10 -> [6] = 6")
     assert "DC" not in line
+
+
+def test_the_gm_is_told_about_ancestry_traits(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+    from dndllm26.game.prompts import build_dm_prompt
+
+    with Session(engine) as session:
+        cid, _halfling = _hero(session, "Halfling")
+        context = build_campaign_context(session, cid, turn_limit=10)
+    _system, user = build_dm_prompt(context, "I look around.", [])
+    assert "traits Lucky" in user

@@ -566,7 +566,8 @@ def _context_block(context: CampaignContext) -> str:
         f"AC {character.armor_class}{f' ({character.armor_worn.lower()})' if character.armor_worn else ''}; passive Perception {_passive_perception(character)}; "
         f"{_scores(character.abilities)}; skills {', '.join(character.skills)}; "
         f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
-        f"{'; ' + character.spells if character.spells else ''}. "
+        f"{'; ' + character.spells if character.spells else ''}"
+        f"{'; traits ' + character.traits if character.traits else ''}. "
         f"Backstory: {character.backstory}"
         for character in context.characters
     )
