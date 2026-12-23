@@ -1233,6 +1233,10 @@ def prepare_combat_action(
 
         if helper := advantage_item(character, "Stealth"):
             context["helped_by"] = helper
+        from dndllm26.game.armor import stealth_hindrance
+
+        if noisy := stealth_hindrance(character, "Stealth"):
+            context["hindered_by"] = noisy
     pending = PendingRoll(
         campaign_id=campaign_id,
         action_request_id=request.id,

@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.2",
+    title: "Clanking armour",
+    items: [
+      "Heavy armour and some medium armour (padded, scale mail, half plate, ring mail, chain mail, splint, plate) give disadvantage on Stealth, as in the rules, when sneaking in the story or hiding in a fight. Leather, studded leather, hide, chain shirt and breastplate are quiet.",
+      "The GM now knows what armour each hero wears, and your downloaded hero sheet lists it."
+    ]
+  },
+  {
     version: "0.83.1",
     title: "What you're wearing",
     items: ["Party cards now say where the AC comes from: \"AC 18 (Chain mail and shield)\", \"AC 13 (No armour)\", or why armour you carry doesn't help (\"not trained for chain mail\")."]

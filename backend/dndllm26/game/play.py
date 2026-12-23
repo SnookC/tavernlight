@@ -409,6 +409,10 @@ def create_pending_roll(
         if protagonist
         else None
     )
+    if hindrance is None and protagonist:
+        from dndllm26.game.armor import stealth_hindrance
+
+        hindrance = stealth_hindrance(protagonist, decision.skill)
     pending = PendingRoll(
         campaign_id=request.campaign_id,
         action_request_id=request.id,

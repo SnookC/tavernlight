@@ -65,3 +65,12 @@ def test_the_sheet_says_what_is_worn() -> None:
     assert worn_label(_hero("Rogue", ["shortbow"])) == "No armour"
     assert worn_label(_hero("Wizard", ["chain mail"])) == "No armour (not trained for chain mail)"
     assert worn_label(_hero("Monk", [])) == "Unarmored Defense"
+
+
+def test_noisy_armour_hinders_stealth() -> None:
+    from dndllm26.game.armor import stealth_hindrance
+
+    assert stealth_hindrance(_hero("Fighter", ["chain mail"]), "Stealth") == "chain mail is noisy"
+    assert stealth_hindrance(_hero("Rogue", ["leather armor"]), "Stealth") is None
+    assert stealth_hindrance(_hero("Fighter", ["chain mail"]), "Athletics") is None
+    assert stealth_hindrance(_hero("Wizard", ["plate"]), "Stealth") is None  # not worn

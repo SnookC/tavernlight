@@ -29,3 +29,23 @@ def test_the_referee_gets_foe_names_without_the_monster_notes(engine) -> None:
         )
     assert "werewolf (werewolves and other lycanthropes)" in user
     assert "only silver or magic bites deep" not in user and "opens with a fireball" not in user
+
+
+def test_the_gm_knows_what_armour_each_hero_wears(engine) -> None:
+    import json as _json
+
+    from sqlmodel import select
+
+    from dndllm26.db.models import Character
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).first()
+        hero.character_class = "Rogue"
+        hero.inventory_json = _json.dumps(["shortbow"])
+        session.add(hero)
+        session.commit()
+        _system, user = build_dm_prompt(
+            build_campaign_context(session, cid, turn_limit=4), "I wait.", []
+        )
+    assert "(no armour)" in user

@@ -113,3 +113,32 @@ def worn_label(character: Character) -> str:
     if not best and untrained:
         label += f" (not trained for {untrained[0]})"
     return label
+
+
+NOISY = frozenset(
+    {"padded armor", "padded", "scale mail", "half plate", "half plate armor", "ring mail",
+     "chain mail", "splint", "splint armor", "plate", "plate armor"}
+)  # fmt: skip
+
+
+def worn_armor(character: Character) -> str:
+    """The armour that gives the hero's AC, or '' when none does."""
+    training = TRAINING.get(character.character_class, set())
+    dex = ability_modifier(int(character.dexterity))
+    best, best_ac = "", 10 + dex
+    for name in _names(character):
+        kind = ARMOR.get(name)
+        if kind is None or kind[0] not in training:
+            continue
+        ac = kind[1] + (dex if kind[0] == "light" else min(dex, 2) if kind[0] == "medium" else 0)
+        if ac > best_ac:
+            best, best_ac = name, ac
+    return best
+
+
+def stealth_hindrance(character: Character, skill: str | None) -> str | None:
+    """Heavy and some medium armour clank: disadvantage on Stealth, as in the rules."""
+    if (skill or "").casefold() != "stealth":
+        return None
+    worn = worn_armor(character)
+    return f"{worn} is noisy" if worn in NOISY else None

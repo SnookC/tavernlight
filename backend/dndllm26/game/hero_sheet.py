@@ -14,6 +14,7 @@ from dndllm26.game.backgrounds import BACKGROUNDS, background_of
 from dndllm26.game.feats import FEATS, feats_of
 from dndllm26.game.fighting_styles import STYLES, style_of
 from dndllm26.game.subclasses import subclass_name, subclass_of
+from dndllm26.game.armor import worn_label
 
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 
@@ -70,6 +71,7 @@ def sheet_markdown(session: Session, character: Character) -> str:
         f"- AC: {character.armor_class}"
         if not magic_ac
         else f"- AC: {character.armor_class + magic_ac} (with magic items)",
+        f"- Armour: {worn_label(character)}",
         f"- Speed: {character.speed} ft",
         f"- Weapon: {_weapon_line(character)}",
         f"- Proficiency bonus: +{proficiency_bonus(character.level)}",

@@ -275,6 +275,7 @@ def build_campaign_context(
                 current_hp=character.current_hp,
                 max_hp=character.max_hp,
                 armor_class=character.armor_class,
+                armor_worn=_worn(character),
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),
@@ -760,3 +761,9 @@ def _armor_labels(session: Session, campaign_id: int) -> dict[str, str]:
         str(character.id): worn_label(character)
         for character in session.exec(select(Character).where(Character.campaign_id == campaign_id))
     }
+
+
+def _worn(character: Character) -> str:
+    from dndllm26.game.armor import worn_label
+
+    return worn_label(character)

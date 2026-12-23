@@ -563,7 +563,7 @@ def _context_block(context: CampaignContext) -> str:
         f"({'PLAYER-CONTROLLED PROTAGONIST' if character.role == 'protagonist' else 'DM-CONTROLLED COMPANION'}): "
         f"level {character.level} "
         f"{character.ancestry} {character.character_class}; HP {character.current_hp}/{character.max_hp}; "
-        f"AC {character.armor_class}; passive Perception {_passive_perception(character)}; "
+        f"AC {character.armor_class}{f' ({character.armor_worn.lower()})' if character.armor_worn else ''}; passive Perception {_passive_perception(character)}; "
         f"{_scores(character.abilities)}; skills {', '.join(character.skills)}; "
         f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
         f"{'; ' + character.spells if character.spells else ''}. "

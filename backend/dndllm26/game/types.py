@@ -20,6 +20,7 @@ class CharacterSnapshot:
     inventory: tuple[str, ...]
     conditions: tuple[str, ...]
     spells: str = ""
+    armor_worn: str = ""
 
 
 @dataclass(frozen=True, slots=True)
