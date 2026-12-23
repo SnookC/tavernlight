@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.29.1",
+    title: "Deeds show up",
+    items: ["Fixed: the Deeds panel didn't appear in the Journal. It's there now."]
+  },
+  {
     version: "0.29.0",
     title: "Deeds and renown",
     items: [

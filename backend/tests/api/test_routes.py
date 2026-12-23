@@ -306,6 +306,15 @@ def test_campaign_detail_carries_the_tally(settings) -> None:
         assert client.get(f"/api/campaigns/{campaign['id']}").json()["foes_faced"] == []
 
 
+def test_campaign_detail_carries_the_deeds(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        deeds = client.get(f"/api/campaigns/{campaign['id']}").json()["deeds"]
+        assert len(deeds) >= 10 and not any(deed["earned"] for deed in deeds)
+        assert {"id", "title", "how", "earned"} <= set(deeds[0])
+
+
 def test_backups_can_be_listed_and_one_chosen_for_the_next_start(settings) -> None:
     app = create_app(settings)
     with TestClient(app) as client:
