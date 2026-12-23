@@ -107,6 +107,12 @@ def describe_action(key: str) -> str:
             "turn, everyone hits it more easily and a rogue gets a Sneak Attack opening. Too-big "
             "foes like giants, trolls and dragons can't be shoved."
         )
+    if key == "offhand_attack":
+        return (
+            "With a light weapon in each hand, swing the second one as a bonus action: you still "
+            "get your action. Its damage gets no ability bonus. Needs two light melee weapons, "
+            "like a shortsword and a dagger, or two daggers."
+        )
     if key == "disengage":
         return (
             "Spend your action backing carefully out of the front line to the back lane: foes "

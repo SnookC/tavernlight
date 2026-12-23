@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.56.0",
+    title: "Two blades",
+    items: [
+      "With a light weapon in each hand (a shortsword and a dagger, two daggers, a pair of handaxes) you get an Off-hand Attack in fights: a bonus action, so you still get your action. Its damage gets no ability bonus.",
+      "New fighting style, Two-Weapon Fighting: your off-hand attacks add your ability bonus to their damage."
+    ]
+  },
+  {
     version: "0.55.0",
     title: "Downtime",
     items: [

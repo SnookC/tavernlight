@@ -14,6 +14,10 @@ STYLES: dict[str, dict[str, str]] = {
     "defense": {"name": "Defense", "summary": "+1 AC in fights."},
     "dueling": {"name": "Dueling", "summary": "+2 damage with your weapon hits."},
     "archery": {"name": "Archery", "summary": "+2 to hit in fights."},
+    "two_weapon_fighting": {
+        "name": "Two-Weapon Fighting",
+        "summary": "Your off-hand attacks add your ability bonus to their damage.",
+    },
 }
 STYLE_LEVEL = {"Fighter": 1, "Paladin": 2, "Ranger": 2}
 COMPANION_STYLE = {"Fighter": "defense", "Paladin": "defense", "Ranger": "archery"}

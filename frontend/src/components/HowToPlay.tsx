@@ -86,7 +86,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
       "At level 3 your hero takes a path (a subclass) on the Party sheet: two to choose from for each class, each with its own feature. Companions take theirs on their own.",
       "At levels 4 and 8 (fighters also at 6, rogues also at 10) you choose your own ability increase on the Party sheet, or take a feat instead (Tough, Alert, War Caster, Savage Attacker or Resilient). Heroes can reach level 10.",
-      "Fighters choose a fighting style at level 1, and paladins and rangers at level 2: Defense (+1 AC), Dueling (+2 damage) or Archery (+2 to hit)."
+      "Fighters choose a fighting style at level 1, and paladins and rangers at level 2: Defense (+1 AC), Dueling (+2 damage), Archery (+2 to hit) or Two-Weapon Fighting (your ability bonus on off-hand damage).",
+      "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action."
     ]
   },
   {

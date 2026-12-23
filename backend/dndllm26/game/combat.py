@@ -56,7 +56,13 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.weapons import hero_damage, is_ranged, martial_arts_die
+from dndllm26.game.weapons import (
+    hero_damage,
+    is_ranged,
+    martial_arts_die,
+    offhand_formula,
+    offhand_weapon,
+)
 from dndllm26.game.skills import skill_bonus
 from dndllm26.game.upcast import UPCAST, merge_dice, upcast_formula
 from dndllm26.game.saves import aura_bonus, dex_save_profile
@@ -435,6 +441,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "shove",
                     "grapple",
                     "disengage",
+                    *(["offhand_attack"] if offhand_weapon(character) else []),
                     "flee",
                     *CLASSES[character.character_class]["actions"],
                     *SUBCLASS_ACTIONS.get(subclass_of(character.resources_json) or "", ()),
@@ -578,6 +585,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                                 "damage": f"{_weapon_formula(protagonist)} + 2d8 radiant",
                             }
                             if action_id == "divine_smite"
+                            else {**definition, "damage": offhand_formula(character)}
+                            if action_id == "offhand_attack"
                             else definition
                         )
                         + (
@@ -1472,6 +1481,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     if weapon_id == "flurry_of_blows"
                     else smite_formula(_weapon_formula(actor), undead=enemy_key(target) in UNDEAD)
                     if weapon_id == "divine_smite"
+                    else offhand_formula(wielder)
+                    if weapon_id == "offhand_attack"
+                    and actor.character_id
+                    and (wielder := session.get(Character, actor.character_id))
                     else str(definition.get("damage", actor.damage_formula)),
                     _character_level(session, actor),
                 ),
@@ -2003,7 +2016,9 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
     return "1d20"
 
 
-WEAPON_BLOWS = frozenset({"weapon_attack", "sneak_attack", "flurry_of_blows", "divine_smite"})
+WEAPON_BLOWS = frozenset(
+    {"weapon_attack", "sneak_attack", "flurry_of_blows", "divine_smite", "offhand_attack"}
+)
 
 
 def has_silver_weapon(entries: list[str]) -> bool:
@@ -2070,6 +2085,7 @@ BONUS_ACTIONS = frozenset(
         "drink_potion",
         "drink_greater_potion",
         "flurry_of_blows",
+        "offhand_attack",
     }
 )
 

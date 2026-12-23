@@ -49,6 +49,48 @@ def main_weapon(character: Character) -> tuple[str, str]:
     return "", BARE_HANDS
 
 
+LIGHT = frozenset({"dagger", "club", "handaxe", "light hammer", "sickle", "shortsword", "scimitar"})
+
+
+def offhand_weapon(character: Character) -> tuple[str, str] | None:
+    """A second light weapon for the off hand, when the main one is light too."""
+    main, _dice = main_weapon(character)
+    if main not in LIGHT:
+        return None
+    seen_main = False
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(entry)
+        if not parsed:
+            continue
+        name = _PLUS.sub("", parsed[0]).strip()
+        if name not in LIGHT:
+            continue
+        if name == main and not seen_main:
+            seen_main = True
+            if parsed[1] < 2:
+                continue
+        return name, WEAPON_DICE[name]
+    return None
+
+
+def offhand_formula(character: Character) -> str:
+    """The off-hand weapon's dice: no ability bonus, though a penalty still counts."""
+    weapon = offhand_weapon(character)
+    dice = weapon[1] if weapon else BARE_HANDS
+    ability = attack_ability(character.character_class)
+    if ability in {"strength", "dexterity"}:
+        modifier = ability_modifier(int(getattr(character, ability)))
+    else:
+        modifier = max(
+            ability_modifier(int(character.strength)), ability_modifier(int(character.dexterity))
+        )
+    from dndllm26.game.fighting_styles import style_of
+
+    if modifier < 0 or (modifier and style_of(character.resources_json) == "two_weapon_fighting"):
+        return f"{dice}{modifier:+d}"
+    return dice
+
+
 def is_ranged(character: Character) -> bool:
     """True when the weapon the hero fights with shoots or is thrown from afar."""
     return main_weapon(character)[0] in RANGED

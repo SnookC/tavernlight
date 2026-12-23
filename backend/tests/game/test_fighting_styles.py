@@ -20,8 +20,8 @@ from dndllm26.game.fighting_styles import (
 from tests.game.party import make_party, protagonist
 
 
-def test_three_styles() -> None:
-    assert set(STYLES) == {"defense", "dueling", "archery"}
+def test_four_styles() -> None:
+    assert set(STYLES) == {"defense", "dueling", "archery", "two_weapon_fighting"}
 
 
 def test_who_needs_a_style(engine) -> None:
