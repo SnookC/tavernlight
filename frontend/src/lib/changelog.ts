@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.36.2",
+    title: "Companions know their weapons",
+    items: ["Martial companions now use their weapon's mastery when they hit too, so a companion fighter with a longsword leaves foes reeling and a barbarian's greataxe cleaves into the next foe."]
+  },
+  {
     version: "0.36.1",
     title: "Fighters and rogues train harder",
     items: ["As in the rules, fighters get an extra ability increase (or feat) at level 6 and rogues at level 10, on top of the ones everyone gets at 4 and 8."]

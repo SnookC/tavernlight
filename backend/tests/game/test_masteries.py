@@ -245,3 +245,38 @@ def test_vex_gives_advantage_on_the_next_attack(engine) -> None:
         assert json.loads(pending.context_json).get("helped_by") == "Vex"
         session.refresh(fighter)
         assert "vexing" not in json.loads(fighter.conditions_json)
+
+
+def test_companions_use_their_weapon_mastery_too(engine, monkeypatch) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Character as Hero_
+    from dndllm26.game import combat
+    from tests.game.party import make_party
+
+    class High:
+        def randint(self, _low: int, high: int) -> int:
+            return high
+
+    real = combat.roll_formula
+    monkeypatch.setattr(combat, "roll_formula", lambda f, *a, **k: real(f, random_source=High()))
+    with Session(engine) as session:
+        cid = make_party(session, companions=1)
+        ally = session.exec(
+            select(Hero_).where(Hero_.campaign_id == cid, Hero_.role != "protagonist")
+        ).one()
+        ally.character_class, ally.inventory_json = "Fighter", json.dumps(["longsword"])
+        session.add(ally)
+        for member in session.exec(select(Hero_).where(Hero_.campaign_id == cid)).all():
+            member.max_hp = member.current_hp = 300  # nobody drops, whoever acts first
+            session.add(member)
+        session.commit()
+        encounter = combat.start_encounter(session, cid, ["orc"])
+        foe = next(c for c in combat._combatants(session, encounter.id) if c.side == "enemy")
+        foe.max_hp = foe.current_hp = 200
+        session.add(foe)
+        session.flush()
+        events: list[str] = []
+        combat._run_automatic_turns(session, encounter, events)
+    assert any("Ally0" in e and "hits" in e for e in events)
+    assert any("reels from the blow" in e for e in events)

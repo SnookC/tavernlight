@@ -1627,6 +1627,10 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if target.side == "party" and target.character_id and target.current_hp > 0:
                 basilisk_gaze(actor, target, _con_save(session, target), events)
             venom(actor, target, events)
+            if actor.side == "party" and target.side == "enemy":
+                _weapon_mastery(
+                    session, encounter, actor, target, "weapon_attack", events, hit=True
+                )
             session.add(target)
             if target.character_id:
                 character = session.get(Character, target.character_id)
