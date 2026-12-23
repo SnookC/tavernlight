@@ -1,4 +1,5 @@
 import type { HealOption } from "../features/play/PatchUp";
+import type { NightTally } from "../features/play/NightDialog";
 import type { ReviveOption } from "../components/ReviveOffer";
 import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -495,6 +496,17 @@ export function useCampaignPlay(
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
     }
   }, [campaignId, refreshDetail]);
+  const callItANight = useCallback(async (): Promise<NightTally | undefined> => {
+    if (!campaignId) return undefined;
+    try {
+      const tally = await postJson<NightTally>(`/campaigns/${campaignId}/session/end`);
+      await refreshDetail(campaignId);
+      return tally;
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+      return undefined;
+    }
+  }, [campaignId, refreshDetail]);
   const give = useCallback((characterId: number, item: string, amount: number, to: number) => characterChoice(characterId, "give", { item, amount, to }), [characterChoice]);
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
@@ -733,6 +745,7 @@ export function useCampaignPlay(
     clearAsked,
     setOrders,
     give,
+    callItANight,
     setWantedMore,
     setHeroGoal,
     uploadPortrait,

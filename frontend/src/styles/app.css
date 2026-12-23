@@ -2400,3 +2400,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .give-form select, .give-form input { padding: 6px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
 .give-form input { width: 6em; }
 .scene-content .recap-card { margin: 0 0 16px; font-size: 15px; }
+.night-dialog .eyebrow { display: inline-flex; align-items: center; gap: 5px; }
+.night-counts { font-weight: 600; color: var(--text); }
+.night-section { margin: 10px 0; }
+.night-section h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.night-section ul { margin: 0; padding-left: 18px; }
+.night-section p { margin: 0; }

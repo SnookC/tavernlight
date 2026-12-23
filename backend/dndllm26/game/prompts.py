@@ -266,6 +266,86 @@ def protagonist_identity_violations(text: str, name: str) -> tuple[str, ...]:
     )
 
 
+_NOT_VERBS = {
+    "always",
+    "perhaps",
+    "sometimes",
+    "towards",
+    "afterwards",
+    "nevertheless",
+    "besides",
+    "yours",
+    "yourselves",
+    "guys",
+    "thus",
+    "as",
+    "its",
+    "this",
+    "less",
+    "unless",
+    "was",
+}
+_ADVERBS = (
+    "always|never|quickly|slowly|quietly|carefully|then|still|just|finally|also|only|barely|"
+    "nearly|almost|suddenly|already|soon|instead|simply|silently|calmly|gently|firmly|swiftly"
+)
+_IRREGULAR = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were"}
+_LEADS = (
+    r"(?:^|[.!?;:,(]\s*|\b(?:and|then|but|so|as|while|when|until|once|if|"
+    r"because|though|although|where|now)\s+)"
+)
+_LINKS = (
+    "to|the|a|an|his|her|their|your|down|up|out|back|away|into|onto|at|with|from|toward|"
+    "towards|over|off|on|in|through|across|around|behind|past"
+)
+
+
+def _base_verb(word: str) -> str | None:
+    """'throws' -> 'throw', 'watches' -> 'watch', 'hurries' -> 'hurry'; None if not a -s verb."""
+    lower = word.casefold()
+    if lower in _IRREGULAR:
+        base = _IRREGULAR[lower]
+    elif lower in _NOT_VERBS or not lower.endswith("s") or lower.endswith(("ss", "us", "is")):
+        return None
+    elif lower in {"dies", "lies", "ties", "vies"}:
+        base = lower[:-1]
+    elif lower.endswith("ies") and len(lower) > 4:
+        base = lower[:-3] + "y"
+    elif lower.endswith(("sses", "shes", "ches", "xes", "zes", "oes")):
+        base = lower[:-2]
+    else:
+        base = lower[:-1]
+    return base.capitalize() if word[:1].isupper() else base
+
+
+def _you_agree(text: str) -> str:
+    """Fix 'you throws ... and surrenders to' when 'you' is the subject of the clause."""
+
+    def fix(match: re.Match[str]) -> str:
+        base = _base_verb(match.group("verb"))
+        if base is None:
+            return match.group(0)
+        tail = match.group("rest")
+        tail = re.sub(
+            rf"\band (\w+)(?= (?:{_LINKS})\b)",
+            lambda second: f"and {_base_verb(second.group(1)) or second.group(1)}",
+            tail,
+            count=1,
+        )
+        return f"{match.group('lead')}{match.group('you')} {match.group('adv') or ''}{base}{tail}"
+
+    pattern = re.compile(
+        rf"(?P<lead>{_LEADS})(?P<you>you)\s+(?P<adv>(?:{_ADVERBS})\s+)?(?P<verb>[A-Za-z]+)"
+        r"(?P<rest>[^.!?;\"“”]*)",
+        re.I,
+    )
+    # Dialogue is left as written: "You fools!" is not a verb to fix.
+    parts = re.split(r"(\"[^\"]*\"|“[^”]*”)", text)
+    return "".join(
+        part if index % 2 else pattern.sub(fix, part) for index, part in enumerate(parts)
+    )
+
+
 def safe_second_person_narration(text: str, name: str) -> str:
     rewritten = text
     aliases = sorted(
@@ -334,7 +414,14 @@ def safe_second_person_narration(text: str, name: str) -> str:
         "you staggers": "you stagger",
     }
     for source, target in replacements.items():
-        rewritten = re.sub(rf"\b{re.escape(source)}\b", target, rewritten, flags=re.I)
+        # Only where 'you' is plainly the subject ('Before you stands a gate' is fine as it is).
+        rewritten = re.sub(
+            rf"(?<!\bbefore )(?<!\bafter )(?<!\bbeside )(?<!\bbehind )\b{re.escape(source)}\b",
+            target,
+            rewritten,
+            flags=re.I,
+        )
+    rewritten = _you_agree(rewritten)
     rewritten = re.sub(r"\byou signal to you\b", "you signal", rewritten, flags=re.I)
     rewritten = re.sub(
         r"\byou (draw|raise|lower|sheathe|ready|grip) (?:his|her|their)\b",

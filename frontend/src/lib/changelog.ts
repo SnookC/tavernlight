@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.74.0",
+    title: "Call it a night",
+    items: [
+      "New Call it a night button beside Journal: see what happened tonight (moves, fights, loot, quests, deeds and levels), save a backup, and have the GM open with a recap next time, with no two-hour wait.",
+      "The GM's narration fixes more verbs when it turns your name into you (\"you throw down your blade and surrender\", not \"you throws ... surrenders\"). Dialogue is left as the characters said it."
+    ]
+  },
+  {
     version: "0.73.1",
     title: "A tidier scene",
     items: [

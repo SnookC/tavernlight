@@ -837,3 +837,12 @@ test("the scene is headed by who is speaking, in plain words", () => {
   renderScreen(null);
   expect(screen.getByRole("heading", { name: "The Game Master" })).toBeInTheDocument();
 });
+
+test("calling it a night shows tonight's tally", async () => {
+  const onCallItANight = vi.fn(async () => ({ moves: 4, fights_won: 1, fights_other: 0, loot: [], quests_done: [],
+    quests_new: [], deeds: [], levels: [], backup: "" }));
+  renderScreen(null, false, {}, null, detail, { onCallItANight });
+  await userEvent.click(screen.getByRole("button", { name: /Call it a night/ }));
+  expect(onCallItANight).toHaveBeenCalled();
+  expect(await screen.findByRole("heading", { name: "Tonight at the table" })).toBeInTheDocument();
+});

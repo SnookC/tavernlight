@@ -113,7 +113,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Dice log: every roll, newest first, with its dice, bonus, total and DC, and how your d20s have averaged. The GM never fudges a roll, and this is how you can check.",
       "Deeds: renown the party earns, like Dragonslayer or Against the Odds. Once earned, a deed is yours for good, and people in the world may have heard of it.",
       "Groups: how the city watch, guilds, villages and others regard you as a whole. Foes still at large hold grudges and may come back.",
-      "Quests can fail in the story, and you can give one up yourself (you can have five active at once)."
+      "Quests can fail in the story, and you can give one up yourself (you can have five active at once).",
+      "Done for the night? Call it a night (beside Journal) shows what happened this session, saves a backup, and has the GM open with a recap next time."
     ]
   },
   {

@@ -459,6 +459,32 @@ def delete_portrait(
     return {"removed": True}
 
 
+@router.post("/{campaign_id}/session/end")
+def call_it_a_night(
+    campaign_id: int,
+    session: Session = Depends(get_session),
+    resources: AppResources = Depends(get_resources),
+) -> dict[str, object]:
+    """End tonight's session: what happened, a fresh backup, and a recap ready for next time."""
+    from dndllm26.db.session import backup_now
+    from dndllm26.game.combat import active_encounter
+    from dndllm26.game.sessions import end_session
+
+    if session.get(Campaign, campaign_id) is None:
+        raise NotFoundError("Campaign not found.")
+    if active_encounter(session, campaign_id):
+        raise ConflictError("Finish the fight before calling it a night.")
+    tally = end_session(session, campaign_id)
+    backup = ""
+    path = resources.settings.database_path
+    if path is not None and path.exists():
+        try:
+            backup = backup_now(path).name
+        except OSError:
+            backup = ""
+    return {**tally, "backup": backup}
+
+
 @router.post("/{campaign_id}/characters/{character_id}/give")
 def give(
     campaign_id: int,

@@ -94,9 +94,21 @@ async def recap_for(
     if not turns:
         return None
     current = _aware(now or now_utc())
-    if current - _aware(turns[-1].created_at) < SESSION_GAP:
+    ends = [
+        _aware(event.created_at)
+        for event in session.exec(
+            select(GameEvent).where(
+                GameEvent.campaign_id == campaign_id, GameEvent.event_type == "session_end"
+            )
+        ).all()
+    ]
+    called_it_a_night = bool(ends) and max(ends) >= _aware(turns[-1].created_at)
+    if current - _aware(turns[-1].created_at) < SESSION_GAP and not called_it_a_night:
         return None
     block = last_session(turns)
+    earlier_ends = [moment for moment in ends if moment < _aware(block[-1].created_at)]
+    if earlier_ends:
+        block = [turn for turn in block if _aware(turn.created_at) > max(earlier_ends)] or block
     if sum(turn.speaker == "Player" for turn in block) < MIN_PLAYER_TURNS:
         return None
     last_id = block[-1].id

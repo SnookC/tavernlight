@@ -256,3 +256,34 @@ def test_second_person_repair_fixes_the_verbs_in_fight_results() -> None:
     ):
         assert f"you {verb} " in fixed.replace("You ", "you ") or fixed.endswith(f"you {verb}.")
     assert "loses" not in fixed and "becomes" not in fixed
+
+
+def test_any_verb_agrees_after_the_name_becomes_you() -> None:
+    from dndllm26.game.prompts import safe_second_person_narration as fix
+
+    assert fix("Vex throws down the blade and surrenders to the guard.", "Vex") == (
+        "You throw down the blade and surrender to the guard."
+    )
+    assert (
+        fix("Vex watches the door. Vex goes quiet.", "Vex") == "You watch the door. You go quiet."
+    )
+    assert fix("Then Vex hurries on.", "Vex") == "Then you hurry on."
+
+
+def test_you_as_an_object_or_before_adverbs_is_left_alone() -> None:
+    from dndllm26.game.prompts import safe_second_person_narration as fix
+
+    assert fix("The guard gives Vex orders.", "Vex") == "The guard gives you orders."
+    assert fix("Vex always guesses.", "Vex") == "You always guess."
+    assert fix("Vex passes the gate.", "Vex") == "You pass the gate."
+    assert fix("You cross the square.", "Vex") == "You cross the square."
+
+
+def test_dialogue_and_before_you_are_left_alone() -> None:
+    from dndllm26.game.prompts import safe_second_person_narration as fix
+
+    assert fix('"Listen, you dogs," Vex snarls.', "Mara") == '"Listen, you dogs," Vex snarls.'
+    assert fix("Before you stands a gate.", "Vex") == "Before you stands a gate."
+    assert fix('Heart pounding, Vex watches. "Go," she says.', "Vex") == (
+        'Heart pounding, you watch. "Go," she says.'
+    )

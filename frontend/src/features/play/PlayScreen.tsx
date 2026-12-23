@@ -16,6 +16,7 @@ import {
   Sparkles,
   Sun,
   Square,
+  Moon,
   Users,
   X
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { Drawer } from "../../components/Drawer";
 import { revealedView } from "./reveal";
 import { InventoryGrid } from "../../components/InventoryGrid";
 import { GiveForm } from "./GiveForm";
+import { NightDialog, type NightTally } from "./NightDialog";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
@@ -101,6 +103,7 @@ export function PlayScreen({
   onWield,
   onSetOrders,
   onGive,
+  onCallItANight,
   onUploadPortrait,
   onRemovePortrait,
   onLoadRevive,
@@ -157,6 +160,7 @@ export function PlayScreen({
   onWield?: (characterId: number, item: string) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
+  onCallItANight?: () => Promise<NightTally | undefined>;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
@@ -189,6 +193,7 @@ export function PlayScreen({
 }) {
   const actionInput = useRef<HTMLTextAreaElement>(null);
   const [setAsideRollId, setSetAsideRollId] = useState<number | null>(null);
+  const [night, setNight] = useState<NightTally | null>(null);
   useAmbience({
     weather: detail?.clock?.weather ?? "",
     location: detail?.world_state.current_location ?? "",
@@ -248,7 +253,10 @@ export function PlayScreen({
         />
       )}
 
-      <CampaignHeader detail={detail} onOpenParty={onOpenParty} onOpenJournal={onOpenJournal} />
+      <CampaignHeader detail={detail} onOpenParty={onOpenParty} onOpenJournal={onOpenJournal}
+        onCallItANight={onCallItANight && !activeEncounter && !state.streaming && !state.pendingRoll && mutationPending === null
+          ? async () => { const tally = await onCallItANight(); if (tally) setNight(tally); } : undefined} />
+      {night && <NightDialog tally={night} onClose={() => setNight(null)} />}
       <GameHud
         detail={detail}
         phase={state.phase}
@@ -447,10 +455,11 @@ function OperationError({
   );
 }
 
-function CampaignHeader({ detail, onOpenParty, onOpenJournal }: {
+function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight }: {
   detail: CampaignDetail;
   onOpenParty: () => void;
   onOpenJournal: () => void;
+  onCallItANight?: () => void;
 }) {
   return (
     <header className="campaign-header">
@@ -463,6 +472,8 @@ function CampaignHeader({ detail, onOpenParty, onOpenJournal }: {
         <span>{detail.campaign.tone}</span>
         <button type="button" className="secondary" onClick={onOpenParty}><Users size={16} /> Party</button>
         <button type="button" className="secondary" onClick={onOpenJournal}><BookOpen size={16} /> Journal</button>
+        {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}
+          title="End tonight's session: see what happened and save a backup"><Moon size={16} /> Call it a night</button>}
       </div>
     </header>
   );
@@ -814,6 +825,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
+  onCallItANight?: () => Promise<NightTally | undefined>;
   features?: Record<string, string[]>;
   skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
