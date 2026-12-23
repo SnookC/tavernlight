@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.9",
+    title: "Forage when you ask to",
+    items: [
+      "Out in the wild, typing a move like \"I forage for berries\" or \"I hunt for food\" shows a Forage button: it rolls Survival once a day and puts any food you find in your pack, so the rations count at night."
+    ]
+  },
+  {
     version: "0.96.8",
     title: "Doors aren't foes",
     items: [

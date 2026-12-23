@@ -40,3 +40,14 @@ test("buying or selling points to the Market", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Open the Market" }));
   expect(onOpen).toHaveBeenCalledOnce();
 });
+
+test("looking for food in the wild points to Forage", async () => {
+  const { wantsForage, ForageNudge } = await import("./RestNudge");
+  expect(wantsForage("I forage for berries")).toBe(true);
+  expect(wantsForage("I hunt for food in the woods")).toBe(true);
+  expect(wantsForage("I hunt the goblin down")).toBe(false);
+  const onForage = vi.fn(async () => undefined);
+  render(<ForageNudge move="I look for something to eat" onForage={onForage} />);
+  await userEvent.click(screen.getByRole("button", { name: "Forage (Survival check)" }));
+  expect(onForage).toHaveBeenCalledOnce();
+});

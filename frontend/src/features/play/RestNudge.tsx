@@ -1,4 +1,4 @@
-import { BedDouble, Hourglass, Store } from "lucide-react";
+import { BedDouble, Hourglass, Leaf, Store } from "lucide-react";
 import { useState } from "react";
 
 const REST = /\b(?:short|long) rest\b|\b(?:take|have|get) (?:a |some )?(?:short |long |quick )?rest\b|\b(?:i|we) (?:sit and )?rest\b|\bmake camp\b|\bcamp for the night\b|\bsleep (?:for|until|through)\b|\bcatch (?:my|our) breath\b/i;
@@ -52,6 +52,32 @@ export function MarketNudge({ move, disabled = false, onOpen }: {
       <span>Shopping is quickest at the Market: it takes the right coin and puts the goods in your pack.</span>
       <button type="button" className="secondary" disabled={disabled} onClick={onOpen}>
         <Store size={14} aria-hidden="true" />Open the Market
+      </button>
+    </div>
+  );
+}
+
+const FORAGE = /\bforag\w*|\b(?:hunt|look|search|gather) (?:for|around for) (?:food|game|berries|something to eat|water)\b|\bsomething to eat\b/i;
+
+/** True when a typed move looks for food, which Forage rolls for and adds to the pack. */
+export function wantsForage(move: string): boolean {
+  return FORAGE.test(move);
+}
+
+/** Looking for food typed as a move: offer Forage, which rolls Survival and finds rations. */
+export function ForageNudge({ move, disabled = false, onForage }: {
+  move: string;
+  disabled?: boolean;
+  onForage: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  if (!wantsForage(move)) return null;
+  return (
+    <div className="rest-nudge" role="note">
+      <span>Forage rolls Survival once a day and puts any food you find in your pack.</span>
+      <button type="button" className="secondary" disabled={disabled || busy}
+        onClick={() => { setBusy(true); void onForage().finally(() => setBusy(false)); }}>
+        <Leaf size={14} aria-hidden="true" />Forage (Survival check)
       </button>
     </div>
   );
