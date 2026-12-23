@@ -14,7 +14,7 @@ test("the changelog's newest entry is the version being released", () => {
 });
 
 test("only versions after the one you last saw are listed", () => {
-  expect(unseen("0.68.1").map((entry) => entry.version)).toEqual(["0.69.2", "0.69.1", "0.69.0"]);
+  expect(unseen("0.69.0").map((entry) => entry.version)).toEqual(["0.69.3", "0.69.2", "0.69.1"]);
   expect(unseen(CHANGELOG[0]!.version)).toEqual([]);
 });
 

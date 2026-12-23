@@ -1852,7 +1852,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .combat-action-control { display: flex; min-width: 190px; flex: 1 1 210px; }
 .combat-action-control > button { flex: 1 1 auto; width: 100%; }
-.combat-action-control.movement { display: grid; grid-template-columns: minmax(112px, .7fr) minmax(180px, 1.3fr); gap: 7px; flex-basis: 360px; }
+.combat-action-control.movement { display: flex; flex-direction: column-reverse; gap: 6px; flex-basis: 210px; }
+.combat-action-control.movement .lane-choice { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.combat-action-control.movement .lane-choice select { flex: 1; max-width: none; padding: 6px; }
 .combat-action-control .lane-choice { align-content: start; min-width: 0; }
 .combat-action-control .lane-choice select { width: 100%; max-width: none; }
 .combat-actions .action-target { color: var(--peach); }

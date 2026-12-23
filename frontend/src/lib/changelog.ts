@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.69.3",
+    title: "Tidier lane picker",
+    items: ["The Destination picker for changing lane now sits under its own button, instead of looking like part of the button beside it."]
+  },
+  {
     version: "0.69.2",
     title: "Clearer fight buttons",
     items: ["Everyday fight buttons now say what they do in plain words. For example, Grapple reads \"Athletics: hold it so it can't run\" and Study reads \"Knowledge check: learn what it can do\", instead of just repeating their names."]
