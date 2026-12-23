@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
@@ -186,6 +187,30 @@ def concise_roll_reason(action: str, skill: str | None) -> str:
     return f"{label}: {clean_action}"[:180]
 
 
+# Whole words only ("lie" is not in "believe"), most specific first.
+_FALLBACK_CHECKS: tuple[tuple[re.Pattern[str], str, str, int], ...] = tuple(
+    (re.compile(pattern), ability, skill, dc)
+    for pattern, ability, skill, dc in (
+        (r"\b(?:tell|sense|read|judge) (?:if|whether|what)\b|\binsight\b|\bmotives?\b",
+         "Wisdom", "Insight", 12),
+        (r"\b(?:lie|lies|lying|deceive|bluff|trick|fool)\b", "Charisma", "Deception", 12),
+        (r"\b(?:threaten\w*|intimidat\w*|menac\w*|scare)\b", "Charisma", "Intimidation", 12),
+        (r"\b(?:persuade|convince|negotiate|haggle|plead|rumou?rs?)\b", "Charisma", "Persuasion", 12),
+        (r"\bpick (?:the |a |its )?locks?\b|\block ?pick\w*|\bdisarm\w*|\bpickpocket\w*",
+         "Dexterity", "Sleight of Hand", 13),
+        (r"\b(?:sneak\w*|hide|hiding|stealth\w*|creep\w*)\b", "Dexterity", "Stealth", 13),
+        (r"\b(?:leap\w*|jump\w*|tumbl\w*|balanc\w*|vault)\b", "Dexterity", "Acrobatics", 12),
+        (r"\b(?:climb\w*|force|break|lift|swim\w*)\b", "Strength", "Athletics", 13),
+        (r"\b(?:track|tracks|tracking|forage|navigate|trail)\b", "Wisdom", "Survival", 12),
+        (r"\b(?:bandage\w*|stabili[sz]e|wounds?|tend)\b", "Wisdom", "Medicine", 12),
+        (r"\b(?:listen\w*|notice|watch|spot|scan)\b", "Wisdom", "Perception", 12),
+        (r"\b(?:search\w*|inspect\w*|investigat\w*|study|examine)\b",
+         "Intelligence", "Investigation", 12),
+        (r"\b(?:recall|remember)\b|\bwhat i know\b", "Intelligence", "History", 12),
+    )
+)  # fmt: skip
+
+
 def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> RollDecisionOutput:
     lower = action.casefold()
     combat_words = (
@@ -220,20 +245,9 @@ def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> Rol
             encounter_enemies=["bandit"],
             encounter_names=target_names,
         )
-    checks = [
-        (("sneak", "hide", "stealth"), "Dexterity", "Stealth", 13),
-        (
-            ("persuade", "convince", "lie", "deceive", "rumour", "rumor"),
-            "Charisma",
-            "Persuasion",
-            12,
-        ),
-        (("search", "inspect", "investigate", "study"), "Intelligence", "Investigation", 12),
-        (("listen", "notice", "watch", "spot"), "Wisdom", "Perception", 12),
-        (("climb", "force", "break", "lift"), "Strength", "Athletics", 13),
-    ]
-    for words, ability, skill, dc in checks:
-        if any(word in lower for word in words):
+    checks = _FALLBACK_CHECKS
+    for pattern, ability, skill, dc in checks:
+        if pattern.search(lower):
             enemies = ["bandit"] if skill == "Attack" else []
             target_names: list[str] = []
             if enemies:

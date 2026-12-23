@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.3",
+    title: "Smarter backup rules",
+    items: [
+      "When the model's rules reply can't be used, the game picks the check from your own words. It now knows thirteen skills instead of five (Deception, Intimidation, Acrobatics, Sleight of Hand for locks, Survival for tracks, Medicine, Insight, History and more), and it matches whole words only, so \"I believe her\" no longer counts as a lie and breakfast doesn't call for Athletics."
+    ]
+  },
+  {
     version: "0.96.2",
     title: "Mystic Arcanum",
     items: [
