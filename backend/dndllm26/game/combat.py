@@ -1681,7 +1681,17 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     session.add(character)
             session.add(actor)
             continue
-        strikes = 1 if legendary else attacks_for(actor)
+        strikes = (
+            1
+            if legendary
+            else attacks_for(actor)
+            if actor.side == "enemy"
+            else 2
+            if _character_class(session, actor) in EXTRA_ATTACK_CLASSES
+            and _character_level(session, actor) >= 5
+            and "wild_shape" not in _conditions(actor)
+            else 1
+        )
         for strike in range(strikes):
             if strike and (target.defeated or target.current_hp <= 0):
                 standing = [
@@ -2468,6 +2478,9 @@ def flurry_formula(level: int, dex_mod: int) -> str:
     die = martial_arts_die(level).split("d")[1]
     bonus = max(0, dex_mod) * 2
     return f"2d{die}+{bonus}" if bonus else f"2d{die}"
+
+
+EXTRA_ATTACK_CLASSES = frozenset({"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"})
 
 
 def attacks_for(actor: Combatant) -> int:
