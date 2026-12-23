@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.61.0",
+    title: "Seasoned heroes",
+    items: [
+      "Rogues get Reliable Talent at level 7: on a check with a skill you're trained in, a d20 below 10 counts as a 10. The roll says when it kicked in.",
+      "Barbarians get Feral Instinct at level 7: initiative is rolled twice and you keep the better."
+    ]
+  },
+  {
     version: "0.60.1",
     title: "Monk footwork",
     items: ["Monks from level 2 get Patient Defense (Dodge as a bonus action) and Step of the Wind (change lane as a bonus action, with no parting swing)."]

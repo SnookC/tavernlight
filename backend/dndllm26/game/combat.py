@@ -788,9 +788,7 @@ def start_encounter(
                 in {"Fighter", "Rogue", "Ranger", "Barbarian", "Paladin", "Monk"}
                 and not is_ranged(character)
                 else "back",
-                initiative=rng.randint(1, 20)
-                + ability_modifier(character.dexterity)
-                + (5 if "alert" in feats_of(character.resources_json) else 0),
+                initiative=hero_initiative(character, rng),
                 max_hp=character.max_hp,
                 current_hp=character.current_hp,
                 armor_class=character.armor_class
@@ -2579,6 +2577,21 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
 
 
 ARCHERS = frozenset({"goblin", "kobold", "hill_giant", "harpy", "mage"})
+
+
+FERAL_INSTINCT_LEVEL = 7
+
+
+def hero_initiative(character: Character, rng) -> int:
+    """d20 + Dex (+5 with Alert); a barbarian of level 7+ rolls twice and keeps the better."""
+    roll = rng.randint(1, 20)
+    if character.character_class == "Barbarian" and character.level >= FERAL_INSTINCT_LEVEL:
+        roll = max(roll, rng.randint(1, 20))
+    return (
+        roll
+        + ability_modifier(character.dexterity)
+        + (5 if "alert" in feats_of(character.resources_json) else 0)
+    )
 
 
 def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:

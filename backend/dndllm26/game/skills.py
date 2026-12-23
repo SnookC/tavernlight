@@ -74,6 +74,18 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
     return bonus + item_skill_bonus(character, skill)
 
 
+RELIABLE_TALENT_LEVEL = 7
+
+
+def reliable_talent(character: Character | None, skill: str | None) -> bool:
+    """A rogue of level 7 or more treats a d20 below 10 as a 10 on checks with trained skills."""
+    if character is None or not skill or character.character_class != "Rogue":
+        return False
+    if character.level < RELIABLE_TALENT_LEVEL:
+        return False
+    return skill.casefold() in {item.casefold() for item in _trained(character)}
+
+
 def skill_sheet(character: Character) -> dict[str, object]:
     """Every skill's bonus and the Expertise skills, for the hero card."""
     return {

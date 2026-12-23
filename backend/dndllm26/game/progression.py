@@ -451,6 +451,10 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
         gained.append("Improved Critical (crits on 19 or 20)")
     if character_class == "Warlock" and old_level < 2 <= new_level:
         gained.append("Agonizing Blast (Charisma added to Eldritch Blast damage)")
+    if character_class == "Rogue" and old_level < 7 <= new_level:
+        gained.append("Reliable Talent (a d20 below 10 counts as 10 on trained skill checks)")
+    if character_class == "Barbarian" and old_level < 7 <= new_level:
+        gained.append("Feral Instinct (initiative rolled twice, keeping the better)")
     if character_class == "Bard" and old_level < 5 <= new_level:
         gained.append("Font of Inspiration (Bardic Inspiration returns on a short rest)")
     return f"New: {', '.join(gained)}." if gained else ""

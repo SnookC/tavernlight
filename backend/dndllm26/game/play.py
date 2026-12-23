@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from dndllm26.game.skills import ability_check_bonus, skill_bonus, tool_bonus
+from dndllm26.game.skills import ability_check_bonus, reliable_talent, skill_bonus, tool_bonus
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
@@ -966,6 +966,28 @@ def prepare_roll_resolution(
                 natural = kept
             else:
                 natural = dice.rolls[0] if dice.rolls else 0
+            if (
+                pending.purpose != "combat_action"
+                and dice.rolls
+                and natural < 10
+                and reliable_talent(
+                    session.exec(
+                        select(Character).where(
+                            Character.campaign_id == campaign_id,
+                            Character.role == "protagonist",
+                        )
+                    ).first(),
+                    pending.skill,
+                )
+            ):
+                roll_note += f" (Reliable Talent: the {natural} counts as 10)"
+                dice = RollResult(
+                    formula=dice.formula,
+                    rolls=dice.rolls,
+                    modifier=dice.modifier,
+                    total=dice.total - natural + 10,
+                )
+                natural = 10
             outcome = outcome_for(dice.total, pending.dc)
             if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:

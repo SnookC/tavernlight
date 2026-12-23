@@ -55,6 +55,10 @@ def passive_save_features(character: Character) -> list[str]:
     found = []
     if character.character_class == "Barbarian" and character.level >= DANGER_SENSE_LEVEL:
         found.append("Danger Sense (advantage on Dex saves)")
+    if character.character_class == "Rogue" and character.level >= 7:
+        found.append("Reliable Talent (a d20 below 10 counts as 10 on trained skill checks)")
+    if character.character_class == "Barbarian" and character.level >= 7:
+        found.append("Feral Instinct (initiative rolled twice, keeping the better)")
     if character.character_class in EVASION_CLASSES and character.level >= EVASION_LEVEL:
         found.append("Evasion (no damage on a made Dex save, half on a failed one)")
     if character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL:
