@@ -173,3 +173,33 @@ def test_ollama_requests_set_a_context_window_big_enough_for_the_gm_prompt():
 
     asyncio.run(run())
     assert [payload["options"]["num_ctx"] for payload in seen] == [12288, 12288]
+
+
+def test_a_near_miss_structured_reply_is_mended() -> None:
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    reply = {
+        "requires_roll": True,
+        "ability": "Dexterity",
+        "skill": "Saving Throw",
+        "dc": 40,
+        "reason": "Falling rocks",
+        "encounter_enemies": ["space_whale"],
+        "mood": "grim",
+    }
+
+    def endpoint(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(reply)}}]})
+
+    async def run():
+        service = ModelService(
+            Settings(llm_provider="lmstudio", llm_chat_model="story"),
+            transport=httpx.MockTransport(endpoint),
+        )
+        try:
+            decision = await service.chat_structured("system", "prompt", RollDecisionOutput)
+            assert decision.dc == 25 and decision.encounter_enemies == []
+        finally:
+            await service.close()
+
+    asyncio.run(run())

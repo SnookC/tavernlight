@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from datetime import datetime, timezone
 import json
+import logging
 import math
 import ssl
 from time import monotonic
@@ -17,6 +18,9 @@ from pydantic import BaseModel, ValidationError
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.core.settings import Settings
 from dndllm26.llm.providers import Endpoint, configuration, model_id
+from dndllm26.llm.repair import lenient_validate
+
+logger = logging.getLogger(__name__)
 
 StructuredModel = TypeVar("StructuredModel", bound=BaseModel)
 _ROLES = ("narrator", "utility", "embeddings")
@@ -418,6 +422,10 @@ class ModelService:
                 raw = raw.removesuffix("```").strip()
             return schema.model_validate_json(raw)
         except ValidationError as exc:
+            mended = lenient_validate(schema, raw)
+            if mended is not None:
+                logger.info("Mended a near-miss structured reply for %s", schema.__name__)
+                return mended
             message = "The utility model returned data outside the required schema."
             self._mark("utility", "failed", message)
             raise ModelResponseError(message) from exc

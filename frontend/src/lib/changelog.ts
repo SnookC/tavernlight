@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.93.2",
+    title: "Sturdier with small models",
+    items: [
+      "Small local models often get the GM's rules reply nearly right: a DC of 30, a number written as words, a monster name the game doesn't know, an extra field. The game used to throw such a reply away and fall back on its own simple rules. It now mends the slip (a DC is kept between 5 and 25, unknown monsters are dropped) and keeps the GM's call."
+    ]
+  },
+  {
     version: "0.93.1",
     title: "Bows up close",
     items: [
