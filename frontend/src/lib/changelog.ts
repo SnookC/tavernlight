@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.73.0",
+    title: "Share the load",
+    items: [
+      "Give things to each other between fights: open Inventory on the Party tab, choose Give something to another hero, pick the item (coin too) and how many. The story log notes the hand-off.",
+      "Fixed: a fight that began before an update could keep using old weapon damage (a shortbow hitting for 1d8). Fights in progress now use your current weapon."
+    ]
+  },
+  {
     version: "0.72.1",
     title: "What the rules settle, the GM keeps",
     items: ["Fixed: when a fight ended in surrender or defeat, the GM's next scene could forget it had happened. Facts that the rules settle now always reach the GM's memory."]

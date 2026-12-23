@@ -23,6 +23,7 @@ from dndllm26.api.schemas import (
     StyleRequest,
     WieldRequest,
     OrdersRequest,
+    GiveRequest,
     ReviveRequest,
     RestRequest,
     DowntimeRequest,
@@ -456,6 +457,20 @@ def delete_portrait(
 
     remove_portrait(resources.settings.resolved_upload_dir, campaign_id, character_id)
     return {"removed": True}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/give")
+def give(
+    campaign_id: int,
+    character_id: int,
+    payload: GiveRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, bool]:
+    """Hand an item (or coin) to another party member, between fights."""
+    from dndllm26.game.inventory_moves import give_item
+
+    give_item(session, campaign_id, character_id, payload.to, payload.item, payload.amount)
+    return {"given": True}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/orders")

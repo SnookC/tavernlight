@@ -60,6 +60,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "From level 2 a Rogue can Hide (a Stealth roll against 13). While hidden, foes go for someone else and your next attack has advantage.",
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
       "Your Weapon Attack uses your chosen weapon: its damage (a greataxe 1d12, a dagger 1d4) plus your Strength or Dexterity bonus. Carrying more than one? Pick with Fights with under Inventory on the Party tab, between fights.",
+      "Between fights you can hand things to each other (a potion for the healer, coin for a friend) with Give something to another hero, also under Inventory.",
       "Fighters, barbarians, paladins, rangers and rogues (companions too) know their weapon's mastery. A longsword saps the foe (−2 to its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
       "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",

@@ -393,6 +393,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
     ).first()
     if not encounter or encounter.id is None:
         return None
+    if encounter.status == "active":
+        refresh_hero_damage(session, encounter.id)
     recent_events: list[str] = []
     event_rows = session.exec(
         select(GameEvent)
@@ -826,9 +828,7 @@ def start_encounter(
                 + magic["attack"]
                 + fight_attack_bonus(path)
                 + style_attack_bonus(fighting),
-                damage_formula=hero_damage(
-                    character, magic["damage"] + style_damage_bonus(fighting)
-                ),
+                damage_formula=hero_fight_damage(character),
                 save_dc=8
                 + proficiency_bonus(character.level)
                 + ability_modifier(getattr(character, primary)),
@@ -2555,6 +2555,34 @@ def ward_absorb(target: Combatant, damage: int, events: list[str]) -> int:
         + (" and breaks." if resources["ward_hp"] == 0 else ".")
     )
     return damage - soaked
+
+
+def hero_fight_damage(character: Character) -> str:
+    """The hero's weapon damage in a fight: dice, ability, magic and fighting style."""
+    magic = item_bonuses(json.loads(character.inventory_json or "[]"))
+    if attack_ability(character.character_class) not in {"strength", "dexterity"}:
+        magic["damage"] = 0
+    return hero_damage(
+        character, magic["damage"] + style_damage_bonus(style_of(character.resources_json))
+    )
+
+
+def refresh_hero_damage(session: Session, encounter_id: int | None) -> None:
+    """Fights begun under older rules (or before a weapon change) catch up with the hero."""
+    changed = False
+    for item in _combatants(session, encounter_id):
+        if item.character_id is None or item.side != "party":
+            continue
+        character = session.get(Character, item.character_id)
+        if character is None:
+            continue
+        current = hero_fight_damage(character)
+        if item.damage_formula != current:
+            item.damage_formula = current
+            session.add(item)
+            changed = True
+    if changed:
+        session.commit()
 
 
 def _weapon_formula(actor: Combatant) -> str:

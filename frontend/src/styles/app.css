@@ -2394,3 +2394,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .journal-stack input:focus-visible, .journal-stack textarea:focus-visible { outline: 2px solid var(--lavender); outline-offset: 1px; }
 .story-search button, .ask-gm-panel > button, .gm-memory-panel > button { justify-self: end; min-height: 32px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); cursor: pointer; }
 .story-search button:disabled, .ask-gm-panel > button:disabled, .gm-memory-panel > button:disabled { opacity: 0.45; cursor: default; }
+.give-form { margin: 8px 0; }
+.give-form summary { cursor: pointer; color: var(--muted); }
+.give-form label { display: grid; gap: 4px; margin: 6px 0; color: var(--muted); }
+.give-form select, .give-form input { padding: 6px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
+.give-form input { width: 6em; }

@@ -192,6 +192,12 @@ class RollResolveRequest(BaseModel):
     manual_rolls: list[int] | None = Field(default=None, max_length=10)
 
 
+class GiveRequest(BaseModel):
+    item: str = Field(min_length=1, max_length=120)
+    to: int
+    amount: int = Field(default=1, ge=1, le=100000)
+
+
 class OrdersRequest(BaseModel):
     orders: Literal["all_out", "hold_magic"]
 

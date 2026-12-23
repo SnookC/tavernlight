@@ -468,7 +468,7 @@ export function useCampaignPlay(
   const loadFeats = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/feats"), []);
   const loadStyles = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/fighting-styles"), []);
 
-  const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string>) => {
+  const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string | number>) => {
     if (!campaignId) return;
     try {
       await postJson(`/campaigns/${campaignId}/characters/${characterId}/${path}`, body);
@@ -495,6 +495,7 @@ export function useCampaignPlay(
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
     }
   }, [campaignId, refreshDetail]);
+  const give = useCallback((characterId: number, item: string, amount: number, to: number) => characterChoice(characterId, "give", { item, amount, to }), [characterChoice]);
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
@@ -731,6 +732,7 @@ export function useCampaignPlay(
     newOpening,
     clearAsked,
     setOrders,
+    give,
     setWantedMore,
     setHeroGoal,
     uploadPortrait,
