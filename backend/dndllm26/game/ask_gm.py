@@ -31,7 +31,13 @@ RULES = (
     "Short rests are an hour; a long rest is a night's sleep, once a day, and out in the wild it "
     "eats a ration per hero (go hungry and you wake with only half your hit points). "
     "Downtime is a few days "
-    "spent in a safe place working, brewing potions, carousing or researching."
+    "spent in a safe place working, brewing potions, carousing or researching. "
+    "In town the Market button buys gear at Player's Handbook prices and buys it back for half; "
+    "5 sp buys a room at the inn, which makes that night's long rest safe. Shops shut at night. "
+    "Ancestries: halflings reroll a natural 1 on their d20 (Lucky); half-orcs stay up on 1 HP "
+    "instead of dropping, once a long rest (Relentless Endurance); tieflings take half damage from "
+    "fire and dwarves from poison; dragonborn have a Breath Weapon (1d10 at every foe, a few times a "
+    "long rest). Fight actions that can't fail (Dodge, Rage, Bless) need no roll."
 )
 
 

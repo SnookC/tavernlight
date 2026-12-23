@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.4",
+    title: "Ask the GM knows the new rules",
+    items: [
+      "Ask the GM now knows how the Market, a room at the inn, and the ancestry traits work, so \"How does Lucky work?\" gets a straight answer.",
+      "The README lists the newer features.",
+      "Behind the scenes: a new click-through test plays the app like a person would (an opening, a check, the Party and Journal, the Market, Ask the GM, a fight, a rest) and watches for any error in the browser. It came back clean."
+    ]
+  },
+  {
     version: "0.90.3",
     title: "Successors arrive ready",
     items: [

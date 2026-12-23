@@ -22,8 +22,10 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Memory:** a "Story so far" chronicle of older events, a "Previously on…" recap after a
   break, quests that the GM opens and closes, and a map of the places you've been.
 - **Heroes:** all twelve Player's Handbook classes and nine ancestries, each with its signature
-  moves (Rage, Divine Smite, Flurry of Blows, Eldritch Blast, Turn Undead, Uncanny Dodge and more)
-  and the features that come at level 5.
+  moves (Rage, Divine Smite, Flurry of Blows, Eldritch Blast, Innate Sorcery, Divine Spark,
+  Uncanny Dodge and more), uses that grow with level as in the 2024 rules, and ancestry traits
+  that matter (a halfling's luck, a half-orc's Relentless Endurance, a dragonborn's breath,
+  tiefling and dwarf resistances).
 - **Paths:** at level 3 every hero takes one of two subclasses for their class (Champion or
   Battle Master, Assassin or Thief, Evocation or Abjuration and so on), each with a real feature.
   Feats at levels 4 and 8 (fighters also 6, rogues also 10) and fighting styles for fighters,
@@ -61,7 +63,8 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **A world with memory:** groups such as the city watch or a guild remember you as a whole,
   foes who got away hold grudges and come back, the slain stay slain, quests can fail or be
   given up, and after downtime the world has moved on.
-- **Between adventures:** downtime in town for working, brewing potions, carousing or research;
+- **Between adventures:** a Market in town (book prices, sell back for half, a room at the
+  inn for a safe night); downtime for working, brewing potions, carousing or research;
   companions you can order to hold their magic; portraits for your heroes (shown in the vault
   too); and wondrous items like boots of elvenkind and a wand of magic missiles.
 - **Every option at the table:** Grapple, Shove, Help, Hide, Study, Disengage, off-hand
