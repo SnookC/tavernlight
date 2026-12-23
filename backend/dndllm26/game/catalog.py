@@ -594,6 +594,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
     },
     "move_lane": {"label": "Change Lane", "kind": "move", "target": "none"},
     "dodge": {"label": "Dodge", "kind": "condition", "target": "self", "condition": "dodging"},
+    "shove": {"label": "Shove", "kind": "shove", "target": "enemy"},
     "drink_potion": {
         "label": "Drink Healing Potion",
         "kind": "heal",

@@ -63,6 +63,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Fighters, barbarians, paladins, rangers and rogues (companions too) know their weapon's mastery. A longsword saps the foe (−2 to its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
       "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
+      "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
       "Stepping back from the front line to the back gives a foe in the front line a parting swing at you. A rogue's Cunning Action and Misty Step slip away without it.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
       "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too.",

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.47.0",
+    title: "Shove",
+    items: ["Everyone can now Shove in a fight: an Athletics check to knock a foe prone. Until it climbs back up on its turn, everyone hits it more easily and a rogue gets a Sneak Attack opening. Giants, trolls, dragons and other huge foes are too big to shove."]
+  },
+  {
     version: "0.46.0",
     title: "Expertise",
     items: [

@@ -57,6 +57,7 @@ from dndllm26.game.subclasses import (
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.weapons import hero_damage, martial_arts_die
+from dndllm26.game.skills import skill_bonus
 from dndllm26.game.upcast import UPCAST, merge_dice, upcast_formula
 from dndllm26.game.saves import aura_bonus, dex_save_profile
 from dndllm26.game.masteries import (
@@ -430,6 +431,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "weapon_attack",
                     "move_lane",
                     "dodge",
+                    "shove",
                     "flee",
                     *CLASSES[character.character_class]["actions"],
                     *SUBCLASS_ACTIONS.get(subclass_of(character.resources_json) or "", ()),
@@ -452,6 +454,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 if action_id == "move_lane" and "restrained" in _conditions(protagonist):
                     continue
                 if bonus_spent and action_id in BONUS_ACTIONS:
+                    continue
+                if action_id == "shove" and not any(
+                    shove_dc(item) is not None
+                    for item in combatants
+                    if item.side == "enemy" and not item.defeated
+                ):
                     continue
                 if action_id == "sneak_attack" and not any(
                     sneak_attack_ready(protagonist, item, combatants)
@@ -995,6 +1003,8 @@ def prepare_combat_action(
             or target.defeated
         ):
             raise ValidationError("Choose a valid enemy target.")
+        if action_id == "shove" and shove_dc(target) is None:
+            raise ValidationError(f"{target.name} is far too big to shove.")
         if action_id == "sneak_attack" and not sneak_attack_ready(
             actor, target, _combatants(session, encounter_id)
         ):
@@ -1096,6 +1106,8 @@ def prepare_combat_action(
         action_text=action_id.replace("_", " "),
         formula=f"1d20{actor.dexterity_modifier + proficiency_bonus(character.level):+d}"
         if definition.get("kind") == "hide"
+        else f"1d20{skill_bonus(character, 'Athletics'):+d}"
+        if definition.get("kind") == "shove"
         else upcast_formula(_action_roll_formula(actor, definition), action_id, upcast)
         if definition.get("kind") in {"heal", "auto_damage", "area_damage"}
         else _action_roll_formula(actor, definition),
@@ -1108,6 +1120,8 @@ def prepare_combat_action(
             if definition.get("kind") in {"check", "death_save"}
             else HIDE_DC
             if definition.get("kind") == "hide"
+            else (shove_dc(target) or 10)
+            if definition.get("kind") == "shove" and target
             else 1
         ),
         reason=f"Resolve {action_id.replace('_', ' ')}.",
@@ -1212,6 +1226,13 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         for foe in foes:
             session.add(foe)
         _settle_if_decided(session, encounter, events)
+    elif kind == "shove" and target:
+        if roll.outcome == "success":
+            _add_condition(target, "prone")
+            events.append(f"{actor.name} knocks {target.name} prone.")
+        else:
+            events.append(f"{target.name} stands firm against {actor.name}'s shove.")
+        session.add(target)
     elif kind == "hide":
         if roll.outcome == "success":
             _add_condition(actor, "hidden")
@@ -2454,6 +2475,22 @@ def uncanny_dodge(
 
 
 SNEAK_OPENINGS = frozenset({"prone", "restrained", "paralyzed", "stunned", "blinded", "sleeping"})
+
+
+def shove_dc(target: Combatant) -> int | None:
+    """The Athletics DC to shove a foe down: 10 + its saving bonus; great foes can't be shoved."""
+    from dndllm26.game.loot import GREAT_FOES
+
+    if enemy_key(target) in GREAT_FOES or enemy_key(target) in {
+        "owlbear",
+        "ogre",
+        "gelatinous_cube",
+        "brown_bear",
+        "hill_giant",
+        "ettin",
+    }:
+        return None
+    return 10 + foe_save_bonus(target)
 
 
 def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[Combatant]) -> bool:

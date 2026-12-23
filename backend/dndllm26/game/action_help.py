@@ -99,6 +99,12 @@ def describe_action(key: str) -> str:
         else ""
     )
     scaling = " Two damage dice from level 5." if key in CANTRIPS and kind == "attack" else ""
+    if key == "shove":
+        return (
+            "Athletics check to knock a foe prone (DC 10 + its toughness): until it gets up on its "
+            "turn, everyone hits it more easily and a rogue gets a Sneak Attack opening. Too-big "
+            "foes like giants, trolls and dragons can't be shoved."
+        )
     if key == "lay_on_hands":
         return (
             "Heal an ally from a pool of 5 HP per paladin level: it gives exactly what's needed "
