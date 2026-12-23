@@ -51,6 +51,7 @@ def test_a_long_rest_wakes_the_party_next_morning(engine) -> None:
         assert current_time(session, campaign_id) == (2, "morning")
         from dndllm26.game.progression import rest_party
 
+        advance_clock(session, campaign_id, "night")  # a whole day later
         rest_party(session, campaign_id, "long", 0, dice=Calm())
     with Session(engine) as fresh:  # the rest's new day must be saved, not just pending
         assert current_time(fresh, campaign_id) == (3, "morning")

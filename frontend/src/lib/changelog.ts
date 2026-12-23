@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.52.0",
+    title: "One long rest a day",
+    items: ["As in the rules, you can't take another long rest straight after waking from one. Once the day wears on into evening you can sleep again. Short rests are fine any time."]
+  },
+  {
     version: "0.51.1",
     title: "Road talk",
     items: ["When you set off on a journey with companions, one of them may now chat along the way: a joke, a worry, a memory or a remark about the land, true to who they are. Not when trouble is coming, though."]

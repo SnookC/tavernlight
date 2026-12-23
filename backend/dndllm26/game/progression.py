@@ -12,6 +12,7 @@ from dndllm26.db.models import (
     CampaignOpening,
     Character,
     Encounter,
+    GameEvent,
     Quest,
     Turn,
     now_utc,
@@ -125,6 +126,22 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
     )
 
 
+def _rested_this_morning(session: Session, campaign_id: int) -> bool:
+    """One long rest a day: today's rest already happened and it's still morning or afternoon."""
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.fatigue import REST_EVENT
+
+    day, time = current_time(session, campaign_id)
+    if time not in {"dawn", "morning", "afternoon"}:
+        return False
+    last = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == REST_EVENT)
+        .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+    ).first()
+    return last is not None and int(json.loads(last).get("day", -1)) == day
+
+
 def song_of_rest_roll() -> int:
     return roll_formula("1d6").total
 
@@ -159,6 +176,11 @@ def rest_party(
     ).first()
     if active:
         raise ConflictError("The party cannot rest during an active encounter.")
+    if kind == "long" and _rested_this_morning(session, campaign_id):
+        raise ConflictError(
+            "The party only just woke from a long rest. Another one does no good until later "
+            "in the day; a short rest is fine."
+        )
     if kind == "long" and not _safe_to_rest(session, campaign_id):
         roll = roll_formula("1d6", random_source=dice).rolls[0]
         if roll == 1:
