@@ -123,3 +123,48 @@ def test_hidden_heroes_strike_better_and_foes_look_elsewhere(engine) -> None:
         )
         me.lane = "front"
         assert enemy_target(bandit, [me, friend]) is friend
+
+
+def test_anyone_can_hide_from_the_back_lane_as_their_action(engine) -> None:
+    from dndllm26.db.models import Character
+    from dndllm26.game.skills import skill_bonus
+
+    with Session(engine) as session:
+        encounter, hero = _fight(session, "Fighter", level=1)
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "hide" not in ids  # too busy in the front line
+        me = _me(session, encounter)
+        me.lane = "back"
+        session.add(me)
+        session.commit()
+        legal = encounter_detail(session, encounter.campaign_id)["legal_actions"]
+        hide = next(a for a in legal if a["id"] == "hide")
+        assert not hide.get("bonus")
+        pending, events = _do(session, encounter, "hide", None, 18, (15,), "success", "h-any")
+        stealth = skill_bonus(session.get(Character, hero.id), "Stealth")
+        assert pending.formula == f"1d20{stealth:+d}"
+        assert any("slips out of sight" in e for e in events)
+
+
+def test_elven_boots_help_a_hero_hide_in_a_fight(engine) -> None:
+    from dndllm26.db.models import Character
+
+    with Session(engine) as session:
+        encounter, hero = _fight(session, "Fighter", level=1)
+        character = session.get(Character, hero.id)
+        character.inventory_json = json.dumps(["longsword", "boots of elvenkind"])
+        session.add(character)
+        me = _me(session, encounter)
+        me.lane = "back"
+        session.add(me)
+        session.commit()
+        pending, _ = prepare_combat_action(
+            session,
+            campaign_id=encounter.campaign_id,
+            encounter_id=encounter.id,
+            idempotency_key="h-boots",
+            action_id="hide",
+            target_id=None,
+            destination_lane=None,
+        )
+    assert json.loads(pending.context_json)["helped_by"] == "Boots of elvenkind"

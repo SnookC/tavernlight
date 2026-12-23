@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.59.0",
+    title: "Anyone can Hide",
+    items: [
+      "From the back lane, anyone can now spend their action to Hide: a Stealth check (DC 13). Hidden, you're harder to pick out, and your next attack comes from hiding. For a rogue that's a Sneak Attack opening even at level 1.",
+      "Hiding now uses your real Stealth bonus (expertise included), for a rogue's Cunning Action too, and boots or a cloak of elvenkind give advantage on it."
+    ]
+  },
+  {
     version: "0.58.0",
     title: "Wondrous items",
     items: [

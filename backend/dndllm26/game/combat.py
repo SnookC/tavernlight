@@ -442,6 +442,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "shove",
                     "grapple",
                     "disengage",
+                    "hide",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
                     "flee",
                     *CLASSES[character.character_class]["actions"],
@@ -468,6 +469,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 if action_id == "disengage" and protagonist.lane != "front":
+                    continue
+                if action_id == "hide" and (
+                    protagonist.lane != "back" or "hidden" in _conditions(protagonist)
+                ):
                     continue
                 if bonus_spent and action_id in BONUS_ACTIONS:
                     continue
@@ -1043,6 +1048,8 @@ def prepare_combat_action(
         scroll_spell = wand_spell  # fired from an item: no slot, no bonus-action rules
     definition = COMBAT_ACTIONS[action_id]
     target = session.get(Combatant, target_id) if target_id else None
+    if action_id == "hide" and actor.lane != "back":
+        raise ConflictError("There's nowhere to hide in the thick of the front line.")
     if action_id == "disengage":
         if actor.lane != "front":
             raise ConflictError("Disengage is for backing out of the front line.")
@@ -1182,11 +1189,16 @@ def prepare_combat_action(
             actor.resources_json = character.resources_json = json.dumps(flagged)
             session.add(actor)
             session.add(character)
+    if definition.get("kind") == "hide":
+        from dndllm26.game.wondrous import advantage_item
+
+        if helper := advantage_item(character, "Stealth"):
+            context["helped_by"] = helper
     pending = PendingRoll(
         campaign_id=campaign_id,
         action_request_id=request.id,
         action_text=action_id.replace("_", " "),
-        formula=f"1d20{actor.dexterity_modifier + proficiency_bonus(character.level):+d}"
+        formula=f"1d20{skill_bonus(character, 'Stealth'):+d}"
         if definition.get("kind") == "hide"
         else f"1d20{skill_bonus(character, 'Athletics'):+d}"
         if definition.get("kind") in {"shove", "grapple"}

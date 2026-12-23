@@ -64,6 +64,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
       "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
+      "From the back lane anyone can Hide (a Stealth check) to slip out of sight; your next attack comes from hiding, which gives a rogue a Sneak Attack opening.",
       "Disengage backs you out of the front line without the parting swing you'd take from just changing lane.",
       "Grapple grabs a foe with an Athletics check: it has to fight you and can't run, so if its side breaks it is taken captive. Use it on someone you want to question.",
       "Bows and crossbows belong in the back line: archers start there, and shooting from the front line with a foe in your face is at disadvantage.",
