@@ -5,7 +5,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.70.4",
     title: "Find your way around the Journal",
-    items: ["The Journal has grown, so there's now a row of quick jumps at the top (World, Your table, Story, Foes, Map, Log) that stays in view as you scroll."]
+    items: ["The Journal has grown, so there's now a row of quick jumps at the top (World, Your table, Story, Foes, Map, Log) that stays in view as you scroll. Foes and Map appear once there's something in them."]
   },
   {
     version: "0.70.3",

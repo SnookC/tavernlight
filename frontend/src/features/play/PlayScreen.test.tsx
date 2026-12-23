@@ -448,7 +448,8 @@ describe("PlayScreen recovery and accessibility", () => {
     Element.prototype.scrollIntoView = scrolled;
     renderScreen(null, false, {}, "journal", detail);
     const jumps = screen.getByRole("navigation", { name: "Journal sections" });
-    fireEvent.click(within(jumps).getByRole("button", { name: "Foes" }));
+    expect(within(jumps).queryByRole("button", { name: "Foes" })).toBeNull(); // nothing faced yet
+    fireEvent.click(within(jumps).getByRole("button", { name: "Story" }));
     expect(scrolled).toHaveBeenCalled();
   });
 

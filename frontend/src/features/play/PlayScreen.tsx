@@ -338,7 +338,10 @@ export function PlayScreen({
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
-        <JournalJumps />
+        <JournalJumps hidden={[
+          ...((detail.foes_faced?.length ?? 0) === 0 && (detail.foes_at_large?.length ?? 0) === 0 ? ["journal-foes"] : []),
+          ...((detail.map?.places?.length ?? 0) < 2 ? ["journal-map"] : [])
+        ]} />
         <div className="journal-stack">
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
@@ -928,10 +931,10 @@ const JOURNAL_SECTIONS: [string, string][] = [
 ];
 
 /** Quick jumps down the long Journal. */
-function JournalJumps() {
+function JournalJumps({ hidden = [] }: { hidden?: string[] }) {
   return (
     <nav className="journal-jumps" aria-label="Journal sections">
-      {JOURNAL_SECTIONS.map(([id, label]) => (
+      {JOURNAL_SECTIONS.filter(([id]) => !hidden.includes(id)).map(([id, label]) => (
         <button key={id} type="button" className="chip-button"
           onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{label}</button>
       ))}
