@@ -310,6 +310,7 @@ def build_campaign_context(
             clock=clock_label(session, campaign_id),
             new_day=fresh_day(session, campaign_id),
             time_passed=_time_passed(session, campaign_id),
+            foe_returns=_foe_returns(session, campaign_id),
             camp_companion=camp_companion(session, campaign_id),
             foes_at_large=tuple(foes_at_large(session, campaign_id)),
             fallen_foes=tuple(fallen_foes(session, campaign_id)),
@@ -547,6 +548,21 @@ def decode_turn_cursor(value: str) -> tuple[datetime, int]:
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, binascii.Error) as exc:
         raise ValidationError("The history cursor is malformed or unsupported.") from exc
     return created_at, turn_id
+
+
+def _foe_returns(session: Session, campaign_id: int) -> str:
+    """When the day has turned (or downtime passed), a foe at large may come back."""
+    import re
+
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.foes_at_large import foe_returns
+
+    passed = _time_passed(session, campaign_id)
+    if not passed and not fresh_day(session, campaign_id):
+        return ""
+    days = int(match.group(1)) if (match := re.match(r"(\d+) day", passed)) else 1
+    day, _time = current_time(session, campaign_id)
+    return foe_returns(campaign_id, day, days, tuple(foes_at_large(session, campaign_id)))
 
 
 def _time_passed(session: Session, campaign_id: int) -> str:

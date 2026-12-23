@@ -50,6 +50,7 @@ class WorldSnapshot:
     clock: str = ""
     new_day: bool = False
     time_passed: str = ""
+    foe_returns: str = ""
     weather: str = ""
     trouble: bool = False
     avoid: str = ""

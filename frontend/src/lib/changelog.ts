@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.68.1",
+    title: "Grudges",
+    items: ["Foes who got away don't just wait. Each day that passes there's a 1-in-6 chance the most recent one comes looking for you, so long downtime makes it likelier. The GM brings them into the scene, perhaps with friends."]
+  },
+  {
     version: "0.68.0",
     title: "The world moves on",
     items: ["After you spend a few days in downtime, the GM opens your next scene by showing something that changed while you were busy: news, a rumour, or a foe or group making its move."]

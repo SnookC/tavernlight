@@ -91,3 +91,21 @@ def slain_names(session: Session, campaign_id: int) -> set[str]:
         for line in fallen_foes(session, campaign_id, limit=100)
         if line.endswith("(slain)")
     }
+
+
+RETURN_CHANCE_PER_DAY = 6  # one day in six, rolled per day that passes
+
+
+def foe_returns(campaign_id: int, day: int, days_passed: int, foes: tuple[str, ...]) -> str:
+    """The foe at large (the newest grudge) who comes back today, or ''. Each day that passed
+    is a 1-in-6 chance; the answer is fixed for a given day, like the weather."""
+    import hashlib
+
+    if not foes:
+        return ""
+    for offset in range(max(1, days_passed)):
+        seed = f"{campaign_id}:{day - offset}:return"
+        roll = int(hashlib.sha256(seed.encode()).hexdigest(), 16) % RETURN_CHANCE_PER_DAY
+        if roll == 0:
+            return foes[0].split(" (")[0]
+    return ""
