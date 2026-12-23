@@ -7,9 +7,10 @@ from datetime import datetime, timezone
 
 from sqlmodel import Session, select
 
-from dndllm26.db.models import Encounter, GameEvent, Turn
+from dndllm26.db.models import Campaign, Encounter, GameEvent, Turn, now_utc
 from dndllm26.game.campaigns import add_event
 from dndllm26.game.deeds import DEEDS
+from dndllm26.game.inventory import COIN_ORDER, COIN_VALUES, parse_entry
 
 END = "session_end"
 _DEED_TITLES = {deed.id: deed.title for deed in DEEDS}
@@ -79,9 +80,7 @@ def night_tally(session: Session, campaign_id: int) -> dict[str, object]:
         "moves": sum(turn.speaker == "Player" for turn in turns),
         "fights_won": sum(fight.status == "victory" for fight in fights),
         "fights_other": sum(fight.status != "victory" for fight in fights),
-        "loot": [
-            str(item) for payload in payloads("loot_found") for item in payload.get("items", [])
-        ][:30],
+        "loot": _loot([str(item) for p in payloads("loot_found") for item in p.get("items", [])]),
         "quests_done": [
             str(p.get("title", "")) for p in payloads("quest_completed") if p.get("title")
         ],
@@ -100,8 +99,26 @@ def night_tally(session: Session, campaign_id: int) -> dict[str, object]:
     }
 
 
+def _loot(items: list[str]) -> list[str]:
+    """Coins added up by kind (largest first), then everything else as found."""
+    coins: dict[str, int] = {}
+    other: list[str] = []
+    for item in items:
+        parsed = parse_entry(item)
+        if parsed and parsed[0] in COIN_VALUES:
+            coins[parsed[0]] = coins.get(parsed[0], 0) + parsed[1]
+        else:
+            other.append(item)
+    totals = [f"{coins[kind]} {kind}" for kind in COIN_ORDER if coins.get(kind)]
+    return (totals + other)[:30]
+
+
 def end_session(session: Session, campaign_id: int) -> dict[str, object]:
     tally = night_tally(session, campaign_id)
     add_event(session, campaign_id, END, tally)
+    campaign = session.get(Campaign, campaign_id)
+    if campaign is not None:
+        campaign.updated_at = now_utc()  # so the vault picks up tonight's tally
+        session.add(campaign)
     session.commit()
     return tally

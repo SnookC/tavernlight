@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.74.1",
+    title: "Nights in the vault",
+    items: [
+      "Call it a night adds up the coins you found (25 sp, not 13 sp, 12 sp) and writes Tonight at the table at the top of that day's session note in your Obsidian vault."
+    ]
+  },
+  {
     version: "0.74.0",
     title: "Call it a night",
     items: [

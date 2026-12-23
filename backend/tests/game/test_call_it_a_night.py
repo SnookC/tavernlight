@@ -76,3 +76,12 @@ def test_call_it_a_night_route(settings) -> None:
     assert response.status_code == 200, response.text
     assert response.json()["moves"] == 3 and "backup" in response.json()
     assert missing.status_code == 404
+
+
+def test_coins_found_are_added_up(engine) -> None:
+    with Session(engine) as session:
+        cid = make_party(session)
+        add_event(session, cid, "loot_found", {"items": ["13 sp", "rope"], "claimed": True})
+        add_event(session, cid, "loot_found", {"items": ["12 sp", "2 gp"], "claimed": True})
+        session.commit()
+        assert night_tally(session, cid)["loot"] == ["2 gp", "25 sp", "rope"]

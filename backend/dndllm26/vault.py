@@ -94,6 +94,24 @@ def _deeds_section(session, campaign_id: int) -> str:
     return "\n## Deeds\n\n" + "".join(f"- 🏅 **{d['title']}**: {d['how']}\n" for d in earned)
 
 
+def _night_section(tally: dict) -> str:
+    """'Tonight at the table' for a session note, from a Call it a night tally."""
+    counts = [f"{tally.get('moves', 0)} moves", f"{tally.get('fights_won', 0)} fights won"]
+    if tally.get("fights_other"):
+        counts.append(f"{tally['fights_other']} other fights")
+    parts = [f"## Tonight at the table\n\n{' · '.join(counts)}"]
+    for title, key in (
+        ("Levels", "levels"),
+        ("Quests finished", "quests_done"),
+        ("New quests", "quests_new"),
+        ("Deeds", "deeds"),
+        ("Found", "loot"),
+    ):
+        if tally.get(key):
+            parts.append(f"**{title}:** " + ", ".join(str(item) for item in tally[key]))
+    return "\n\n".join(parts)
+
+
 def _tally_table(tally: dict[str, int]) -> str:
     rows = "".join(f"| {label} | {tally.get(key, 0)} |\n" for key, label in _TALLY_ROWS)
     return "\n## Adventure so far\n\n| | |\n|---|---|\n" + rows
@@ -482,6 +500,16 @@ class CampaignVault:
             )
             changed += write_note(base / "Places" / f"{safe_name(place)}.md", note)
 
+        nights: dict[str, list[str]] = {}
+        for event in session.exec(
+            select(GameEvent)
+            .where(GameEvent.campaign_id == campaign.id, GameEvent.event_type == "session_end")
+            .order_by(GameEvent.created_at, GameEvent.id)
+        ).all():
+            day = _as_local(event.created_at).strftime("%Y-%m-%d")
+            nights.setdefault(day, []).append(
+                _night_section(json.loads(event.payload_json or "{}"))
+            )
         for day, day_turns in days.items():
             lines = []
             for turn in day_turns:
@@ -497,6 +525,7 @@ class CampaignVault:
             note = (
                 _frontmatter({"type": "session", "campaign": campaign.title, "date": day})
                 + f"\n# {campaign.title} · {day}\n\nBack to [[{folder_name}]]\n\n"
+                + "".join(f"{night}\n\n" for night in nights.get(day, []))
                 + "\n\n".join(lines)
                 + "\n"
             )

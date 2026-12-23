@@ -320,3 +320,33 @@ def test_portraits_reach_the_vault(settings, tmp_path) -> None:
         note = (base / "Party" / f"{name}.md").read_text("utf-8")
         assert f"![[Portraits/{name}.png|240]]" in note
         assert (base / "Portraits" / f"{name}.png").read_bytes() == png
+
+
+def test_a_night_called_shows_at_the_top_of_that_days_session_note(settings, tmp_path) -> None:
+    from dndllm26.game.sessions import end_session
+
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Night Watch")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            for text in ("I knock.", "I listen.", "I wait."):
+                session.add(Turn(campaign_id=campaign_id, speaker="Player", content=text))
+            session.add(
+                GameEvent(
+                    campaign_id=campaign_id,
+                    event_type="quest_completed",
+                    payload_json=json.dumps({"title": "Reach the gate"}),
+                )  # fmt: skip
+            )
+            session.commit()
+            since: dict = {}
+            sync_all(engine, vault, since)
+            end_session(session, campaign_id)
+        sync_all(engine, vault, since)  # the night alone is enough to refresh the vault
+        note = next((vault / "Campaigns" / "Night Watch" / "Sessions").glob("*.md")).read_text(
+            "utf-8"
+        )
+    assert "## Tonight at the table" in note
+    assert "3 moves" in note and "Reach the gate" in note
+    assert note.index("## Tonight at the table") < note.index("I knock.")
