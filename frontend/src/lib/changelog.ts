@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.71.0",
+    title: "Try another opening",
+    items: ["Not grabbed by how a new adventure starts? Before your first move, Try another opening (above the scene) has the GM open it a different way."]
+  },
+  {
     version: "0.70.6",
     title: "One look for the Journal",
     items: ["Every text box and button in the Journal now has the same dark look, so the story search, notes and Ask the GM boxes no longer look like they came from another app."]

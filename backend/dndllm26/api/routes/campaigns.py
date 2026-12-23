@@ -583,6 +583,17 @@ def forget_npc(
     return {"forgotten": True}
 
 
+@router.post("/{campaign_id}/opening/reset")
+def new_opening(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, bool]:
+    """Before the first move: throw away the opening scene so a new one can be told."""
+    from dndllm26.game.openings import reset_opening
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    reset_opening(session, campaign_id)
+    return {"reset": True}
+
+
 @router.post("/{campaign_id}/retell")
 def retell_scene(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, str]:
     """Undo the telling of the last scene (when only the telling changed); returns the move to

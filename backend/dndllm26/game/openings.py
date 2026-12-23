@@ -158,3 +158,45 @@ def recover_openings(engine) -> int:
         if rows:
             session.commit()
         return len(rows)
+
+
+def reset_opening(session: Session, campaign_id: int) -> None:
+    """Throw away the opening scene so a new one can be told; only before the first move."""
+    from dndllm26.db.models import ActionRequest, GameEvent
+
+    playable_campaign(session, campaign_id)
+    opening = session.exec(
+        select(CampaignOpening).where(CampaignOpening.campaign_id == campaign_id)
+    ).first()
+    if opening is None or opening.status != "complete":
+        raise ConflictError("There's no finished opening scene to replace.")
+    if session.exec(
+        select(ActionRequest.id).where(ActionRequest.campaign_id == campaign_id)
+    ).first():
+        raise ConflictError("The story has already begun, so the opening stays.")
+    for turn in session.exec(
+        select(Turn).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+    ).all():
+        session.delete(turn)
+    for event in session.exec(
+        select(GameEvent).where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type == "campaign_intro_generated",
+        )
+    ).all():
+        session.delete(event)
+    from dndllm26.db.models import Campaign
+
+    campaign = session.get(Campaign, campaign_id)
+    state = get_or_create_world_state(session, campaign_id)
+    state.current_location = "Campaign opening"
+    state.active_objective = "Establish the first scene."
+    state.scene_summary = f"{campaign.setting} Tone: {campaign.tone}" if campaign else ""
+    state.facts_json = "[]"
+    state.npcs_json = "[]"
+    session.add(state)
+    opening.status = "needed"
+    opening.idempotency_key = None
+    opening.updated_at = now_utc()
+    session.add(opening)
+    session.commit()

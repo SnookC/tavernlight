@@ -113,6 +113,7 @@ export function PlayScreen({
   onAbandonQuest,
   onForgetPerson,
   onRetell,
+  onNewOpening,
   onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
@@ -169,6 +170,7 @@ export function PlayScreen({
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
   onRetell?: () => Promise<void>;
+  onNewOpening?: () => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
   onOpenJournal: () => void;
@@ -286,6 +288,7 @@ export function PlayScreen({
               streaming={state.streaming}
               turns={view.turns}
               onRetell={onRetell && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onRetell : undefined}
+              onNewOpening={onNewOpening && !state.pendingRoll && !state.retry && mutationPending === null ? onNewOpening : undefined}
             />
             </>
           )}
@@ -519,14 +522,18 @@ function SceneViewport({
   phase,
   streaming,
   turns,
-  onRetell
+  onRetell,
+  onNewOpening
 }: {
   draft: string;
   phase: PlayState["phase"];
   streaming: boolean;
   turns: Turn[];
   onRetell?: () => Promise<void>;
+  onNewOpening?: () => Promise<void>;
 }) {
+  const onlyOpening = Boolean(onNewOpening) && !streaming && turns.some((turn) => turn.speaker === "DM")
+    && !turns.some((turn) => turn.speaker === "Player");
   const [retelling, setRetelling] = useState(false);
   const lastTurn = turns[turns.length - 1];
   // Only a scene that answered a move of yours (not the opening, not a roll) can be told again.
@@ -557,6 +564,11 @@ function SceneViewport({
           title="Didn't come out right? The GM tells this scene again. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
           onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
           {retelling ? "Retelling..." : "Tell it again"}
+        </button>}
+        {onlyOpening && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
+          title="Not grabbed by this start? The GM opens the adventure a different way."
+          onClick={async () => { setRetelling(true); try { await onNewOpening?.(); } finally { setRetelling(false); } }}>
+          {retelling ? "Starting over..." : "Try another opening"}
         </button>}
       </div>
       <div className="scene-content" ref={contentRef}>

@@ -453,6 +453,13 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(scrolled).toHaveBeenCalled();
   });
 
+  test("before the first move, the opening can be tried again", () => {
+    const onNewOpening = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, null, detail, { onNewOpening });
+    fireEvent.click(screen.getByRole("button", { name: "Try another opening" }));
+    expect(onNewOpening).toHaveBeenCalled();
+  });
+
   test("the latest scene can be told again", () => {
     const onRetell = vi.fn(async () => undefined);
     const answered = { ...detail, turns: [

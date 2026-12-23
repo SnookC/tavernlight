@@ -3,15 +3,15 @@
     "file": "assets/adventure-DUHKLlDg.js",
     "name": "adventure"
   },
-  "_trash-YEIpk9mn.js": {
-    "file": "assets/trash-YEIpk9mn.js",
+  "_trash-B9Yc-YzS.js": {
+    "file": "assets/trash-B9Yc-YzS.js",
     "name": "trash",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "assets/index-CyE9xoQL.js",
+    "file": "assets/index-1tKvDznW.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -33,7 +33,7 @@
     "isDynamicEntry": true
   },
   "src/features/campaigns/CreateCampaignDialog.tsx": {
-    "file": "assets/CreateCampaignDialog-CrECLOPK.js",
+    "file": "assets/CreateCampaignDialog-DRAve98S.js",
     "name": "CreateCampaignDialog",
     "src": "src/features/campaigns/CreateCampaignDialog.tsx",
     "isDynamicEntry": true,
@@ -43,28 +43,28 @@
     ]
   },
   "src/features/heroes/HeroManager.tsx": {
-    "file": "assets/HeroManager-xmIGFu42.js",
+    "file": "assets/HeroManager-C9HDbGdk.js",
     "name": "HeroManager",
     "src": "src/features/heroes/HeroManager.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_trash-YEIpk9mn.js"
+      "_trash-B9Yc-YzS.js"
     ]
   },
   "src/features/lore/LorePanel.tsx": {
-    "file": "assets/LorePanel-UMo4FwU0.js",
+    "file": "assets/LorePanel-BHyin4HI.js",
     "name": "LorePanel",
     "src": "src/features/lore/LorePanel.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_trash-YEIpk9mn.js",
+      "_trash-B9Yc-YzS.js",
       "_adventure-DUHKLlDg.js"
     ]
   },
   "src/features/settings/ModelSettingsPanel.tsx": {
-    "file": "assets/ModelSettingsPanel-Cl4t-IMW.js",
+    "file": "assets/ModelSettingsPanel-CRlDqZ9a.js",
     "name": "ModelSettingsPanel",
     "src": "src/features/settings/ModelSettingsPanel.tsx",
     "isDynamicEntry": true,

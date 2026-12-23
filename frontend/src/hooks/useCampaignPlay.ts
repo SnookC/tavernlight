@@ -631,6 +631,18 @@ export function useCampaignPlay(
     if (action) await submitAction(action);
   }, [campaignId, mutationPending, refreshDetail, state.pendingRoll, state.retry, state.streaming, submitAction]);
 
+  const newOpening = useCallback(async () => {
+    if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/opening/reset`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+      return;
+    }
+    await runOperation({ kind: "opening", campaignId, idempotencyKey: createIdempotencyKey() }, false);
+  }, [campaignId, mutationPending, refreshDetail, runOperation, state.pendingRoll, state.retry, state.streaming]);
+
   const forgetPerson = useCallback(async (name: string) => {
     if (!campaignId) return;
     try {
@@ -706,6 +718,7 @@ export function useCampaignPlay(
     abandonQuest,
     forgetPerson,
     retell,
+    newOpening,
     setOrders,
     setWantedMore,
     setHeroGoal,
