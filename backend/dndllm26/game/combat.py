@@ -4072,6 +4072,9 @@ def _yield(session: Session, encounter: Encounter, actor: Combatant, events: lis
     ).first()
     if state:
         fact = f"The party surrendered to {captors} and was taken captive."
+        from dndllm26.game.gm_memory import rule_fact
+
+        rule_fact(session, encounter.campaign_id, fact)
         state.current_location = f"Held captive by {captors}"
         state.active_objective = "Find a way out of captivity: talk, bargain, wait or escape."
         facts = [item for item in json.loads(state.facts_json or "[]") if item != fact]
@@ -4109,6 +4112,9 @@ def _recover_party(session: Session, encounter: Encounter, events: list[str], re
             facts.append(reason)
         state.facts_json = json.dumps(facts[-20:])
         session.add(state)
+        from dndllm26.game.gm_memory import rule_fact
+
+        rule_fact(session, encounter.campaign_id, reason)
     events.append(reason)
 
 

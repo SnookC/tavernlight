@@ -46,3 +46,24 @@ def test_no_yielding_to_wolves(engine) -> None:
             return
         legal = {a["id"] for a in encounter_detail(session, cid)["legal_actions"]}
     assert "surrender" not in legal
+
+
+def test_the_surrender_survives_the_gms_next_scene(engine) -> None:
+    from tests.game.test_gm_quests import _turn
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Rogue", level=1)
+        _act(session, encounter, "surrender", "yield-2")
+        cid = encounter.campaign_id
+        from dndllm26.db.models import CampaignOpening
+
+        opening = session.exec(
+            select(CampaignOpening).where(CampaignOpening.campaign_id == cid)
+        ).one()
+        opening.status = "complete"
+        session.add(opening)
+        session.commit()
+        _turn(session, cid, "after-yield", facts=("The guard smirks",))
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        facts = json.loads(state.facts_json)
+    assert any("surrendered" in fact for fact in facts)

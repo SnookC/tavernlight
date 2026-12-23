@@ -18,6 +18,38 @@ MAX_FACT_LENGTH = 160
 
 
 PIN_EVENT = "pinned_facts"
+RULED_FACT_EVENT = "ruled_fact"
+
+
+def rule_fact(session: Session, campaign_id: int, text: str) -> None:
+    """A fact the rules settled (a surrender, a defeat). The GM's next scene can't drop it."""
+    add_event(session, campaign_id, RULED_FACT_EVENT, {"text": text[:MAX_FACT_LENGTH]})
+
+
+def ruled_since_last_scene(session: Session, campaign_id: int) -> list[str]:
+    from sqlmodel import col, select
+
+    from dndllm26.db.models import GameEvent
+
+    last_scene = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "dm_response")
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    return [
+        str(json.loads(payload).get("text", ""))
+        for payload in session.exec(
+            select(GameEvent.payload_json)
+            .where(
+                GameEvent.campaign_id == campaign_id,
+                GameEvent.event_type == RULED_FACT_EVENT,
+                GameEvent.id > (last_scene or 0),
+            )
+            .order_by(col(GameEvent.id))
+        ).all()
+    ]
+
+
 MAX_PINS = 5
 
 

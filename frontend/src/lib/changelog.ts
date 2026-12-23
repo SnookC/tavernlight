@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.72.1",
+    title: "What the rules settle, the GM keeps",
+    items: ["Fixed: when a fight ended in surrender or defeat, the GM's next scene could forget it had happened. Facts that the rules settle now always reach the GM's memory."]
+  },
+  {
     version: "0.72.0",
     title: "Surrender",
     items: ["Fighting people who could take you prisoner (guards, bandits, cultists), you can now Surrender instead of fighting to the bitter end. The fight stops, nobody gets hurt, and the party is taken captive. What happens next is up to your captors, and to you: talk, bargain, wait or escape."]

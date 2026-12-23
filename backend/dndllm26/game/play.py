@@ -744,8 +744,12 @@ def persist_narrative(
     state.choices_json = json.dumps(list(world_update.choices), ensure_ascii=False)
     from dndllm26.game.gm_memory import keep_pinned
 
+    from dndllm26.game.gm_memory import ruled_since_last_scene
+
+    ruled = ruled_since_last_scene(session, request.campaign_id)
+    told = [fact for fact in world_update.facts if fact not in ruled]
     state.facts_json = json.dumps(
-        keep_pinned(session, request.campaign_id, list(world_update.facts)), ensure_ascii=False
+        keep_pinned(session, request.campaign_id, [*told, *ruled]), ensure_ascii=False
     )
     state.npcs_json = json.dumps(list(world_update.npcs), ensure_ascii=False)
     state.updated_at = now_utc()
