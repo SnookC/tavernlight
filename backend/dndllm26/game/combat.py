@@ -2167,6 +2167,13 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     if character:
                         character.current_hp = target.current_hp
                         session.add(character)
+            elif not (
+                actor.side == "party"
+                and companion_cantrip_miss(
+                    _character_class(session, actor), actor.name, target, events
+                )
+            ):
+                events.append(f"{actor.name} misses {target.name}.")
         if not legendary:
             _remove_condition(actor, "restrained")
         session.add(actor)
@@ -4517,3 +4524,14 @@ def spark_dice(character: Character) -> str:
         if wisdom
         else f"{2 if character.level >= 7 else 1}d8"
     )
+
+
+def companion_cantrip_miss(
+    character_class: str, name: str, target: Combatant, events: list[str]
+) -> bool:
+    """A caster companion's missed cantrip, named for what it was."""
+    spell = COMPANION_CANTRIPS.get(character_class)
+    if not spell:
+        return False
+    events.append(f"{name}'s {spell} misses {target.name}.")
+    return True

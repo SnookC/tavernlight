@@ -168,3 +168,33 @@ def test_tough_monsters_save_better_than_mindless_ones() -> None:
         [_c("young_blue_dragon"), _c("goblin")], 15, "Web", events, dice=Rolls(10, 10)
     )
     assert [c.name for c in caught] == ["Goblin"]
+
+
+def test_a_foe_that_misses_says_so(engine, monkeypatch) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Character, Combatant
+
+    from dndllm26.game import combat
+    from dndllm26.game.dice import RollResult
+    from tests.game.party import make_party
+
+    session = Session(engine)
+    campaign_id = make_party(session, companions=0)
+    encounter = combat.start_encounter(session, campaign_id, ["bandit"])
+    for item in session.exec(select(Combatant).where(Combatant.encounter_id == encounter.id)):
+        if item.side == "party":
+            item.armor_class = 40  # nothing short of a natural 20 lands
+        else:
+            item.initiative = 99
+        session.add(item)
+    session.flush()
+    monkeypatch.setattr(combat, "roll_formula",
+                        lambda formula, **k: RollResult(formula, [5], 0, 5 + 3)
+                        if formula.startswith("1d20") else RollResult(formula, [1], 0, 1))  # fmt: skip
+    events: list[str] = []
+    encounter.turn_index = 0
+    combat._run_automatic_turns(session, encounter, events)
+    hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).first()
+    assert any(e.startswith("Bandit misses") for e in events), events
+    assert hero is not None

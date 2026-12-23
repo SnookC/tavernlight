@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.5",
+    title: "Misses are shown",
+    items: [
+      "When a foe or a companion swung and missed in the main part of their turn, the fight log said nothing, so it looked as if foes hit you almost every time. Every miss now gets its line (\"Bandit misses Mira.\"), and a companion's missed cantrip is named (\"Brin's Sacred Flame misses the Bandit.\").",
+      "Found while measuring how often foes really hit in the playtests."
+    ]
+  },
+  {
     version: "0.90.4",
     title: "Ask the GM knows the new rules",
     items: [
