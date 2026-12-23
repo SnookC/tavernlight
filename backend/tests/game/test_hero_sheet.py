@@ -29,6 +29,7 @@ def test_a_hero_sheet_lists_what_a_player_writes_on_paper(engine) -> None:
     assert "- healing potion (2)" in text and "- 12 gp" in text
     assert "Conditions: poisoned" in text
     assert "Passive Perception" in text
+    assert "- Weapon: mace (1d6" in text  # clerics swing with the better of Str and Dex
 
 
 def test_the_gm_knows_each_heros_class_features_and_uses_left(engine) -> None:

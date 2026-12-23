@@ -69,7 +69,8 @@ def test_styles_change_the_fight_numbers(engine) -> None:
     plain = fighter("")
     assert fighter("defense")[0] == plain[0] + 1
     assert fighter("archery")[1] == plain[1] + 2
-    assert fighter("dueling")[2] == "1d8+4"
+    dice, bonus = plain[2].split("+")
+    assert fighter("dueling")[2] == f"{dice}+{int(bonus) + 2}"
 
 
 def test_companions_take_a_style_and_it_survives_a_long_rest(engine) -> None:

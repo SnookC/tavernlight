@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.33.0",
+    title: "Weapons hit like weapons",
+    items: [
+      "A Weapon Attack now deals the weapon's own damage plus your Strength or Dexterity bonus, as in the rules, instead of the same 1d8+2 for everyone. A greataxe hits for 1d12, a greatsword for 2d6, a rapier for 1d8, a shortbow or shortsword for 1d6 and a dagger for 1d4. Spellcasters use the better of Strength and Dexterity, and monks use their martial arts die once it beats their weapon.",
+      "It uses the first weapon in your pack, so put the one you fight with first. The Weapon Attack button and your hero sheet show the damage."
+    ]
+  },
+  {
     version: "0.32.0",
     title: "Campfire talk",
     items: ["After a long rest, the next scene opens with a short campfire moment: one of your companions shares a memory, a worry, a hope or what they make of recent events, true to their backstory. Companions take turns, so each one gets a chance to open up over the campaign."]

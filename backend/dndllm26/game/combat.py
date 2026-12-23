@@ -56,6 +56,7 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.weapons import hero_damage
 from dndllm26.game.masteries import (
     mastery_note,
     mastery_on_hit,
@@ -670,7 +671,9 @@ def start_encounter(
                 + magic["attack"]
                 + fight_attack_bonus(path)
                 + style_attack_bonus(fighting),
-                damage_formula=f"1d8+{2 + magic['damage'] + style_damage_bonus(fighting)}",
+                damage_formula=hero_damage(
+                    character, magic["damage"] + style_damage_bonus(fighting)
+                ),
                 save_dc=8
                 + proficiency_bonus(character.level)
                 + ability_modifier(getattr(character, primary)),

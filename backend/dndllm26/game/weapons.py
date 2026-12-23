@@ -1,0 +1,70 @@
+"""What a hero's Weapon Attack deals: the weapon in their pack plus their attack ability.
+
+The first weapon in the pack is the one they fight with. Fighters, rogues and other martial
+heroes add their attack ability (Strength or Dexterity); spellcasters swing with the better of
+the two. Monks may use their martial arts die instead when it is bigger. A hero with no weapon
+fights with whatever is at hand (1d4).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from dndllm26.db.models import Character
+from dndllm26.game.catalog import ability_modifier, attack_ability
+from dndllm26.game.inventory import parse_entry
+
+WEAPON_DICE: dict[str, str] = {
+    "dagger": "1d4", "club": "1d4", "sling": "1d4", "dart": "1d4", "whip": "1d4",
+    "sickle": "1d4", "light hammer": "1d4",
+    "handaxe": "1d6", "javelin": "1d6", "mace": "1d6", "quarterstaff": "1d6", "spear": "1d6",
+    "shortsword": "1d6", "scimitar": "1d6", "shortbow": "1d6", "hand crossbow": "1d6",
+    "light crossbow": "1d8", "longsword": "1d8", "rapier": "1d8", "battleaxe": "1d8",
+    "warhammer": "1d8", "flail": "1d8", "morningstar": "1d8", "war pick": "1d8",
+    "trident": "1d8", "longbow": "1d8", "greatclub": "1d8",
+    "heavy crossbow": "1d10", "glaive": "1d10", "halberd": "1d10", "pike": "1d10",
+    "lance": "1d10",
+    "greataxe": "1d12", "greatsword": "2d6", "maul": "2d6",
+}  # fmt: skip
+BARE_HANDS = "1d4"
+_PLUS = re.compile(r"^\+[1-3]\s+")
+
+
+def main_weapon(character: Character) -> tuple[str, str]:
+    """The weapon the hero fights with and its dice; ('', '1d4') with none."""
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(entry)
+        if not parsed:
+            continue
+        name = _PLUS.sub("", parsed[0]).strip()
+        if name in WEAPON_DICE:
+            return name, WEAPON_DICE[name]
+    return "", BARE_HANDS
+
+
+def martial_arts_die(level: int) -> str:
+    return "1d10" if level >= 11 else "1d8" if level >= 5 else "1d6"
+
+
+def _average(dice: str) -> float:
+    count, sides = (int(part) for part in dice.split("d"))
+    return count * (sides + 1) / 2
+
+
+def hero_damage(character: Character, bonus: int = 0) -> str:
+    """'1d8+3': weapon dice plus attack ability (and any magic or style bonus)."""
+    _name, dice = main_weapon(character)
+    if character.character_class == "Monk":
+        art = martial_arts_die(character.level)
+        if _average(art) > _average(dice):
+            dice = art
+    ability = attack_ability(character.character_class)
+    if ability in {"strength", "dexterity"}:
+        modifier = ability_modifier(int(getattr(character, ability)))
+    else:
+        modifier = max(
+            ability_modifier(int(character.strength)), ability_modifier(int(character.dexterity))
+        )
+    total = max(0, modifier) + bonus
+    return f"{dice}+{total}" if total > 0 else dice

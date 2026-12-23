@@ -139,8 +139,8 @@ def test_a_plain_sword_does_half_to_a_gargoyle_but_a_magic_one_does_not(
         first.status = "victory"
         session.add(first)
         session.commit()
-        # Extra Attack: two blows of 1d8+2 (all 4s) = 12, halved to 6; magic: 2 x 7 = 14 in full.
-        for pack, expected_hp in ((["longsword"], 52 - 6), (["+1 longsword"], 52 - 14)):
+        # Extra Attack: two blows of 1d8+3 (all 4s) = 14, halved to 7; magic: 2 x 8 = 16 in full.
+        for pack, expected_hp in ((["longsword"], 52 - 7), (["+1 longsword"], 52 - 16)):
             hero = session.get(Character, me.id)
             hero.inventory_json = json.dumps(pack)
             session.add(hero)

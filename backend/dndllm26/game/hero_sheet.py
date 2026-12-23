@@ -18,6 +18,17 @@ from dndllm26.game.subclasses import subclass_name, subclass_of
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 
 
+def _weapon_line(character: Character) -> str:
+    from dndllm26.game.masteries import mastery_note
+    from dndllm26.game.weapons import hero_damage, main_weapon
+
+    name, _dice = main_weapon(character)
+    magic = item_bonuses(json.loads(character.inventory_json or "[]"))["damage"]
+    line = f"{name or 'whatever is at hand'} ({hero_damage(character, magic)})"
+    note = mastery_note(character)
+    return f"{line}; {note}" if note else line
+
+
 def sheet_markdown(session: Session, character: Character) -> str:
     del session  # kept for symmetry with the other exports
     skills = json.loads(character.skills_json or "[]")
@@ -59,6 +70,7 @@ def sheet_markdown(session: Session, character: Character) -> str:
         if not magic_ac
         else f"- AC: {character.armor_class + magic_ac} (with magic items)",
         f"- Speed: {character.speed} ft",
+        f"- Weapon: {_weapon_line(character)}",
         f"- Proficiency bonus: +{proficiency_bonus(character.level)}",
         f"- Passive Perception: {passive}",
         "",

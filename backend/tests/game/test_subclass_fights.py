@@ -116,7 +116,7 @@ def test_a_battle_master_spends_a_superiority_die_on_a_hit(engine, monkeypatch) 
         session.commit()
         _act(session, encounter, "weapon_attack", foe.id)
         session.refresh(foe)
-        assert foe.current_hp == 40 - (6 + 4)  # 1d8+2 at all 4s, plus a d8 superiority die
+        assert foe.current_hp == 40 - (7 + 4)  # 1d8+3 at all 4s, plus a d8 superiority die
         session.refresh(hero)
         assert json.loads(hero.resources_json)["class_uses"]["superiority"] == 3
 

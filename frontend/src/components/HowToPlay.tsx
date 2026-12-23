@@ -59,6 +59,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball with Counterspell, spending a 3rd-level slot.",
       "From level 2 a Rogue can Hide (a Stealth roll against 13). While hidden, foes go for someone else and your next attack has advantage.",
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
+      "Your Weapon Attack uses the first weapon in your pack: its damage (a greataxe 1d12, a dagger 1d4) plus your Strength or Dexterity bonus.",
       "Fighters, barbarians, paladins, rangers and rogues know their weapon's mastery. A longsword saps the foe (−2 to its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
       "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too.",
