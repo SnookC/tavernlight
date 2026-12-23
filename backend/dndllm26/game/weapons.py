@@ -57,6 +57,11 @@ def offhand_weapon(character: Character) -> tuple[str, str] | None:
     main, _dice = main_weapon(character)
     if main not in LIGHT:
         return None
+    from dndllm26.game.masteries import weapon_mastery
+
+    mastery = weapon_mastery(character)
+    if mastery and mastery[1] == "nick":
+        return None  # Nick already makes the off-hand swing part of the attack
     seen_main = False
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(entry)
