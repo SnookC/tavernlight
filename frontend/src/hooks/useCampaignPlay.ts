@@ -577,6 +577,19 @@ export function useCampaignPlay(
     }
   }, [campaignId, mutationPending, onOperationSettled, refreshDetail]);
 
+  const retell = useCallback(async () => {
+    if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
+    let action = "";
+    try {
+      action = (await postJson<{ action: string }>(`/campaigns/${campaignId}/retell`)).action;
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+      return;
+    }
+    if (action) await submitAction(action);
+  }, [campaignId, mutationPending, refreshDetail, state.pendingRoll, state.retry, state.streaming, submitAction]);
+
   const forgetPerson = useCallback(async (name: string) => {
     if (!campaignId) return;
     try {
@@ -651,6 +664,7 @@ export function useCampaignPlay(
     completeQuest,
     abandonQuest,
     forgetPerson,
+    retell,
     chooseSuccessor,
     generateOpening
   };

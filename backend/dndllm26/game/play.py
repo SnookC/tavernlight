@@ -301,6 +301,9 @@ def prepare_action(
         session.flush()
         if request.id is None:
             raise RuntimeError("Action request id was not generated")
+        from dndllm26.game.retell import snapshot_turn
+
+        snapshot_turn(session, campaign_id, request.id)
         player_turn = Turn(
             campaign_id=campaign_id,
             action_request_id=request.id,

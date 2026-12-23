@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.64.0",
+    title: "Tell it again",
+    items: [
+      "If the GM's last scene came out wrong (garbled, the wrong voice, your hero doing things you didn't say), the new Tell it again button above the scene undoes that telling and sends your move again for a fresh one.",
+      "It's a retelling, not a do-over: a scene where dice were rolled, a fight began, a quest moved, or anyone's items, health or level changed stands as it is."
+    ]
+  },
+  {
     version: "0.63.2",
     title: "Tidier lists",
     items: ["The ✕ for taking someone off the People list now sits neatly beside their name, and the button for giving up a quest is shorter."]

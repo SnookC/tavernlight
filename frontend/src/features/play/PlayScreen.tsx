@@ -96,6 +96,7 @@ export function PlayScreen({
   onEditFacts,
   onAbandonQuest,
   onForgetPerson,
+  onRetell,
   onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
@@ -146,6 +147,7 @@ export function PlayScreen({
   onCompleteQuest?: (questId: number) => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
+  onRetell?: () => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
   onOpenJournal: () => void;
@@ -262,6 +264,7 @@ export function PlayScreen({
               phase={state.phase}
               streaming={state.streaming}
               turns={view.turns}
+              onRetell={onRetell && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onRetell : undefined}
             />
             </>
           )}
@@ -478,13 +481,18 @@ function SceneViewport({
   draft,
   phase,
   streaming,
-  turns
+  turns,
+  onRetell
 }: {
   draft: string;
   phase: PlayState["phase"];
   streaming: boolean;
   turns: Turn[];
+  onRetell?: () => Promise<void>;
 }) {
+  const [retelling, setRetelling] = useState(false);
+  const lastTurn = turns[turns.length - 1];
+  const canRetell = Boolean(onRetell) && !streaming && lastTurn?.speaker === "DM";
   const featured = streaming && draft ? { speaker: "DM", content: draft } : latestSceneTurn(turns);
   const contentRef = useRef<HTMLDivElement>(null);
   const featuredTurnId = [...turns].reverse().find((turn) => turn.speaker === "DM")?.id ?? 0;
@@ -506,6 +514,11 @@ function SceneViewport({
           )}
           <span>{phaseLabel(phase)}</span>
         </div>}
+        {canRetell && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
+          title="Didn't come out right? The GM tells this scene again. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+          onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
+          {retelling ? "Retelling..." : "Tell it again"}
+        </button>}
       </div>
       <div className="scene-content" ref={contentRef}>
         {featured ? (

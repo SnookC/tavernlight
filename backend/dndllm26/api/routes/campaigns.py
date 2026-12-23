@@ -492,6 +492,17 @@ def forget_npc(
     return {"forgotten": True}
 
 
+@router.post("/{campaign_id}/retell")
+def retell_scene(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, str]:
+    """Undo the telling of the last scene (when only the telling changed); returns the move to
+    send again."""
+    from dndllm26.game.retell import retell_last
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return retell_last(session, campaign_id)
+
+
 @router.post("/{campaign_id}/ask")
 async def ask_the_gm(
     campaign_id: int,

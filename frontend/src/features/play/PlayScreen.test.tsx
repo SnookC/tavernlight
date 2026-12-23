@@ -431,6 +431,21 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(within(groups).getByText("you fled from a guard")).toBeInTheDocument();
   });
 
+  test("the latest scene can be told again", () => {
+    const onRetell = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, null, detail, { onRetell });
+    fireEvent.click(screen.getByRole("button", { name: "Tell it again" }));
+    expect(onRetell).toHaveBeenCalled();
+  });
+
+  test("no retelling while the GM is still writing or before any narration", () => {
+    renderScreen(null, true, {}, null, detail, { onRetell: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Tell it again" })).toBeNull();
+    cleanup();
+    renderScreen(null, false, {}, null, { ...detail, turns: detail.turns.filter((turn) => turn.speaker !== "DM") }, { onRetell: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Tell it again" })).toBeNull();
+  });
+
   test("someone recorded by mistake can be taken off the People list", () => {
     const onForgetPerson = vi.fn(async () => undefined);
     renderScreen(null, false, {}, "journal", { ...detail, npcs: [{ name: "Holt", attitude: "hostile", note: "" }] }, { onForgetPerson });
