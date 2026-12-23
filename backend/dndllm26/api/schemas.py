@@ -70,6 +70,19 @@ class CampaignUpdate(BaseModel):
 
 class HeroCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+    background: str | None = Field(default=None, max_length=40)
+
+    @field_validator("background")
+    @classmethod
+    def _known_background(cls, value: str | None) -> str | None:
+        from dndllm26.game.backgrounds import BACKGROUNDS
+
+        if value in (None, ""):
+            return None
+        if value not in BACKGROUNDS:
+            raise ValueError("Choose one of the listed backgrounds.")
+        return value
+
     ancestry: str = Field(default="Human", min_length=1, max_length=80)
     character_class: str = Field(default="Fighter", min_length=1, max_length=80)
     backstory: str = Field(

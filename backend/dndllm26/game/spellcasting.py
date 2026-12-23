@@ -131,6 +131,11 @@ def feature_summary(character: Character) -> str:
     style = style_of(resources)
     if style in STYLES:
         features.append(f"{STYLES[style]['name']} style ({STYLES[style]['summary']})")
+    from dndllm26.game.backgrounds import BACKGROUNDS, background_of
+
+    past = background_of(resources)
+    if past:
+        features.append(f"background {BACKGROUNDS[past]['name']}")
     taken = [FEATS[feat]["name"] for feat in feats_of(resources) if feat in FEATS]
     if taken:
         features.append(f"feats {', '.join(taken)}")

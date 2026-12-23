@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    title: "Backgrounds",
+    items: [
+      "New heroes can have a background (Acolyte, Criminal, Folk Hero, Noble, Sage, Soldier, Outlander, Charlatan, Entertainer or Guild Artisan). Each one adds two skills, and the GM knows who your hero was before adventuring.",
+      "Fixed: editing a hero without touching the ability scores no longer fails."
+    ]
+  },
+  {
     version: "0.26.1",
     title: "Ambushes and Counterspell",
     items: [

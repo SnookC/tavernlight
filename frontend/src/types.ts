@@ -245,6 +245,7 @@ export type HeroPayload = {
   character_class: string;
   backstory: string;
   inventory: string[];
+  background?: string;
   strength?: number;
   dexterity?: number;
   constitution?: number;

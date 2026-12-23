@@ -10,8 +10,10 @@ from dndllm26.api.schemas import HeroCreate, HeroOut
 from dndllm26.core.errors import NotFoundError
 from dndllm26.db.models import Hero, now_utc
 from dndllm26.game.campaigns import seed_default_heroes
+from dndllm26.game.backgrounds import BACKGROUNDS, apply_background, background_of
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 
+backgrounds_router = APIRouter(tags=["heroes"])
 router = APIRouter(prefix="/heroes", tags=["heroes"])
 
 
@@ -25,7 +27,9 @@ def list_heroes(session: Session = Depends(get_session)) -> list[Hero]:
 def create_hero(payload: HeroCreate, session: Session = Depends(get_session)) -> Hero:
     supplied = {ability: getattr(payload, ability) for ability in ABILITIES}
     custom = None if any(value is None for value in supplied.values()) else supplied
-    sheet = build_hero_sheet(payload.ancestry, payload.character_class, custom)
+    sheet = apply_background(
+        build_hero_sheet(payload.ancestry, payload.character_class, custom), payload.background
+    )
     hero = Hero(
         name=payload.name,
         ancestry=payload.ancestry,
@@ -57,7 +61,9 @@ def update_hero(
     hero = session.get(Hero, hero_id)
     if not hero:
         raise NotFoundError("Hero not found.")
-    updates = payload.model_dump()
+    # Leave out what wasn't sent (an edit that sends no scores keeps the hero's own).
+    updates = {key: value for key, value in payload.model_dump().items() if value is not None}
+    background = updates.pop("background", None) or background_of(hero.resources_json)
     rebuild = (
         "ancestry" in updates
         or "character_class" in updates
@@ -76,11 +82,14 @@ def update_hero(
             if ability_changed or not rules_changed
             else None
         )
-        sheet = build_hero_sheet(
-            hero.ancestry,
-            hero.character_class,
-            scores,
-            apply_ancestry_bonuses=scores is None,
+        sheet = apply_background(
+            build_hero_sheet(
+                hero.ancestry,
+                hero.character_class,
+                scores,
+                apply_ancestry_bonuses=scores is None,
+            ),
+            background,
         )
         if rules_changed and not ability_changed:
             for ability in ABILITIES:
@@ -107,3 +116,9 @@ def delete_hero(hero_id: int, session: Session = Depends(get_session)) -> dict[s
     session.delete(hero)
     session.commit()
     return {"status": "deleted", "id": hero_id}
+
+
+@backgrounds_router.get("/backgrounds")
+def backgrounds() -> list[dict[str, object]]:
+    """Backgrounds a new hero can have, each with two skills."""
+    return [{"key": key, **info} for key, info in BACKGROUNDS.items()]

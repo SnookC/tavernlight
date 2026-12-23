@@ -149,4 +149,6 @@ def test_a_sneak_long_ago_does_not_surprise_anyone(engine) -> None:
         session.commit()
         encounter = start_encounter(session, campaign_id, ["bandit"])
         session.commit()
-        assert not any("surprised" in json.loads(f.conditions_json) for f in _foes(session, encounter))
+        assert not any(
+            "surprised" in json.loads(f.conditions_json) for f in _foes(session, encounter)
+        )

@@ -13,6 +13,24 @@ const EMPTY_HERO: HeroPayload = {
   inventory: []
 };
 
+// Mirrors the game's backgrounds: who the hero was before, and the two skills it brings.
+const BACKGROUNDS: { key: string; name: string; skills: [string, string]; summary: string }[] = [
+  { key: "acolyte", name: "Acolyte", skills: ["Insight", "Religion"], summary: "Raised in a temple." },
+  { key: "criminal", name: "Criminal", skills: ["Deception", "Stealth"], summary: "Knows the underworld." },
+  { key: "folk_hero", name: "Folk Hero", skills: ["Animal Handling", "Survival"], summary: "Common folk remember you." },
+  { key: "noble", name: "Noble", skills: ["History", "Persuasion"], summary: "Born to a family of rank." },
+  { key: "sage", name: "Sage", skills: ["Arcana", "History"], summary: "Years among books." },
+  { key: "soldier", name: "Soldier", skills: ["Athletics", "Intimidation"], summary: "Served in a company." },
+  { key: "outlander", name: "Outlander", skills: ["Athletics", "Survival"], summary: "Grew up in the wilds." },
+  { key: "charlatan", name: "Charlatan", skills: ["Deception", "Sleight of Hand"], summary: "A con artist with a false name." },
+  { key: "entertainer", name: "Entertainer", skills: ["Acrobatics", "Performance"], summary: "A performer at home on a stage." },
+  { key: "guild_artisan", name: "Guild Artisan", skills: ["Insight", "Persuasion"], summary: "A member of a trade guild." }
+];
+
+function backgroundOf(resourcesJson: string): string {
+  try { return String((JSON.parse(resourcesJson || "{}") as { background?: string }).background ?? ""); } catch { return ""; }
+}
+
 function parseInventory(value: string): string[] {
   try {
     const parsed: unknown = JSON.parse(value);
@@ -76,6 +94,7 @@ export function HeroManager({
       ancestry: hero.ancestry,
       character_class: hero.character_class,
       backstory: hero.backstory,
+      background: backgroundOf(hero.resources_json) || undefined,
       inventory: parseInventory(hero.inventory_json),
       strength: hero.strength,
       dexterity: hero.dexterity,
@@ -186,6 +205,20 @@ export function HeroManager({
             <small className="pick-note" id="character_class-note">{CLASS_NOTES[draft.character_class]}</small>
           </label>
         </div>
+        <label>
+          <span>Background</span>
+          <select value={draft.background ?? ""} aria-describedby="background-note"
+            onChange={(event) => setDraft({ ...draft, background: event.target.value || undefined })}>
+            <option value="">None</option>
+            {BACKGROUNDS.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
+          </select>
+          {(() => {
+            const chosen = BACKGROUNDS.find((item) => item.key === draft.background);
+            return chosen ? (
+              <small className="pick-note" id="background-note">{chosen.summary} Skilled in {chosen.skills[0]} and {chosen.skills[1]}.</small>
+            ) : null;
+          })()}
+        </label>
         <label>
           <span>Backstory</span>
           <textarea
