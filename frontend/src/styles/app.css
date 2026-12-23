@@ -2330,3 +2330,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .weapon-picker { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; color: var(--muted); }
 .weapon-picker select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); text-transform: capitalize; }
+
+.dice-log-panel .dice-fair { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.dice-log-panel ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-height: 320px; overflow-y: auto; }
+.dice-log-panel li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.dice-log-panel li small { grid-column: 1 / -1; color: var(--muted); }
+.dice-log-panel .dice-result { font-weight: 700; }
+.dice-log-panel .dice-result[data-outcome="success"] { color: var(--teal); }
+.dice-log-panel .dice-result[data-outcome="failure"] { color: #e07a6a; }
+.dice-log-panel .nat { color: var(--gold); font-weight: 700; }

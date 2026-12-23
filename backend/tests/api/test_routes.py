@@ -312,7 +312,9 @@ def test_campaign_detail_carries_the_deeds(settings) -> None:
     app = create_app(settings)
     with TestClient(app) as client:
         campaign = _create_campaign(client)
-        deeds = client.get(f"/api/campaigns/{campaign['id']}").json()["deeds"]
+        detail = client.get(f"/api/campaigns/{campaign['id']}").json()
+        assert detail["dice_log"]["rolls"] == [] and detail["dice_log"]["d20_count"] == 0
+        deeds = detail["deeds"]
         assert len(deeds) >= 10 and not any(deed["earned"] for deed in deeds)
         assert {"id", "title", "how", "earned"} <= set(deeds[0])
 

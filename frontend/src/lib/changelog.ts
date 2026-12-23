@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.35.0",
+    title: "Dice log",
+    items: ["The Journal has a Dice log: your last 30 rolls, newest first, each with what it was for, the dice, your bonus, the total and the DC, with natural 20s and 1s marked. It also shows how your d20s have averaged over the whole campaign next to the 10.5 a fair die gives, so you can see the dice aren't rigged either way."]
+  },
+  {
     version: "0.34.0",
     title: "More monsters",
     items: ["Six new monsters, each with its own trick. Hell hounds breathe fire. Manticores hang back and hurl tail spikes. Wyverns (a great foe) and giant scorpions sting with poison. Gelatinous cubes engulf what they hit and fear nothing. A basilisk's gaze can stiffen you into stone unless you resist."]

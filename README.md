@@ -46,7 +46,7 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Your table, your rules:** a "Keep out of my game" list the GM never crosses, and private
   notes the GM never sees. A "How to play" guide sits behind the **?** button.
 - **Your story, kept safe:** search the whole story from the Journal, see the adventure in
-  numbers, earn deeds the world remembers (Dragonslayer, Against the Odds and more), download it as a readable book or a hero's sheet, choose a comfortable text size,
+  numbers, earn deeds the world remembers (Dragonslayer, Against the Odds and more), check every roll in the dice log, download it as a readable book or a hero's sheet, choose a comfortable text size,
   and get a daily backup of your save that Settings can restore.
 - **Atmosphere:** optional ambient sound that follows the scene: rain, thunder, wind, a
   crackling hearth, crickets at night and drips in caves.

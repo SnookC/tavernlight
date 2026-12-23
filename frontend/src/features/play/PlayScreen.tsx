@@ -37,6 +37,7 @@ import { StorySearch } from "./StorySearch";
 import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
+import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
@@ -299,6 +300,7 @@ export function PlayScreen({
           <StorySearch onSearch={onSearchStory} />
           <TallyPanel tally={detail.tally} />
           <DeedsPanel deeds={detail.deeds} />
+          <DiceLogPanel log={detail.dice_log} />
           <FoesPanel foes={detail.foes_faced} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}

@@ -124,6 +124,7 @@ export type CampaignDetail = {
   chronicle?: string[];
   tally?: Tally;
   deeds?: Deed[];
+  dice_log?: DiceLog;
   foes_faced?: FoeFaced[];
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };
@@ -411,6 +412,24 @@ export interface StoryHit {
   turn_number: number;
   speaker: string;
   snippet: string;
+}
+
+export interface DiceLogRoll {
+  id: number;
+  what: string;
+  formula: string;
+  faces: number[];
+  natural: number | null;
+  modifier: number;
+  total: number;
+  dc: number | null;
+  outcome: "rolled" | "success" | "failure";
+}
+
+export interface DiceLog {
+  rolls: DiceLogRoll[];
+  d20_count: number;
+  d20_average: number | null;
 }
 
 export interface Deed {
