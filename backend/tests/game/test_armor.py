@@ -95,3 +95,52 @@ def test_magic_only_counts_on_what_is_used() -> None:
     assert worn_bonuses(axe)["armor"] == 2  # mail +1, cloak +1, shield unused
     sword = _hero("Fighter", ["longsword", "+1 chain mail", "+2 shield"])
     assert worn_bonuses(sword)["armor"] == 3
+
+
+def test_a_change_of_armour_is_noted_in_the_story_log(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Turn
+    from dndllm26.game.armor import sync_armor_class
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.character_class, hero.dexterity = "Rogue", 16
+        hero.inventory_json = json.dumps(["shortbow"])
+        session.add(hero)
+        session.commit()
+        sync_armor_class(session, cid)
+        hero.inventory_json = json.dumps(["shortbow", "studded leather armor"])
+        session.add(hero)
+        session.commit()
+        sync_armor_class(session, cid)
+        notes = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()
+    assert any(
+        "studded leather armor" in note.casefold() and "AC 13 → 15" in note for note in notes
+    )
+
+
+def test_the_sample_rogue_gets_the_leather_armour_she_was_meant_to_have(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.game.armor import sync_armor_class
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.name, hero.character_class, hero.dexterity = "Mira Voss", "Rogue", 16
+        hero.inventory_json = json.dumps(["shortbow", "lockpicks", "hooded lantern", "15 gp"])
+        session.add(hero)
+        session.commit()
+        sync_armor_class(session, cid)
+        session.refresh(hero)
+        assert "leather armor" in json.loads(hero.inventory_json) and hero.armor_class == 14
+        hero.inventory_json = json.dumps(["shortbow", "lockpicks", "hooded lantern"])  # sold it
+        session.add(hero)
+        session.commit()
+        sync_armor_class(session, cid)
+        session.refresh(hero)
+    assert hero.armor_class == 13  # only once

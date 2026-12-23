@@ -345,7 +345,7 @@ def seed_default_heroes(session: Session) -> None:
             backstory=(
                 "A careful scout who knows the city roofs and owes a debt to a vanished archivist."
             ),
-            inventory_json=json.dumps(["shortbow", "lockpicks", "hooded lantern"]),
+            inventory_json=json.dumps(["shortbow", "leather armor", "lockpicks", "hooded lantern"]),
             **{ability: sheet[ability] for ability in ABILITIES},
             max_hp=sheet["max_hp"],
             armor_class=sheet["armor_class"],
@@ -386,6 +386,14 @@ def grant_missing_starting_coins(session: Session) -> None:
 
 def character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
     """A fresh, fully healed campaign character built from a roster hero."""
+    from dndllm26.game.armor import armor_class_for
+
+    character = _character_from_hero(hero, campaign_id, role)
+    character.armor_class = armor_class_for(character)  # from the armour they bring
+    return character
+
+
+def _character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
     return Character(
         campaign_id=campaign_id,
         name=hero.name,

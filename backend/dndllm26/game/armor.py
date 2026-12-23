@@ -80,11 +80,52 @@ def armor_class_for(character: Character) -> int:
     return best + (2 if shield else 0)
 
 
+SAMPLE_FIX_EVENT = "sample_armor_restored"
+
+
+def _restore_sample_armour(session: Session, campaign_id: int) -> bool:
+    """The sample hero, Mira Voss, was shipped without the leather armour her AC 14 assumed.
+    Give it back once, so the move to armour-based AC doesn't cost her for our mistake."""
+    from dndllm26.db.models import GameEvent
+    from dndllm26.game.campaigns import add_event
+
+    if session.exec(
+        select(GameEvent.id).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == SAMPLE_FIX_EVENT
+        )
+    ).first():
+        return False
+    for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
+        names = _names(character)
+        if (
+            character.name == "Mira Voss"
+            and character.character_class == "Rogue"
+            and "hooded lantern" in names
+            and not any(name in ARMOR for name in names)
+        ):
+            pack = json.loads(character.inventory_json or "[]")
+            character.inventory_json = json.dumps([*pack[:1], "leather armor", *pack[1:]])
+            session.add(character)
+    add_event(session, campaign_id, SAMPLE_FIX_EVENT, {})
+    return True
+
+
 def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True) -> None:
     """Keep each hero's AC in step with what they carry (bought, found, given away)."""
-    changed = False
+    changed = _restore_sample_armour(session, campaign_id)
     for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
         ac = armor_class_for(character)
+        if character.armor_class != ac and commit:
+            from dndllm26.db.models import Turn
+
+            session.add(
+                Turn(
+                    campaign_id=campaign_id,
+                    speaker="System",
+                    content=f"{character.name}: {worn_label(character)}, AC {character.armor_class}"
+                    f" → {ac}.",
+                )
+            )
         if character.armor_class != ac:
             character.armor_class = ac
             session.add(character)

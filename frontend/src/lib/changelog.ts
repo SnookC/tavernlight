@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.84.1",
+    title: "Mira's armour",
+    items: [
+      "Fixed: the sample hero, Mira Voss, was made without the leather armour her AC 14 assumed, so the new armour rule dropped her to 13. Mira now gets that leather armour back (once), and her AC is 14 again.",
+      "When a hero's AC changes because of armour bought, found, given or dropped, the story log says so (\"Mira Voss: Studded leather armor, AC 14 → 15\").",
+      "Companions who join along the way arrive with the AC their armour gives."
+    ]
+  },
+  {
     version: "0.84.0",
     title: "Armour everywhere",
     items: ["The GM sees each hero's up-to-date AC even on the very first scene of a new campaign, before the Party tab has been opened."]

@@ -61,27 +61,29 @@ def _join(session: Session, campaign: Campaign, line: str) -> None:
     backstory = f"{memory.name} joined the party at {where}" + (
         f" after {reasons[-1]}." if reasons else "."
     )
-    session.add(
-        Character(
-            campaign_id=campaign.id or 0,
-            name=memory.name,
-            ancestry=ancestry,
-            character_class=character_class,
-            backstory=backstory[:2000],
-            inventory_json=json.dumps(sheet["inventory"], ensure_ascii=False),
-            role="companion",
-            level=1,
-            **{ability: sheet[ability] for ability in ABILITIES},
-            max_hp=sheet["max_hp"],
-            current_hp=sheet["max_hp"],
-            armor_class=sheet["armor_class"],
-            speed=sheet["speed"],
-            skills_json=json.dumps(sheet["skills"]),
-            saves_json=json.dumps(sheet["saves"]),
-            spells_json=json.dumps(sheet["spells"]),
-            resources_json=json.dumps(sheet["resources"]),
-        )
+    recruit = Character(
+        campaign_id=campaign.id or 0,
+        name=memory.name,
+        ancestry=ancestry,
+        character_class=character_class,
+        backstory=backstory[:2000],
+        inventory_json=json.dumps(sheet["inventory"], ensure_ascii=False),
+        role="companion",
+        level=1,
+        **{ability: sheet[ability] for ability in ABILITIES},
+        max_hp=sheet["max_hp"],
+        current_hp=sheet["max_hp"],
+        armor_class=sheet["armor_class"],
+        speed=sheet["speed"],
+        skills_json=json.dumps(sheet["skills"]),
+        saves_json=json.dumps(sheet["saves"]),
+        spells_json=json.dumps(sheet["spells"]),
+        resources_json=json.dumps(sheet["resources"]),
     )
+    from dndllm26.game.armor import armor_class_for
+
+    recruit.armor_class = armor_class_for(recruit)
+    session.add(recruit)
     session.flush()
     from dndllm26.game.progression import apply_levels
 
