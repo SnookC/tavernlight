@@ -1069,6 +1069,23 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             )
             session.add(actor)
         else:
+            if definition.get("save"):
+                # Each foe may shake it off: d20+1 against the caster's spell save DC.
+                resisted = [
+                    item
+                    for item in targets
+                    if item is not None
+                    and item.side == "enemy"
+                    and roll_formula("1d20+1").total >= actor.save_dc
+                ]
+                targets = [item for item in targets if item not in resisted]
+                for item in resisted:
+                    events.append(f"{item.name} shakes off {definition['label']}.")
+                if action_id == "hypnotic_pattern" and targets:
+                    events.append(
+                        f"{', '.join(item.name for item in targets if item)} "
+                        f"{'is' if len(targets) == 1 else 'are'} dazed by the swirling colours."
+                    )
             for recipient in targets:
                 _add_condition(recipient, str(definition["condition"]))
                 session.add(recipient)
@@ -1881,7 +1898,9 @@ def undead_fortitude(
     return roll_formula("1d20+3", random_source=dice).total >= 5 + damage
 
 
-CONCENTRATION = frozenset({"bless", "hex", "hunters_mark", "web", "faerie_fire", "confusion"})
+CONCENTRATION = frozenset(
+    {"bless", "hex", "hunters_mark", "web", "faerie_fire", "confusion", "hypnotic_pattern"}
+)
 CON_SAVE_CLASSES = frozenset({"Barbarian", "Fighter", "Sorcerer"})
 
 

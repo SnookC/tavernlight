@@ -18,8 +18,21 @@ _CONDITIONS = {
     "marked": "marked (takes extra damage from you)",
     "restrained": "restrained (−2 to attacks and defense)",
     "asleep": "asleep",
+    "sleeping": "asleep or dazed (loses its turns until hurt)",
 }
-_TARGETS = {"enemy": "an enemy", "ally": "an ally", "self": "yourself", "party": "the whole party"}
+_NOTES = {
+    "reckless_attack": " Rolled with advantage, but foes get +2 to hit you until your next turn.",
+    "hypnotic_pattern": " Each foe may shake it off with a save; a hit wakes it.",
+    "fey_presence": " Recharges on a short rest.",
+    "wild_shape": " A wolf, then a black bear from level 4 and a brown bear from level 8.",
+}
+_TARGETS = {
+    "enemy": "an enemy",
+    "ally": "an ally",
+    "self": "yourself",
+    "party": "the whole party",
+    "enemies": "every enemy",
+}
 
 
 def describe_action(key: str) -> str:
@@ -54,6 +67,11 @@ def describe_action(key: str) -> str:
         effect = "Try to get away; a dice check decides."
     elif kind == "turn_undead":
         effect = "Undead foes that fail a Wisdom save flee the fight."
+    elif kind == "hide":
+        effect = (
+            "Roll Stealth against 13. If you slip out of sight, foes look for someone else and "
+            "your next attack has advantage."
+        )
     elif kind == "death_save":
         effect = "At 0 HP: roll to cling to life."
     else:
@@ -78,6 +96,7 @@ def describe_action(key: str) -> str:
     scaling = " Two damage dice from level 5." if key in CANTRIPS and kind == "attack" else ""
     if key == "sneak_attack":
         scaling = " Grows by 1d6 every two levels."
+    scaling += _NOTES.get(key, "")
     return f"{prefix}{effect}{uses}{scaling}"
 
 

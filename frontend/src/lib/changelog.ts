@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.26.4",
+    title: "New spells",
+    items: [
+      "Clerics gain Spiritual Weapon (2nd level) and Spirit Guardians (3rd). Bards gain Hypnotic Pattern (3rd), which dazes every foe that fails its save until something hits it. Sorcerers gain Lightning Bolt (3rd), and Rangers gain Spike Growth (2nd).",
+      "Clearer help on Hide, Reckless Attack and Wild Shape when you hover them."
+    ]
+  },
+  {
     version: "0.26.3",
     title: "Skills and saves on the Party sheet",
     items: ["Each hero card has a new Skills and saves section, listing every skill and saving throw with the hero's bonus. Trained ones are marked with a dot."]
