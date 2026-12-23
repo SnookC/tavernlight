@@ -90,7 +90,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "At level 3 your hero takes a path (a subclass) on the Party sheet: two to choose from for each class, each with its own feature. Companions take theirs on their own.",
       "At levels 4 and 8 (fighters also at 6, rogues also at 10) you choose your own ability increase on the Party sheet, or take a feat instead (Tough, Alert, War Caster, Savage Attacker or Resilient). Heroes can reach level 10.",
       "Fighters choose a fighting style at level 1, and paladins and rangers at level 2: Defense (+1 AC), Dueling (+2 damage), Archery (+2 to hit) or Two-Weapon Fighting (your ability bonus on off-hand damage).",
-      "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action."
+      "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action.",
+      "Each companion's Party card has Orders for fights: Go all out, or Hold their magic to save spell slots for later.",
+      "Add a portrait to any hero's card: a PNG, JPEG or WebP picture of up to 5 MB."
     ]
   },
   {
@@ -107,7 +109,20 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Keep out of my game: list anything you don't want in your story, and the GM will leave it out.",
       "My notes: a private notepad for clues and plans. The GM never sees it.",
       "Dice log: every roll, newest first, with its dice, bonus, total and DC, and how your d20s have averaged. The GM never fudges a roll, and this is how you can check.",
-      "Deeds: renown the party earns, like Dragonslayer or Against the Odds. Once earned, a deed is yours for good, and people in the world may have heard of it."
+      "Deeds: renown the party earns, like Dragonslayer or Against the Odds. Once earned, a deed is yours for good, and people in the world may have heard of it.",
+      "Groups: how the city watch, guilds, villages and others regard you as a whole. Foes still at large hold grudges and may come back.",
+      "Quests can fail in the story, and you can give one up yourself (you can have five active at once)."
+    ]
+  },
+  {
+    title: "When the GM gets it wrong",
+    points: [
+      "Tell it again (above the scene) retells the last scene if it came out badly. Scenes with dice rolls, a fight, or changes to items, health, level or quests stand as they are.",
+      "Try another opening: before your first move, the GM can start the adventure a different way.",
+      "What the GM remembers: strike out a wrong fact, add a reminder, or pin up to five facts so they're never forgotten. You can also take a stray name off the People list.",
+      "Ask the GM: out-of-character questions about what your hero would know or how a rule works. The story doesn't move.",
+      "More of this, please and My hero's own goal tell the GM what you enjoy and what your hero is after.",
+      "Settings → Backups: Back up now keeps a copy of your save, say before a risky choice."
     ]
   }
 ];
