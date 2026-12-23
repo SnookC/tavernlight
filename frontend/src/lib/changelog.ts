@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.42.0",
+    title: "Sneak Attack done right",
+    items: [
+      "Sneak Attack used to hit for only its sneak dice (1d6 at level 1), which was weaker than a plain Weapon Attack. Now it's your weapon's damage plus the sneak dice, as in the rules: a rogue's shortbow does 1d6 + Dex + 1d6 at level 1, growing every two levels. Critical hits double the sneak dice too.",
+      "Also as in the rules, it needs an opening: advantage (you're hidden, your Vex weapon set it up, or the foe is down, held or stunned) or another hero standing in the front line beside the foe. The button shows up when you have one. A rogue with a shortbow can now hit, gain Vex, and Sneak Attack on the next shot."
+    ]
+  },
+  {
     version: "0.41.0",
     title: "Bonus actions",
     items: [

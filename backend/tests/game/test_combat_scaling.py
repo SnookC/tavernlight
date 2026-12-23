@@ -14,9 +14,9 @@ from dndllm26.game.combat import attack_damage_formula, natural_d20
         ("fire_bolt", 5, "2d10"),
         ("sacred_flame", 7, "2d8"),
         ("vicious_mockery", 5, "2d4"),
-        ("sneak_attack", 1, "1d6"),
-        ("sneak_attack", 5, "3d6"),
-        ("sneak_attack", 9, "5d6"),
+        ("sneak_attack", 1, "3d6"),  # on top of the 2d6 base given here
+        ("sneak_attack", 5, "5d6"),
+        ("sneak_attack", 9, "7d6"),
         ("magic_missile", 9, "3d4+3"),
     ],
 )

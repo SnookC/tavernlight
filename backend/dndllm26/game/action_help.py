@@ -99,7 +99,11 @@ def describe_action(key: str) -> str:
     )
     scaling = " Two damage dice from level 5." if key in CANTRIPS and kind == "attack" else ""
     if key == "sneak_attack":
-        scaling = " Grows by 1d6 every two levels."
+        return (
+            "Attack an enemy with your weapon and add 1d6 sneak damage (1d6 more every two "
+            "levels). Only when you have advantage (hidden, a Vex set-up, a foe that's down or "
+            "held) or another hero stands in the front line beside the foe."
+        )
     scaling += _NOTES.get(key, "")
     return f"{prefix}{effect}{uses}{scaling}"
 

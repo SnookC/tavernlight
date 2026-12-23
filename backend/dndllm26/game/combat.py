@@ -57,7 +57,7 @@ from dndllm26.game.subclasses import (
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.weapons import hero_damage
-from dndllm26.game.upcast import UPCAST, upcast_formula
+from dndllm26.game.upcast import UPCAST, merge_dice, upcast_formula
 from dndllm26.game.saves import aura_bonus, dex_save_profile
 from dndllm26.game.masteries import (
     mastery_note,
@@ -233,7 +233,7 @@ def attack_damage_formula(action_id: str, base: str, level: int) -> str:
     from dndllm26.game.spellcasting import CANTRIPS
 
     if action_id == "sneak_attack":
-        return f"{1 + (level - 1) // 2}d6"
+        return merge_dice(base, f"{1 + (level - 1) // 2}d6")
     if action_id in CANTRIPS and level >= 5:
         count, _d, rest = base.partition("d")
         return f"{int(count or 1) * 2}d{rest}"
@@ -452,6 +452,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     continue
                 if bonus_spent and action_id in BONUS_ACTIONS:
                     continue
+                if action_id == "sneak_attack" and not any(
+                    sneak_attack_ready(protagonist, item, combatants)
+                    for item in combatants
+                    if item.side == "enemy" and not item.defeated
+                ):
+                    continue
                 read = scroll_action(action_id)
                 if read:
                     spell_def = COMBAT_ACTIONS[read]
@@ -527,6 +533,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         "description": _action_description(
                             {**definition, "damage": _weapon_formula(protagonist)}
                             if action_id in {"weapon_attack", "reckless_attack"}
+                            else {
+                                **definition,
+                                "damage": f"{_weapon_formula(protagonist)} + "
+                                f"{1 + (character.level - 1) // 2}d6 sneak",
+                            }
+                            if action_id == "sneak_attack"
                             else definition
                         )
                         + (
@@ -966,6 +978,12 @@ def prepare_combat_action(
             or target.defeated
         ):
             raise ValidationError("Choose a valid enemy target.")
+        if action_id == "sneak_attack" and not sneak_attack_ready(
+            actor, target, _combatants(session, encounter_id)
+        ):
+            raise ValidationError(
+                "No opening for a Sneak Attack on that foe: you need advantage or an ally beside it."
+            )
         if actor.lane == "front" and target.lane == "back":
             enemy_front = any(
                 item["side"] == "enemy" and item["lane"] == "front" and not item["defeated"]
@@ -1036,9 +1054,9 @@ def prepare_combat_action(
         context["upcast"] = upcast
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
-    elif action_id in {"weapon_attack", "reckless_attack"} and "vexing" in _conditions(actor):
+    elif action_id in VEX_ATTACKS and "vexing" in _conditions(actor):
         context["helped_by"] = "Vex"  # the weapon's mastery set this attack up
-    if action_id in {"weapon_attack", "reckless_attack"} and "vexing" in _conditions(actor):
+    if action_id in VEX_ATTACKS and "vexing" in _conditions(actor):
         _remove_condition(actor, "vexing")
         session.add(actor)
     if action_id == "reckless_attack":
@@ -1331,7 +1349,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 attack_damage_formula(
                     action_id,
                     _weapon_formula(actor)
-                    if weapon_id == "weapon_attack"
+                    if weapon_id in {"weapon_attack", "sneak_attack"}
                     else str(definition.get("damage", actor.damage_formula)),
                     _character_level(session, actor),
                 ),
@@ -1836,6 +1854,8 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
+VEX_ATTACKS = frozenset({"weapon_attack", "reckless_attack", "sneak_attack"})
+
 # Bonus actions (as in the 2024 rules): using one leaves the hero their action this turn.
 BONUS_ACTIONS = frozenset(
     {
@@ -2335,6 +2355,27 @@ def uncanny_dodge(
         return damage
     used.add(key)
     return damage // 2
+
+
+SNEAK_OPENINGS = frozenset({"prone", "restrained", "paralyzed", "stunned", "blinded", "sleeping"})
+
+
+def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[Combatant]) -> bool:
+    """Sneak Attack needs advantage (hidden, a Vex set-up, a helpless foe) or another standing
+    hero in the front line, beside the foe."""
+    if {"hidden", "vexing"} & set(_conditions(actor)):
+        return True
+    if SNEAK_OPENINGS & set(_conditions(target)):
+        return True
+    return any(
+        item.side == "party"
+        and item is not actor
+        and (item.id is None or item.id != actor.id)
+        and not item.defeated
+        and item.current_hp > 0
+        and item.lane == "front"
+        for item in everyone
+    )
 
 
 def brutal_critical_dice(character_class: str, level: int, damage_formula: str) -> str:
@@ -3008,7 +3049,7 @@ def _weapon_mastery(
     hit: bool,
 ) -> None:
     """The hero's weapon mastery after a Weapon Attack (not in beast form)."""
-    if weapon_id != "weapon_attack" or "wild_shape" in _conditions(actor):
+    if weapon_id not in {"weapon_attack", "sneak_attack"} or "wild_shape" in _conditions(actor):
         return
     character = session.get(Character, actor.character_id) if actor.character_id else None
     found = weapon_mastery(character) if character else None

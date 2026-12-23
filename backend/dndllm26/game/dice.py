@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 ROLL_RE = re.compile(r"^\s*(?:(\d{1,2})?d)?(\d{1,4})([+-]\d{1,3})?\s*$", re.IGNORECASE)
+# Several dice of different sizes added up, as in "1d8+3d6+4" (a weapon plus Sneak Attack).
+MIXED_RE = re.compile(r"^(\d{1,2}d\d{1,4})((?:\+\d{1,2}d\d{1,4})+)([+-]\d{1,3})?$", re.IGNORECASE)
 
 
 class RandomSource(Protocol):
@@ -38,7 +40,27 @@ def normalize_formula(formula: str) -> str:
     return f"{count}d{sides}{modifier_text}"
 
 
+def _roll_mixed(compact: str, source: RandomSource) -> RollResult | None:
+    match = MIXED_RE.match(compact)
+    if not match:
+        return None
+    groups = [match.group(1), *match.group(2).lstrip("+").split("+")]
+    rolls: list[int] = []
+    for group in groups:
+        count, sides = (int(part) for part in group.lower().split("d"))
+        if not 1 <= count <= 20 or not 2 <= sides <= 1_000:
+            raise ValueError("Use dice notation like d20, 1d20+3, or 2d6.")
+        rolls.extend(source.randint(1, sides) for _ in range(count))
+    modifier = int(match.group(3) or "0")
+    return RollResult(formula=compact, rolls=rolls, modifier=modifier, total=sum(rolls) + modifier)
+
+
 def roll_formula(formula: str, *, random_source: RandomSource | None = None) -> RollResult:
+    compact = re.sub(r"\s+", "", formula)
+    if MIXED_RE.match(compact):
+        mixed = _roll_mixed(compact, random_source or random.SystemRandom())
+        if mixed is not None:
+            return mixed
     normalized = normalize_formula(formula)
     match = ROLL_RE.match(normalized)
     if not match:  # pragma: no cover - normalize_formula guarantees this
