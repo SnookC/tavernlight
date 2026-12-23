@@ -1194,6 +1194,33 @@ def slot_for(slots: dict[str, int], spell_level: str) -> str | None:
 LAY_ON_HANDS_PER_LEVEL = 5
 
 
+# Limited-use features that grow with level (2024 Player's Handbook): (from level, uses).
+USES_BY_LEVEL: dict[str, tuple[tuple[int, int], ...]] = {
+    "rage": ((1, 2), (3, 3), (6, 4), (12, 5), (17, 6)),
+    "second_wind": ((1, 2), (4, 3), (10, 4)),
+    "action_surge": ((1, 1), (17, 2)),
+    "turn_undead": ((1, 1), (2, 2), (6, 3), (18, 4)),
+    "wild_shape": ((1, 2), (6, 3), (17, 4)),
+}
+
+
+def uses_at(action_id: str, level: int, charisma: int | None = None) -> int | None:
+    """How many uses a limited feature has at this level, or None if it has no count.
+
+    Bardic Inspiration is the bard's Charisma modifier (at least 1) when the score is given."""
+    if action_id == "bardic_inspiration" and charisma is not None:
+        return max(1, ability_modifier(charisma))
+    if action_id == "lay_on_hands":
+        return LAY_ON_HANDS_PER_LEVEL * level  # a pool of hit points, not a count of uses
+    if action_id == "flurry_of_blows":
+        return max(2, level)  # paid from Focus Points, one per monk level
+    steps = USES_BY_LEVEL.get(action_id)
+    if steps:
+        return max(uses for start, uses in steps if level >= start)
+    uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
+    return int(uses) if uses else None
+
+
 def normalise_resources(character_class: str, level: int, stored: dict[str, Any]) -> dict[str, Any]:
     resources = dict(stored)
     maximum_slots = spell_slots(character_class, level)
@@ -1206,9 +1233,7 @@ def normalise_resources(character_class: str, level: int, stored: dict[str, Any]
 
     extra = SUBCLASS_ACTIONS.get(str(resources.get("subclass") or ""), ())
     for action_id in (*CLASSES[character_class]["actions"], *extra):
-        uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
-        if action_id == "lay_on_hands":
-            uses = LAY_ON_HANDS_PER_LEVEL * level  # a pool of hit points, not a count of uses
+        uses = uses_at(action_id, level)
         if uses:
             resources["class_uses"].setdefault(action_id, uses)
     return resources
@@ -1298,6 +1323,17 @@ def build_hero_sheet(
                 "hit_dice": 1,
                 "primary_ability": primary,
                 "class_actions": list(class_data["actions"]),
+                **(
+                    {
+                        "class_uses": {
+                            "bardic_inspiration": uses_at(
+                                "bardic_inspiration", 1, final["charisma"]
+                            )
+                        }
+                    }
+                    if character_class == "Bard"
+                    else {}
+                ),
             },
         ),
     }

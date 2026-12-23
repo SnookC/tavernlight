@@ -142,3 +142,61 @@ def test_a_companion_with_no_saved_primary_ability_still_levels_and_rests(engine
         session.refresh(ally)
         assert ally.level == 4
         assert ally.wisdom == min(20, wisdom + 2)
+
+
+@pytest.mark.parametrize(
+    ("klass", "action", "level", "uses"),
+    [
+        ("Barbarian", "rage", 1, 2), ("Barbarian", "rage", 3, 3), ("Barbarian", "rage", 6, 4),
+        ("Barbarian", "rage", 12, 5),
+        ("Fighter", "second_wind", 1, 2), ("Fighter", "second_wind", 4, 3),
+        ("Fighter", "second_wind", 10, 4), ("Fighter", "action_surge", 10, 1),
+        ("Monk", "flurry_of_blows", 1, 2), ("Monk", "flurry_of_blows", 5, 5),
+        ("Monk", "flurry_of_blows", 10, 10),
+        ("Cleric", "turn_undead", 1, 1), ("Cleric", "turn_undead", 2, 2),
+        ("Cleric", "turn_undead", 6, 3),
+        ("Druid", "wild_shape", 2, 2), ("Druid", "wild_shape", 6, 3),
+    ],
+)  # fmt: skip
+def test_class_features_get_more_uses_as_heroes_grow(klass, action, level, uses) -> None:
+    from dndllm26.game.catalog import normalise_resources
+
+    assert normalise_resources(klass, level, {})["class_uses"][action] == uses
+
+
+def test_levelling_up_adds_the_new_uses_at_once(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero_id = _make_hero(session, "Barbarian")
+        campaign = session.get(Campaign, campaign_id)
+        hero = session.get(Character, hero_id)
+        resources = json.loads(hero.resources_json)
+        resources.setdefault("class_uses", {})["rage"] = 1  # one rage spent
+        hero.resources_json = json.dumps(resources)
+        session.add(hero)
+        session.commit()
+        while campaign.milestone_points < LEVEL_THRESHOLDS[3]:
+            award_milestone(session, campaign, "A deed.")
+        session.commit()
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["class_uses"]["rage"] == 2  # 1 left + 1 new
+
+
+def test_a_bards_inspiration_follows_their_charisma(engine) -> None:
+    from dndllm26.game.catalog import build_hero_sheet, uses_at
+
+    assert uses_at("bardic_inspiration", 1, 16) == 3
+    assert uses_at("bardic_inspiration", 1, 9) == 1
+    sheet = build_hero_sheet("Half-Elf", "Bard")
+    assert sheet["resources"]["class_uses"]["bardic_inspiration"] == (sheet["charisma"] - 10) // 2
+    with Session(engine) as session:
+        campaign_id, hero_id = _make_hero(session, "Bard")
+        hero = session.get(Character, hero_id)
+        hero.charisma = 18
+        hero.resources_json = json.dumps({**json.loads(hero.resources_json),
+                                          "class_uses": {"bardic_inspiration": 0}})  # fmt: skip
+        session.add(hero)
+        session.commit()
+        advance_clock(session, campaign_id, "night")
+        rest_party(session, campaign_id, "long", 0, dice=Calm())
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["class_uses"]["bardic_inspiration"] == 4

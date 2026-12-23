@@ -47,7 +47,7 @@ def test_a_barbarian_companion_rages_and_still_attacks(engine) -> None:
         used_turn = companion_tactics(session, encounter, me, fighters, events)
         assert used_turn is False  # raging is a bonus action: the attack still comes
         assert "raging" in json.loads(me.conditions_json)
-        assert json.loads(me.resources_json)["class_uses"]["rage"] == 1
+        assert json.loads(me.resources_json)["class_uses"]["rage"] == 2  # 3 rages at level 3
         assert any("rage" in e.casefold() for e in events)
 
 

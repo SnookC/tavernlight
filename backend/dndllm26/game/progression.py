@@ -27,6 +27,7 @@ from dndllm26.game.catalog import (
     attack_ability,
     normalise_resources,
     spell_slots,
+    uses_at,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.fighting_styles import assign_companion_styles
@@ -233,6 +234,7 @@ SHORT_REST_USES = (
     "wild_shape",
     "fey_presence",
 )
+SHORT_REST_ONE = frozenset({"second_wind", "turn_undead", "wild_shape"})
 # Conditions that wear off within the hour a short rest takes.
 SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
 
@@ -304,6 +306,10 @@ def rest_party(
                 else character.max_hp
             )
             refreshed = normalise_resources(character.character_class, character.level, {})
+            if "bardic_inspiration" in refreshed["class_uses"]:
+                refreshed["class_uses"]["bardic_inspiration"] = uses_at(
+                    "bardic_inspiration", character.level, int(character.charisma)
+                )
             refreshed.update(
                 {
                     "primary_ability": resources.get("primary_ability")
@@ -338,11 +344,15 @@ def rest_party(
                 else ()
             )
             for action_id in short_uses:
-                uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
+                uses = uses_at(action_id, character.level, int(character.charisma))
                 if action_id in resources.get("class_uses", {}) and uses:
-                    if resources["class_uses"][action_id] < uses:
+                    left = int(resources["class_uses"][action_id])
+                    if left < uses:
                         recharged.append(str(COMBAT_ACTIONS[action_id]["label"]))
-                    resources["class_uses"][action_id] = uses
+                    # Some come back one at a time on a short rest (2024 rules), the rest in full.
+                    resources["class_uses"][action_id] = (
+                        min(uses, left + 1) if action_id in SHORT_REST_ONE else uses
+                    )
             if resources.get("subclass") == "battle_master":
                 uses = resources.setdefault("class_uses", {})
                 if int(uses.get("superiority", 0)) < SUPERIORITY_DICE:
@@ -473,6 +483,14 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 else total
                 for key, total in after.items()
             }
+        if character.level > previous_level:
+            # Uses gained with the new level are ready at once, like new spell slots.
+            held = stored.setdefault("class_uses", {})
+            for action_id in list(held):
+                before_uses = uses_at(action_id, previous_level) or 0
+                after_uses = uses_at(action_id, character.level) or 0
+                if after_uses > before_uses:
+                    held[action_id] = int(held[action_id]) + after_uses - before_uses
         resources = normalise_resources(character.character_class, character.level, stored)
         if "tough" in resources.get("feats", []) and character.level > previous_level:
             character.max_hp += 2 * (character.level - previous_level)

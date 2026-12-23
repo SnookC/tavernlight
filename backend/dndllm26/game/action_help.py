@@ -95,8 +95,15 @@ def describe_action(key: str) -> str:
     )
     if not level and int(entry.get("min_level") or 1) > 1:
         effect = effect.rstrip(".") + f" (from level {entry['min_level']})."
+    from dndllm26.game.catalog import USES_BY_LEVEL
+
+    grows = key in USES_BY_LEVEL or key == "flurry_of_blows"
+    from dndllm26.game.catalog import uses_at
+
+    first = uses_at(key, 1) or 0
     uses = (
-        f" {entry['uses']} use{'s' if int(entry['uses']) > 1 else ''} per rest."
+        f" {first} use{'s' if first > 1 else ''} per rest"
+        + (", more as you level." if grows else ".")
         if entry.get("uses")
         else ""
     )

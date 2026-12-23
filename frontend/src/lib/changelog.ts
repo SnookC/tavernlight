@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.89.0",
+    title: "Class features grow with you",
+    items: [
+      "Limited-use features had the same count at level 10 as at level 1. They now grow as in the 2024 Player's Handbook:",
+      "Rage: 2, then 3 at level 3, 4 at 6 and 5 at 12. Second Wind: 2, then 3 at level 4 and 4 at 10. Channel Divinity (Turn Undead): 2 from level 2, 3 from 6. Wild Shape: 3 from level 6. A monk's Flurry of Blows runs on Focus Points, one per monk level.",
+      "Bardic Inspiration is now your Charisma bonus (at least 1) instead of a flat 2.",
+      "Levelling up adds the new uses straight away, like new spell slots.",
+      "Second Wind, Channel Divinity and Wild Shape come back one use per short rest, as the 2024 rules have it. Action Surge and Focus Points come back in full."
+    ]
+  },
+  {
     version: "0.88.1",
     title: "Small polish",
     items: [

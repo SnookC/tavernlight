@@ -88,7 +88,7 @@ def test_a_level_five_bard_gets_inspiration_back_on_a_short_rest(engine) -> None
     with Session(engine) as session:
         campaign_id = _ready(session)
         hero = _hero(session, campaign_id)
-        hero.character_class, hero.level = "Bard", 5
+        hero.character_class, hero.level, hero.charisma = "Bard", 5, 14  # +2: two uses
         hero.resources_json = json.dumps({"class_uses": {"bardic_inspiration": 0}})
         session.add(hero)
         session.commit()
@@ -102,3 +102,16 @@ def test_a_level_five_bard_gets_inspiration_back_on_a_short_rest(engine) -> None
         rest_party(session, campaign_id, "short", 0)
         session.refresh(hero)
         assert json.loads(hero.resources_json)["class_uses"]["bardic_inspiration"] == 0
+
+
+def test_second_wind_comes_back_one_use_per_short_rest(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        hero = _hero(session, campaign_id)
+        hero.character_class, hero.level = "Fighter", 4  # three uses at level 4
+        hero.resources_json = json.dumps({"class_uses": {"second_wind": 0, "action_surge": 0}})
+        session.add(hero)
+        session.commit()
+        rest_party(session, campaign_id, "short", 0)
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["class_uses"]["second_wind"] == 1
