@@ -17,6 +17,7 @@ import {
   Sun,
   Square,
   Moon,
+  Store,
   Users,
   X
 } from "lucide-react";
@@ -213,6 +214,7 @@ export function PlayScreen({
   const actionInput = useRef<HTMLTextAreaElement>(null);
   const [setAsideRollId, setSetAsideRollId] = useState<number | null>(null);
   const [night, setNight] = useState<NightTally | null>(null);
+  const [shoppingHere, setShoppingHere] = useState(false);
   useAmbience({
     weather: detail?.clock?.weather ?? "",
     location: detail?.world_state.current_location ?? "",
@@ -274,8 +276,12 @@ export function PlayScreen({
 
       <CampaignHeader detail={detail} onOpenParty={onOpenParty} onOpenJournal={onOpenJournal}
         onCallItANight={onCallItANight && !activeEncounter && !state.streaming && !state.pendingRoll && mutationPending === null
-          ? async () => { const tally = await onCallItANight(); if (tally) setNight(tally); } : undefined} />
+          ? async () => { const tally = await onCallItANight(); if (tally) setNight(tally); } : undefined}
+        onOpenMarket={market && !detail.in_the_wild && !activeEncounter && !state.streaming && !state.pendingRoll
+          ? () => setShoppingHere(true) : undefined} />
       {night && <NightDialog tally={night} onClose={() => setNight(null)} />}
+      {shoppingHere && market && <MarketDialog load={market.load} onBuy={market.buy} onSell={market.sell}
+        onClose={() => { setShoppingHere(false); void market.done(); }} />}
       <GameHud
         detail={detail}
         phase={state.phase}
@@ -481,11 +487,12 @@ function OperationError({
   );
 }
 
-function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight }: {
+function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket }: {
   detail: CampaignDetail;
   onOpenParty: () => void;
   onOpenJournal: () => void;
   onCallItANight?: () => void;
+  onOpenMarket?: () => void;
 }) {
   return (
     <header className="campaign-header">
@@ -498,6 +505,8 @@ function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight }: 
         <span>{detail.campaign.tone}</span>
         <button type="button" className="secondary" onClick={onOpenParty}><Users size={16} /> Party</button>
         <button type="button" className="secondary" onClick={onOpenJournal}><BookOpen size={16} /> Journal</button>
+        {onOpenMarket && <button type="button" className="secondary" onClick={onOpenMarket}
+          title="Buy and sell gear at book prices"><Store size={16} /> Market</button>}
         {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}
           title="End tonight's session: see what happened and save a backup"><Moon size={16} /> Call it a night</button>}
       </div>

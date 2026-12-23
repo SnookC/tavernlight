@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.87.1",
+    title: "Market beside Journal",
+    items: ["The Market button now sits at the top beside Party and Journal whenever there's a market to visit, as well as in the Journal's World panel."]
+  },
+  {
     version: "0.87.0",
     title: "The Market",
     items: [
