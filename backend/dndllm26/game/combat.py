@@ -178,6 +178,12 @@ _TEMPLATE_WORDS = (
     ("young_green_dragon", r"green (?:dragons?|wyrms?|drakes?)"),
     ("young_black_dragon", r"black (?:dragons?|wyrms?|drakes?)"),
     ("young_dragon", r"dragons?|wyrms?|wyrmlings?|drakes?"),
+    ("giant_scorpion", r"(?:giant )?scorpions?"),
+    ("hell_hound", r"hell ?hounds?|fire hounds?"),
+    ("manticore", r"manticores?"),
+    ("wyvern", r"wyverns?"),
+    ("gelatinous_cube", r"gelatinous cubes?|cubes? of jelly"),
+    ("basilisk", r"basilisks?"),
     ("hill_giant", r"giants?(?! (?:spiders?|rats?))"),
     ("troll", r"trolls?"),
     ("owlbear", r"owlbears?"),
@@ -1615,9 +1621,9 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     events,
                 )
                 mimic_adhesive(actor, target, events)
-            if enemy_key(actor) == "giant_spider" and "poisoned" not in _conditions(target):
-                _add_condition(target, "poisoned")
-                events.append(f"{target.name} is poisoned by the bite.")
+            if target.side == "party" and target.character_id and target.current_hp > 0:
+                basilisk_gaze(actor, target, _con_save(session, target), events)
+            venom(actor, target, events)
             session.add(target)
             if target.character_id:
                 character = session.get(Character, target.character_id)
@@ -2427,12 +2433,49 @@ def minotaur_charge(
     return extra
 
 
+STICKY = {"mimic": "is stuck fast to the mimic", "gelatinous_cube": "is engulfed by the cube"}
+VENOMOUS = {
+    "giant_spider": "is poisoned by the bite",
+    "wyvern": "is poisoned by the sting",
+    "giant_scorpion": "is poisoned by the sting",
+}
+BASILISK_DC = 12
+
+
 def mimic_adhesive(actor: Combatant, target: Combatant, events: list[str]) -> None:
-    """Whatever a mimic hits sticks to it: restrained until they act."""
-    if enemy_key(actor) != "mimic" or "restrained" in _conditions(target):
+    """Whatever a mimic hits sticks to it, and a gelatinous cube engulfs it: restrained."""
+    line = STICKY.get(enemy_key(actor))
+    if line is None or "restrained" in _conditions(target):
         return
     _add_condition(target, "restrained")
-    events.append(f"{target.name} is stuck fast to the mimic.")
+    events.append(f"{target.name} {line}.")
+
+
+def venom(actor: Combatant, target: Combatant, events: list[str]) -> None:
+    """Spiders, wyverns and giant scorpions poison what they hit."""
+    line = VENOMOUS.get(enemy_key(actor))
+    if line is None or "poisoned" in _conditions(target) or target.current_hp <= 0:
+        return
+    _add_condition(target, "poisoned")
+    events.append(f"{target.name} {line}.")
+
+
+def basilisk_gaze(
+    actor: Combatant,
+    target: Combatant,
+    con_save: int,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> bool:
+    """Meeting a basilisk's eyes: a Con save (DC 12) or the flesh stiffens (restrained)."""
+    if enemy_key(actor) != "basilisk" or "restrained" in _conditions(target):
+        return False
+    if roll_formula(f"1d20{con_save:+d}", random_source=dice).total >= BASILISK_DC:
+        return False
+    _add_condition(target, "restrained")
+    events.append(f"{target.name} meets the basilisk's gaze and begins to stiffen into stone.")
+    return True
 
 
 HIDE_DC = 13
@@ -2448,6 +2491,7 @@ BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
     "young_green_dragon": ("8d6", 14, 5, "breathes a cloud of poison", None, "poisoned"),
     "young_black_dragon": ("7d6", 14, 5, "breathes a line of acid", "front", None),
     "mage": ("6d6", 14, None, "hurls a fireball into the party", None, None),
+    "hell_hound": ("6d6", 12, 5, "breathes a gout of fire", None, None),
 }
 
 
@@ -2816,7 +2860,9 @@ def potions_in_pack(character: Character, *, greater: bool = False) -> tuple[str
     return ("potion of greater healing" if greater else "healing potion"), 0
 
 
-FEARLESS = frozenset({"skeleton", "zombie", "wight", "ghoul", "gargoyle", "vampire_spawn"})
+FEARLESS = frozenset(
+    {"skeleton", "zombie", "wight", "ghoul", "gargoyle", "vampire_spawn", "gelatinous_cube"}
+)
 MORALE_DC = 10
 
 
@@ -2994,6 +3040,12 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "ogre": 6,
     "dire_wolf": 3,
     "giant_spider": 3,
+    "hell_hound": 6,
+    "manticore": 6,
+    "wyvern": 10,
+    "gelatinous_cube": 7,
+    "basilisk": 6,
+    "giant_scorpion": 5,
     "bugbear": 3,
     "thug": 2,
     "zombie": 2,

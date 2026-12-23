@@ -400,7 +400,9 @@ def test_a_hero_can_wield_another_weapon_between_fights(settings) -> None:
         detail = client.get(f"/api/campaigns/{campaign['id']}").json()
         hero = detail["characters"][0]
         pack = json.loads(hero["inventory_json"])
-        weapon = next((item for item in pack if item in {"dagger", "longsword", "rapier", "shortbow"}), None)
+        weapon = next(
+            (item for item in pack if item in {"dagger", "longsword", "rapier", "shortbow"}), None
+        )
         assert weapon, pack
         path = f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/wield"
         assert client.post(path, json={"item": weapon}).status_code == 200

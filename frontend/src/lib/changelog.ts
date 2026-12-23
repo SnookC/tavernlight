@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.34.0",
+    title: "More monsters",
+    items: ["Six new monsters, each with its own trick. Hell hounds breathe fire. Manticores hang back and hurl tail spikes. Wyverns (a great foe) and giant scorpions sting with poison. Gelatinous cubes engulf what they hit and fear nothing. A basilisk's gaze can stiffen you into stone unless you resist."]
+  },
+  {
     version: "0.33.1",
     title: "Pick your weapon",
     items: ["Carrying more than one weapon? Choose the one you fight with from Fights with, under Inventory & resources on the Party tab. Your damage and weapon mastery follow it. You can switch between fights."]
