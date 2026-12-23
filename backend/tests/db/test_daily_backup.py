@@ -73,3 +73,20 @@ def test_restore_refuses_names_outside_the_backups_folder(tmp_path: Path) -> Non
     for bad in ("../tavernlight.db", "nope.db", "tavernlight-2026-12-20.db"):
         with pytest.raises(ValueError):
             request_restore(save, bad)
+
+
+def test_a_backup_can_be_made_now_and_only_ten_are_kept(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    from dndllm26.db.session import backup_now
+
+    save = tmp_path / "tavernlight.db"
+    _save(save)
+    made = backup_now(save, now=datetime(2026, 12, 23, 4, 5, 6))
+    assert made.name == "tavernlight-saved-2026-12-23-040506.db"
+    with sqlite3.connect(made) as db:
+        assert db.execute("select x from t").fetchone() == (1,)
+    for second in range(12):
+        backup_now(save, now=datetime(2026, 12, 23, 5, 0, second))
+    kept = sorted((tmp_path / "backups").glob("tavernlight-saved-*.db"))
+    assert len(kept) == 10 and kept[-1].name.endswith("050011.db")

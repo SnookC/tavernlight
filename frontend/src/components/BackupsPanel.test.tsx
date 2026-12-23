@@ -29,3 +29,13 @@ test("with no backups yet it says when the first will be made", async () => {
   render(<BackupsPanel load={async () => []} onRestore={vi.fn()} />);
   expect(await screen.findByText(/first backup is made the next time Tavernlight starts/i)).toBeInTheDocument();
 });
+
+test("a backup can be made now, and saved copies show their time", async () => {
+  const saved = { name: "tavernlight-saved-2026-12-23-040506.db", size: 552960, modified: 1798000000 };
+  const onBackUp = vi.fn(async () => undefined);
+  let listing = list;
+  render(<BackupsPanel load={async () => listing} onRestore={vi.fn()} onBackUp={async () => { listing = [saved, ...list]; await onBackUp(); }} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Back up now" }));
+  expect(onBackUp).toHaveBeenCalled();
+  expect(await screen.findByText("23 Dec 2026, 04:05 (saved by you)")).toBeInTheDocument();
+});

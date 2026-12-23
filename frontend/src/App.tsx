@@ -351,6 +351,7 @@ export function CampaignSettings({ campaign, onRename, onArchive, onExport, onSt
 }
 
 const loadBackups = () => getJson<Backup[]>("/backups");
+const backUpNow = async () => { await postJson("/backups"); };
 const restoreBackup = async (name: string) => (await postJson<{ message: string }>("/backups/restore", { name })).message;
 
 function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory }: {
@@ -367,7 +368,7 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
     <div className="settings-divider" />
     <section><span className="eyebrow">Reading and sound</span><ReadingSize /><DiceSoundToggle /><AmbienceToggle /></section>
     <div className="settings-divider" />
-    <section><span className="eyebrow">Backups</span><BackupsPanel load={loadBackups} onRestore={restoreBackup} /></section>
+    <section><span className="eyebrow">Backups</span><BackupsPanel load={loadBackups} onRestore={restoreBackup} onBackUp={backUpNow} /></section>
     {campaign && onRename && onArchive && onExport && <><div className="settings-divider" /><section><span className="eyebrow">Current adventure</span><h3>{campaign.title}</h3></section><CampaignSettings key={campaign.id} campaign={campaign} onRename={onRename} onArchive={onArchive} onExport={onExport} onStory={onStory} /></>}
   </div>;
 }

@@ -334,6 +334,9 @@ def test_backups_can_be_listed_and_one_chosen_for_the_next_start(settings) -> No
             "name"
         ]
         assert client.post("/api/backups/restore", json={"name": "../test.db"}).status_code == 422
+        made = client.post("/api/backups")
+        assert made.status_code == 201 and "-saved-" in made.json()["name"]
+        assert any("-saved-" in item["name"] for item in client.get("/api/backups").json())
 
 
 def test_a_hero_sheet_downloads_as_a_file(settings) -> None:

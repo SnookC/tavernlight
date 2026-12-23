@@ -76,6 +76,29 @@ def daily_backup(path: Path | None, *, today: date | None = None) -> Path | None
     return made
 
 
+SAVED_KEPT = 10
+
+
+def backup_now(path: Path, *, now=None) -> Path:
+    """A copy of the save made when the player asks (before a risky choice, say); the newest ten
+    are kept, apart from the daily ones."""
+    import sqlite3
+    from contextlib import closing
+    from datetime import datetime
+
+    folder = path.parent / "backups"
+    folder.mkdir(exist_ok=True)
+    stamp = (now or datetime.now()).strftime("%Y-%m-%d-%H%M%S")
+    target = folder / f"{path.stem}-saved-{stamp}.db"
+    partial = target.with_suffix(".partial")
+    with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(partial)) as copy:
+        db.backup(copy)
+    partial.replace(target)
+    for stale in sorted(folder.glob(f"{path.stem}-saved-*.db"))[:-SAVED_KEPT]:
+        stale.unlink(missing_ok=True)
+    return target
+
+
 RESTORE_REQUEST = "restore-request.txt"
 
 

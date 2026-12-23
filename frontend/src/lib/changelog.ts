@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.70.3",
+    title: "Back up now",
+    items: ["Settings → Backups has a new Back up now button: keep a copy of your save whenever you like, say before a risky choice. The last ten you make are kept, alongside the daily copies."]
+  },
+  {
     version: "0.70.2",
     title: "The GM answers out loud",
     items: ["With the GM's voice switched on, answers to Ask the GM are now read aloud too."]
