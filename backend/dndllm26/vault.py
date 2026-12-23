@@ -71,6 +71,20 @@ def hero_choices(resources_json: str) -> dict[str, str]:
     }
 
 
+def _groups_section(session, campaign_id: int) -> str:
+    from dndllm26.game.factions import faction_journal
+
+    groups = faction_journal(session, campaign_id)
+    if not groups:
+        return ""
+    return "\n## Groups\n\n" + "".join(
+        f"- **{g['name']}**: {g['attitude']}"
+        + (f" ({g['notes'][-1]})" if g["notes"] else "")
+        + "\n"
+        for g in groups
+    )
+
+
 def _deeds_section(session, campaign_id: int) -> str:
     from dndllm26.game.deeds import campaign_deeds
 
@@ -262,6 +276,7 @@ class CampaignVault:
             + ("\n## Story so far\n\n" + "\n\n".join(story) + "\n" if story else "")
             + _tally_table(campaign_tally(session, campaign.id or 0))
             + _deeds_section(session, campaign.id or 0)
+            + _groups_section(session, campaign.id or 0)
             + "\n## Party\n\n"
             + _bullets(party_links)
             + (

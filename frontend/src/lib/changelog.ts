@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.66.2",
+    title: "Groups in your vault",
+    items: ["Your Obsidian vault's campaign note now has a Groups section: how the city watch, guilds and others regard you, and why. How to Play explains Help in fights."]
+  },
+  {
     version: "0.66.1",
     title: "Help in a fight",
     items: ["With a companion at your side, you can now Help from the front line: distract a foe so your companion's next attack on it has advantage."]

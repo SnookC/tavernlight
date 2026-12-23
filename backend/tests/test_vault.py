@@ -279,3 +279,22 @@ def test_earned_deeds_reach_the_vault(settings, tmp_path) -> None:
         sync_all(engine, vault, {})
         overview = (vault / "Campaigns" / "Renown" / "Renown.md").read_text("utf-8")
     assert "## Deeds" in overview and "**Dragonslayer**" in overview
+
+
+def test_groups_reach_the_vault(settings, tmp_path) -> None:
+    from dndllm26.db.models import now_utc
+    from dndllm26.game.factions import record_factions
+
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Standing")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            record_factions(session, campaign_id, ("City Watch: hostile - you fled a guard",))
+            campaign = session.get(Campaign, campaign_id)
+            campaign.updated_at = now_utc()
+            session.add(campaign)
+            session.commit()
+        sync_all(engine, vault, {})
+        overview = (vault / "Campaigns" / "Standing" / "Standing.md").read_text("utf-8")
+    assert "## Groups" in overview and "**City Watch**: hostile (you fled a guard)" in overview
