@@ -32,6 +32,7 @@ from dndllm26.game.spellcasting import feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
+from dndllm26.game.camp import camp_companion
 from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
 from dndllm26.game.table_rules import avoided_topics, player_notes
@@ -303,6 +304,7 @@ def build_campaign_context(
             roads=travel[1],
             clock=clock_label(session, campaign_id),
             new_day=fresh_day(session, campaign_id),
+            camp_companion=camp_companion(session, campaign_id),
             weather=weather_for(campaign_id, current_time(session, campaign_id)[0]),
             avoid=avoided_topics(session, campaign_id),
             trouble=trouble_pending(session, campaign_id),

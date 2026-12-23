@@ -490,7 +490,7 @@ Campaign: {context.title}
 Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
-Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}
+Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}{_camp_line(context.world.camp_companion)}
 {_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 {_renown_line(context.world.renown)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
@@ -750,6 +750,18 @@ _NEW_DAY = (
     "goals, news or rumours spread, or a consequence of earlier events arrives. Keep it brief and "
     "true to what came before."
 )
+
+
+def _camp_line(companion: str) -> str:
+    """After a long rest: a short campfire moment from one companion."""
+    if not companion:
+        return ""
+    return (
+        f"\nThe party has just rested. Open with a brief campfire moment: {companion} shares "
+        "something personal by the fire (a memory, a worry, a hope, or what they make of recent "
+        "events), true to their backstory and to what has happened. Two to four sentences, in "
+        "their own voice, then carry on with the player's action."
+    )
 
 
 def _renown_line(renown: str) -> str:

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.32.0",
+    title: "Campfire talk",
+    items: ["After a long rest, the next scene opens with a short campfire moment: one of your companions shares a memory, a worry, a hope or what they make of recent events, true to their backstory. Companions take turns, so each one gets a chance to open up over the campaign."]
+  },
+  {
     version: "0.31.0",
     title: "Weapon masteries",
     items: [
