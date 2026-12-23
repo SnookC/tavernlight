@@ -212,3 +212,10 @@ def test_asking_around_is_offered_only_when_someone_is_there() -> None:
         "Mara" in choice or "nearby" in choice
         for choice in fresh_choices([], ["Look around."], scene=crowd)
     )
+
+
+def test_the_gm_is_told_to_suggest_talking_only_to_people_present() -> None:
+    from dndllm26.game.prompts import build_world_update_messages
+
+    _system, user = build_world_update_messages(ESCAPE, None, action="Hide.")
+    assert "only with someone actually present" in user

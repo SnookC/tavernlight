@@ -1106,6 +1106,8 @@ or creative option when plausible. Do not repeat the completed action, ask for d
 outcomes, return placeholders, or treat atmosphere as a durable fact. Never return a party character
 as an NPC. Suggested actions address the protagonist as the player and must never suggest speaking,
 signaling, approaching, or otherwise interacting with the protagonist as a separate person.
+Offer a social option only with someone actually present in this narration; if the hero is alone,
+suggest what they can do alone (move on, search, listen, rest, prepare).
 Inventory: in items_gained list what the protagonist actually took, received, bought, stole or
 looted in this narration, and in items_lost what they used up, spent, gave away, sold, broke or
 had taken. Write each as a short item with its amount, e.g. "2 healing potions", "15 gold pieces",

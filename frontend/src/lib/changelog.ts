@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.2",
+    title: "Mystic Arcanum",
+    items: [
+      "Warlocks past level 10 learn Mystic Arcanum: Circle of Death (from level 11, necrotic blast at every foe) and Finger of Death (from level 13, a single deadly bolt). Each is cast once a long rest without using a pact slot.",
+      "The GM is told to suggest talking to someone only when they're actually in the scene. When your hero is alone, the suggestions should be things they can do alone."
+    ]
+  },
+  {
     version: "0.96.1",
     title: "More from your ancestry",
     items: [

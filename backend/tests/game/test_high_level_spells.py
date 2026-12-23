@@ -50,3 +50,43 @@ def test_meteor_swarm_waits_for_level_seventeen(engine) -> None:
 
 def test_fire_storm_and_heal_for_a_level_thirteen_cleric(engine) -> None:
     assert {"fire_storm", "heal"} <= _offered(engine, "Cleric", 13)
+
+
+def test_warlocks_get_mystic_arcanum_once_a_long_rest() -> None:
+    from dndllm26.game.catalog import uses_at
+
+    for key, level in (("circle_of_death", 11), ("finger_of_death", 13)):
+        spell = COMBAT_ACTIONS[key]
+        assert key in CLASSES["Warlock"]["actions"]
+        assert spell["min_level"] == level and "spell_level" not in spell
+        assert uses_at(key, 20) == 1
+        roll_formula(str(spell["damage"]))
+
+
+def test_a_level_thirteen_warlock_is_offered_both(engine) -> None:
+    assert {"circle_of_death", "finger_of_death"} <= _offered(engine, "Warlock", 13)
+
+
+def test_finger_of_death_is_gone_once_cast(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.db.models import Combatant
+    from tests.game.test_bonus_actions import _act
+
+    with Session(engine) as session:
+        encounter, _hero = _fight(session, "Warlock", level=13)
+        foe = next(
+            c
+            for c in session.exec(
+                select(Combatant).where(Combatant.encounter_id == encounter.id)
+            ).all()
+            if c.side == "enemy"
+        )
+        foe.max_hp = foe.current_hp = 200
+        session.add(foe)
+        session.commit()
+        _act(session, encounter, "finger_of_death", "fod-1", target_id=foe.id, total=15)
+        session.refresh(foe)
+        assert foe.current_hp < 200  # (the test dice fix the total)
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "finger_of_death" not in ids
