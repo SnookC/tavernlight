@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    title: "Skills and saves on the Party sheet",
+    items: ["Each hero card has a new Skills and saves section, listing every skill and saving throw with the hero's bonus. Trained ones are marked with a dot."]
+  },
+  {
     version: "0.26.2",
     title: "Backgrounds",
     items: [

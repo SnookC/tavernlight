@@ -39,6 +39,7 @@ import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
+import { SkillsList } from "./SkillsList";
 import { magicArmor } from "../../lib/inventory";
 import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
@@ -758,6 +759,9 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
             <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} feats={feats} onTakeFeat={onTakeFeat} />
+            <details><summary>Skills and saves</summary>
+              <SkillsList character={character} />
+            </details>
             <details><summary>Inventory & resources</summary>
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               <SheetResources json={character.resources_json} />
