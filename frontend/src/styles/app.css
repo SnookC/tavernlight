@@ -2446,7 +2446,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .market-dialog h2 { display: flex; align-items: center; gap: 0.45rem; }
 .market-controls { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; justify-content: space-between; }
 .market-modes { display: flex; gap: 0.35rem; }
-.market-dialog select { min-width: 12rem; }
+.market-dialog select { min-width: 0; width: 100%; }
+.market-dialog .rest-dice-field { grid-template-columns: auto minmax(9rem, 12rem); justify-content: start; }
 .market-modes button[aria-pressed="true"] { border-color: rgba(203, 166, 247, 0.8); background: rgba(203, 166, 247, 0.16); }
 .market-purse { margin: 0.6rem 0 0.2rem; font-weight: 600; color: #f9e2af; }
 .market-closed { color: #fab387; }
@@ -2457,7 +2458,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .market-note:empty { display: none; }
 .market-note { color: #a6e3a1; }
 .market-warning { color: #fab387; }
-.market-untrained { color: var(--muted); font-style: italic; }
+.market-untrained { color: var(--muted); font-style: italic; white-space: nowrap; }
 
 .fight-tips { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; margin: 0 0 10px;
   padding: 10px 12px; border: 1px solid rgba(249, 226, 175, 0.3); border-radius: 10px; background: rgba(249, 226, 175, 0.06); color: var(--text); }

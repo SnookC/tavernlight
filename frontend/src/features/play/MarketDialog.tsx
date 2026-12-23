@@ -85,7 +85,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
             <select value={shelf} onChange={(event) => setShelf(event.target.value)}>
               {SHELVES.map((name) => <option key={name} value={name}>{name}</option>)}
             </select></label>
-          <ul className="market-list" aria-label="For sale">
+          <ul className="market-list" aria-label="For sale" tabIndex={0}>
             {view.stock.filter((entry) => shelf === "All" || entry.shelf === shelf).map((entry) => {
               const short = !hero || hero.purse_cp < entry.price_cp;
               const label = entry.bundle > 1 ? `${entry.item} (${entry.bundle})` : entry.item;
@@ -111,7 +111,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
         {mode === "sell" && <>
           <p className="dialog-copy">The market pays half the shop price. Gems, magic items and odd finds are sold through the story: tell the GM who you're selling to.</p>
           {hero && hero.sellable.length === 0 && <p className="dialog-copy">{hero.name} has nothing the market buys.</p>}
-          <ul className="market-list" aria-label="To sell">
+          <ul className="market-list" aria-label="To sell" tabIndex={0}>
             {hero?.sellable.map((entry) => {
               const asking = confirming === entry.item;
               return <li key={entry.item}>

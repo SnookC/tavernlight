@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.92.4",
+    title: "Tidier Market",
+    items: [
+      "The Market's Shelf picker no longer pokes out past the right edge of the window.",
+      "The lists of goods can be scrolled with the keyboard even when the shops are shut."
+    ]
+  },
+  {
     version: "0.92.3",
     title: "Know before you buy",
     items: [
