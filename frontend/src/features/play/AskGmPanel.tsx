@@ -3,7 +3,11 @@ import { MessageCircleQuestion } from "lucide-react";
 import type { TableTalk } from "../../types";
 
 /** Out-of-character questions for the GM: the story, the clock and the dice don't move. */
-export function AskGmPanel({ talk, onAsk }: { talk?: TableTalk[]; onAsk?: (question: string) => Promise<void> }) {
+export function AskGmPanel({ talk, onAsk, onClear }: {
+  talk?: TableTalk[];
+  onAsk?: (question: string) => Promise<void>;
+  onClear?: () => Promise<void>;
+}) {
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   if (!onAsk) return null;
@@ -27,6 +31,7 @@ export function AskGmPanel({ talk, onAsk }: { talk?: TableTalk[]; onAsk?: (quest
           <li key={`${index}-${entry.question}`}><strong>{entry.question}</strong><p>{entry.answer}</p></li>
         ))}
       </ul>}
+      {(talk ?? []).length > 0 && onClear && <button type="button" className="link-button" onClick={() => void onClear()}>Clear these</button>}
       <textarea aria-label="Ask the GM" value={question} maxLength={400} rows={2}
         placeholder="e.g. Would my hero know who runs this town?" onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} />

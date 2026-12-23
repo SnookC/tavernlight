@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.71.1",
+    title: "A clean slate for questions",
+    items: ["Ask the GM has a Clear these link to tidy away old questions and answers."]
+  },
+  {
     version: "0.71.0",
     title: "Try another opening",
     items: ["Not grabbed by how a new adventure starts? Before your first move, Try another opening (above the scene) has the GM open it a different way."]

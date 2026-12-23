@@ -263,6 +263,26 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(result.violations).toEqual([]);
   });
 
+  test("the full Journal, with every panel switched on, has no accessibility violations", async () => {
+    const noop = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", {
+      ...detail,
+      safe_place: true,
+      npcs: [{ name: "Holt", attitude: "hostile", note: "you punched him" }],
+      factions: [{ name: "City Watch", attitude: "wary", notes: ["you ran"] }],
+      table_talk: [{ question: "Q?", answer: "A." }],
+      world_state: { ...detail.world_state, facts_json: JSON.stringify(["The gate is shut"]) },
+      pinned_facts: ["The gate is shut"],
+      quests: [{ id: 2, title: "Rescue Sildar", objective: "Free him", status: "active", milestone_reward: 1 }]
+    }, {
+      onAskGm: noop, onEditFacts: noop, onSetWantedMore: noop, onSetHeroGoal: noop, onSetAvoid: noop,
+      onSetNotes: noop, onAbandonQuest: noop, onForgetPerson: noop, onDowntime: noop
+    });
+    const dialog = screen.getByRole("dialog", { name: "Adventure Journal" });
+    const result = await axe(dialog);
+    expect(result.violations).toEqual([]);
+  });
+
   test("shows a retryable opening error instead of generic narration", () => {
     renderScreen(null, false, {}, null, {
       ...detail,

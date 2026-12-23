@@ -84,9 +84,18 @@ def table_talk(session: Session, campaign_id: int, limit: int = 5) -> list[dict[
 
     from dndllm26.db.models import GameEvent
 
+    cleared = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "table_talk_cleared")
+        .order_by(col(GameEvent.id).desc())
+    ).first()
     rows = session.exec(
         select(GameEvent.payload_json)
-        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "table_talk")
+        .where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type == "table_talk",
+            GameEvent.id > (cleared or 0),
+        )
         .order_by(col(GameEvent.id).desc())
         .limit(limit)
     ).all()
@@ -94,6 +103,11 @@ def table_talk(session: Session, campaign_id: int, limit: int = 5) -> list[dict[
         {"question": str(entry.get("question", "")), "answer": str(entry.get("answer", ""))}
         for entry in (json.loads(row) for row in reversed(rows))
     ]
+
+
+def clear_table_talk(session: Session, campaign_id: int) -> None:
+    add_event(session, campaign_id, "table_talk_cleared", {})
+    session.commit()
 
 
 async def ask_gm(session: Session, models: ModelService, campaign_id: int, question: str) -> str:

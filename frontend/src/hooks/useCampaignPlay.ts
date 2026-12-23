@@ -631,6 +631,16 @@ export function useCampaignPlay(
     if (action) await submitAction(action);
   }, [campaignId, mutationPending, refreshDetail, state.pendingRoll, state.retry, state.streaming, submitAction]);
 
+  const clearAsked = useCallback(async () => {
+    if (!campaignId) return;
+    try {
+      await deleteJson(`/campaigns/${campaignId}/ask`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const newOpening = useCallback(async () => {
     if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
     try {
@@ -719,6 +729,7 @@ export function useCampaignPlay(
     forgetPerson,
     retell,
     newOpening,
+    clearAsked,
     setOrders,
     setWantedMore,
     setHeroGoal,

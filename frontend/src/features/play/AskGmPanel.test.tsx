@@ -18,6 +18,13 @@ test("ask the GM a question out of character and see the recent answers", async 
   await waitFor(() => expect(screen.getByLabelText("Ask the GM")).toHaveValue(""));
 });
 
+test("past questions can be cleared", () => {
+  const onClear = vi.fn(async () => undefined);
+  render(<AskGmPanel talk={[{ question: "Q?", answer: "A." }]} onAsk={async () => undefined} onClear={onClear} />);
+  fireEvent.click(screen.getByRole("button", { name: "Clear these" }));
+  expect(onClear).toHaveBeenCalled();
+});
+
 test("nothing without a way to ask", () => {
   const { container } = render(<AskGmPanel talk={[]} />);
   expect(container).toBeEmptyDOMElement();

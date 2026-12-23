@@ -109,6 +109,7 @@ export function PlayScreen({
   onSetHeroGoal,
   onSetNotes,
   onAskGm,
+  onClearAsked,
   onEditFacts,
   onAbandonQuest,
   onForgetPerson,
@@ -163,6 +164,7 @@ export function PlayScreen({
   onSetHeroGoal?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onAskGm?: (question: string) => Promise<void>;
+  onClearAsked?: () => Promise<void>;
   onEditFacts?: (change: { add?: string; remove?: string; pin?: string; unpin?: string }) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
   holdDialogs?: boolean;
@@ -351,7 +353,7 @@ export function PlayScreen({
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson} />
           <div id="journal-table" className="journal-anchor" />
-          <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
+          <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} onClear={onClearAsked} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
           <WishesPanel more={detail.wanted_more ?? ""} goal={detail.hero_goal ?? ""}

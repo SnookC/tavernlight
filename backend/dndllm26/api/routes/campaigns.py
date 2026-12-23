@@ -605,6 +605,16 @@ def retell_scene(campaign_id: int, session: Session = Depends(get_session)) -> d
     return retell_last(session, campaign_id)
 
 
+@router.delete("/{campaign_id}/ask")
+def clear_questions(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, bool]:
+    from dndllm26.game.ask_gm import clear_table_talk
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    clear_table_talk(session, campaign_id)
+    return {"cleared": True}
+
+
 @router.post("/{campaign_id}/ask")
 async def ask_the_gm(
     campaign_id: int,

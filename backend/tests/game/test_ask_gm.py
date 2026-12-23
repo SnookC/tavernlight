@@ -93,3 +93,15 @@ def test_ask_route(settings) -> None:
     assert response.status_code == 200
     assert response.json() == {"answer": "Dusk, mostly."}
     assert detail["table_talk"] == [{"question": "When?", "answer": "Dusk, mostly."}]
+
+
+def test_table_talk_can_be_cleared(engine) -> None:
+    from dndllm26.game.ask_gm import clear_table_talk, table_talk
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        asyncio.run(ask_gm(session, Gm(), cid, "Question?"))
+        clear_table_talk(session, cid)
+        assert table_talk(session, cid) == []
+        asyncio.run(ask_gm(session, Gm(), cid, "Another?"))
+        assert [entry["question"] for entry in table_talk(session, cid)] == ["Another?"]
