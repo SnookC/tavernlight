@@ -290,7 +290,7 @@ def build_campaign_context(
             active_objective=state.active_objective,
             scene_summary=state.scene_summary,
             choices=tuple(choices_from_state(state)),
-            facts=tuple(json.loads(state.facts_json)),
+            facts=tuple(_tidy_facts(json.loads(state.facts_json))),
             npcs=tuple(json.loads(state.npcs_json)),
             recent_choices=recent_suggestions(session, campaign_id),
             recent_actions=tuple(turn.content for turn in turns if turn.speaker == "Player")[-5:],
@@ -725,3 +725,9 @@ def _retell_note(session: Session, campaign_id: int) -> str:
     from dndllm26.game.retell import retell_note
 
     return retell_note(session, campaign_id)
+
+
+def _tidy_facts(facts: list[str]) -> list[str]:
+    from dndllm26.game.gm_memory import collapse_similar
+
+    return collapse_similar([str(fact) for fact in facts])

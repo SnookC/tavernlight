@@ -151,3 +151,19 @@ def test_near_repeats_of_a_fact_keep_only_the_newest() -> None:
         "Guard's patrol remains vigilant.",
         "The gatehouse door has been sealed since dusk.",
     ]
+
+
+def test_older_saves_get_the_tidy_memory_straight_away(engine) -> None:
+    import json as _json
+
+    from dndllm26.game.campaigns import build_campaign_context, get_or_create_world_state
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        state = get_or_create_world_state(session, cid)
+        state.facts_json = _json.dumps(["The patrol is erratic.", "The patrol remains erratic."])
+        session.add(state)
+        session.commit()
+        facts = build_campaign_context(session, cid, turn_limit=2).world.facts
+    assert facts == ("The patrol remains erratic.",)

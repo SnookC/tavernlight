@@ -76,3 +76,14 @@ test("a spell scroll gets its own icon and says how to use it", () => {
   expect(slot.quantity).toBe(2);
   expect(slot.description).toMatch(/read it in a fight/);
 });
+
+test("polearms, sickles and versatile weapons say what they do", () => {
+  const slot = (name: string) => inventorySlots([name])[0]!;
+  expect(slot("glaive").icon).toBe("spears");
+  expect(slot("halberd").description).toMatch(/1d10 slashing/);
+  expect(slot("sickle").description).toMatch(/1d4/);
+  expect(slot("spear").description).toMatch(/1d8 with two hands/);
+  expect(slot("+1 warhammer").description).toMatch(/1d10 with two hands/);
+  expect(slot("battleaxe").description).toMatch(/1d10 with two hands/);
+  expect(slot("light hammer").description).not.toMatch(/two hands/);
+});

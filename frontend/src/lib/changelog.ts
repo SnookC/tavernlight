@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.81.2",
+    title: "Small things",
+    items: [
+      "The GM's tidier memory applies to older saves straight away, not only after the next scene.",
+      "Hover a glaive, halberd or sickle in your pack for what it does, and versatile weapons (spear, battleaxe, warhammer, trident) now show their two-handed damage."
+    ]
+  },
+  {
     version: "0.81.1",
     title: "Tidier scene buttons",
     items: ["Tell it again, With a note and Take back my move now sit together at the top right of the scene."]
