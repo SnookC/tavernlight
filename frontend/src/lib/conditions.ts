@@ -20,7 +20,7 @@ const EFFECTS: Record<string, string> = {
   blessed: "+2 to attacks.",
   inspired: "+2 to attacks.",
   mage_armor: "defense of at least 13 + Dex.",
-  shielded: "+2 defense.",
+  shielded: "+5 defense.",
   dodging: "+2 defense.",
   chilled: "Chilled by a shadow's touch: −2 to attacks until the fight ends.",
   sapped: "Reeling from a blow: −2 to its next attack.",

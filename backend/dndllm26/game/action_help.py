@@ -10,7 +10,7 @@ _CONDITIONS = {
     "dodging": "dodging (+2 defense)",
     "blessed": "blessed (+2 to attacks)",
     "inspired": "inspired (+2 to attacks)",
-    "shielded": "shielded (+2 defense)",
+    "shielded": "shielded (+5 defense)",
     "mage_armor": "protected by mage armor (defense at least 13 + Dex)",
     "surging": "surging (an extra action this turn)",
     "hindered": "hindered (worse at attacking)",

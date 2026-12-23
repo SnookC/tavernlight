@@ -79,3 +79,12 @@ def test_divine_smite_rides_on_the_weapon_and_burns_undead() -> None:
     )
     assert smite_formula("2d6+3", undead=True) == "2d6+3d8+3"
     assert "divine_smite" in UPCAST
+
+
+def test_rage_grows_at_nine_and_the_shield_spell_gives_five() -> None:
+    from dndllm26.game.combat import _effective_defense, rage_damage
+
+    assert rage_damage(8) == 2 and rage_damage(9) == 3
+    hero = Combatant(encounter_id=1, name="W", side="party", initiative=1, max_hp=9, current_hp=9,
+                     armor_class=12, conditions_json='["shielded"]')  # fmt: skip
+    assert _effective_defense(hero) == 17

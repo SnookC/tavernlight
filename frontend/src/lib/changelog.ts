@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.44.2",
+    title: "Shield and Rage numbers",
+    items: ["The Shield spell now gives +5 AC, as in the rules (it gave +2). Rage damage grows to +3 at level 9, and it now counts on Sneak Attacks too."]
+  },
+  {
     version: "0.44.1",
     title: "Companions get Extra Attack",
     items: ["Fighter, paladin, ranger, barbarian and monk companions now attack twice a turn from level 5, as you do."]

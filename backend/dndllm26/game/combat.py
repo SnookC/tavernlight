@@ -1434,8 +1434,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 _remove_condition(actor, "surging")
             if "marked" in _conditions(target):
                 damage_total += roll_formula("1d6").total
-            if "raging" in _conditions(actor) and weapon_id == "weapon_attack":
-                damage_total += 2
+            if "raging" in _conditions(actor) and weapon_id in {"weapon_attack", "sneak_attack"}:
+                damage_total += rage_damage(_character_level(session, actor))
             path_resources = _resources_of(actor)
             extra, path_note = hit_bonus(
                 path,
@@ -1731,7 +1731,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 )
                 if actor.side == "party" and target.side == "enemy":
                     if "raging" in _conditions(actor):
-                        damage += 2
+                        damage += rage_damage(_character_level(session, actor))
                     damage += paladin_smite(_character_class(session, actor), actor, target, events)
                     if _character_class(session, actor) == "Rogue" and sneak_attack_ready(
                         actor, target, combatants
@@ -2483,6 +2483,14 @@ def flurry_formula(level: int, dex_mod: int) -> str:
 EXTRA_ATTACK_CLASSES = frozenset({"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"})
 
 
+SHIELD_SPELL_AC = 5
+
+
+def rage_damage(level: int) -> int:
+    """Rage adds +2 to weapon damage, +3 from level 9."""
+    return 3 if level >= 9 else 2
+
+
 def attacks_for(actor: Combatant) -> int:
     """How many attacks a combatant makes on its turn: a monster's multiattack, else one."""
     if actor.side != "enemy":
@@ -3036,8 +3044,10 @@ def _effective_defense(combatant: Combatant) -> int:
     conditions = _conditions(combatant)
     if "mage_armor" in conditions:
         defense = max(defense, 13 + combatant.dexterity_modifier)
-    if "dodging" in conditions or "shielded" in conditions:
+    if "dodging" in conditions:
         defense += 2
+    if "shielded" in conditions:
+        defense += SHIELD_SPELL_AC
     if EXPOSED_DEFENSE.intersection(conditions):
         defense -= 2
     return max(1, defense)
