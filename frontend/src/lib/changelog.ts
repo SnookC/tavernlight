@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.53.0",
+    title: "Grapple",
+    items: [
+      "Everyone can now Grapple in a fight: an Athletics check to grab a foe. While you hold it, it has to fight you and can't run away. If its side breaks, it is taken captive instead of escaping, so you can question it.",
+      "The foe pulls against your grip at the start of each of its turns, and gets loose if you fall or step back to the rear. Huge foes can't be held."
+    ]
+  },
+  {
     version: "0.52.0",
     title: "One long rest a day",
     items: ["As in the rules, you can't take another long rest straight after waking from one. Once the day wears on into evening you can sleep again. Short rests are fine any time."]

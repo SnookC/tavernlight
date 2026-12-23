@@ -25,7 +25,8 @@ const EFFECTS: Record<string, string> = {
   chilled: "Chilled by a shadow's touch: −2 to attacks until the fight ends.",
   sapped: "Reeling from a blow: −2 to its next attack.",
   vexing: "You have the foe's measure: advantage on your next weapon attack.",
-  slowed: "Hobbled: if its side breaks and runs, it can't get away."
+  slowed: "Hobbled: if its side breaks and runs, it can't get away.",
+  grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 
 /** "Poisoned: −2 to your attacks in fights." — or just the name for conditions with no rule. */

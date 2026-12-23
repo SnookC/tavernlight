@@ -107,6 +107,12 @@ def describe_action(key: str) -> str:
             "turn, everyone hits it more easily and a rogue gets a Sneak Attack opening. Too-big "
             "foes like giants, trolls and dragons can't be shoved."
         )
+    if key == "grapple":
+        return (
+            "Athletics check to grab a foe (DC 10 + its toughness). While you hold it, it has to "
+            "fight you and can't run: if its side breaks, it is taken captive. It pulls against "
+            "your grip each turn, and lets go if you fall or step back. Huge foes can't be held."
+        )
     if key == "lay_on_hands":
         return (
             "Heal an ally from a pool of 5 HP per paladin level: it gives exactly what's needed "

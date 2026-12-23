@@ -13,6 +13,10 @@ test("reads stored conditions safely", () => {
   expect(readConditions("oops")).toEqual([]);
 });
 
+test("a held foe explains the grip", () => {
+  expect(describeCondition("grappled")).toContain("taken captive");
+});
+
 test("weapon mastery conditions explain themselves", () => {
   expect(describeCondition("sapped")).toMatch(/−2 to its next attack/);
   expect(describeCondition("vexing")).toMatch(/advantage on your next weapon attack/);

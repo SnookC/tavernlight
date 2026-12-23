@@ -84,6 +84,7 @@ _ENCOUNTER_CONDITIONS = {
     "sapped",
     "vexing",
     "slowed",
+    "grappled",
     "blessed",
     "in_darkness",
     "reckless",
@@ -432,6 +433,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "move_lane",
                     "dodge",
                     "shove",
+                    "grapple",
                     "flee",
                     *CLASSES[character.character_class]["actions"],
                     *SUBCLASS_ACTIONS.get(subclass_of(character.resources_json) or "", ()),
@@ -455,7 +457,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     continue
                 if bonus_spent and action_id in BONUS_ACTIONS:
                     continue
-                if action_id == "shove" and not any(
+                if action_id in {"shove", "grapple"} and not any(
                     shove_dc(item) is not None
                     for item in combatants
                     if item.side == "enemy" and not item.defeated
@@ -1024,6 +1026,10 @@ def prepare_combat_action(
             raise ValidationError(f"Hold Person only works on people, not on {target.name}.")
         if action_id == "shove" and shove_dc(target) is None:
             raise ValidationError(f"{target.name} is far too big to shove.")
+        if action_id == "grapple" and shove_dc(target) is None:
+            raise ValidationError(f"{target.name} is far too big to grab hold of.")
+        if action_id == "grapple" and "grappled" in _conditions(target):
+            raise ValidationError(f"{target.name} is already held.")
         if action_id == "sneak_attack" and not sneak_attack_ready(
             actor, target, _combatants(session, encounter_id)
         ):
@@ -1137,7 +1143,7 @@ def prepare_combat_action(
         formula=f"1d20{actor.dexterity_modifier + proficiency_bonus(character.level):+d}"
         if definition.get("kind") == "hide"
         else f"1d20{skill_bonus(character, 'Athletics'):+d}"
-        if definition.get("kind") == "shove"
+        if definition.get("kind") in {"shove", "grapple"}
         else upcast_formula(_action_roll_formula(actor, definition), action_id, upcast)
         if definition.get("kind") in {"heal", "auto_damage", "area_damage"}
         else _action_roll_formula(actor, definition),
@@ -1151,7 +1157,7 @@ def prepare_combat_action(
             else HIDE_DC
             if definition.get("kind") == "hide"
             else (shove_dc(target) or 10)
-            if definition.get("kind") == "shove" and target
+            if definition.get("kind") in {"shove", "grapple"} and target
             else 1
         ),
         reason=f"Resolve {action_id.replace('_', ' ')}.",
@@ -1262,6 +1268,22 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             events.append(f"{actor.name} knocks {target.name} prone.")
         else:
             events.append(f"{target.name} stands firm against {actor.name}'s shove.")
+        session.add(target)
+    elif kind == "grapple" and target:
+        if roll.outcome == "success":
+            _add_condition(target, "grappled")
+            held = _resources_of(target)
+            held["grappled_by"] = actor.name
+            grabber = session.get(Character, actor.character_id) if actor.character_id else None
+            held["grapple_dc"] = (
+                8
+                + proficiency_bonus(grabber.level if grabber else 1)
+                + ability_modifier(grabber.strength if grabber else 10)
+            )
+            target.resources_json = json.dumps(held)
+            events.append(f"{actor.name} grabs hold of {target.name}: it can't get away now.")
+        else:
+            events.append(f"{target.name} twists out of {actor.name}'s reach.")
         session.add(target)
     elif kind == "hide":
         if roll.outcome == "success":
@@ -1686,6 +1708,13 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if actor.side == "enemy" and held_turn(actor, events):
             session.add(actor)
             continue
+        holder = (
+            grapple_turn(actor, [item for item in combatants if item.side == "party"], events)
+            if actor.side == "enemy"
+            else None
+        )
+        if actor.side == "enemy":
+            session.add(actor)
         if actor.side == "enemy" and "stunned" in _conditions(actor):
             _remove_condition(actor, "stunned")
             events.append(f"{actor.name} is stunned and loses the turn.")
@@ -1699,7 +1728,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         if actor.side == "party":
             target = min(enemies, key=lambda item: item.current_hp, default=None)
         else:
-            target = enemy_target(actor, party)
+            target = holder or enemy_target(actor, party)
         if not target:
             continue
         if actor.side == "party" and not legendary:
@@ -2854,6 +2883,49 @@ _PEOPLE = frozenset(
 )
 
 
+def grapple_turn(
+    foe: Combatant,
+    party: Sequence[Combatant],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> Combatant | None:
+    """A grappled foe pulls against the grip at the start of its turn. If it stays held it has
+    to fight whoever holds it, which it returns. The grip goes if the holder falls or steps back."""
+    if "grappled" not in _conditions(foe):
+        return None
+    resources = _resources_of(foe)
+    holder = next(
+        (
+            item
+            for item in party
+            if item.name == resources.get("grappled_by")
+            and not item.defeated
+            and item.current_hp > 0
+            and item.lane == "front"
+        ),
+        None,
+    )
+
+    def release() -> None:
+        _remove_condition(foe, "grappled")
+        freed = _resources_of(foe)
+        freed.pop("grappled_by", None)
+        freed.pop("grapple_dc", None)
+        foe.resources_json = json.dumps(freed)
+
+    if holder is None:
+        release()
+        return None
+    pull = roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe)
+    if pull >= int(resources.get("grapple_dc", 10)):
+        release()
+        events.append(f"{foe.name} breaks free of {holder.name}'s grip.")
+        return None
+    events.append(f"{foe.name} struggles in {holder.name}'s grip and turns on them.")
+    return holder
+
+
 def held_turn(foe: Combatant, events: list[str], *, dice: RandomSource | None = None) -> bool:
     """A foe caught by Hold Person loses its turn, then makes a Wisdom save to break free.
     True if the foe was held (its turn is lost)."""
@@ -3579,10 +3651,23 @@ def check_morale(
         all(enemy_key(item) in PEOPLE for item in standing)
         and roll_formula("1d6", random_source=dice).total <= 3
     )
-    caught = [] if surrender else [item.name for item in standing if "slowed" in _conditions(item)]
+    pinned = (
+        [] if surrender else [item.name for item in standing if "grappled" in _conditions(item)]
+    )
+    caught = (
+        []
+        if surrender
+        else [
+            item.name
+            for item in standing
+            if "slowed" in _conditions(item) and item.name not in pinned
+        ]
+    )
     for item in standing:
         resources = json.loads(item.resources_json)
-        if item.name not in caught:
+        if item.name in pinned:
+            resources["surrendered"] = True
+        elif item.name not in caught:
             resources["surrendered" if surrender else "fled"] = True
         item.resources_json = json.dumps(resources)
         item.defeated = True
@@ -3593,6 +3678,8 @@ def check_morale(
     )
     for name in caught:
         events.append(f"{name} is too hobbled to get away and is cut down.")
+    for name in pinned:
+        events.append(f"{name} is pinned and can't run: taken captive.")
     _finish_victory(session, encounter, events)
     return True
 
