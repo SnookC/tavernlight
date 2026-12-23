@@ -1398,16 +1398,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                         caster.charisma,
                         damage_formula,
                     )
-            if (
-                weapon_id == "weapon_attack"
-                and _character_level(session, actor) >= 5
-                and _character_class(session, actor)
-                in {"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"}
-            ):
-                first = roll_formula(damage_formula).total
-                second = roll_formula(damage_formula).total
-                damage_total = first + second
-            elif weapon_id in WEAPON_BLOWS:
+            if weapon_id in WEAPON_BLOWS:
                 damage_total = savage_damage(feats_of(actor.resources_json), damage_formula)
             else:
                 damage_total = roll_formula(damage_formula).total
@@ -1500,6 +1491,20 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             events.append(f"{actor.name} misses {target.name}.")
             _weapon_mastery(session, encounter, actor, target, weapon_id, events, hit=False)
         session.add(target)
+        if (
+            weapon_id == "weapon_attack"
+            and _character_class(session, actor) in EXTRA_ATTACK_CLASSES
+            and _character_level(session, actor) >= 5
+            and encounter.status == "active"
+        ):
+            extra_attack(
+                session,
+                encounter,
+                actor,
+                target,
+                events,
+                advantage=action_id == "reckless_attack" or bool(context.get("helped_by")),
+            )
     _remove_condition(actor, "restrained")
     if kind not in {"hide", "move"} and action_id != "dodge":
         _remove_condition(actor, "hidden")  # attacking or casting gives you away
@@ -2490,6 +2495,59 @@ SHIELD_SPELL_AC = 5
 def rage_damage(level: int) -> int:
     """Rage adds +2 to weapon damage, +3 from level 9."""
     return 3 if level >= 9 else 2
+
+
+def extra_attack(
+    session: Session,
+    encounter: Encounter,
+    actor: Combatant,
+    first_target: Combatant,
+    events: list[str],
+    *,
+    advantage: bool = False,
+    dice: RandomSource | None = None,
+) -> None:
+    """The hero's second swing (Extra Attack, level 5): its own attack roll, at the same foe
+    or, if that one fell, at another."""
+    foes = [
+        item
+        for item in _combatants(session, encounter.id)
+        if item.side == "enemy" and not item.defeated and item.current_hp > 0
+    ]
+    if not foes:
+        return
+    target = first_target if first_target in foes else min(foes, key=lambda item: item.current_hp)
+    natural = roll_formula("1d20", random_source=dice).total
+    if advantage:
+        natural = max(natural, roll_formula("1d20", random_source=dice).total)
+    bonus = actor.attack_bonus
+    if {"blessed", "inspired"} & set(_conditions(actor)):
+        bonus += 2
+    if HINDERED_ATTACK.intersection(_conditions(actor)):
+        bonus -= 2
+    if natural != 20 and (natural == 1 or natural + bonus < _effective_defense(target)):
+        events.append(f"{actor.name} swings again (Extra Attack) and misses {target.name}.")
+        _weapon_mastery(session, encounter, actor, target, "weapon_attack", events, hit=False)
+        return
+    formula = _weapon_formula(actor)
+    damage = roll_formula(formula, random_source=dice).total
+    if natural == 20:
+        damage += roll_formula(weapon_dice(formula), random_source=dice).total
+    if "raging" in _conditions(actor):
+        damage += rage_damage(_character_level(session, actor))
+    if "marked" in _conditions(target):
+        damage += roll_formula("1d6", random_source=dice).total
+    damage = stone_skin(target, damage, magical=_has_magic_weapon(session, actor, target))
+    target.current_hp = max(0, target.current_hp - damage)
+    _remove_condition(target, "sleeping")
+    target.defeated = target.current_hp == 0
+    events.append(
+        f"{actor.name} swings again (Extra Attack) and hits {target.name} for {damage} damage"
+        + (" (critical)." if natural == 20 else ".")
+    )
+    session.add(target)
+    _weapon_mastery(session, encounter, actor, target, "weapon_attack", events, hit=True)
+    _settle_if_decided(session, encounter, events)
 
 
 def attacks_for(actor: Combatant) -> int:

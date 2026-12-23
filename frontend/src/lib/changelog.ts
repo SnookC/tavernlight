@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.45.1",
+    title: "Extra Attack, two real swings",
+    items: ["From level 5, a fighter's, paladin's, ranger's, barbarian's or monk's Weapon Attack used to be one roll that hit for double damage or missed completely. Now it's two swings, as in the rules: your roll, then a second attack roll of its own. If the first blow drops the foe, the second goes to another one."]
+  },
+  {
     version: "0.45.0",
     title: "Monsters save like monsters",
     items: ["Foes used to resist spells, Topple and Stunning Strike with the same +1 bonus, whether they were a goblin or a dragon. Now each monster has its own saving throw bonus: dragons +5, mages, priests and vampire spawn +3, trolls and veterans +2, mindless zombies and skeletons +0, a sluggish gelatinous cube −2. Your spells land more on the weak and less on the mighty."]
