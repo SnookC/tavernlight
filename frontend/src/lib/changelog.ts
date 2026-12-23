@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.4",
+    title: "Weapon training",
+    items: [
+      "Rogues and monks now need training to fight well with a weapon, as in the 2024 rules: rogues with simple weapons and martial ones that are finesse or light (rapier, shortsword, scimitar, hand crossbow...), monks with simple and light weapons. Swing an untrained weapon, like a rogue with a greataxe, and you lose your proficiency bonus to hit. Fighters, barbarians, paladins and rangers are trained with everything."
+    ]
+  },
+  {
     version: "0.83.3",
     title: "Quiet, everyone",
     items: [

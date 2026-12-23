@@ -153,3 +153,25 @@ def test_a_fighter_with_a_bow_aims_with_dexterity_in_a_fight(engine) -> None:
         encounter_detail(session, encounter.campaign_id)
         session.refresh(mine)
         assert mine.attack_bonus == ability_modifier(10) + proficiency_bonus(me.level)
+
+
+def test_rogues_and_monks_lack_training_with_heavy_martial_weapons() -> None:
+    from dndllm26.game.weapons import proficient
+
+    assert proficient(_hero("Rogue", ["rapier"]))
+    assert proficient(_hero("Rogue", ["shortbow"]))
+    assert not proficient(_hero("Rogue", ["greataxe"]))
+    assert not proficient(_hero("Monk", ["longsword"]))
+    assert proficient(_hero("Monk", ["shortsword"]))
+    assert proficient(_hero("Fighter", ["greataxe"]))
+    assert proficient(_hero("Rogue", []))  # fists
+
+
+def test_an_untrained_weapon_misses_more(engine) -> None:
+    from dndllm26.game.catalog import ability_modifier, proficiency_bonus
+    from dndllm26.game.combat import hero_fight_attack
+
+    axe = _hero("Rogue", ["greataxe"], strength=14)
+    assert hero_fight_attack(axe) == ability_modifier(14)
+    bow = _hero("Rogue", ["shortbow"], dexterity=16)
+    assert hero_fight_attack(bow) == ability_modifier(16) + proficiency_bonus(1)

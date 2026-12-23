@@ -2590,9 +2590,11 @@ def hero_fight_attack(character: Character) -> int:
         primary = weapon_ability(character)
     else:
         magic["attack"] = 0
+    from dndllm26.game.weapons import proficient
+
     return (
         ability_modifier(getattr(character, primary))
-        + proficiency_bonus(character.level)
+        + (proficiency_bonus(character.level) if proficient(character) else 0)
         + magic["attack"]
         + fight_attack_bonus(subclass_of(character.resources_json))
         + style_attack_bonus(style_of(character.resources_json))

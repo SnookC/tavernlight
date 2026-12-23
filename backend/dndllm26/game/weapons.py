@@ -127,6 +127,27 @@ MONK_WEAPONS = frozenset(
 )  # fmt: skip
 
 
+SIMPLE = frozenset(
+    {"club", "dagger", "greatclub", "handaxe", "javelin", "light hammer", "mace", "quarterstaff",
+     "sickle", "spear", "dart", "light crossbow", "shortbow", "sling"}
+)  # fmt: skip
+FULLY_TRAINED = frozenset({"Fighter", "Paladin", "Barbarian", "Ranger"})
+
+
+def proficient(character: Character) -> bool:
+    """Trained with the main weapon (2024): warriors with all; rogues with simple weapons and
+    martial ones that are finesse or light; monks with simple and light martial weapons."""
+    name = main_weapon(character)[0]
+    klass = character.character_class
+    if not name or name in SIMPLE or klass in FULLY_TRAINED:
+        return True
+    if klass == "Rogue":
+        return name in FINESSE or name in LIGHT or name == "hand crossbow"
+    if klass == "Monk":
+        return name in LIGHT
+    return True  # casters aim weapon attacks with their spellcasting, as before
+
+
 def weapon_ability(character: Character, weapon: str | None = None) -> str:
     """Strength or Dexterity, as the weapon decides: bows use Dexterity, finesse weapons (and a
     monk's weapons and fists) the better of the two, other melee weapons Strength."""
