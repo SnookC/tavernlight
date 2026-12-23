@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.67.2",
+    title: "Status bar fix",
+    items: ["Fixed: with a portrait, the hero's name and HP in the bar above the story were squeezed into a narrow column."]
+  },
+  {
     version: "0.67.1",
     title: "Your face in the corner",
     items: ["Your hero's portrait now also shows as a small picture beside their name in the bar above the story, and portraits are framed from the top so faces aren't cut off."]
