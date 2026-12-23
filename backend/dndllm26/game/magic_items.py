@@ -29,7 +29,7 @@ FLAT_ARMOR["bracers of defence"] = 2
 
 _PLUS = re.compile(r"^\+([1-3])\s+(.+)$")
 
-# What great foes may carry, rolled on a d8.
+# What great foes may carry, one rolled at random.
 TREASURE = (
     "+1 longsword",
     "+1 dagger",
@@ -39,6 +39,13 @@ TREASURE = (
     "ring of protection",
     "+1 chain mail",
     "bracers of defense",
+    "boots of elvenkind",
+    "cloak of elvenkind",
+    "eyes of the eagle",
+    "gloves of thievery",
+    "goggles of night",
+    "gloves of swimming and climbing",
+    "wand of magic missiles",
 )
 
 
@@ -86,6 +93,10 @@ def describe_item(entry: str) -> str:
     from dndllm26.game.scrolls import describe_scroll
 
     if note := describe_scroll(_name(entry)):
+        return note
+    from dndllm26.game.wondrous import describe_wondrous
+
+    if note := describe_wondrous(_name(entry)):
         return note
     found = _kind(_name(entry))
     if found is None:

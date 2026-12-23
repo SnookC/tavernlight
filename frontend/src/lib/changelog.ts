@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.58.0",
+    title: "Wondrous items",
+    items: [
+      "New magic items that work while they're in your pack: boots or a cloak of elvenkind (advantage on Stealth), eyes of the eagle (Perception), eyes of minute seeing (Investigation), gloves of swimming and climbing (Athletics), gloves of thievery (+5 Sleight of Hand, lockpicking included) and goggles of night (see in the dark).",
+      "Wand of magic missiles: anyone can fire Magic Missile from it in a fight without a spell slot. It has 7 charges, and a long rest recharges it.",
+      "Great foes' hoards can now hold any of these, and the GM can hand them out by name."
+    ]
+  },
+  {
     version: "0.57.0",
     title: "Ask the GM",
     items: [

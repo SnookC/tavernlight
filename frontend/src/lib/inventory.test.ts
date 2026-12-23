@@ -49,6 +49,15 @@ test("magic items say what they do", () => {
   expect(shield?.description).toMatch(/^Magic: \+2 AC/);
 });
 
+test("wondrous items say what they do", () => {
+  const [boots, eyes, gloves, goggles] = inventorySlots(["boots of elvenkind", "eyes of the eagle", "gloves of thievery", "goggles of night"]);
+  expect(boots?.icon).toBe("leather-boot");
+  expect(boots?.description).toBe("Magic: advantage on Stealth checks while carried.");
+  expect(eyes?.description).toBe("Magic: advantage on Perception checks while carried.");
+  expect(gloves?.description).toBe("Magic: +5 to Sleight of Hand checks, picking locks included.");
+  expect(goggles?.description).toBe("Magic: see in the dark, as an elf does.");
+});
+
 test("magic armour adds up the way the game counts it", () => {
   expect(magicArmor(["+1 chain mail", "+1 shield", "cloak of protection", "ring of protection"])).toBe(4);
   expect(magicArmor(["+1 chain mail", "+2 chain mail"])).toBe(2);

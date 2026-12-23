@@ -390,6 +390,10 @@ def create_pending_roll(
         select(Character).where(Character.campaign_id == request.campaign_id)
     ).all()
     helper = helper_in(request.action_text, party)
+    if not helper and protagonist:
+        from dndllm26.game.wondrous import advantage_item
+
+        helper = advantage_item(protagonist, skill_name)
     hindrance = (
         next(
             (

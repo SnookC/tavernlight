@@ -75,6 +75,7 @@ from dndllm26.game.masteries import (
 )
 from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
+from dndllm26.game.wondrous import WAND_PREFIX, spend_charge, wand_action, wands_in_pack
 from dndllm26.game.bosses import (
     DISABLED as BOSS_DISABLED,
     foe_save_bonus,
@@ -459,6 +460,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     for spell in scrolls_in_pack(character)
                     if can_read(character, spell)
                 ]
+                action_ids += [f"{WAND_PREFIX}{spell}" for spell in wands_in_pack(character)]
             bonus_spent = bool(_resources_of(protagonist).get("bonus_used"))
             for action_id in dict.fromkeys(action_ids):
                 if action_id in {"move_lane", "disengage"} and "restrained" in _conditions(
@@ -480,6 +482,23 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     for item in combatants
                     if item.side == "enemy" and not item.defeated
                 ):
+                    continue
+                zap = wand_action(action_id)
+                if zap:
+                    wand_name, charges = wands_in_pack(character)[zap]
+                    spell_def = COMBAT_ACTIONS[zap]
+                    target_type = str(spell_def.get("target", "none"))
+                    legal_actions.append(
+                        {
+                            "id": action_id,
+                            "label": wand_name.title().replace(" Of ", " of "),
+                            "target_type": target_type,
+                            "requires_target": target_type in {"enemy", "ally"},
+                            "description": "Fires the spell without a spell slot, using one "
+                            "charge. A long rest recharges it. " + _action_description(spell_def),
+                            "resource": f"{charges} charge{'s' if charges != 1 else ''}",
+                        }
+                    )
                     continue
                 read = scroll_action(action_id)
                 if read:
@@ -1013,6 +1032,15 @@ def prepare_combat_action(
             )
         )
         action_id = scroll_spell
+    wand_spell = wand_action(action_id)
+    if wand_spell:
+        wand = wands_in_pack(character).get(wand_spell)
+        if not wand:
+            raise ValidationError("That wand has no charges left.")
+        spend_charge(character, wand[0])
+        session.add(character)
+        action_id = wand_spell
+        scroll_spell = wand_spell  # fired from an item: no slot, no bonus-action rules
     definition = COMBAT_ACTIONS[action_id]
     target = session.get(Combatant, target_id) if target_id else None
     if action_id == "disengage":
@@ -1120,7 +1148,7 @@ def prepare_combat_action(
         "applied": False,
     }
     if scroll_spell:
-        context["scroll"] = True
+        context["wand" if wand_spell else "scroll"] = True
     if upcast > 0:
         context["upcast"] = upcast
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
@@ -1231,6 +1259,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         events.append(
             f"{actor.name} reads the Scroll of {definition['label']}, and it crumbles to dust."
         )
+    if context.get("wand"):
+        events.append(f"{actor.name} levels the wand and speaks its command word.")
     if kind == "death_save":
         natural = int(json.loads(roll.rolls_json)[0])
         if natural == 20:
@@ -1615,6 +1645,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     bonus = (
         action_id in BONUS_ACTIONS
         and not context.get("scroll")
+        and not context.get("wand")
         and not _resources_of(actor).get("bonus_used")
         and actor.current_hp > 0
     )
@@ -2181,7 +2212,9 @@ def _mark_darkness(session: Session, campaign_id: int, encounter: Encounter) -> 
     blind = []
     for item in party:
         character = session.get(Character, item.character_id) if item.character_id else None
-        if character and not sees_in_dark(character.ancestry):
+        from dndllm26.game.wondrous import sees_in_dark_with
+
+        if character and not sees_in_dark(character.ancestry) and not sees_in_dark_with(character):
             _add_condition(item, "in_darkness")
             session.add(item)
             blind.append(item.name)

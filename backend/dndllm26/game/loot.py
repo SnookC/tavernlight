@@ -123,7 +123,7 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
     great = [key for key in keys if key in GREAT_FOES]
     hoard = any(key.startswith("young_") and key.endswith("dragon") for key in great)
     if great and (hoard or roll_formula("1d6", random_source=dice).total == 6):
-        found.append(TREASURE[roll_formula("1d8", random_source=dice).total - 1])
+        found.append(TREASURE[roll_formula(f"1d{len(TREASURE)}", random_source=dice).total - 1])
     if great and roll_formula("1d6", random_source=dice).total >= 5:
         found.append(GREATER_POTION)
     if (great or SCROLL_CARRIERS.intersection(keys)) and roll_formula(

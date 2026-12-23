@@ -69,7 +69,9 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
         bonus += proficiency * (2 if skill in expertise_skills(character) else 1)
     elif character.character_class == "Bard" and character.level >= 2:
         bonus += proficiency // 2
-    return bonus
+    from dndllm26.game.wondrous import item_skill_bonus
+
+    return bonus + item_skill_bonus(character, skill)
 
 
 def skill_sheet(character: Character) -> dict[str, object]:

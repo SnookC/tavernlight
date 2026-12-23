@@ -28,7 +28,7 @@ export function AskGmPanel({ talk, onAsk }: { talk?: TableTalk[]; onAsk?: (quest
         ))}
       </ul>}
       <textarea aria-label="Ask the GM" value={question} maxLength={400} rows={2}
-        placeholder="e.g. Would Mira know who runs this town?" onChange={(event) => setQuestion(event.target.value)}
+        placeholder="e.g. Would my hero know who runs this town?" onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submit(); } }} />
       <button type="button" disabled={!question.trim() || asking} onClick={() => void submit()}>
         {asking ? "Asking..." : "Ask"}
