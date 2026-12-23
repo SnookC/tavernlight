@@ -2560,6 +2560,8 @@ def _weapon_formula(actor: Combatant) -> str:
 
 
 def _action_description(definition: dict[str, object]) -> str:
+    if definition.get("blurb") and not definition.get("damage"):
+        return str(definition["blurb"])
     pieces = [str(definition["kind"]).replace("_", " ")]
     if definition.get("damage"):
         pieces.append(f"{definition['damage']} damage")

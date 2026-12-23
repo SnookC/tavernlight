@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.69.2",
+    title: "Clearer fight buttons",
+    items: ["Everyday fight buttons now say what they do in plain words. For example, Grapple reads \"Athletics: hold it so it can't run\" and Study reads \"Knowledge check: learn what it can do\", instead of just repeating their names."]
+  },
+  {
     version: "0.69.1",
     title: "Nick and the off hand",
     items: ["Fixed: a hero whose weapon has the Nick mastery (dagger, scimitar, light hammer, sickle) already gets the off-hand swing as part of their attack, so they no longer get a second one as a bonus action."]

@@ -95,3 +95,14 @@ def test_a_failed_study_teaches_nothing(engine) -> None:
         )
     assert any("can't place" in e for e in events)
     assert "AC" not in str(bandit["known"])
+
+
+def test_everyday_actions_say_what_they_do(engine) -> None:
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Wizard", level=1)
+        legal = {
+            a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
+        }
+    assert legal["study"]["description"].startswith("Knowledge check")
+    assert legal["dodge"]["description"].startswith("Harder to hit")
+    assert legal["flee"]["description"].startswith("A check to get away")
