@@ -55,7 +55,7 @@ def take_feat(session: Session, campaign_id: int, character_id: int, key: str) -
         character.max_hp += TOUGH_PER_LEVEL * character.level
         character.current_hp += TOUGH_PER_LEVEL * character.level
     if key == "resilient":
-        character.constitution = min(20, character.constitution + 1)
+        character.constitution = max(character.constitution, min(20, character.constitution + 1))
     resources["feats"] = [*taken, key]
     resources["ability_increase_pending"] = int(resources["ability_increase_pending"]) - 2
     character.resources_json = json.dumps(resources)

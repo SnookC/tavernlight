@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.4",
+    title: "The top of the road",
+    items: [
+      "At level 20 a barbarian becomes a Primal Champion (Strength and Constitution +4, up to 24, with the extra hit points), and a monk gains Body and Mind (Dexterity and Wisdom +4, up to 25).",
+      "Taking Resilient or a companion's automatic increase can no longer pull a score that is already above 20 back down."
+    ]
+  },
+  {
     version: "0.96.3",
     title: "Smarter backup rules",
     items: [

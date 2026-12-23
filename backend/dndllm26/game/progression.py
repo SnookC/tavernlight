@@ -478,7 +478,10 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                         resources.get("primary_ability")
                         or attack_ability(character.character_class)
                     )
-                    setattr(character, primary, min(20, int(getattr(character, primary)) + 2))
+                    score = int(getattr(character, primary))
+                    setattr(character, primary, max(score, min(20, score + 2)))
+        if previous_level < MAX_LEVEL <= character.level:
+            _capstone(character)
         stored = json.loads(character.resources_json)
         if character.level > previous_level and "spell_slots" in stored:
             # Slots gained with the new level are ready at once, like in the rules.
@@ -579,6 +582,32 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
     return f"New: {', '.join(gained)}." if gained else ""
 
 
+# Level 20: abilities that rise past 20 (2024 Primal Champion and Body and Mind).
+CAPSTONES: dict[str, tuple[str, tuple[str, ...], int]] = {
+    "Barbarian": (
+        "Primal Champion (Strength and Constitution +4)",
+        ("strength", "constitution"),
+        24,
+    ),
+    "Monk": ("Body and Mind (Dexterity and Wisdom +4)", ("dexterity", "wisdom"), 25),
+}
+
+
+def _capstone(character: Character) -> None:
+    found = CAPSTONES.get(character.character_class)
+    if not found:
+        return
+    _name, abilities, ceiling = found
+    for ability in abilities:
+        before = int(getattr(character, ability))
+        after = min(ceiling, before + 4)
+        setattr(character, ability, after)
+        if ability == "constitution":  # a higher Constitution raises hit points for every level
+            extra = (ability_modifier(after) - ability_modifier(before)) * character.level
+            character.max_hp += extra
+            character.current_hp += extra
+
+
 def _past_ten(character_class: str, old_level: int, new_level: int) -> list[str]:
     """What levels 11 to 20 bring beyond spell slots."""
     from dndllm26.game.spellcasting import CANTRIPS
@@ -603,6 +632,8 @@ def _past_ten(character_class: str, old_level: int, new_level: int) -> list[str]
         gained.append("Rage damage +4")
     if character_class == "Barbarian" and (reached(13) or reached(17)):
         gained.append("Brutal Critical (another weapon die on a critical hit)")
+    if character_class in CAPSTONES and reached(MAX_LEVEL):
+        gained.append(CAPSTONES[character_class][0])
     return gained
 
 

@@ -79,3 +79,32 @@ def test_level_ups_past_ten_say_what_they_bring() -> None:
     assert "Martial Arts d12" in new_at_level("Monk", 16, 17)
     assert "Rage damage +4" in new_at_level("Barbarian", 15, 16)
     assert new_at_level("Rogue", 11, 12) == ""
+
+
+def test_level_twenty_capstones_raise_abilities_past_twenty(engine) -> None:
+    """Primal Champion (barbarian: Strength and Constitution +4, up to 24) and Body and Mind
+    (monk: Dexterity and Wisdom +4, up to 25)."""
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Campaign, Character
+    from dndllm26.game.progression import apply_levels, new_at_level
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=1)
+        hero, ally = sorted(
+            session.exec(select(Character).where(Character.campaign_id == campaign_id)).all(),
+            key=lambda c: c.role != "protagonist",
+        )
+        hero.character_class, hero.strength, hero.constitution = "Barbarian", 20, 18
+        ally.character_class, ally.dexterity, ally.wisdom = "Monk", 20, 20
+        session.add_all([hero, ally])
+        campaign = session.get(Campaign, campaign_id)
+        campaign.milestone_points = LEVEL_THRESHOLDS[20]
+        apply_levels(session, campaign)
+        session.refresh(hero)
+        session.refresh(ally)
+        assert (hero.strength, hero.constitution) == (24, 22)
+        assert (ally.dexterity, ally.wisdom) >= (24, 24)
+        assert "Primal Champion" in new_at_level("Barbarian", 19, 20)
+        assert "Body and Mind" in new_at_level("Monk", 19, 20)
