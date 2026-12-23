@@ -370,6 +370,7 @@ export type Encounter = {
   recent_events: string[];
   combatants: Combatant[];
   summary?: FightSummary | null;
+  danger?: "Easy" | "Fair" | "Hard" | "Deadly";
 };
 
 export type FightSummary = {

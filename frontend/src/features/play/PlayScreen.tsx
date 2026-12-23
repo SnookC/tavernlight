@@ -1022,7 +1022,13 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   const movementActions = new Set(["move_lane", "cunning_action", "misty_step"]);
   return (
     <section className="encounter-panel" aria-label="Active encounter">
-      <div className="quick-title"><Shield size={16} /><span>{encounter.name} · Round {encounter.round_number}</span></div>
+      <div className="quick-title"><Shield size={16} /><span>{encounter.name} · Round {encounter.round_number}</span>
+        {encounter.danger && (
+          <span className={`danger-chip ${encounter.danger.toLowerCase()}`} title="How these foes measure up against your party">
+            {encounter.danger} fight
+          </span>
+        )}
+      </div>
       <div className="initiative-strip" aria-label="Initiative order">
         {encounter.combatants.map((combatant) => <span className={combatant.id === encounter.current_combatant_id ? "current" : ""}
           key={combatant.id}>{combatant.initiative} · {combatant.name}</span>)}

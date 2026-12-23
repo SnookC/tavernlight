@@ -480,7 +480,18 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
             party=[item.name for item in combatants if item.side == "party"],
             rounds=max(1, encounter.round_number),
         )
+    party_levels = [
+        character.level
+        for item in combatants
+        if item.side == "party"
+        and item.character_id
+        and (character := session.get(Character, item.character_id))
+    ]
+    danger = fight_danger(
+        [enemy_key(item) for item in combatants if item.side == "enemy"], party_levels or [1]
+    )
     return {
+        "danger": danger,
         "summary": summary,
         "id": encounter.id,
         "name": encounter.name,
@@ -2592,42 +2603,56 @@ def _recover_party(session: Session, encounter: Encounter, events: list[str], re
     events.append(reason)
 
 
+ENEMY_COSTS = {  # how much of the party's level budget each foe takes
+    "ogre": 6,
+    "dire_wolf": 3,
+    "giant_spider": 3,
+    "bugbear": 3,
+    "thug": 2,
+    "zombie": 2,
+    "owlbear": 6,
+    "wight": 5,
+    "troll": 9,
+    "hill_giant": 10,
+    "young_dragon": 14,
+    "gnoll": 2,
+    "ghoul": 2,
+    "harpy": 2,
+    "veteran": 3,
+    "gargoyle": 4,
+    "mimic": 4,
+    "minotaur": 6,
+    "werewolf": 4,
+    "vampire_spawn": 6,
+    "bandit_captain": 4,
+    "ettin": 6,
+    "mage": 4,
+    "priest": 2,
+}
+
+
+def fight_danger(enemy_keys: Sequence[str], party_levels: Sequence[int]) -> str:
+    """How the foes measure up against the party: Easy, Fair, Hard or Deadly."""
+    ratio = sum(ENEMY_COSTS.get(key, 1) for key in enemy_keys) / max(1, sum(party_levels))
+    if ratio < 0.5:
+        return "Easy"
+    if ratio < 0.8:
+        return "Fair"
+    if ratio < 1.2:
+        return "Hard"
+    return "Deadly"
+
+
 def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence[str]) -> list[str]:
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     budget = max(1, sum(character.level for character in characters))
     limit = 2 if len(characters) == 1 else 4
-    costs = {
-        "ogre": 6,
-        "dire_wolf": 3,
-        "giant_spider": 3,
-        "bugbear": 3,
-        "thug": 2,
-        "zombie": 2,
-        "owlbear": 6,
-        "wight": 5,
-        "troll": 9,
-        "hill_giant": 10,
-        "young_dragon": 14,
-        "gnoll": 2,
-        "ghoul": 2,
-        "harpy": 2,
-        "veteran": 3,
-        "gargoyle": 4,
-        "mimic": 4,
-        "minotaur": 6,
-        "werewolf": 4,
-        "vampire_spawn": 6,
-        "bandit_captain": 4,
-        "ettin": 6,
-        "mage": 4,
-        "priest": 2,
-    }
     chosen: list[str] = []
     spent = 0
     for key in enemy_keys:
         if key not in ENEMIES or len(chosen) >= limit:
             continue
-        cost = costs.get(key, 1)
+        cost = ENEMY_COSTS.get(key, 1)
         if spent + cost <= budget:
             chosen.append(key)
             spent += cost

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.2",
+    title: "How dangerous is this fight?",
+    items: ["The fight header now says how the foes measure up against your party: Easy, Fair, Hard or Deadly. A Deadly fight is a good moment to think about running."]
+  },
+  {
     version: "0.27.1",
     title: "Four tougher foes",
     items: [

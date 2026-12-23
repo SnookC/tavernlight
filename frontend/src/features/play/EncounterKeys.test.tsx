@@ -48,3 +48,8 @@ test("the fight panel has no automated accessibility problems", async () => {
   const { container } = render(<EncounterPanel encounter={encounter} disabled={false} onAct={vi.fn(async () => undefined)} />);
   expect((await axe(container)).violations).toEqual([]);
 });
+
+test("the fight header says how dangerous it looks", () => {
+  render(<EncounterPanel encounter={{ ...encounter, danger: "Deadly" }} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  expect(screen.getByText("Deadly fight")).toHaveAttribute("title", "How these foes measure up against your party");
+});

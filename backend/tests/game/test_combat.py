@@ -348,3 +348,25 @@ def test_explicit_enemy_is_not_replaced_by_unrelated_scene_npc() -> None:
     )
     assert assessment.enemy_keys == ("goblin",)
     assert assessment.display_names == ("Goblin",)
+
+
+def test_fights_say_how_dangerous_they_look() -> None:
+    from dndllm26.game.combat import fight_danger
+
+    assert fight_danger(["goblin"], [5, 5]) == "Easy"
+    assert fight_danger(["orc", "orc", "orc", "orc", "orc", "orc"], [5, 5]) == "Fair"
+    assert fight_danger(["troll"], [5, 5]) == "Hard"
+    assert fight_danger(["young_dragon"], [5, 5]) == "Deadly"
+
+
+def test_the_fight_detail_carries_its_danger(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.game.combat import encounter_detail, start_encounter
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        start_encounter(session, campaign_id, ["bandit"])
+        session.commit()
+        assert encounter_detail(session, campaign_id)["danger"] == "Hard"

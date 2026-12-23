@@ -2308,3 +2308,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .revive-offer { display: grid; gap: 8px; margin: 10px 0; }
 .revive-offer small { display: block; opacity: 0.8; margin-top: 4px; }
+
+.danger-chip { margin-left: 10px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--line-strong); }
+.danger-chip.easy { color: #9fd9a0; }
+.danger-chip.fair { color: var(--muted); }
+.danger-chip.hard { color: #f0c36b; border-color: rgba(240, 195, 107, 0.5); }
+.danger-chip.deadly { color: #ff8a7a; border-color: rgba(255, 138, 122, 0.6); }
