@@ -168,8 +168,26 @@ def _bullets(items: Iterable[str], empty: str = "_None yet._") -> str:
 
 
 class CampaignVault:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, portraits_dir: Path | None = None) -> None:
         self.root = root
+        self.portraits_dir = portraits_dir
+
+    def _portrait(self, base: Path, campaign_id: int, character: Character) -> str:
+        """Copy the hero's portrait into the campaign folder; the embed line for their note."""
+        if self.portraits_dir is None or character.id is None:
+            return ""
+        from dndllm26.game.portraits import portrait_file
+
+        found = portrait_file(self.portraits_dir, campaign_id, character.id)
+        if found is None:
+            return ""
+        ext = found[0].suffix
+        target = base / "Portraits" / f"{safe_name(character.name)}{ext}"
+        data = found[0].read_bytes()
+        if not target.exists() or target.read_bytes() != data:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        return f"![[Portraits/{target.name}|240]]\n\n"
 
     def folder_names(self, campaigns: list[Campaign]) -> dict[int, str]:
         names: dict[int, str] = {}
@@ -335,6 +353,7 @@ class CampaignVault:
                     }
                 )
                 + f"\n# {character.name}\n\n"
+                + self._portrait(base, campaign.id or 0, character)
                 + f"Level {character.level} {character.ancestry} {character.character_class}"
                 + (" · **you**" if character.role == "protagonist" else " · companion")
                 + f" in [[{folder_name}]]\n\n"
@@ -485,10 +504,16 @@ class CampaignVault:
         return changed
 
 
-def sync_all(engine: Engine, root: Path, since: dict[int, datetime] | None = None) -> int:
+def sync_all(
+    engine: Engine,
+    root: Path,
+    since: dict[int, datetime] | None = None,
+    *,
+    portraits_dir: Path | None = None,
+) -> int:
     """Sync every campaign changed since its last sync. Mutates ``since``."""
     since = {} if since is None else since
-    vault = CampaignVault(root)
+    vault = CampaignVault(root, portraits_dir)
     changed = 0
     with Session(engine) as session:
         campaigns = list(session.exec(select(Campaign).order_by(Campaign.id)).all())
@@ -507,12 +532,18 @@ def sync_all(engine: Engine, root: Path, since: dict[int, datetime] | None = Non
 
 
 class VaultWorker:
-    def __init__(self, engine: Engine, root: Path, interval: float) -> None:
+    def __init__(
+        self, engine: Engine, root: Path, interval: float, portraits_dir: Path | None = None
+    ) -> None:
         self.engine = engine
         self.root = root
+        self.portraits_dir = portraits_dir
         self.interval = interval
         self._since: dict[int, datetime] = {}
         self._task: asyncio.Task[None] | None = None
+
+    def _sync(self) -> int:
+        return sync_all(self.engine, self.root, self._since, portraits_dir=self.portraits_dir)
 
     async def start(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -521,7 +552,7 @@ class VaultWorker:
     async def _run(self) -> None:
         while True:
             try:
-                await asyncio.to_thread(sync_all, self.engine, self.root, self._since)
+                await asyncio.to_thread(self._sync)
             except Exception:
                 logger.exception("Vault sync pass failed")
             await asyncio.sleep(self.interval)
@@ -533,4 +564,4 @@ class VaultWorker:
                 await self._task
         # Final pass so the last turn is always written.
         with suppress(Exception):
-            await asyncio.to_thread(sync_all, self.engine, self.root, self._since)
+            await asyncio.to_thread(self._sync)

@@ -63,6 +63,13 @@ def save_portrait(
     partial = target.with_suffix(target.suffix + ".part")
     partial.write_bytes(data)
     partial.replace(target)
+    from dndllm26.db.models import Campaign, now_utc
+
+    campaign = session.get(Campaign, campaign_id)
+    if campaign is not None:
+        campaign.updated_at = now_utc()  # so the Obsidian vault picks up the new picture
+        session.add(campaign)
+        session.commit()
 
 
 def campaign_portraits(session: Session, upload_dir: Path, campaign_id: int) -> dict[str, int]:

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.67.3",
+    title: "Portraits in your vault",
+    items: ["Hero portraits are copied into your Obsidian vault (a Portraits folder in each campaign) and shown at the top of each hero's note."]
+  },
+  {
     version: "0.67.2",
     title: "Status bar fix",
     items: ["Fixed: with a portrait, the hero's name and HP in the bar above the story were squeezed into a narrow column."]

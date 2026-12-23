@@ -298,3 +298,25 @@ def test_groups_reach_the_vault(settings, tmp_path) -> None:
         sync_all(engine, vault, {})
         overview = (vault / "Campaigns" / "Standing" / "Standing.md").read_text("utf-8")
     assert "## Groups" in overview and "**City Watch**: hostile (you fled a guard)" in overview
+
+
+def test_portraits_reach_the_vault(settings, tmp_path) -> None:
+    from dndllm26.db.models import Character
+    from dndllm26.game.portraits import save_portrait
+
+    png = b"\x89PNG\r\n\x1a\n" + b"\x01" * 32
+    vault = tmp_path / "vault"
+    with TestClient(create_app(settings)) as client:
+        campaign_id = _campaign(client, "Faces")
+        engine = client.app.state.resources.engine
+        with Session(engine) as session:
+            hero = session.exec(
+                select(Character).where(Character.campaign_id == campaign_id)
+            ).first()
+            name = hero.name
+            save_portrait(session, settings.resolved_upload_dir, campaign_id, hero.id, png)
+        sync_all(engine, vault, {}, portraits_dir=settings.resolved_upload_dir)
+        base = vault / "Campaigns" / "Faces"
+        note = (base / "Party" / f"{name}.md").read_text("utf-8")
+        assert f"![[Portraits/{name}.png|240]]" in note
+        assert (base / "Portraits" / f"{name}.png").read_bytes() == png

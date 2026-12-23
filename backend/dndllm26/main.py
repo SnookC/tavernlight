@@ -93,7 +93,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         vault_worker = None
         vault_dir = resolved_settings.resolved_vault_dir
         if vault_dir is not None:
-            vault_worker = VaultWorker(engine, vault_dir, resolved_settings.vault_sync_seconds)
+            vault_worker = VaultWorker(
+                engine,
+                vault_dir,
+                resolved_settings.vault_sync_seconds,
+                resolved_settings.resolved_upload_dir,
+            )
             try:
                 await vault_worker.start()
             except OSError:
