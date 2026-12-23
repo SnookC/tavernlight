@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.6",
+    title: "Know your weapons",
+    items: [
+      "Fights with, under Inventory, marks any weapon your hero isn't trained with (\"greataxe (untrained: no proficiency bonus)\"), so you know before you pick it.",
+      "Ask the GM knows what armour each hero wears."
+    ]
+  },
+  {
     version: "0.83.5",
     title: "Armour for sale",
     items: ["Shopkeepers now know the price of every armour, from padded (5 gp) and studded leather (45 gp) to a breastplate (400 gp) and plate (1,500 gp)."]

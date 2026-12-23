@@ -649,6 +649,7 @@ def campaign_detail(
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
+        "untrained_weapons": _untrained(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(
@@ -767,3 +768,14 @@ def _worn(character: Character) -> str:
     from dndllm26.game.armor import worn_label
 
     return worn_label(character)
+
+
+def _untrained(session: Session, campaign_id: int) -> dict[str, list[str]]:
+    from dndllm26.game.weapons import untrained_weapons
+
+    found = {}
+    for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
+        names = untrained_weapons(character)
+        if names:
+            found[str(character.id)] = names
+    return found

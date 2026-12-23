@@ -42,6 +42,7 @@ def _party(context: CampaignContext) -> str:
         lines.append(
             f"- {hero.name} ({hero.role}): level {hero.level} {hero.ancestry} "
             f"{hero.character_class}, {hero.current_hp}/{hero.max_hp} HP, AC {hero.armor_class}"
+            f"{f' ({hero.armor_worn.lower()})' if hero.armor_worn else ''}"
             f"{conditions}. Skills: {', '.join(hero.skills) or 'none'}. Carrying: "
             f"{', '.join(hero.inventory) or 'nothing'}."
         )

@@ -137,7 +137,22 @@ FULLY_TRAINED = frozenset({"Fighter", "Paladin", "Barbarian", "Ranger"})
 def proficient(character: Character) -> bool:
     """Trained with the main weapon (2024): warriors with all; rogues with simple weapons and
     martial ones that are finesse or light; monks with simple and light martial weapons."""
-    name = main_weapon(character)[0]
+    return proficient_with(character, main_weapon(character)[0])
+
+
+def untrained_weapons(character: Character) -> list[str]:
+    """Weapons in the pack this hero would swing without their proficiency bonus."""
+    names = []
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(entry)
+        if parsed:
+            name = _PLUS.sub("", parsed[0]).strip()
+            if name in WEAPON_DICE and not proficient_with(character, name) and name not in names:
+                names.append(name)
+    return names
+
+
+def proficient_with(character: Character, name: str) -> bool:
     klass = character.character_class
     if not name or name in SIMPLE or klass in FULLY_TRAINED:
         return True

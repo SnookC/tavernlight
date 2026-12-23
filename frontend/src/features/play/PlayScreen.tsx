@@ -361,7 +361,7 @@ export function PlayScreen({
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
-          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} />
+          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <JournalJumps hidden={[
@@ -862,8 +862,9 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {} }: {
   armor?: Record<string, string>;
+  untrained?: Record<string, string[]>;
   portraitUrl?: (characterId: number) => string | undefined;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
@@ -962,7 +963,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               </select>
             </label>}
             <details><summary>Inventory & resources</summary>
-              {onWield && <WeaponPicker name={character.name} entries={readStringList(character.inventory_json)}
+              {onWield && <WeaponPicker name={character.name} entries={readStringList(character.inventory_json)} untrained={untrained[String(character.id)] ?? []}
                 inFight={Boolean(inFight)} onWield={(item) => onWield(character.id, item)} />}
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               {onGive && !inFight && <GiveForm name={character.name} entries={readStringList(character.inventory_json)}

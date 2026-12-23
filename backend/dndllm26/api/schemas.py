@@ -449,6 +449,7 @@ class CampaignDetailOut(BaseModel):
     rumours: list[str] = []
     features: dict[str, list[str]] = {}
     armor: dict[str, str] = {}
+    untrained_weapons: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
     adventure: dict[str, str] | None = None

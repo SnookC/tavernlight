@@ -175,3 +175,13 @@ def test_an_untrained_weapon_misses_more(engine) -> None:
     assert hero_fight_attack(axe) == ability_modifier(14)
     bow = _hero("Rogue", ["shortbow"], dexterity=16)
     assert hero_fight_attack(bow) == ability_modifier(16) + proficiency_bonus(1)
+
+
+def test_the_pack_lists_weapons_a_hero_is_untrained_with() -> None:
+    from dndllm26.game.weapons import untrained_weapons
+
+    assert untrained_weapons(_hero("Rogue", ["shortbow", "greataxe", "+1 longsword"])) == [
+        "greataxe",
+        "longsword",
+    ]
+    assert untrained_weapons(_hero("Fighter", ["greataxe"])) == []

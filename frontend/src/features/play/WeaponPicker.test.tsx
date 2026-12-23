@@ -26,3 +26,11 @@ test("it waits for the fight to end, and hides with fewer than two weapons", asy
   const { axe } = await import("vitest-axe");
   expect((await axe(full)).violations).toEqual([]);
 });
+
+test("weapons the hero isn't trained with say so", async () => {
+  const { render, screen } = await import("@testing-library/react");
+  const { vi } = await import("vitest");
+  render(<WeaponPicker name="Mira" entries={["shortbow", "greataxe"]} untrained={["greataxe"]} inFight={false} onWield={vi.fn()} />);
+  expect(screen.getByRole("option", { name: "greataxe (untrained: no proficiency bonus)" })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "shortbow" })).toBeInTheDocument();
+});
