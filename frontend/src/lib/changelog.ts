@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.88.1",
+    title: "Small polish",
+    items: [
+      "When you make a hero, the ancestry note names what it does in play: a halfling's luck, a half-orc's Relentless Endurance, a dragonborn's breath, and a tiefling's and dwarf's resistances.",
+      "Once the party has a room for the night, the Market stops offering another.",
+      "The Market's shelf picker is wide enough to read."
+    ]
+  },
+  {
     version: "0.88.0",
     title: "A room at the inn",
     items: [

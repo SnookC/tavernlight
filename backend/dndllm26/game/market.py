@@ -332,6 +332,7 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     """What the market sells, whether it's open, each hero's purse and what they could sell."""
     open_now, why = market_status(session, campaign_id)
     inn = _inn_open(session, campaign_id)
+    roomed = room_tonight(session, campaign_id)
     if not open_now and inn and "night" in why:
         why = "The shops are shut for the night, but the inn will still rent you a room."
     party = session.exec(
@@ -375,7 +376,8 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "price_cp": price,
                 "shelf": shelf,
                 "bundle": bundle,
-                "available": open_now or (name in SERVICES and inn),
+                "available": (open_now and name not in SERVICES)
+                or (name in SERVICES and inn and not roomed),
             }
             for name, price, shelf, bundle in STOCK
         ],

@@ -2434,7 +2434,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .market-dialog h2 { display: flex; align-items: center; gap: 0.45rem; }
 .market-controls { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: end; justify-content: space-between; }
 .market-modes { display: flex; gap: 0.35rem; }
-.market-controls select { min-width: 12rem; }
+.market-dialog select { min-width: 12rem; }
 .market-modes button[aria-pressed="true"] { border-color: rgba(203, 166, 247, 0.8); background: rgba(203, 166, 247, 0.16); }
 .market-purse { margin: 0.6rem 0 0.2rem; font-weight: 600; color: #f9e2af; }
 .market-closed { color: #fab387; }

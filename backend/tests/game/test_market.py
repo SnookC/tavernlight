@@ -148,6 +148,8 @@ def test_a_room_at_the_inn_makes_tonights_rest_safe(engine) -> None:
         assert json.loads(hero.inventory_json) == ["longsword", "5 sp"]  # not carried
         assert _safe_to_rest(session, cid) is True
         assert campaign_detail(session, cid, turn_limit=5)["safe_place"] is True
+        stock = {s["item"]: s["available"] for s in market_view(session, cid)["stock"]}
+        assert stock["a room at the inn"] is False  # already taken tonight
         with pytest.raises(ConflictError, match="already has a room"):
             buy(session, cid, hero.id, "a room at the inn")
 

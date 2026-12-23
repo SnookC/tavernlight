@@ -45,13 +45,13 @@ function parseInventory(value: string): string[] {
 const ANCESTRY_NOTES: Record<string, string> = {
   Human: "+1 to every ability. Adaptable and everywhere.",
   Elf: "+2 Dexterity, +1 Intelligence. Sees in the dark.",
-  Dwarf: "+2 Constitution, +1 Wisdom. Sturdy, slower, sees in the dark.",
-  Halfling: "+2 Dexterity, +1 Charisma. Small, nimble and lucky.",
+  Dwarf: "+2 Constitution, +1 Wisdom. Sturdy and slower; half damage from poison; sees in the dark.",
+  Halfling: "+2 Dexterity, +1 Charisma. Small and nimble; Lucky: a natural 1 on your d20 is rolled again.",
   "Half-Elf": "+2 Charisma, +1 Dexterity and Constitution. Sees in the dark.",
-  "Half-Orc": "+2 Strength, +1 Constitution. Fierce, sees in the dark.",
+  "Half-Orc": "+2 Strength, +1 Constitution. Sees in the dark; Relentless Endurance: once a long rest, stay up on 1 HP instead of dropping.",
   Gnome: "+2 Intelligence, +1 Constitution. Small and clever, sees in the dark.",
-  Tiefling: "+2 Charisma, +1 Intelligence. Infernal blood, sees in the dark.",
-  Dragonborn: "+2 Strength, +1 Charisma. Proud dragon-blooded warriors."
+  Tiefling: "+2 Charisma, +1 Intelligence. Infernal blood: half damage from fire; sees in the dark.",
+  Dragonborn: "+2 Strength, +1 Charisma. Breath Weapon in fights: 1d10 at every foe, a few times a long rest."
 };
 
 const CLASS_NOTES: Record<string, string> = {
