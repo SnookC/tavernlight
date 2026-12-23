@@ -17,22 +17,84 @@ MAX_FACTS = 20
 MAX_FACT_LENGTH = 160
 
 
-def edit_facts(session: Session, campaign_id: int, *, add: str = "", remove: str = "") -> list[str]:
+PIN_EVENT = "pinned_facts"
+MAX_PINS = 5
+
+
+def pinned_facts(session: Session, campaign_id: int) -> list[str]:
+    from sqlmodel import col, select
+
+    from dndllm26.db.models import GameEvent
+
+    payload = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == PIN_EVENT)
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    return [str(fact) for fact in json.loads(payload).get("facts", [])] if payload else []
+
+
+def _set_pins(session: Session, campaign_id: int, pins: list[str]) -> None:
+    add_event(session, campaign_id, PIN_EVENT, {"facts": pins})
+
+
+def keep_pinned(session: Session, campaign_id: int, facts: list[str]) -> list[str]:
+    """Pinned facts stay in the GM's memory however many new ones arrive; the oldest unpinned
+    facts make room for them."""
+    pins = pinned_facts(session, campaign_id)
+    if not pins:
+        return facts[-MAX_FACTS:]
+    pinned = {pin.casefold() for pin in pins}
+    rest = [fact for fact in facts if fact.casefold() not in pinned]
+    return pins + rest[-(MAX_FACTS - len(pins)) :]
+
+
+def edit_facts(
+    session: Session,
+    campaign_id: int,
+    *,
+    add: str = "",
+    remove: str = "",
+    pin: str = "",
+    unpin: str = "",
+) -> list[str]:
     add = " ".join(add.split())[:MAX_FACT_LENGTH]
     remove = " ".join(remove.split()).casefold()
-    if not add and not remove:
+    pin = " ".join(pin.split()).casefold()
+    unpin = " ".join(unpin.split()).casefold()
+    if not (add or remove or pin or unpin):
         raise ValidationError("Say which fact to add or strike out.")
     state = get_or_create_world_state(session, campaign_id)
     facts = [str(fact) for fact in json.loads(state.facts_json or "[]")]
+    pins = pinned_facts(session, campaign_id)
+    if remove or unpin:
+        gone = remove or unpin
+        if any(existing.casefold() == gone for existing in pins):
+            pins = [existing for existing in pins if existing.casefold() != gone]
+            _set_pins(session, campaign_id, pins)
+    if pin:
+        match = next((fact for fact in facts if fact.casefold() == pin), None)
+        if match is None:
+            raise ValidationError("That fact isn't in the GM's memory.")
+        if not any(existing.casefold() == pin for existing in pins):
+            if len(pins) >= MAX_PINS:
+                raise ValidationError(f"At most {MAX_PINS} facts can be pinned. Unpin one first.")
+            pins = [*pins, match]
+            _set_pins(session, campaign_id, pins)
     if remove:
         facts = [fact for fact in facts if fact.casefold() != remove]
     if add:
         facts = [fact for fact in facts if fact.casefold() != add.casefold()] + [add]
-    facts = facts[-MAX_FACTS:]
+    facts = keep_pinned(session, campaign_id, facts)
     state.facts_json = json.dumps(facts, ensure_ascii=False)
     state.updated_at = now_utc()
     session.add(state)
-    add_event(session, campaign_id, "facts_edited", {"added": add, "removed": remove})
+    add_event(
+        session,
+        campaign_id,
+        "facts_edited",
+        {"added": add, "removed": remove, "pinned": pin, "unpinned": unpin},
+    )
     session.commit()
     return facts
 

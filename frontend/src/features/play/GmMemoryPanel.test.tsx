@@ -20,6 +20,16 @@ test("lists what the GM remembers and lets you strike a fact or add one", async 
   await waitFor(() => expect(screen.getByLabelText("Remind the GM")).toHaveValue(""));
 });
 
+test("pin a fact so it never rolls off, and unpin it", async () => {
+  const onEdit = vi.fn(async () => undefined);
+  render(<GmMemoryPanel facts={["The king is my father", "Mara keeps the gate"]} pinned={["The king is my father"]} onEdit={onEdit} />);
+  fireEvent.click(screen.getByRole("button", { name: "Unpin: The king is my father" }));
+  expect(onEdit).toHaveBeenCalledWith({ unpin: "The king is my father" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Pin: Mara keeps the gate" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Pin: Mara keeps the gate" }));
+  expect(onEdit).toHaveBeenCalledWith({ pin: "Mara keeps the gate" });
+});
+
 test("an empty memory says so", () => {
   render(<GmMemoryPanel facts={[]} onEdit={async () => undefined} />);
   expect(screen.getByText(/Nothing yet/)).toBeInTheDocument();

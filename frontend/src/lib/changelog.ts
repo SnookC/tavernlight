@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.65.0",
+    title: "Pin what matters",
+    items: ["The GM keeps up to 20 facts in mind, so the oldest drop off as new ones arrive. Now you can pin up to five in the Journal's What the GM remembers list, and pinned facts never drop off."]
+  },
+  {
     version: "0.64.1",
     title: "Tell it again, only when it can",
     items: ["The Tell it again button now only shows for a scene that answered one of your moves, not for the opening scene."]

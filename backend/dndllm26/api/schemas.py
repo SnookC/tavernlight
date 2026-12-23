@@ -217,6 +217,8 @@ class ForgetPerson(BaseModel):
 class FactsEdit(BaseModel):
     add: str = Field(default="", max_length=160)
     remove: str = Field(default="", max_length=200)
+    pin: str = Field(default="", max_length=200)
+    unpin: str = Field(default="", max_length=200)
 
 
 class AskRequest(BaseModel):
@@ -418,6 +420,7 @@ class CampaignDetailOut(BaseModel):
     factions: list[dict[str, Any]] = []
     safe_place: bool = False
     table_talk: list[dict[str, str]] = []
+    pinned_facts: list[str] = []
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

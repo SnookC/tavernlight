@@ -91,3 +91,42 @@ def test_forget_someone_the_gm_got_wrong(engine) -> None:
         assert session.exec(select(NpcMemory).where(NpcMemory.name == "Holt")).first() is None
         with pytest.raises(ValidationError):
             forget_person(session, cid, " ")
+
+
+def test_pinned_facts_never_roll_off(engine) -> None:
+    from dndllm26.game.gm_memory import keep_pinned, pinned_facts
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _seed(session, cid, ["The king is my father", "Fact b"])
+        edit_facts(session, cid, pin="the king is my father")
+        assert pinned_facts(session, cid) == ["The king is my father"]
+        newer = [f"New fact {n}" for n in range(20)]
+        kept = keep_pinned(session, cid, newer)
+        assert kept[0] == "The king is my father" and len(kept) == 20
+        assert kept[-1] == "New fact 19"
+        edit_facts(session, cid, remove="The king is my father")
+        assert pinned_facts(session, cid) == []
+
+
+def test_at_most_five_pins(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _seed(session, cid, [f"Fact {n}" for n in range(7)])
+        for n in range(5):
+            edit_facts(session, cid, pin=f"Fact {n}")
+        with pytest.raises(ValidationError):
+            edit_facts(session, cid, pin="Fact 6")
+        edit_facts(session, cid, unpin="Fact 0")
+        edit_facts(session, cid, pin="Fact 6")
+
+
+def test_a_narrated_turn_keeps_pinned_facts(engine) -> None:
+    from tests.game.test_gm_quests import _turn
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _seed(session, cid, ["The king is my father"])
+        edit_facts(session, cid, pin="The king is my father")
+        _turn(session, cid, "pin-0001", facts=("Something else",))
+        assert _facts(session, cid) == ["The king is my father", "Something else"]

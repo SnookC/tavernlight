@@ -548,6 +548,12 @@ def decode_turn_cursor(value: str) -> tuple[datetime, int]:
     return created_at, turn_id
 
 
+def _pins(session: Session, campaign_id: int) -> list[str]:
+    from dndllm26.game.gm_memory import pinned_facts
+
+    return pinned_facts(session, campaign_id)
+
+
 def _table_talk(session: Session, campaign_id: int) -> list[dict[str, str]]:
     from dndllm26.game.ask_gm import table_talk
 
@@ -611,6 +617,7 @@ def campaign_detail(
         "factions": faction_journal(session, campaign_id),
         "safe_place": _safe_place(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
+        "pinned_facts": _pins(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(

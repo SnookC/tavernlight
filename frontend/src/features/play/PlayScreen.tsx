@@ -141,7 +141,7 @@ export function PlayScreen({
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onAskGm?: (question: string) => Promise<void>;
-  onEditFacts?: (change: { add?: string; remove?: string }) => Promise<void>;
+  onEditFacts?: (change: { add?: string; remove?: string; pin?: string; unpin?: string }) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
@@ -321,7 +321,7 @@ export function PlayScreen({
             onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson} />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
-          <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} onEdit={onEditFacts} />
+          <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />

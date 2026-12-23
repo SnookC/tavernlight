@@ -2371,3 +2371,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .link-button:disabled { cursor: default; opacity: 0.6; }
 .quest-give-up { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .retell-button { margin-left: auto; padding: 6px 12px; font-size: 0.85em; }
+.gm-memory-panel li > span { flex: 1; }
+.gm-memory-panel li.pinned { border-color: var(--gold); }

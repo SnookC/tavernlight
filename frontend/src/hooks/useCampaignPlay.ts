@@ -532,7 +532,7 @@ export function useCampaignPlay(
     return getJson<StoryHit[]>(`/campaigns/${campaignId}/search?q=${encodeURIComponent(query)}`);
   }, [campaignId]);
 
-  const editFacts = useCallback(async (change: { add?: string; remove?: string }) => {
+  const editFacts = useCallback(async (change: { add?: string; remove?: string; pin?: string; unpin?: string }) => {
     if (!campaignId) return;
     try {
       await patchJson(`/campaigns/${campaignId}/facts`, change);

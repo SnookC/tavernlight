@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { Brain, X } from "lucide-react";
+import { Brain, Pin, PinOff, X } from "lucide-react";
 
 /** The facts the GM keeps between turns. Local models sometimes get one wrong: strike it out,
  * or remind the GM of something it should know. */
-export function GmMemoryPanel({ facts, onEdit }: {
+export function GmMemoryPanel({ facts, pinned = [], onEdit }: {
   facts: string[];
-  onEdit?: (change: { add?: string; remove?: string }) => Promise<void>;
+  pinned?: string[];
+  onEdit?: (change: { add?: string; remove?: string; pin?: string; unpin?: string }) => Promise<void>;
 }) {
+  const isPinned = (fact: string) => pinned.some((pin) => pin.toLowerCase() === fact.toLowerCase());
   const [reminder, setReminder] = useState("");
   const [saving, setSaving] = useState(false);
   if (!onEdit) return null;
-  const change = async (edit: { add?: string; remove?: string }) => {
+  const change = async (edit: { add?: string; remove?: string; pin?: string; unpin?: string }) => {
     setSaving(true);
     try { await onEdit(edit); } finally { setSaving(false); }
   };
@@ -23,12 +25,16 @@ export function GmMemoryPanel({ facts, onEdit }: {
   return (
     <section className="rail-panel gm-memory-panel">
       <div className="panel-title"><Brain size={16} aria-hidden="true" /><strong>What the GM remembers</strong></div>
-      <small>The facts the GM keeps in mind every turn. Strike out anything it got wrong.</small>
+      <small>The facts the GM keeps in mind every turn. Strike out anything it got wrong, and pin up to five that must never be forgotten.</small>
       {facts.length === 0
         ? <p className="muted">Nothing yet. Facts build up as you play.</p>
         : <ul aria-label="What the GM remembers">
           {facts.map((fact) => (
-            <li key={fact}><span>{fact}</span>
+            <li key={fact} className={isPinned(fact) ? "pinned" : undefined}><span>{fact}</span>
+              <button type="button" className="icon-button" disabled={saving}
+                aria-label={`${isPinned(fact) ? "Unpin" : "Pin"}: ${fact}`}
+                onClick={() => void change(isPinned(fact) ? { unpin: fact } : { pin: fact })}>
+                {isPinned(fact) ? <PinOff size={14} /> : <Pin size={14} />}</button>
               <button type="button" className="icon-button" disabled={saving} aria-label={`Forget: ${fact}`}
                 onClick={() => void change({ remove: fact })}><X size={14} /></button></li>
           ))}

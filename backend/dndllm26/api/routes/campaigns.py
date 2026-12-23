@@ -476,7 +476,16 @@ def edit_gm_facts(
 
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
-    return {"facts": edit_facts(session, campaign_id, add=payload.add, remove=payload.remove)}
+    return {
+        "facts": edit_facts(
+            session,
+            campaign_id,
+            add=payload.add,
+            remove=payload.remove,
+            pin=payload.pin,
+            unpin=payload.unpin,
+        )
+    }
 
 
 @router.post("/{campaign_id}/people/forget")
