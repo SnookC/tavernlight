@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.64.1",
+    title: "Tell it again, only when it can",
+    items: ["The Tell it again button now only shows for a scene that answered one of your moves, not for the opening scene."]
+  },
+  {
     version: "0.64.0",
     title: "Tell it again",
     items: [

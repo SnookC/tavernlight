@@ -433,12 +433,19 @@ describe("PlayScreen recovery and accessibility", () => {
 
   test("the latest scene can be told again", () => {
     const onRetell = vi.fn(async () => undefined);
-    renderScreen(null, false, {}, null, detail, { onRetell });
+    const answered = { ...detail, turns: [
+      { id: 1, campaign_id: 1, speaker: "Player" as const, content: "I knock.", created_at: "2026-08-21T00:00:00Z" },
+      { id: 2, campaign_id: 1, speaker: "DM" as const, content: "The gate creaks.", created_at: "2026-08-21T00:00:00Z" }
+    ] };
+    renderScreen(null, false, {}, null, answered, { onRetell });
     fireEvent.click(screen.getByRole("button", { name: "Tell it again" }));
     expect(onRetell).toHaveBeenCalled();
   });
 
-  test("no retelling while the GM is still writing or before any narration", () => {
+  test("no retelling while the GM is still writing, or for the opening scene", () => {
+    renderScreen(null, false, {}, null, detail, { onRetell: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Tell it again" })).toBeNull();
+    cleanup();
     renderScreen(null, true, {}, null, detail, { onRetell: vi.fn() });
     expect(screen.queryByRole("button", { name: "Tell it again" })).toBeNull();
     cleanup();

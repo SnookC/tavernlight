@@ -492,7 +492,9 @@ function SceneViewport({
 }) {
   const [retelling, setRetelling] = useState(false);
   const lastTurn = turns[turns.length - 1];
-  const canRetell = Boolean(onRetell) && !streaming && lastTurn?.speaker === "DM";
+  // Only a scene that answered a move of yours (not the opening, not a roll) can be told again.
+  const canRetell = Boolean(onRetell) && !streaming && lastTurn?.speaker === "DM"
+    && turns[turns.length - 2]?.speaker === "Player";
   const featured = streaming && draft ? { speaker: "DM", content: draft } : latestSceneTurn(turns);
   const contentRef = useRef<HTMLDivElement>(null);
   const featuredTurnId = [...turns].reverse().find((turn) => turn.speaker === "DM")?.id ?? 0;
