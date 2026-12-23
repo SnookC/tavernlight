@@ -104,6 +104,7 @@ export function PlayScreen({
   onWield,
   onSetOrders,
   onGive,
+  onDrop,
   onCallItANight,
   onListenRumours,
   onUploadPortrait,
@@ -163,6 +164,7 @@ export function PlayScreen({
   onWield?: (characterId: number, item: string) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
+  onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
   onCallItANight?: () => Promise<NightTally | undefined>;
   onListenRumours?: () => Promise<void>;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
@@ -355,7 +357,7 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} onGive={onGive}
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} />
       </Drawer>}
@@ -842,12 +844,13 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {} }: {
   portraitUrl?: (characterId: number) => string | undefined;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
+  onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
   features?: Record<string, string[]>;
   skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
@@ -945,7 +948,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               {onGive && !inFight && <GiveForm name={character.name} entries={readStringList(character.inventory_json)}
                 others={characters.filter((other) => other.id !== character.id).map((other) => ({ id: other.id, name: other.name }))}
-                onGive={(item, amount, to) => onGive(character.id, item, amount, to)} />}
+                onGive={(item, amount, to) => onGive(character.id, item, amount, to)}
+                onDrop={onDrop ? (item, amount) => onDrop(character.id, item, amount) : undefined} />}
               <SheetResources json={character.resources_json} />
             </details>
             {onDownloadSheet && (

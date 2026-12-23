@@ -2412,3 +2412,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .rumour-list li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
 .rumour-list li .link-button { justify-self: start; }
 .rumours-panel .panel-help { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+.give-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+.give-form .danger { border-color: var(--red, #e06c75); color: var(--red, #e06c75); }

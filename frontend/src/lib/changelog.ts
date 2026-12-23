@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.77.1",
+    title: "Travel light",
+    items: [
+      "Clear out junk: under Inventory on the Party tab, Give or leave behind now lets you leave things behind for good (it asks once more first). It works travelling alone too."
+    ]
+  },
+  {
     version: "0.77.0",
     title: "The weapon decides",
     items: [

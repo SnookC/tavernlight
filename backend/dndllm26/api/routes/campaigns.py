@@ -24,6 +24,7 @@ from dndllm26.api.schemas import (
     WieldRequest,
     OrdersRequest,
     GiveRequest,
+    DropRequest,
     ReviveRequest,
     RestRequest,
     DowntimeRequest,
@@ -483,6 +484,20 @@ def call_it_a_night(
         except OSError:
             backup = ""
     return {**tally, "backup": backup}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/drop")
+def drop(
+    campaign_id: int,
+    character_id: int,
+    payload: DropRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, bool]:
+    """Leave an item (or coin) behind for good, between fights."""
+    from dndllm26.game.inventory_moves import drop_item
+
+    drop_item(session, campaign_id, character_id, payload.item, payload.amount)
+    return {"dropped": True}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/give")

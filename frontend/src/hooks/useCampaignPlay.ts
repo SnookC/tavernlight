@@ -507,6 +507,7 @@ export function useCampaignPlay(
       return undefined;
     }
   }, [campaignId, refreshDetail]);
+  const drop = useCallback((characterId: number, item: string, amount: number) => characterChoice(characterId, "drop", { item, amount }), [characterChoice]);
   const give = useCallback((characterId: number, item: string, amount: number, to: number) => characterChoice(characterId, "give", { item, amount, to }), [characterChoice]);
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
@@ -766,6 +767,7 @@ export function useCampaignPlay(
     clearAsked,
     setOrders,
     give,
+    drop,
     callItANight,
     takeBack,
     listenRumours,

@@ -65,3 +65,35 @@ def test_give_route(settings) -> None:
         bad = client.post(f"/api/campaigns/{cid}/characters/{hero_id}/give",
                           json={"item": "dragon", "to": friend_id})  # fmt: skip
     assert ok.status_code == 200 and bad.status_code == 422
+
+
+def test_leave_things_behind(engine) -> None:
+    from dndllm26.game.inventory_moves import drop_item
+
+    with Session(engine) as session:
+        cid, hero, _friend = _two(session)
+        drop_item(session, cid, hero.id, "healing potion", 1)
+        session.refresh(hero)
+        note = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()[-1]
+        assert json.loads(hero.inventory_json) == ["shortbow", "healing potion (2)", "15 gp"]
+        assert note == f"{hero.name} leaves behind 1 healing potion."
+        with pytest.raises(ValidationError):
+            drop_item(session, cid, hero.id, "shortbow", 2)
+
+
+def test_drop_route(settings) -> None:
+    from fastapi.testclient import TestClient
+
+    from dndllm26.main import create_app
+
+    with TestClient(create_app(settings)) as client:
+        with Session(client.app.state.resources.engine) as session:
+            cid, hero, _friend = _two(session)
+            hero_id = hero.id
+        ok = client.post(
+            f"/api/campaigns/{cid}/characters/{hero_id}/drop", json={"item": "shortbow"}
+        )
+        again = client.post(
+            f"/api/campaigns/{cid}/characters/{hero_id}/drop", json={"item": "shortbow"}
+        )
+    assert ok.status_code == 200 and again.status_code == 422

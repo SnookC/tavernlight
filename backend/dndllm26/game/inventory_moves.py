@@ -71,3 +71,34 @@ def give_item(
         )
     )
     session.commit()
+
+
+def drop_item(
+    session: Session, campaign_id: int, character_id: int, item: str, amount: int
+) -> None:
+    """Leave something behind for good (junk, a burden), between fights."""
+    from dndllm26.game.combat import active_encounter
+
+    hero = session.get(Character, character_id)
+    if hero is None or hero.campaign_id != campaign_id:
+        raise ConflictError("That hero is not in this party.")
+    if active_encounter(session, campaign_id):
+        raise ConflictError("Sort your pack between fights.")
+    item = " ".join(item.casefold().split())
+    if amount < 1:
+        raise ValidationError("Leave at least one.")
+    if _count(hero, item) < amount:
+        raise ValidationError(f"{hero.name} doesn't have that many.")
+    hero.inventory_json = json.dumps(
+        apply_inventory_changes(json.loads(hero.inventory_json or "[]"), [], [f"{amount} {item}"])
+    )
+    session.add(hero)
+    label = f"{amount} {item}" if amount == 1 or item in COIN_VALUES else _label(item, amount)
+    session.add(
+        Turn(
+            campaign_id=campaign_id,
+            speaker="System",
+            content=f"{hero.name} leaves behind {label}.",
+        )
+    )
+    session.commit()
