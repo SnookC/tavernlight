@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.63.2",
+    title: "Tidier lists",
+    items: ["The ✕ for taking someone off the People list now sits neatly beside their name, and the button for giving up a quest is shorter."]
+  },
+  {
     version: "0.63.1",
     title: "Tidy the People list",
     items: ["If the GM puts someone on your People list by mistake, the ✕ next to their name takes them off it, and out of the GM's memory."]

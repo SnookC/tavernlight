@@ -2122,7 +2122,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 /* People you've met */
 .people-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.people-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
+.people-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; align-items: center; }
+.people-list li > .icon-button { grid-column: 3; grid-row: 1; padding: 2px; }
 .people-list small { grid-column: 1 / -1; color: var(--muted); }
 .attitude { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; }
 .attitude-hostile { color: #e0796b; }
