@@ -1,4 +1,4 @@
-"""Every class plays a whole career: level 1 to 10 through real milestones, taking each
+"""Every class plays a whole career: level 1 to 20 through real milestones, taking each
 choice as it comes, with the sheet, the campaign view and the GM prompt checked at every
 level. This is the hand-played class run turned into a test so it keeps working."""
 
@@ -76,13 +76,13 @@ def _take_choices(session: Session, campaign_id: int, hero: Character, turn: int
 
 
 @pytest.mark.parametrize("klass", CLASS_NAMES)
-def test_every_class_plays_a_career_from_one_to_ten(engine, klass: str) -> None:
+def test_every_class_plays_a_career_from_one_to_twenty(engine, klass: str) -> None:
     with Session(engine) as session:
         campaign_id, hero_id = _make_hero(session, klass)
         campaign = session.get(Campaign, campaign_id)
         assert campaign is not None
         last_hp = 0
-        for level in range(2, 11):
+        for level in range(2, 21):
             while campaign.milestone_points < LEVEL_THRESHOLDS[level]:
                 award_milestone(session, campaign, f"Deed for level {level}.")
             session.commit()

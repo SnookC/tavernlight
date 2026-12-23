@@ -558,6 +558,24 @@ ENEMIES: dict[str, dict[str, Any]] = {
         "lane": "front",
         "attacks": 2,
     },
+    "fire_giant": {
+        "name": "Fire Giant",
+        "hp": 162,
+        "ac": 18,
+        "attack": 11,
+        "damage": "6d6+7",
+        "lane": "front",
+        "attacks": 2,
+    },
+    "adult_dragon": {
+        "name": "Adult Red Dragon",
+        "hp": 256,
+        "ac": 19,
+        "attack": 14,
+        "damage": "2d10+8",
+        "lane": "front",
+        "attacks": 3,
+    },
 }
 
 # What each template stands for, so the referee picks the closest one.
@@ -607,6 +625,8 @@ ENEMY_GUIDE: dict[str, str] = {
     "troll": "trolls",
     "hill_giant": "giants",
     "young_dragon": "red dragons, and any dragon, wyrm or drake of unknown colour (fire breath)",
+    "fire_giant": "fire giants: huge smiths and warlords in plate (for heroes past level 10)",
+    "adult_dragon": "adult or ancient dragons, great wyrms (fire breath; only for heroes past level 10)",
     "young_white_dragon": "white or frost dragons (cold breath over the whole party)",
     "young_blue_dragon": "blue dragons (a line of lightning down the front rank)",
     "young_green_dragon": "green dragons (poison breath; it lingers as poison)",
@@ -1194,10 +1214,11 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
 
 
 def spell_slots(character_class: str, level: int) -> dict[str, int]:
-    # Player's Handbook spell slot tables, levels 1 to 10.
+    # Player's Handbook spell slot tables, levels 1 to 20.
     if character_class == "Warlock":
         # Pact magic: few slots, always of the highest level the warlock can cast.
-        count, slot_level = (1, 1) if level == 1 else (2, min(5, (level + 1) // 2))
+        count = 1 if level == 1 else 2 if level < 11 else 3 if level < 17 else 4
+        slot_level = 1 if level == 1 else min(5, (level + 1) // 2)
         return {str(slot_level): count}
     if character_class in {"Cleric", "Wizard", "Bard", "Sorcerer", "Druid"}:
         rows = {
@@ -1211,6 +1232,16 @@ def spell_slots(character_class: str, level: int) -> dict[str, int]:
             8: (4, 3, 3, 2),
             9: (4, 3, 3, 3, 1),
             10: (4, 3, 3, 3, 2),
+            11: (4, 3, 3, 3, 2, 1),
+            12: (4, 3, 3, 3, 2, 1),
+            13: (4, 3, 3, 3, 2, 1, 1),
+            14: (4, 3, 3, 3, 2, 1, 1),
+            15: (4, 3, 3, 3, 2, 1, 1, 1),
+            16: (4, 3, 3, 3, 2, 1, 1, 1),
+            17: (4, 3, 3, 3, 2, 1, 1, 1, 1),
+            18: (4, 3, 3, 3, 3, 1, 1, 1, 1),
+            19: (4, 3, 3, 3, 3, 2, 1, 1, 1),
+            20: (4, 3, 3, 3, 3, 2, 2, 1, 1),
         }
     elif character_class in {"Ranger", "Paladin"}:
         # 2024 half casters cast from level 1.
@@ -1225,6 +1256,16 @@ def spell_slots(character_class: str, level: int) -> dict[str, int]:
             8: (4, 3),
             9: (4, 3, 2),
             10: (4, 3, 2),
+            11: (4, 3, 3),
+            12: (4, 3, 3),
+            13: (4, 3, 3, 1),
+            14: (4, 3, 3, 1),
+            15: (4, 3, 3, 2),
+            16: (4, 3, 3, 2),
+            17: (4, 3, 3, 3, 1),
+            18: (4, 3, 3, 3, 1),
+            19: (4, 3, 3, 3, 2),
+            20: (4, 3, 3, 3, 2),
         }
     else:
         return {}

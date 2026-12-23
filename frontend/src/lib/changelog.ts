@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.94.0",
+    title: "Levels 11 to 20",
+    items: [
+      "Heroes no longer stop at level 10. Each level past 10 takes three milestones, all the way to 20.",
+      "Spellcasters get 6th- to 9th-level spell slots, as in the Player's Handbook. Paladins and rangers reach 5th-level slots, and warlocks get a third and then a fourth pact slot. The bigger slots cast your spells at higher power.",
+      "Fighters swing three times from level 11 and four times at 20, and companion fighters do too. Damage cantrips gain another die at 11 and 17. A monk's Martial Arts die grows to d10 and then d12. Rage adds +4 from level 16, and Brutal Critical adds two and then three extra dice.",
+      "Ability increases (or feats) also come at 12, 16 and 19, with an extra one for fighters at 14.",
+      "Two new threats for high-level heroes: the fire giant, and the adult red dragon with its torrent of fire, three blows a turn and three Legendary Resistances. They only appear for heroes strong enough to face them.",
+      "Half-elves now get Fey Ancestry too: advantage on saves against being charmed."
+    ]
+  },
+  {
     version: "0.93.3",
     title: "Saves the whole party helps with",
     items: [

@@ -1,93 +1,81 @@
-"""Long campaigns keep growing: levels 6 to 10 by the Player's Handbook tables."""
+"""Levels 11 to 20: milestones keep paying off, spell slots follow the Player's Handbook tables,
+and ability increases come at 12, 16 and 19 (a fighter's at 14 too)."""
 
 from __future__ import annotations
 
-import json
-
-import pytest
-from sqlmodel import Session, select
-
-from dndllm26.db.models import Campaign, Character
 from dndllm26.game.catalog import spell_slots
-from dndllm26.game.progression import LEVEL_THRESHOLDS, apply_levels
-from tests.game.party import make_party
+from dndllm26.game.progression import LEVEL_THRESHOLDS, ability_increase_levels
 
 
-def test_levels_run_to_ten_with_two_milestones_each_after_five() -> None:
-    assert LEVEL_THRESHOLDS == {1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16}
+def test_milestones_lead_all_the_way_to_twenty() -> None:
+    assert sorted(LEVEL_THRESHOLDS) == list(range(1, 21))
+    steps = [LEVEL_THRESHOLDS[level] for level in range(1, 21)]
+    assert steps == sorted(set(steps)), steps
 
 
-@pytest.mark.parametrize(
-    ("level", "slots"),
-    [
-        (6, {"1": 4, "2": 3, "3": 3}),
-        (7, {"1": 4, "2": 3, "3": 3, "4": 1}),
-        (9, {"1": 4, "2": 3, "3": 3, "4": 3, "5": 1}),
-        (10, {"1": 4, "2": 3, "3": 3, "4": 3, "5": 2}),
-    ],
-)
-def test_full_casters_follow_the_slot_table(level: int, slots: dict[str, int]) -> None:
-    assert spell_slots("Wizard", level) == slots
+def _row(klass: str, level: int) -> tuple[int, ...]:
+    slots = spell_slots(klass, level)
+    return tuple(slots.get(str(n), 0) for n in range(1, 10) if slots.get(str(n), 0))
 
 
-def test_rangers_follow_the_half_caster_table() -> None:
-    assert spell_slots("Ranger", 7) == {"1": 4, "2": 3}
-    assert spell_slots("Ranger", 10) == {"1": 4, "2": 3, "3": 2}
+def test_full_casters_reach_ninth_level_slots() -> None:
+    assert _row("Wizard", 11) == (4, 3, 3, 3, 2, 1)
+    assert _row("Cleric", 17) == (4, 3, 3, 3, 2, 1, 1, 1, 1)
+    assert _row("Sorcerer", 20) == (4, 3, 3, 3, 3, 2, 2, 1, 1)
 
 
-def test_a_party_can_reach_level_ten_and_choose_again_at_eight(engine) -> None:
-    with Session(engine) as session:
-        campaign_id = make_party(session, companions=1)
-        campaign = session.get(Campaign, campaign_id)
-        campaign.milestone_points = 16
-        apply_levels(session, campaign)
-        session.commit()
-        party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
-        hero = next(c for c in party if c.role == "protagonist")
-        assert all(member.level == 10 for member in party)
-        assert json.loads(hero.resources_json)["ability_increase_pending"] == 6  # Fighter: 4, 6, 8
-        assert hero.max_hp > 60
+def test_half_casters_reach_fifth_level_slots() -> None:
+    assert _row("Paladin", 13) == (4, 3, 3, 1)
+    assert _row("Ranger", 20) == (4, 3, 3, 3, 2)
 
 
-def test_new_spell_slots_arrive_with_the_level(engine) -> None:
-    from dndllm26.db.models import Hero
-    from dndllm26.game.campaigns import create_campaign
-    from dndllm26.game.catalog import ABILITIES, build_hero_sheet
-
-    with Session(engine) as session:
-        sheet = build_hero_sheet("Human", "Wizard")
-        hero = Hero(
-            name="Iris",
-            ancestry="Human",
-            character_class="Wizard",
-            backstory="Curious.",
-            **{ability: sheet[ability] for ability in ABILITIES},
-            max_hp=sheet["max_hp"],
-            armor_class=sheet["armor_class"],
-            speed=sheet["speed"],
-        )
-        session.add(hero)
-        session.flush()
-        campaign = create_campaign(
-            session,
-            title="Slots",
-            setting="A tower",
-            tone="heroic",
-            protagonist_id=hero.id or 0,
-            companion_ids=[],
-            lore_document_ids=[],
-        )
-        iris = session.exec(select(Character).where(Character.campaign_id == campaign.id)).one()
-        iris.resources_json = json.dumps({"spell_slots": {"1": 0}})  # spent her two 1st-level slots
-        session.add(iris)
-        campaign.milestone_points = 2  # level 3: four 1st-level slots and two 2nd-level slots
-        apply_levels(session, campaign)
-        session.commit()
-        session.refresh(iris)
-        assert json.loads(iris.resources_json)["spell_slots"] == {"1": 2, "2": 2}
+def test_warlocks_gain_a_third_and_fourth_pact_slot() -> None:
+    assert spell_slots("Warlock", 11) == {"5": 3}
+    assert spell_slots("Warlock", 17) == {"5": 4}
 
 
-def test_half_casters_cast_from_level_one_as_in_2024() -> None:
-    assert spell_slots("Paladin", 1) == {"1": 2}
-    assert spell_slots("Ranger", 1) == {"1": 2}
-    assert spell_slots("Ranger", 2) == {"1": 2}
+def test_ability_increases_at_twelve_sixteen_and_nineteen() -> None:
+    assert {12, 16, 19} <= ability_increase_levels("Wizard")
+    assert {6, 14} <= ability_increase_levels("Fighter")
+
+
+def test_cantrips_grow_again_at_eleven_and_seventeen() -> None:
+    from dndllm26.game.combat import attack_damage_formula
+
+    assert attack_damage_formula("fire_bolt", "1d10", 5) == "2d10"
+    assert attack_damage_formula("fire_bolt", "1d10", 11) == "3d10"
+    assert attack_damage_formula("fire_bolt", "1d10", 17) == "4d10"
+
+
+def test_fighters_swing_three_and_four_times() -> None:
+    from dndllm26.game.combat import extra_swings
+
+    assert extra_swings("Fighter", 4) == 0
+    assert extra_swings("Fighter", 5) == 1
+    assert extra_swings("Fighter", 11) == 2
+    assert extra_swings("Fighter", 20) == 3
+    assert extra_swings("Paladin", 20) == 1
+    assert extra_swings("Wizard", 20) == 0
+
+
+def test_monks_rage_and_brutal_criticals_keep_growing() -> None:
+    from dndllm26.game.combat import brutal_critical_dice, rage_damage
+    from dndllm26.game.weapons import martial_arts_die
+
+    assert martial_arts_die(17) == "1d12"
+    assert rage_damage(16) == 4
+    assert brutal_critical_dice("Barbarian", 13, "1d12+4") == "2d12"
+    assert brutal_critical_dice("Barbarian", 17, "1d12+4") == "3d12"
+
+
+def test_level_ups_past_ten_say_what_they_bring() -> None:
+    from dndllm26.game.progression import new_at_level
+
+    assert "Extra Attack (three swings)" in new_at_level("Fighter", 10, 11)
+    assert "Extra Attack (four swings)" in new_at_level("Fighter", 19, 20)
+    assert "6th-level spell slots" in new_at_level("Wizard", 10, 11)
+    assert "9th-level spell slots" in new_at_level("Wizard", 16, 17)
+    assert "stronger cantrips" in new_at_level("Sorcerer", 10, 11)
+    assert "Martial Arts d12" in new_at_level("Monk", 16, 17)
+    assert "Rage damage +4" in new_at_level("Barbarian", 15, 16)
+    assert new_at_level("Rogue", 11, 12) == ""

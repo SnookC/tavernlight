@@ -37,10 +37,15 @@ from dndllm26.game.subclasses import (
     assign_companion_subclasses,
 )
 
-LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16}
-ABILITY_INCREASE_LEVELS = frozenset({4, 8})
-# Fighters train harder (an extra increase at 6) and rogues at 10, as in the rules.
-EXTRA_INCREASE_LEVELS = {"Fighter": frozenset({6}), "Rogue": frozenset({10})}
+LEVEL_THRESHOLDS = {
+    1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16,
+    # Past 10 each level takes three milestones: the high levels are a long road.
+    11: 19, 12: 22, 13: 25, 14: 28, 15: 31, 16: 34, 17: 37, 18: 40, 19: 43, 20: 46,
+}  # fmt: skip
+MAX_LEVEL = max(LEVEL_THRESHOLDS)
+ABILITY_INCREASE_LEVELS = frozenset({4, 8, 12, 16, 19})
+# Fighters train harder (extra increases at 6 and 14) and rogues at 10, as in the rules.
+EXTRA_INCREASE_LEVELS = {"Fighter": frozenset({6, 14}), "Rogue": frozenset({10})}
 
 
 def ability_increase_levels(character_class: str) -> frozenset[int]:
@@ -569,7 +574,35 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
         gained.append("Feral Instinct (initiative rolled twice, keeping the better)")
     if character_class == "Bard" and old_level < 5 <= new_level:
         gained.append("Font of Inspiration (Bardic Inspiration returns on a short rest)")
+    gained += _past_ten(character_class, old_level, new_level)
     return f"New: {', '.join(gained)}." if gained else ""
+
+
+def _past_ten(character_class: str, old_level: int, new_level: int) -> list[str]:
+    """What levels 11 to 20 bring beyond spell slots."""
+    from dndllm26.game.spellcasting import CANTRIPS
+
+    def reached(level: int) -> bool:
+        return old_level < level <= new_level
+
+    gained = []
+    if character_class == "Fighter" and reached(11):
+        gained.append("Extra Attack (three swings)")
+    if character_class == "Fighter" and reached(20):
+        gained.append("Extra Attack (four swings)")
+    if set(CLASSES.get(character_class, {}).get("actions", [])) & set(CANTRIPS) and (
+        reached(11) or reached(17)
+    ):
+        gained.append("stronger cantrips (another damage die)")
+    if character_class == "Monk" and reached(11):
+        gained.append("Martial Arts d10")
+    if character_class == "Monk" and reached(17):
+        gained.append("Martial Arts d12")
+    if character_class == "Barbarian" and reached(16):
+        gained.append("Rage damage +4")
+    if character_class == "Barbarian" and (reached(13) or reached(17)):
+        gained.append("Brutal Critical (another weapon die on a critical hit)")
+    return gained
 
 
 def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:

@@ -34,6 +34,7 @@ TRAITS: dict[str, tuple[str, ...]] = {
         "Dwarven Resilience (half damage from poison, advantage on saving throws against it)",
     ),
     "elf": ("Fey Ancestry (advantage on saving throws against being charmed)",),
+    "half-elf": ("Fey Ancestry (advantage on saving throws against being charmed)",),
     "gnome": ("Gnome Cunning (advantage on Intelligence, Wisdom and Charisma saving throws)",),
     "dragonborn": (
         "Breath Weapon (1d10 at every foe, 2d10 from level 5, 3d10 from 11; "
@@ -145,6 +146,8 @@ SAVE_TRAITS = frozenset(
 def save_advantage(ancestry: str, ability: str, cause: str) -> str | None:
     """The ancestry trait that gives advantage on this saving throw, if any."""
     key = (ancestry or "").casefold()
+    if key == "half-elf":
+        key = "elf"
     if key == "gnome" and ability in {"intelligence", "wisdom", "charisma"}:
         return "Gnome Cunning"
     found = _SAVE_WORDS.get(key)

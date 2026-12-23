@@ -21,6 +21,7 @@ FOE_SAVE = "1d20+1"
 # Anything not listed saves at +1.
 SAVE_BONUS: dict[str, int] = {
     "young_dragon": 5, "young_white_dragon": 5, "young_blue_dragon": 5,
+    "adult_dragon": 8, "fire_giant": 6,
     "young_green_dragon": 5, "young_black_dragon": 5, "wyvern": 3,
     "mage": 3, "priest": 3, "vampire_spawn": 3, "troll": 2, "hill_giant": 1, "ettin": 2,
     "veteran": 2, "bandit_captain": 2, "wight": 2, "specter": 1, "owlbear": 1, "ogre": 0,
@@ -57,7 +58,7 @@ def resistance_uses(foe: Combatant) -> int:
     key = _key(foe)
     if foe.side != "enemy" or key not in GREAT_FOES:
         return 0
-    return 2 if key.endswith("dragon") else 1
+    return 3 if key == "adult_dragon" else 2 if key.endswith("dragon") else 1
 
 
 def legendary_resistance(foe: Combatant, events: list[str]) -> bool:

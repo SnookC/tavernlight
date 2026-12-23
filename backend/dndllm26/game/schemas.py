@@ -54,6 +54,8 @@ EnemyKey = Literal[
     "vampire_spawn",
     "bandit_captain",
     "ettin",
+    "fire_giant",
+    "adult_dragon",
     "young_white_dragon",
     "young_blue_dragon",
     "young_green_dragon",

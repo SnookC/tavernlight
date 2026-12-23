@@ -112,7 +112,7 @@ def is_ranged(character: Character) -> bool:
 
 
 def martial_arts_die(level: int) -> str:
-    return "1d10" if level >= 11 else "1d8" if level >= 5 else "1d6"
+    return "1d12" if level >= 17 else "1d10" if level >= 11 else "1d8" if level >= 5 else "1d6"
 
 
 def _average(dice: str) -> float:

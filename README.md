@@ -28,11 +28,12 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   tiefling and dwarf resistances).
 - **Paths:** at level 3 every hero takes one of two subclasses for their class (Champion or
   Battle Master, Assassin or Thief, Evocation or Abjuration and so on), each with a real feature.
-  Feats at levels 4 and 8 (fighters also 6, rogues also 10) and fighting styles for fighters,
+  Feats at levels 4, 8, 12, 16 and 19 (fighters also 6 and 14, rogues also 10) and fighting styles for fighters,
   paladins and rangers.
-- **Growth:** milestones level the party to 10, with ability increases you choose,
-  4th- and 5th-level spells (cast higher for more power), level-up notes that say what's new, and tougher monsters as
-  you grow.
+- **Growth:** milestones level the party to 20 (three milestones a level past 10), with ability
+  increases you choose, 4th- and 5th-level spells (cast with slots up to 9th level for more power),
+  fighters swinging three and four times, stronger cantrips at 11 and 17, level-up notes that say
+  what's new, and tougher monsters as you grow.
 - **Published adventures:** mark an adventure PDF in Lore and the GM follows its story while
   letting you roam; "Plot pull" sets how firmly it steers you back.
 - **Fights like a real table:** enemy health is described, not numbered; enemies lose their

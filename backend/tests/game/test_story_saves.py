@@ -74,6 +74,7 @@ def test_an_untrained_save_is_the_plain_ability(engine) -> None:
         ("Gnome", "Wisdom", "The witch's spell grips your mind", "Gnome Cunning"),
         ("Dwarf", "Constitution", "The dart's poison burns", "Dwarven Resilience"),
         ("Elf", "Wisdom", "The fey lord tries to charm you", "Fey Ancestry"),
+        ("Half-Elf", "Wisdom", "The siren's song beguiles you", "Fey Ancestry"),
         ("Halfling", "Wisdom", "The dragon's roar fills you with fear", "Brave"),
     ],
 )

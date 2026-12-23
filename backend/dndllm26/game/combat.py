@@ -193,6 +193,7 @@ def normalise_npc_identity(value: str) -> str:
 
 _TEMPLATE_WORDS = (
     # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin".
+    ("adult_dragon", r"(?:adult|ancient|elder|great) (?:red |old )?(?:dragons?|wyrms?)"),
     ("young_white_dragon", r"(?:white|frost|ice) (?:dragons?|wyrms?|drakes?)"),
     ("young_blue_dragon", r"blue (?:dragons?|wyrms?|drakes?)"),
     ("young_green_dragon", r"green (?:dragons?|wyrms?|drakes?)"),
@@ -204,6 +205,7 @@ _TEMPLATE_WORDS = (
     ("wyvern", r"wyverns?"),
     ("gelatinous_cube", r"gelatinous cubes?|cubes? of jelly"),
     ("basilisk", r"basilisks?"),
+    ("fire_giant", r"fire giants?"),
     ("hill_giant", r"giants?(?! (?:spiders?|rats?))"),
     ("troll", r"trolls?"),
     ("owlbear", r"owlbears?"),
@@ -254,7 +256,8 @@ def attack_damage_formula(action_id: str, base: str, level: int) -> str:
         return merge_dice(base, f"{dice}d6")
     if action_id in CANTRIPS and level >= 5:
         count, _d, rest = base.partition("d")
-        return f"{int(count or 1) * 2}d{rest}"
+        times = 4 if level >= 17 else 3 if level >= 11 else 2
+        return f"{int(count or 1) * times}d{rest}"
     return base
 
 
@@ -1788,20 +1791,22 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             events.append(f"{actor.name} misses {target.name}.")
             _weapon_mastery(session, encounter, actor, target, weapon_id, events, hit=False)
         session.add(target)
-        if (
-            weapon_id == "weapon_attack"
-            and _character_class(session, actor) in EXTRA_ATTACK_CLASSES
-            and _character_level(session, actor) >= 5
-            and encounter.status == "active"
-        ):
-            extra_attack(
-                session,
-                encounter,
-                actor,
-                target,
-                events,
-                advantage=action_id == "reckless_attack" or bool(context.get("helped_by")),
-            )
+        if weapon_id == "weapon_attack":
+            for _swing in range(
+                extra_swings(_character_class(session, actor), _character_level(session, actor))
+            ):
+                if encounter.status != "active":
+                    break
+                extra_attack(
+                    session,
+                    encounter,
+                    actor,
+                    target,
+                    events,
+                    advantage=action_id == "reckless_attack" or bool(context.get("helped_by")),
+                )
+                if _no_foes_standing(session, encounter):
+                    break
     _remove_condition(actor, "restrained")
     if kind not in {"hide", "move"} and action_id != "dodge":
         _remove_condition(actor, "hidden")  # attacking or casting gives you away
@@ -2007,10 +2012,9 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if legendary
             else attacks_for(actor)
             if actor.side == "enemy"
-            else 2
-            if _character_class(session, actor) in EXTRA_ATTACK_CLASSES
-            and _character_level(session, actor) >= 5
-            and "wild_shape" not in _conditions(actor)
+            else 1
+            + extra_swings(_character_class(session, actor), _character_level(session, actor))
+            if "wild_shape" not in _conditions(actor)
             else 1
         )
         for strike in range(strikes):
@@ -2988,8 +2992,18 @@ SHIELD_SPELL_AC = 5
 
 
 def rage_damage(level: int) -> int:
-    """Rage adds +2 to weapon damage, +3 from level 9."""
-    return 3 if level >= 9 else 2
+    """Rage adds +2 to weapon damage, +3 from level 9, +4 from 16."""
+    return 4 if level >= 16 else 3 if level >= 9 else 2
+
+
+def extra_swings(character_class: str, level: int) -> int:
+    """Swings beyond the first with the Attack action: one from level 5 for the martial
+    classes; fighters get a second at 11 and a third at 20."""
+    if character_class not in EXTRA_ATTACK_CLASSES or level < 5:
+        return 0
+    if character_class == "Fighter":
+        return 3 if level >= 20 else 2 if level >= 11 else 1
+    return 1
 
 
 def extra_attack(
@@ -3122,10 +3136,14 @@ def attacks_for(actor: Combatant) -> int:
 
 
 def brutal_critical_dice(character_class: str, level: int, damage_formula: str) -> str:
-    """From level 9 a barbarian's critical hit rolls one more weapon die."""
+    """A barbarian's critical hit rolls one more weapon die from level 9, two from 13 and
+    three from 17."""
     if character_class != "Barbarian" or level < 9:
         return ""
-    return weapon_dice(damage_formula)
+    extra = 3 if level >= 17 else 2 if level >= 13 else 1
+    single = weapon_dice(damage_formula)
+    count, _d, sides = single.partition("d")
+    return f"{int(count or 1) * extra}d{sides}"
 
 
 def deflect_missiles(
@@ -3626,6 +3644,7 @@ BREATH_DC = 15
 # looks like, and optionally who it reaches ("front": a line down the front rank) and what lingers.
 BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
     "young_dragon": ("8d6", BREATH_DC, 5, "breathes fire over the party", None, None),
+    "adult_dragon": ("14d6", 19, 5, "breathes a roaring torrent of fire", None, None),
     "young_white_dragon": ("7d6", 14, 5, "breathes a blast of freezing cold", None, None),
     "young_blue_dragon": ("8d6", BREATH_DC, 5, "breathes a line of lightning", "front", None),
     "young_green_dragon": ("8d6", 14, 5, "breathes a cloud of poison", None, "poisoned"),
@@ -3637,6 +3656,7 @@ BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
 
 BLAST_ELEMENT = {
     "young_dragon": "fire",
+    "adult_dragon": "fire",
     "young_white_dragon": "cold",
     "young_blue_dragon": "lightning",
     "young_green_dragon": "poison",
@@ -4435,6 +4455,8 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "troll": 9,
     "hill_giant": 10,
     "young_dragon": 14,
+    "fire_giant": 16,
+    "adult_dragon": 20,
     "young_white_dragon": 12,
     "young_blue_dragon": 14,
     "young_green_dragon": 14,
