@@ -244,6 +244,9 @@ def build_campaign_context(
     campaign = session.get(Campaign, campaign_id)
     if not campaign:
         raise NotFoundError("Campaign not found.")
+    from dndllm26.game.armor import sync_armor_class
+
+    sync_armor_class(session, campaign_id, commit=False)  # saved with the turn that follows
     state = get_or_create_world_state(session, campaign_id)
     characters = session.exec(
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)

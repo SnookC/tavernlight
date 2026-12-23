@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.84.0",
+    title: "Armour everywhere",
+    items: ["The GM sees each hero's up-to-date AC even on the very first scene of a new campaign, before the Party tab has been opened."]
+  },
+  {
     version: "0.83.9",
     title: "Silver and magic",
     items: [

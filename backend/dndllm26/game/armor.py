@@ -80,7 +80,7 @@ def armor_class_for(character: Character) -> int:
     return best + (2 if shield else 0)
 
 
-def sync_armor_class(session: Session, campaign_id: int) -> None:
+def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True) -> None:
     """Keep each hero's AC in step with what they carry (bought, found, given away)."""
     changed = False
     for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
@@ -89,7 +89,7 @@ def sync_armor_class(session: Session, campaign_id: int) -> None:
             character.armor_class = ac
             session.add(character)
             changed = True
-    if changed:
+    if changed and commit:
         session.commit()
 
 
