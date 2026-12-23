@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import (
+    MarketRequest,
     CampaignCreate,
     CampaignDetailOut,
     CampaignOut,
@@ -563,6 +564,42 @@ def give(
 
     give_item(session, campaign_id, character_id, payload.to, payload.item, payload.amount)
     return {"given": True}
+
+
+@router.get("/{campaign_id}/market")
+def market(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    """What the market sells, whether it's open now, and each hero's purse."""
+    from dndllm26.game.market import market_view
+
+    if session.get(Campaign, campaign_id) is None:
+        raise NotFoundError("Campaign not found.")
+    return market_view(session, campaign_id)
+
+
+@router.post("/{campaign_id}/characters/{character_id}/buy")
+def market_buy(
+    campaign_id: int,
+    character_id: int,
+    payload: MarketRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """Buy from the market at book prices."""
+    from dndllm26.game.market import buy
+
+    return {"note": buy(session, campaign_id, character_id, payload.item, payload.quantity)}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/sell")
+def market_sell(
+    campaign_id: int,
+    character_id: int,
+    payload: MarketRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """Sell to the market for half the book price."""
+    from dndllm26.game.market import sell
+
+    return {"note": sell(session, campaign_id, character_id, payload.item, payload.quantity)}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/orders")

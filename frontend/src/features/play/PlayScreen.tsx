@@ -67,6 +67,14 @@ function readFacts(raw: string | undefined): string[] {
   }
 }
 import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
+import { MarketDialog, type MarketView } from "./MarketDialog";
+
+export type MarketHandlers = {
+  load: () => Promise<MarketView>;
+  buy: (heroId: number, item: string, quantity: number) => Promise<string>;
+  sell: (heroId: number, item: string, quantity: number) => Promise<string>;
+  done: () => Promise<void>;
+};
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
 import { SkillsList } from "./SkillsList";
@@ -91,6 +99,7 @@ export function PlayScreen({
   onLoadOlderTurns,
   onRest,
   onDowntime,
+  market,
   onSetPlotPull,
   onSpendAbilityIncrease,
   onDownloadSheet,
@@ -153,6 +162,7 @@ export function PlayScreen({
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
+  market?: MarketHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
   onLoadHealing?: () => Promise<HealOption[]>;
@@ -372,7 +382,7 @@ export function PlayScreen({
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} onForage={onForage} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
+            onRest={onRest} onDowntime={onDowntime} market={market} onForage={onForage} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
@@ -1083,13 +1093,14 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onForage, onSetPlotPull, onAbandonQuest, onForgetPerson, onSeek }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, market, onForage, onSetPlotPull, onAbandonQuest, onForgetPerson, onSeek }: {
   onSeek?: (move: string) => void;
   onForage?: () => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
+  market?: MarketHandlers;
   detail: CampaignDetail;
   mutationPending: string | null;
   interactionBlocked: boolean;
@@ -1102,6 +1113,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
   const [confirmation, setConfirmation] = useState<{ kind: "short" | "long" } | null>(null);
   const [hitDice, setHitDice] = useState(1);
   const [planningDowntime, setPlanningDowntime] = useState(false);
+  const [shopping, setShopping] = useState(false);
   return (
     <section className="rail-panel">
       <div className="rail-title">
@@ -1221,6 +1233,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
             onClick={() => setPlanningDowntime(true)}>
             {mutationPending === "downtime" ? "Passing the days..." : "Downtime"}
           </button>}
+          {market && !detail.in_the_wild && <button type="button" disabled={mutationPending !== null || interactionBlocked}
+            title="Buy and sell gear at book prices" onClick={() => setShopping(true)}>Market</button>}
           {onForage && detail.in_the_wild && <button type="button" disabled={mutationPending !== null || interactionBlocked || Boolean(detail.foraged_today)}
             title={detail.foraged_today ? "Already searched for food today" : "Your best survivor spends a few hours looking for food (Survival check, once a day)"}
             onClick={() => void onForage()}>
@@ -1233,6 +1247,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
           </small>}
         </div>
       )}
+      {shopping && market && <MarketDialog load={market.load} onBuy={market.buy} onSell={market.sell}
+        onClose={() => { setShopping(false); void market.done(); }} />}
       {planningDowntime && onDowntime && <DowntimeDialog onClose={() => setPlanningDowntime(false)}
         onSpend={(activity, days, topic) => { setPlanningDowntime(false); void onDowntime(activity, days, topic); }} />}
       {confirmation && <Dialog titleId="confirm-world-action" onClose={() => setConfirmation(null)} className="confirm-dialog">

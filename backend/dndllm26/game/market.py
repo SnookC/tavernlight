@@ -1,0 +1,314 @@
+"""The market: buy gear at Player's Handbook prices in town, sell it back for half.
+
+Shops are found wherever the party isn't out in the wild, and they're shut at night. What
+changes hands is written into the story so the Game Master knows. Magic items, gems and
+anything unusual are still bought and sold through the story, with the GM.
+"""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session, select
+
+from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
+from dndllm26.db.models import Character, Turn
+from dndllm26.game.inventory import (
+    COIN_ORDER,
+    COIN_VALUES,
+    _key,
+    apply_inventory_changes,
+    parse_entry,
+)
+
+# name as it goes in the pack, price in copper, shelf, how many come in one purchase
+STOCK: tuple[tuple[str, int, str, int], ...] = (
+    ("healing potion", 5000, "Potions", 1),
+    ("potion of greater healing", 15000, "Potions", 1),
+    ("rations", 50, "Supplies", 1),
+    ("torch", 1, "Supplies", 1),
+    ("rope", 100, "Supplies", 1),
+    ("hooded lantern", 500, "Supplies", 1),
+    ("flask of oil", 10, "Supplies", 1),
+    ("bedroll", 100, "Supplies", 1),
+    ("waterskin", 20, "Supplies", 1),
+    ("healer's kit", 500, "Supplies", 1),
+    ("thieves' tools", 2500, "Supplies", 1),
+    ("crowbar", 200, "Supplies", 1),
+    ("arrows", 100, "Supplies", 20),
+    ("crossbow bolts", 100, "Supplies", 20),
+    ("diamond", 30000, "Supplies", 1),
+    ("club", 10, "Weapons", 1),
+    ("dagger", 200, "Weapons", 1),
+    ("handaxe", 500, "Weapons", 1),
+    ("javelin", 50, "Weapons", 1),
+    ("mace", 500, "Weapons", 1),
+    ("quarterstaff", 20, "Weapons", 1),
+    ("spear", 100, "Weapons", 1),
+    ("sling", 10, "Weapons", 1),
+    ("light crossbow", 2500, "Weapons", 1),
+    ("shortbow", 2500, "Weapons", 1),
+    ("shortsword", 1000, "Weapons", 1),
+    ("scimitar", 2500, "Weapons", 1),
+    ("rapier", 2500, "Weapons", 1),
+    ("longsword", 1500, "Weapons", 1),
+    ("battleaxe", 1000, "Weapons", 1),
+    ("warhammer", 1500, "Weapons", 1),
+    ("morningstar", 1500, "Weapons", 1),
+    ("greataxe", 3000, "Weapons", 1),
+    ("greatsword", 5000, "Weapons", 1),
+    ("maul", 1000, "Weapons", 1),
+    ("glaive", 2000, "Weapons", 1),
+    ("halberd", 2000, "Weapons", 1),
+    ("longbow", 5000, "Weapons", 1),
+    ("heavy crossbow", 5000, "Weapons", 1),
+    ("shield", 1000, "Armour", 1),
+    ("padded armor", 500, "Armour", 1),
+    ("leather armor", 1000, "Armour", 1),
+    ("studded leather armor", 4500, "Armour", 1),
+    ("hide armor", 1000, "Armour", 1),
+    ("chain shirt", 5000, "Armour", 1),
+    ("scale mail", 5000, "Armour", 1),
+    ("breastplate", 40000, "Armour", 1),
+    ("half plate armor", 75000, "Armour", 1),
+    ("ring mail", 3000, "Armour", 1),
+    ("chain mail", 7500, "Armour", 1),
+    ("splint armor", 20000, "Armour", 1),
+    ("plate armor", 150000, "Armour", 1),
+)
+_BY_KEY = {_key(name): (name, price, shelf, bundle) for name, price, shelf, bundle in STOCK}
+# Other names the same goods go by in a pack.
+_ALIASES = {
+    "potion of healing": "healing potion",
+    "greater healing potion": "potion of greater healing",
+    "ration": "rations",
+    "hempen rope": "rope",
+    "rope (50 ft)": "rope",
+    "lantern": "hooded lantern",
+    "oil": "flask of oil",
+    "bolts": "crossbow bolts",
+    "leather": "leather armor",
+    "studded leather": "studded leather armor",
+    "hide": "hide armor",
+    "padded": "padded armor",
+    "half plate": "half plate armor",
+    "splint": "splint armor",
+    "plate": "plate armor",
+    "wooden shield": "shield",
+}
+MAX_QUANTITY = 50
+
+
+def price_text(copper: int) -> str:
+    """'15 gp', '5 sp', '1 gp 5 sp': the fewest coins that make the price."""
+    parts = []
+    for coin in ("gp", "sp", "cp"):
+        count, copper = divmod(copper, COIN_VALUES[coin])
+        if count:
+            parts.append(f"{count:,} {coin}")
+    return " ".join(parts) or "0 cp"
+
+
+def _coins(copper: int) -> list[str]:
+    """Copper counted out as gold, silver and copper pieces."""
+    coins = []
+    for coin in ("gp", "sp", "cp"):
+        count, copper = divmod(copper, COIN_VALUES[coin])
+        if count:
+            coins.append(f"{count} {coin}")
+    return coins
+
+
+def purse_copper(character: Character) -> int:
+    total = 0
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(str(entry))
+        if parsed and parsed[0] in COIN_VALUES:
+            total += parsed[1] * COIN_VALUES[parsed[0]]
+    return total
+
+
+def purse_text(character: Character) -> str:
+    coins = []
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(str(entry))
+        if parsed and parsed[0] in COIN_VALUES:
+            coins.append((COIN_ORDER.index(parsed[0]), f"{parsed[1]:,} {parsed[0]}"))
+    return ", ".join(text for _order, text in sorted(coins)) or "no coin"
+
+
+def stocked(item: str) -> tuple[str, int, str, int] | None:
+    """The shop's entry for an item name, plain or '+1'-free, if the market deals in it."""
+    name = " ".join(item.casefold().split())
+    name = _ALIASES.get(name, name)
+    return _BY_KEY.get(_key(name))
+
+
+def market_status(session: Session, campaign_id: int) -> tuple[bool, str]:
+    """Whether the party can shop right now, and if not, why."""
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.combat import active_encounter
+    from dndllm26.game.progression import in_the_wild
+
+    if active_encounter(session, campaign_id):
+        return False, "No shopping in the middle of a fight."
+    if in_the_wild(session, campaign_id):
+        return False, "There's no one selling anything out here. Find a town or a trading post."
+    _day, time = current_time(session, campaign_id)
+    if time == "night":
+        return False, "The shops are shut for the night. Come back in the morning."
+    return True, ""
+
+
+def _shopper(session: Session, campaign_id: int, character_id: int) -> Character:
+    character = session.get(Character, character_id)
+    if character is None or character.campaign_id != campaign_id:
+        raise NotFoundError("That hero is not in this campaign.")
+    if character.current_hp <= 0:
+        raise ConflictError(f"{character.name} is in no state to go shopping.")
+    return character
+
+
+def _open(session: Session, campaign_id: int) -> None:
+    open_now, why = market_status(session, campaign_id)
+    if not open_now:
+        raise ConflictError(why)
+
+
+def _label(name: str, count: int) -> str:
+    return name if count == 1 else f"{name} ({count})"
+
+
+def _note(session: Session, campaign_id: int, text: str) -> None:
+    session.add(Turn(campaign_id=campaign_id, speaker="System", content=text))
+
+
+def _refresh_armour(session: Session, campaign_id: int, name: str) -> None:
+    from dndllm26.game.armor import ARMOR, sync_armor_class
+
+    if name in ARMOR or name == "shield":
+        sync_armor_class(session, campaign_id, commit=False)
+
+
+def buy(session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1) -> str:
+    """Pay for goods from the market. Returns the line written into the story."""
+    _open(session, campaign_id)
+    character = _shopper(session, campaign_id, character_id)
+    entry = stocked(item)
+    if entry is None:
+        raise ValidationError("The market doesn't sell that. Ask around in the story instead.")
+    if not 1 <= quantity <= MAX_QUANTITY:
+        raise ValidationError(f"Buy between 1 and {MAX_QUANTITY} at a time.")
+    name, price, _shelf, bundle = entry
+    cost = price * quantity
+    if cost > purse_copper(character):
+        raise ConflictError(
+            f"{character.name} can't afford that: it costs {price_text(cost)} and they have "
+            f"{purse_text(character)}."
+        )
+    count = bundle * quantity
+    pack = json.loads(character.inventory_json or "[]")
+    character.inventory_json = json.dumps(
+        apply_inventory_changes(pack, [_label(name, count)], [f"{cost} cp"])
+    )
+    session.add(character)
+    line = (
+        f"{character.name} buys {_label(name, count)} for {price_text(cost)}. "
+        f"Purse: {purse_text(character)}."
+    )
+    _note(session, campaign_id, line)
+    _refresh_armour(session, campaign_id, name)
+    session.commit()
+    return line
+
+
+def sell(
+    session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1
+) -> str:
+    """Sell goods to the market for half what they cost. Returns the line written into the story."""
+    _open(session, campaign_id)
+    character = _shopper(session, campaign_id, character_id)
+    entry = stocked(item)
+    if entry is None:
+        raise ValidationError(
+            "The market won't buy that here. Gems, magic and odd finds are sold through the story."
+        )
+    if not 1 <= quantity <= MAX_QUANTITY:
+        raise ValidationError(f"Sell between 1 and {MAX_QUANTITY} at a time.")
+    name, price, _shelf, bundle = entry
+    pack = json.loads(character.inventory_json or "[]")
+    held_name, held = next(
+        (
+            (parsed[0], parsed[1])
+            for raw in pack
+            if (parsed := parse_entry(str(raw))) and stocked(parsed[0]) == entry
+        ),
+        ("", 0),
+    )
+    if held < quantity:
+        raise ConflictError(f"{character.name} doesn't have {_label(name, quantity)} to sell.")
+    # Bundled goods (arrows) sell by the piece at half the bundle's price per piece.
+    paid = (price * quantity // 2) if bundle == 1 else (price * quantity // (2 * bundle))
+    character.inventory_json = json.dumps(
+        apply_inventory_changes(pack, _coins(paid), [_label(held_name, quantity)])
+    )
+    session.add(character)
+    line = (
+        f"{character.name} sells {_label(held_name, quantity)} for {price_text(paid)}. "
+        f"Purse: {purse_text(character)}."
+    )
+    _note(session, campaign_id, line)
+    _refresh_armour(session, campaign_id, name)
+    session.commit()
+    return line
+
+
+def market_view(session: Session, campaign_id: int) -> dict[str, object]:
+    """What the market sells, whether it's open, each hero's purse and what they could sell."""
+    open_now, why = market_status(session, campaign_id)
+    party = session.exec(
+        select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+    ).all()
+    heroes = []
+    for character in party:
+        sellable = []
+        for raw in json.loads(character.inventory_json or "[]"):
+            parsed = parse_entry(str(raw))
+            if not parsed or parsed[0] in COIN_VALUES:
+                continue
+            entry = stocked(parsed[0])
+            if entry is None:
+                continue
+            _name, price, _shelf, bundle = entry
+            sellable.append(
+                {
+                    "item": parsed[0],
+                    "count": parsed[1],
+                    "each": price_text(price // 2 if bundle == 1 else price // (2 * bundle)),
+                }
+            )
+        heroes.append(
+            {
+                "id": character.id,
+                "name": character.name,
+                "purse": purse_text(character),
+                "purse_cp": purse_copper(character),
+                "able": character.current_hp > 0,
+                "sellable": sellable,
+            }
+        )
+    return {
+        "open": open_now,
+        "reason": why or None,
+        "stock": [
+            {
+                "item": name,
+                "price": price_text(price),
+                "price_cp": price,
+                "shelf": shelf,
+                "bundle": bundle,
+            }
+            for name, price, shelf, bundle in STOCK
+        ],
+        "heroes": heroes,
+    }

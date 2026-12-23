@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import { MarketDialog, type MarketView } from "./MarketDialog";
+
+afterEach(cleanup);
+
+const view = (purse_cp = 1400, open = true): MarketView => ({
+  open, reason: open ? null : "The shops are shut for the night. Come back in the morning.",
+  stock: [
+    { item: "healing potion", price: "50 gp", price_cp: 5000, shelf: "Potions", bundle: 1 },
+    { item: "rope", price: "1 gp", price_cp: 100, shelf: "Supplies", bundle: 1 },
+    { item: "arrows", price: "1 gp", price_cp: 100, shelf: "Supplies", bundle: 20 },
+    { item: "longsword", price: "15 gp", price_cp: 1500, shelf: "Weapons", bundle: 1 }
+  ],
+  heroes: [
+    { id: 1, name: "Mira", purse: "14 gp", purse_cp, able: true, sellable: [{ item: "dagger", count: 2, each: "1 gp" }] },
+    { id: 2, name: "Brin", purse: "3 gp", purse_cp: 300, able: true, sellable: [] }
+  ]
+});
+
+test("buy from the market and see what it cost", async () => {
+  const load = vi.fn().mockResolvedValueOnce(view()).mockResolvedValue(view(1300));
+  const onBuy = vi.fn().mockResolvedValue("Mira buys rope for 1 gp. Purse: 13 gp.");
+  render(<MarketDialog load={load} onBuy={onBuy} onSell={vi.fn()} onClose={vi.fn()} />);
+  expect(await screen.findByText("Mira's purse: 14 gp")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Buy healing potion, 50 gp" })).toBeDisabled();
+  expect(screen.getByText("arrows (20)")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Buy rope, 1 gp" }));
+  expect(onBuy).toHaveBeenCalledWith(1, "rope", 1);
+  expect(await screen.findByRole("status")).toHaveTextContent("Mira buys rope for 1 gp.");
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+});
+
+test("shelves narrow the list and the shopper can change", async () => {
+  render(<MarketDialog load={vi.fn().mockResolvedValue(view())} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  await userEvent.selectOptions(screen.getByLabelText("Shelf"), "Weapons");
+  expect(screen.queryByText("rope")).not.toBeInTheDocument();
+  expect(screen.getByText("longsword")).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Shopping for"), "2");
+  expect(screen.getByText("Brin's purse: 3 gp")).toBeInTheDocument();
+});
+
+test("sell what the market will take", async () => {
+  const onSell = vi.fn().mockResolvedValue("Mira sells dagger for 1 gp. Purse: 15 gp.");
+  render(<MarketDialog load={vi.fn().mockResolvedValue(view())} onBuy={vi.fn()} onSell={onSell} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  await userEvent.click(screen.getByRole("button", { name: "Sell" }));
+  await userEvent.click(screen.getByRole("button", { name: "Sell one dagger for 1 gp" }));
+  expect(onSell).toHaveBeenCalledWith(1, "dagger", 1);
+  expect(screen.getByText(/Gems, magic items/)).toBeInTheDocument();
+});
+
+test("a shut market says why and sells nothing", async () => {
+  render(<MarketDialog load={vi.fn().mockResolvedValue(view(1400, false))} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+  expect(await screen.findByText(/shut for the night/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Buy rope, 1 gp" })).toBeDisabled();
+});
+
+test("the market has no automated accessibility problems", async () => {
+  const { axe } = await import("vitest-axe");
+  const { container } = render(<MarketDialog load={vi.fn().mockResolvedValue(view())} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  expect((await axe(container)).violations).toEqual([]);
+});

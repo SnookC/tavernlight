@@ -1,0 +1,135 @@
+"""The market: buy gear at book prices in town, sell it back for half, never out in the wild."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from sqlmodel import Session, select
+
+from dndllm26.core.errors import ConflictError, ValidationError
+from dndllm26.db.models import Character, Turn, WorldState
+from dndllm26.game.clock import advance_clock
+from dndllm26.game.market import buy, market_view, price_text, purse_text, sell, stocked
+from tests.game.party import make_party, protagonist
+
+
+def _in_town(session: Session, purse: list[str], place: str = "Phandalin market square"):
+    campaign_id = make_party(session, companions=0)
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    if state is None:
+        state = WorldState(campaign_id=campaign_id)
+    state.current_location = place
+    session.add(state)
+    hero = protagonist(session, campaign_id)
+    assert hero is not None
+    hero.inventory_json = json.dumps(["longsword", *purse])
+    session.add(hero)
+    session.commit()
+    return campaign_id, hero
+
+
+def test_prices_read_like_coins() -> None:
+    assert price_text(1500) == "15 gp"
+    assert price_text(150) == "1 gp 5 sp"
+    assert price_text(1) == "1 cp"
+    assert price_text(150000) == "1,500 gp"
+
+
+def test_the_market_knows_goods_by_their_usual_names() -> None:
+    assert stocked("potion of healing")[0] == "healing potion"
+    assert stocked("Leather")[0] == "leather armor"
+    assert stocked("rations")[0] == "rations"
+    assert stocked("+1 longsword") is None
+    assert stocked("ruby") is None
+
+
+def test_buying_takes_the_price_and_makes_change(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["14 gp"])
+        line = buy(session, cid, hero.id, "rope")
+        session.refresh(hero)
+        pack = json.loads(hero.inventory_json)
+        assert "rope" in pack and "13 gp" in pack
+        assert line == f"{hero.name} buys rope for 1 gp. Purse: 13 gp."
+        buy(session, cid, hero.id, "flask of oil", quantity=5)
+        session.refresh(hero)
+        assert purse_text(hero) == "12 gp, 5 sp"
+        notes = session.exec(select(Turn.content).where(Turn.campaign_id == cid)).all()
+        assert any("buys flask of oil (5)" in note for note in notes)
+
+
+def test_arrows_come_by_the_score(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["3 gp"])
+        buy(session, cid, hero.id, "arrows", quantity=2)
+        session.refresh(hero)
+        assert "arrows (40)" in json.loads(hero.inventory_json)
+
+
+def test_you_cannot_spend_what_you_do_not_have(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["10 gp"])
+        with pytest.raises(ConflictError, match="can't afford"):
+            buy(session, cid, hero.id, "chain mail")
+        with pytest.raises(ValidationError):
+            buy(session, cid, hero.id, "wand of fireballs")
+
+
+def test_buying_armour_updates_armour_class(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["80 gp"])
+        hero.character_class = "Fighter"
+        session.add(hero)
+        session.commit()
+        buy(session, cid, hero.id, "chain mail")
+        session.refresh(hero)
+        assert hero.armor_class >= 16
+
+
+def test_selling_pays_half(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, [])
+        line = sell(session, cid, hero.id, "longsword")
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["7 gp", "5 sp"]
+        assert "sells longsword for 7 gp 5 sp" in line
+        with pytest.raises(ConflictError):
+            sell(session, cid, hero.id, "longsword")
+
+
+def test_no_market_in_the_wild_or_at_night(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["10 gp"], place="the Neverwinter Wood")
+        with pytest.raises(ConflictError, match="no one selling"):
+            buy(session, cid, hero.id, "rope")
+        assert market_view(session, cid)["open"] is False
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["10 gp"])
+        advance_clock(session, cid, "night")
+        with pytest.raises(ConflictError, match="shut for the night"):
+            buy(session, cid, hero.id, "rope")
+
+
+def test_the_market_view_lists_purses_and_what_each_hero_can_sell(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["2 gp", "5 sp"])
+        view = market_view(session, cid)
+    assert view["open"] is True
+    me = next(h for h in view["heroes"] if h["id"] == hero.id)
+    assert me["purse"] == "2 gp, 5 sp" and me["purse_cp"] == 250
+    assert me["sellable"] == [{"item": "longsword", "count": 1, "each": "7 gp 5 sp"}]
+    assert any(
+        item["item"] == "healing potion" and item["price"] == "50 gp" for item in view["stock"]
+    )
+
+
+def test_the_fallen_do_not_shop(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["10 gp"])
+        hero.current_hp = 0
+        session.add(hero)
+        session.commit()
+        with pytest.raises(ConflictError):
+            buy(session, cid, hero.id, "rope")
+        assert isinstance(session.get(Character, hero.id), Character)

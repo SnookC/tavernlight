@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useState } from "react";
+import { Store, X } from "lucide-react";
+import { Dialog } from "../../components/Dialog";
+
+export type MarketView = {
+  open: boolean;
+  reason: string | null;
+  stock: { item: string; price: string; price_cp: number; shelf: string; bundle: number }[];
+  heroes: {
+    id: number;
+    name: string;
+    purse: string;
+    purse_cp: number;
+    able: boolean;
+    sellable: { item: string; count: number; each: string }[];
+  }[];
+};
+
+const SHELVES = ["All", "Potions", "Supplies", "Weapons", "Armour"];
+
+/** Buy gear at Player's Handbook prices in town, and sell it back for half. */
+export function MarketDialog({ load, onBuy, onSell, onClose }: {
+  load: () => Promise<MarketView>;
+  onBuy: (heroId: number, item: string, quantity: number) => Promise<string>;
+  onSell: (heroId: number, item: string, quantity: number) => Promise<string>;
+  onClose: () => void;
+}) {
+  const [view, setView] = useState<MarketView | null>(null);
+  const [heroId, setHeroId] = useState<number | null>(null);
+  const [mode, setMode] = useState<"buy" | "sell">("buy");
+  const [shelf, setShelf] = useState("All");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    const next = await load();
+    setView(next);
+    setHeroId((current) => current ?? next.heroes.find((hero) => hero.able)?.id ?? null);
+  }, [load]);
+
+  useEffect(() => { void refresh().catch((reason: unknown) => setError(String((reason as Error)?.message ?? reason))); }, [refresh]);
+
+  const hero = view?.heroes.find((entry) => entry.id === heroId) ?? null;
+  const trade = async (act: typeof onBuy, item: string) => {
+    if (!hero) return;
+    setBusy(true);
+    setError("");
+    try {
+      setNote(await act(hero.id, item, 1));
+      await refresh();
+    } catch (reason: unknown) {
+      setError(String((reason as Error)?.message ?? reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const closed = !view?.open;
+
+  return (
+    <Dialog titleId="market-title" onClose={onClose} className="confirm-dialog market-dialog">
+      <div className="modal-head"><div><span className="eyebrow">In town</span>
+        <h2 id="market-title"><Store size={18} aria-hidden="true" /> Market</h2></div>
+        <button type="button" className="icon-button" onClick={onClose} aria-label="Close the market"><X size={17} /></button></div>
+      {!view && !error && <p className="dialog-copy">Finding the stalls...</p>}
+      {view?.reason && <p className="dialog-copy market-closed">{view.reason}</p>}
+      {view && <>
+        <div className="market-controls">
+          <label className="rest-dice-field"><span>Shopping for</span>
+            <select value={heroId ?? ""} onChange={(event) => setHeroId(Number(event.target.value))}>
+              {view.heroes.filter((entry) => entry.able).map((entry) =>
+                <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </select></label>
+          <div className="market-modes" role="group" aria-label="Buy or sell">
+            <button type="button" aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>Buy</button>
+            <button type="button" aria-pressed={mode === "sell"} onClick={() => setMode("sell")}>Sell</button>
+          </div>
+        </div>
+        {hero && <p className="market-purse">{hero.name}'s purse: {hero.purse}</p>}
+        {mode === "buy" && <>
+          <label className="rest-dice-field"><span>Shelf</span>
+            <select value={shelf} onChange={(event) => setShelf(event.target.value)}>
+              {SHELVES.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select></label>
+          <ul className="market-list" aria-label="For sale">
+            {view.stock.filter((entry) => shelf === "All" || entry.shelf === shelf).map((entry) => {
+              const short = !hero || hero.purse_cp < entry.price_cp;
+              const label = entry.bundle > 1 ? `${entry.item} (${entry.bundle})` : entry.item;
+              return <li key={entry.item}>
+                <span>{label}</span>
+                <span className="market-price">{entry.price}</span>
+                <button type="button" className="secondary" disabled={busy || closed || short}
+                  aria-label={`Buy ${entry.item}, ${entry.price}`}
+                  title={short ? "Not enough coin" : undefined}
+                  onClick={() => void trade(onBuy, entry.item)}>Buy</button>
+              </li>;
+            })}
+          </ul>
+        </>}
+        {mode === "sell" && <>
+          <p className="dialog-copy">The market pays half the shop price. Gems, magic items and odd finds are sold through the story: tell the GM who you're selling to.</p>
+          {hero && hero.sellable.length === 0 && <p className="dialog-copy">{hero.name} has nothing the market buys.</p>}
+          <ul className="market-list" aria-label="To sell">
+            {hero?.sellable.map((entry) => <li key={entry.item}>
+              <span>{entry.count > 1 ? `${entry.item} (${entry.count})` : entry.item}</span>
+              <span className="market-price">{entry.each} each</span>
+              <button type="button" className="secondary" disabled={busy || closed}
+                aria-label={`Sell one ${entry.item} for ${entry.each}`}
+                onClick={() => void trade(onSell, entry.item)}>Sell</button>
+            </li>)}
+          </ul>
+        </>}
+      </>}
+      <p role="status" className="market-note">{note}</p>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Done</button></div>
+    </Dialog>
+  );
+}

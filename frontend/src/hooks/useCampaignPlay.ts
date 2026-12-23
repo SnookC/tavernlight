@@ -1,8 +1,9 @@
+import type { MarketView } from "../features/play/MarketDialog";
 import type { HealOption } from "../features/play/PatchUp";
 import type { NightTally } from "../features/play/NightDialog";
 import type { ReviveOption } from "../components/ReviveOffer";
 import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type {
   PlotPull,
   CampaignDetail,
@@ -553,6 +554,15 @@ export function useCampaignPlay(
     return result.message;
   }, [campaignId, refreshDetail]);
 
+  const market = useMemo(() => campaignId ? {
+    load: () => getJson<MarketView>(`/campaigns/${campaignId}/market`),
+    buy: async (heroId: number, item: string, quantity: number) =>
+      (await postJson<{ note: string }>(`/campaigns/${campaignId}/characters/${heroId}/buy`, { item, quantity })).note,
+    sell: async (heroId: number, item: string, quantity: number) =>
+      (await postJson<{ note: string }>(`/campaigns/${campaignId}/characters/${heroId}/sell`, { item, quantity })).note,
+    done: async () => { await refreshDetail(campaignId); }
+  } : undefined, [campaignId, refreshDetail]);
+
   const loadHealing = useCallback(async (): Promise<HealOption[]> => {
     if (!campaignId) return [];
     return getJson<HealOption[]>(`/campaigns/${campaignId}/healing`);
@@ -757,6 +767,7 @@ export function useCampaignPlay(
     setAvoid,
     setNotes,
     searchStory,
+    market,
     loadHealing,
     heal,
     loadRevive,

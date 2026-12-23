@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.87.0",
+    title: "The Market",
+    items: [
+      "A new Market button in the World panel, whenever you're somewhere that isn't the wild. Buy healing potions, rations, rope, arrows, weapons and armour at Player's Handbook prices, for whichever hero you choose. The coins come out of their purse, with change.",
+      "Sell gear back for half price. Gems, magic items and odd finds are still sold through the story, to whoever the GM puts in front of you.",
+      "Shops are shut at night, and there's no market out in the wild or in the middle of a fight.",
+      "Every purchase and sale is written into the story so the Game Master knows, and buying armour updates your AC straight away."
+    ]
+  },
+  {
     version: "0.86.5",
     title: "Ancestry outside fights",
     items: [

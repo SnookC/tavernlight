@@ -201,6 +201,11 @@ class DropRequest(BaseModel):
     amount: int = Field(default=1, ge=1, le=100000)
 
 
+class MarketRequest(BaseModel):
+    item: str = Field(min_length=1, max_length=120)
+    quantity: int = Field(default=1, ge=1, le=50)
+
+
 class GiveRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
     to: int
