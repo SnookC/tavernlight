@@ -120,3 +120,49 @@ def test_paladins_smite_only_big_foes() -> None:
     assert json.loads(paladin.resources_json)["spell_slots"]["1"] == 1
     assert paladin_smite("Paladin", paladin, rat, [], dice=Fours()) == 0
     assert paladin_smite("Fighter", paladin, ogre, [], dice=Fours()) == 0
+
+
+def _big_foe(fighters) -> Combatant:
+    foe = next(c for c in fighters if c.side == "enemy")
+    foe.max_hp = foe.current_hp = 60
+    foe.armor_class = 5
+    return foe
+
+
+def test_a_wizard_companion_spends_a_slot_on_a_big_foe_once_a_fight(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Wizard", 5)
+        foe = _big_foe(fighters)
+        events: list[str] = []
+        assert companion_tactics(session, encounter, me, fighters, events) is True
+        assert any("Scorching Ray" in e for e in events), events
+        assert foe.current_hp < 60
+        assert json.loads(me.resources_json)["spell_slots"]["2"] == 2
+        assert companion_tactics(session, encounter, me, fighters, []) is False
+
+
+def test_small_foes_get_cantrips_and_low_casters_use_what_they_have(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Wizard", 5)
+        assert companion_tactics(session, encounter, me, fighters, []) is False  # a bandit
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Cleric", 1)
+        _big_foe(fighters)
+        events: list[str] = []
+        companion_tactics(session, encounter, me, fighters, events)  # Bless first
+        encounter.round_number = 2
+        assert companion_tactics(session, encounter, me, fighters, events) in {True, False}
+        assert not any("None" in e for e in events)
+
+
+def test_a_companion_told_to_hold_magic_spends_no_slot_on_a_big_foe(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Sorcerer", 5)
+        _big_foe(fighters)
+        ally = session.get(Character, me.character_id)
+        resources = json.loads(ally.resources_json)
+        resources["orders"] = "hold_magic"
+        ally.resources_json = json.dumps(resources)
+        session.add(ally)
+        session.commit()
+        assert companion_tactics(session, encounter, me, fighters, []) is False

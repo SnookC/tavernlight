@@ -24,6 +24,7 @@ from dndllm26.game.catalog import (
     CLASSES,
     COMBAT_ACTIONS,
     ability_modifier,
+    attack_ability,
     normalise_resources,
     spell_slots,
 )
@@ -301,7 +302,8 @@ def rest_party(
             refreshed = normalise_resources(character.character_class, character.level, {})
             refreshed.update(
                 {
-                    "primary_ability": resources.get("primary_ability"),
+                    "primary_ability": resources.get("primary_ability")
+                    or attack_ability(character.character_class),
                     "class_actions": resources.get(
                         "class_actions", CLASSES[character.character_class]["actions"]
                     ),
@@ -451,7 +453,10 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 if character.role == "protagonist":
                     points += 2  # the player chooses where these go
                 else:
-                    primary = str(resources.get("primary_ability", "strength"))
+                    primary = str(
+                        resources.get("primary_ability")
+                        or attack_ability(character.character_class)
+                    )
                     setattr(character, primary, min(20, int(getattr(character, primary)) + 2))
         stored = json.loads(character.resources_json)
         if character.level > previous_level and "spell_slots" in stored:
@@ -529,8 +534,6 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
         gained.append("Stunning Strike")
     if character_class == "Cleric" and old_level < 5 <= new_level:
         gained.append("Destroy Undead")
-    if character_class == "Fighter" and old_level < 3 <= new_level:
-        gained.append("Improved Critical (crits on 19 or 20)")
     if character_class == "Warlock" and old_level < 2 <= new_level:
         gained.append("Agonizing Blast (Charisma added to Eldritch Blast damage)")
     if character_class == "Monk" and old_level < 6 <= new_level:

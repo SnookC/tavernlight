@@ -185,3 +185,18 @@ def stealth_hindrance(character: Character, skill: str | None) -> str | None:
         return None
     worn = worn_armor(character)
     return f"{worn} is noisy" if worn in NOISY else None
+
+
+def speed_for(character: Character) -> int:
+    """Walking speed with Unarmored Movement (monk) and Fast Movement (barbarian 5)."""
+    speed = int(character.speed)
+    level = int(character.level)
+    if character.character_class == "Monk" and level >= 2:
+        names = _names(character)
+        if not worn_armor(character) and not any("shield" in name for name in names):
+            speed += 20 if level >= 10 else 15 if level >= 6 else 10
+    if character.character_class == "Barbarian" and level >= 5:
+        worn = ARMOR.get(worn_armor(character))
+        if worn is None or worn[0] != "heavy":
+            speed += 10
+    return speed

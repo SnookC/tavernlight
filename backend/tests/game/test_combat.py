@@ -370,3 +370,10 @@ def test_the_fight_detail_carries_its_danger(engine) -> None:
         start_encounter(session, campaign_id, ["bandit"])
         session.commit()
         assert encounter_detail(session, campaign_id)["danger"] == "Hard"
+
+
+def test_a_blow_reduced_to_nothing_reads_as_doing_no_harm() -> None:
+    from dndllm26.game.combat import hit_line
+
+    assert hit_line("Goblin", "Mira", 0) == "Goblin hits Mira, but the blow does no harm."
+    assert hit_line("Goblin", "Mira", 4) == "Goblin hits Mira for 4 damage."

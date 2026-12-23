@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.85.0",
+    title: "Every class, every level",
+    items: [
+      "All twelve classes were played from level 1 to 10 (and in fights at levels 1, 3, 5, 7 and 10, solo and with a party covering every class). What turned up is fixed here, and the whole-career run now checks itself on every release.",
+      "Caster companions spend one spell slot a fight on their best single-target spell (Scorching Ray, Guiding Bolt, Moonbeam and the like) when a big foe stands against you. Hold their magic still keeps them from it.",
+      "Monks move faster as they grow (Unarmored Movement, up to +20 ft at level 10) and barbarians from level 5 (Fast Movement); the sheet shows it.",
+      "An empty-handed monk's sheet names their weapon: unarmed strike (Martial Arts).",
+      "A blow that Cutting Words or an Arcane Ward takes to nothing now reads 'hits, but the blow does no harm' instead of 'for 0 damage'.",
+      "Fighters reaching level 3 were told they gained Improved Critical whatever path they took. Only Champions get it, and now only they are told.",
+      "Spell damage now counts toward each hero's total in the end-of-fight summary.",
+      "A companion from an older save that never recorded its main ability no longer stops a level-up."
+    ]
+  },
+  {
     version: "0.84.3",
     title: "Class kits by default",
     items: ["A hero made without any starting items always gets their class kit (a barbarian's greataxe, a fighter's sword and shield), never a stray torch and dagger."]

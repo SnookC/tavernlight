@@ -14,7 +14,7 @@ from dndllm26.game.backgrounds import BACKGROUNDS, background_of
 from dndllm26.game.feats import FEATS, feats_of
 from dndllm26.game.fighting_styles import STYLES, style_of
 from dndllm26.game.subclasses import subclass_name, subclass_of
-from dndllm26.game.armor import worn_label
+from dndllm26.game.armor import speed_for, worn_label
 
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 
@@ -25,7 +25,12 @@ def _weapon_line(character: Character) -> str:
 
     name, _dice = main_weapon(character)
     magic = worn_bonuses(character)["damage"]
-    line = f"{name or 'whatever is at hand'} ({hero_damage(character, magic)})"
+    bare = (
+        "unarmed strike (Martial Arts)"
+        if character.character_class == "Monk"
+        else "whatever is at hand"
+    )
+    line = f"{name or bare} ({hero_damage(character, magic)})"
     note = mastery_note(character)
     return f"{line}; {note}" if note else line
 
@@ -72,7 +77,7 @@ def sheet_markdown(session: Session, character: Character) -> str:
         if not magic_ac
         else f"- AC: {character.armor_class + magic_ac} (with magic items)",
         f"- Armour: {worn_label(character)}",
-        f"- Speed: {character.speed} ft",
+        f"- Speed: {speed_for(character)} ft",
         f"- Weapon: {_weapon_line(character)}",
         f"- Proficiency bonus: +{proficiency_bonus(character.level)}",
         f"- Passive Perception: {passive}",

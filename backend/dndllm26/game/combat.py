@@ -943,7 +943,7 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
         if attack.total >= _effective_defense(target):
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             target.current_hp = max(0, target.current_hp - damage)
-            events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+            events.append(hit_line(actor.name, target.name, damage))
             session.add(target)
             if target.character_id:
                 character = session.get(Character, target.character_id)
@@ -964,7 +964,7 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
     return events
 
 
-_HIT_LINE = re.compile(r"^(?P<who>.+?) (?:hits .+? |uses .+? )for (?P<n>\d+) damage")
+_HIT_LINE = re.compile(r"^(?P<who>.+?) (?:hits .+? |uses .+? |casts .+? )for (?P<n>\d+) damage")
 _FOUND_LINE = re.compile(r"find (?P<items>.+?)\.?$")
 
 
@@ -2072,7 +2072,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                         _character_class(session, actor), actor.name, target, damage, events
                     )
                 ):
-                    events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+                    events.append(hit_line(actor.name, target.name, damage))
                 if target.side == "party" and dodged_to < before:
                     events.append(
                         f"{target.name} twists aside and takes only half (Uncanny Dodge)."
@@ -2259,6 +2259,7 @@ FIGHT_FLAGS = (
     "ward_hp",
     "storm",
     "area_spell_used",
+    "strike_spell_used",
     "dex_save",
 )
 CARRIED_IN_FIGHT = frozenset({*FIGHT_FLAGS, "wild_hp", "wild_beast", "wild_bite"})
@@ -2481,7 +2482,50 @@ def companion_tactics(
             events.append(f"{actor.name} casts {definition['label']} for {damage} damage.")
             _settle_if_decided(session, encounter, events)
             return True
+    big = [foe for foe in foes if foe.max_hp >= SMITE_WORTHY_HP]
+    if big and not resources.get("strike_spell_used"):
+        target = max(big, key=lambda foe: foe.current_hp)
+        for spell in STRIKE_PRIORITY:
+            definition = COMBAT_ACTIONS.get(spell, {})
+            if spell not in CLASSES[klass]["actions"]:
+                continue
+            if int(definition.get("min_level") or 1) > character.level:
+                continue
+            slot = slot_for(resources.get("spell_slots", {}), str(definition.get("spell_level", 1)))
+            if not slot:
+                continue
+            resources["spell_slots"][slot] -= 1
+            resources["strike_spell_used"] = True
+            save()
+            label = definition["label"]
+            if definition.get("kind") == "attack" and (
+                roll_formula(f"1d20{actor.attack_bonus:+d}").total < _effective_defense(target)
+            ):
+                events.append(f"{actor.name} casts {label} at {target.name}, but it misses.")
+                return True
+            damage = _after_resistance(
+                target, max(1, roll_formula(str(definition["damage"])).total)
+            )
+            target.current_hp = max(0, target.current_hp - damage)
+            target.defeated = target.current_hp == 0
+            _remove_condition(target, "sleeping")
+            session.add(target)
+            events.append(f"{actor.name} casts {label} at {target.name} for {damage} damage.")
+            _settle_if_decided(session, encounter, events)
+            return True
     return False
+
+
+# A companion's best single-target spell, spent once a fight on a foe worth it.
+STRIKE_PRIORITY = (
+    "scorching_ray",
+    "call_lightning",
+    "guiding_bolt",
+    "moonbeam",
+    "dissonant_whispers",
+    "hail_of_thorns",
+    "magic_missile",
+)
 
 
 def _holding_magic(session: Session, actor: Combatant) -> bool:
@@ -4131,7 +4175,7 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
                     target.defeated = target.current_hp == 0
                 elif target.current_hp == 0:
                     target.death_successes = target.death_failures = 0
-                events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+                events.append(hit_line(actor.name, target.name, damage))
                 character = (
                     session.get(Character, target.character_id) if target.character_id else None
                 )
@@ -4342,3 +4386,10 @@ def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence
             chosen.append(key)
             spent += cost
     return chosen or ["bandit"]
+
+
+def hit_line(actor: str, target: str, damage: int) -> str:
+    """The plain hit line; a blow that Cutting Words or a ward takes to nothing does no harm."""
+    if damage <= 0:
+        return f"{actor} hits {target}, but the blow does no harm."
+    return f"{actor} hits {target} for {damage} damage."

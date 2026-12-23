@@ -144,3 +144,30 @@ def test_the_sample_rogue_gets_the_leather_armour_she_was_meant_to_have(engine) 
         sync_armor_class(session, cid)
         session.refresh(hero)
     assert hero.armor_class == 13  # only once
+
+
+def test_monks_and_barbarians_move_faster_as_they_grow() -> None:
+    from dndllm26.game.armor import speed_for
+
+    def body(klass: str, level: int, items: list[str]) -> Character:
+        return Character(campaign_id=1, name="X", role="protagonist", ancestry="Human",
+                         character_class=klass, level=level, speed=30, max_hp=10, current_hp=10,
+                         armor_class=10, inventory_json=json.dumps(items))  # fmt: skip
+
+    assert speed_for(body("Monk", 1, [])) == 30
+    assert speed_for(body("Monk", 2, [])) == 40
+    assert speed_for(body("Monk", 6, [])) == 45
+    assert speed_for(body("Monk", 10, [])) == 50
+    assert speed_for(body("Monk", 10, ["shield"])) == 30
+    assert speed_for(body("Barbarian", 4, [])) == 30
+    assert speed_for(body("Barbarian", 5, ["hide armor"])) == 40
+    assert speed_for(body("Fighter", 10, [])) == 30
+
+
+def test_an_empty_handed_monk_fights_with_martial_arts_on_the_sheet() -> None:
+    from dndllm26.game.hero_sheet import _weapon_line
+
+    monk = Character(campaign_id=1, name="X", role="protagonist", ancestry="Human",
+                     character_class="Monk", level=5, speed=30, max_hp=10, current_hp=10,
+                     armor_class=10, inventory_json="[]")  # fmt: skip
+    assert _weapon_line(monk).startswith("unarmed strike (Martial Arts)")

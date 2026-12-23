@@ -355,6 +355,8 @@ class CampaignVault:
                 )
             }
             choices = hero_choices(character.resources_json)
+            from dndllm26.game.armor import speed_for
+
             sheet = (
                 _frontmatter(
                     {
@@ -376,7 +378,7 @@ class CampaignVault:
                 + (" · **you**" if character.role == "protagonist" else " · companion")
                 + f" in [[{folder_name}]]\n\n"
                 + f"**HP** {character.current_hp}/{character.max_hp} · **AC** {character.armor_class}"
-                + f" · **Speed** {character.speed} ft\n\n"
+                + f" · **Speed** {speed_for(character)} ft\n\n"
                 + "".join(
                     f"**{label}** {value}  \n"
                     for label, value in (

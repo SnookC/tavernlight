@@ -109,3 +109,14 @@ def test_the_whole_fight_log_is_available(engine) -> None:
         assert detail["log"][-1] == "Bandit ducks."
         assert len(detail["log"]) >= 10
         assert len(detail["recent_events"]) <= 6
+
+
+def test_spells_cast_for_damage_count_toward_what_a_hero_dealt() -> None:
+    from dndllm26.game.combat import summarise_fight
+
+    summary = summarise_fight(
+        ["Brin casts Scorching Ray at Ogre for 14 damage.", "Brin casts Fireball for 20 damage.",
+         "Brin casts Bless over the party."],
+        party=["Brin"], rounds=2,
+    )  # fmt: skip
+    assert summary["damage"] == [{"name": "Brin", "dealt": 34}]
