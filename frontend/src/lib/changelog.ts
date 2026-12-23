@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.80.0",
+    title: "Delete a campaign",
+    items: [
+      "Settings → Current adventure can now delete a campaign for good (archive only hid it). You type the campaign's name to confirm, and a backup of your whole save is made first, so you can still get it back from Backups. Your Obsidian vault notes are left alone."
+    ]
+  },
+  {
     version: "0.79.1",
     title: "Prisoners",
     items: [

@@ -63,6 +63,19 @@ def _seasoned(session: Session) -> int:
     return cid
 
 
+def _one_down(session: Session, encounter: Encounter) -> None:
+    """One bandit falls; the other won't run on its own and the hero can't fall this round."""
+    first, second = _foes(session, encounter)
+    first.defeated, first.current_hp = True, 0
+    second.resources_json = json.dumps({"morale_checked": True})
+    hero = session.exec(
+        select(Combatant).where(Combatant.encounter_id == encounter.id, Combatant.side == "party")
+    ).one()
+    hero.max_hp = hero.current_hp = 200
+    session.add_all([first, second, hero])
+    session.commit()
+
+
 def test_the_dc_follows_how_the_fight_has_gone() -> None:
     assert surrender_dc(standing=1, total=2) == 12  # half of them down
     assert surrender_dc(standing=2, total=3) == 17  # one down, two still standing
@@ -76,10 +89,7 @@ def test_offered_once_people_have_fallen_and_success_ends_the_fight(engine) -> N
         cid = _seasoned(session)
         encounter = start_encounter(session, cid, ["bandit", "bandit"])
         assert "demand_surrender" not in _actions(session, encounter)
-        first = _foes(session, encounter)[0]
-        first.defeated, first.current_hp = True, 0
-        session.add(first)
-        session.commit()
+        _one_down(session, encounter)
         assert "demand_surrender" in _actions(session, encounter)
         events = _demand(session, encounter, "success")
         session.refresh(encounter)
@@ -134,10 +144,7 @@ def test_captives_are_a_fact_the_gm_keeps(engine) -> None:
     with Session(engine) as session:
         cid = _seasoned(session)
         encounter = start_encounter(session, cid, ["bandit", "bandit"])
-        first = _foes(session, encounter)[0]
-        first.defeated, first.current_hp = True, 0
-        session.add(first)
-        session.commit()
+        _one_down(session, encounter)
         _demand(session, encounter, "success")
         ruled = ruled_since_last_scene(session, cid)
     assert any("surrendered to the party" in fact and "captive" in fact for fact in ruled)

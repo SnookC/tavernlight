@@ -460,6 +460,46 @@ def delete_portrait(
     return {"removed": True}
 
 
+@router.delete("/{campaign_id}")
+def delete_campaign_route(
+    campaign_id: int,
+    session: Session = Depends(get_session),
+    resources: AppResources = Depends(get_resources),
+) -> dict[str, object]:
+    """Delete a campaign for good. A backup of the whole save is made first."""
+    from dndllm26.db.models import ActionRequest
+    from dndllm26.db.session import backup_now
+    from dndllm26.game.lifecycle import delete_campaign
+    from dndllm26.game.portraits import remove_portrait
+
+    if session.get(Campaign, campaign_id) is None:
+        raise NotFoundError("Campaign not found.")
+    if session.exec(
+        select(ActionRequest).where(
+            ActionRequest.campaign_id == campaign_id, ActionRequest.status == "processing"
+        )
+    ).first():
+        raise ConflictError("Wait for the GM to finish before deleting this campaign.")
+    backup = ""
+    path = resources.settings.database_path
+    if path is not None and path.exists():
+        try:
+            backup = backup_now(path).name
+        except OSError:
+            backup = ""
+    character_ids = [
+        character.id
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id)
+        ).all()
+    ]
+    delete_campaign(session, campaign_id)
+    for character_id in character_ids:
+        if character_id is not None:
+            remove_portrait(resources.settings.resolved_upload_dir, campaign_id, character_id)
+    return {"deleted": True, "backup": backup}
+
+
 @router.post("/{campaign_id}/session/end")
 def call_it_a_night(
     campaign_id: int,

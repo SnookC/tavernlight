@@ -1,6 +1,6 @@
 import {
   AlertTriangle, Archive, BookOpen, BrainCircuit, Check, Download, Menu,
-  RefreshCw, ScrollText, Settings, UserRound, Users, X, CircleHelp } from "lucide-react";
+  RefreshCw, ScrollText, Settings, Trash2, UserRound, Users, X, CircleHelp } from "lucide-react";
 import { AmbienceToggle, DiceSoundToggle, ReadingSize } from "./components/ReadingSize";
 import { useTurnReadyTitle } from "./hooks/useTurnReadyTitle";
 import { BackupsPanel, type Backup } from "./components/BackupsPanel";
@@ -301,6 +301,7 @@ export default function App() {
           onError={(error) => setGlobalError(errorMessage(error))}
           onRename={activeCampaign ? (title) => updateCampaign(activeCampaign.id, { title }) : undefined}
           onArchive={activeCampaign ? async () => { await updateCampaign(activeCampaign.id, { archived: true }); setDrawer(null); } : undefined}
+          onDelete={activeCampaign ? async () => { await deleteJson(`/campaigns/${activeCampaign.id}`); await refreshCampaigns(); setDrawer(null); setNotice(`Deleted ${activeCampaign.title}. A backup was saved first.`); } : undefined}
           onExport={activeCampaign ? () => downloadJson(`/campaigns/${activeCampaign.id}/export`, `campaign-${activeCampaign.id}.json`) : undefined}
           onStory={activeCampaign ? () => downloadJson(`/campaigns/${activeCampaign.id}/story`, `campaign-${activeCampaign.id}-story.md`) : undefined} />
       </Drawer>}
@@ -337,24 +338,31 @@ function RuntimeDetails({ health, onRefresh }: { health: Health | null; onRefres
     <button type="button" className="secondary" onClick={() => void onRefresh()}><RefreshCw size={16} />Refresh status</button></div>;
 }
 
-export function CampaignSettings({ campaign, onRename, onArchive, onExport, onStory }: { campaign: Campaign; onRename: (title: string) => Promise<void>; onArchive: () => Promise<void>; onExport: () => Promise<void>; onStory?: () => Promise<void> }) {
+export function CampaignSettings({ campaign, onRename, onArchive, onExport, onStory, onDelete }: { campaign: Campaign; onRename: (title: string) => Promise<void>; onArchive: () => Promise<void>; onExport: () => Promise<void>; onStory?: () => Promise<void>; onDelete?: () => Promise<void> }) {
   const [title, setTitle] = useState(campaign.title);
   const [pending, setPending] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [typedName, setTypedName] = useState("");
+  const nameMatches = typedName.trim().toLowerCase() === campaign.title.trim().toLowerCase();
   async function run(kind: string, action: () => Promise<void>) { setPending(kind); try { await action(); } catch { /* Parent surfaces the actionable error. */ } finally { setPending(null); } }
   return <div className="settings-stack"><label><span>Campaign name</span><input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} /></label>
     <button type="button" className="primary" disabled={!title.trim() || title.trim() === campaign.title || pending !== null} onClick={() => void run("rename", () => onRename(title.trim()))}><Check size={16} />{pending === "rename" ? "Saving..." : "Save name"}</button>
     {onStory && <section className="settings-card"><BookOpen size={20} /><div><strong>Download story</strong><p>The whole tale as a readable file: the party, the story so far, and every turn in order.</p></div><button type="button" className="secondary" disabled={pending !== null} onClick={() => void run("story", onStory)}>{pending === "story" ? "Preparing..." : "Download .md"}</button></section>}
     <section className="settings-card"><Download size={20} /><div><strong>Export campaign</strong><p>Download the story, party, world, quests, and encounters as JSON. Lore PDFs are not included.</p></div><button type="button" className="secondary" disabled={pending !== null} onClick={() => void run("export", onExport)}>{pending === "export" ? "Preparing..." : "Export JSON"}</button></section>
     <section className="settings-card archive-card"><Archive size={20} /><div><strong>Archive campaign</strong><p>Hide this adventure without deleting its story or recovery state.</p></div>
-      {!confirmArchive ? <button type="button" className="secondary" onClick={() => setConfirmArchive(true)}>Archive...</button> : <div className="confirm-actions"><button type="button" className="secondary" onClick={() => setConfirmArchive(false)}>Cancel</button><button type="button" className="danger-button" disabled={pending !== null} onClick={() => void run("archive", onArchive)}>Confirm archive</button></div>}</section></div>;
+      {!confirmArchive ? <button type="button" className="secondary" onClick={() => setConfirmArchive(true)}>Archive...</button> : <div className="confirm-actions"><button type="button" className="secondary" onClick={() => setConfirmArchive(false)}>Cancel</button><button type="button" className="danger-button" disabled={pending !== null} onClick={() => void run("archive", onArchive)}>Confirm archive</button></div>}</section>
+    {onDelete && <section className="settings-card archive-card"><Trash2 size={20} /><div><strong>Delete campaign</strong><p>Remove this adventure and everything in it for good. A backup of your save is made first, and your vault notes stay where they are.</p>
+      {confirmDelete && <label className="delete-confirm"><span>Type the campaign's name to confirm</span>
+        <input value={typedName} onChange={(event) => setTypedName(event.target.value)} placeholder={campaign.title} /></label>}</div>
+      {!confirmDelete ? <button type="button" className="secondary" onClick={() => setConfirmDelete(true)}>Delete...</button> : <div className="confirm-actions"><button type="button" className="secondary" onClick={() => { setConfirmDelete(false); setTypedName(""); }}>Cancel</button><button type="button" className="danger-button" disabled={pending !== null || !nameMatches} onClick={() => void run("delete", onDelete)}>Delete for good</button></div>}</section>}</div>;
 }
 
 const loadBackups = () => getJson<Backup[]>("/backups");
 const backUpNow = async () => { await postJson("/backups"); };
 const restoreBackup = async (name: string) => (await postJson<{ message: string }>("/backups/restore", { name })).message;
 
-function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory }: {
+function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory, onDelete }: {
   campaign: Campaign | null;
   onModelsSaved: (message: string) => Promise<void>;
   onError: (error: unknown) => void;
@@ -362,6 +370,7 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
   onArchive?: () => Promise<void>;
   onExport?: () => Promise<void>;
   onStory?: () => Promise<void>;
+  onDelete?: () => Promise<void>;
 }) {
   return <div className="settings-stack">
     <ModelSettingsPanel onSaved={(message) => void onModelsSaved(message).catch(onError)} />
@@ -369,6 +378,6 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
     <section><span className="eyebrow">Reading and sound</span><ReadingSize /><DiceSoundToggle /><AmbienceToggle /></section>
     <div className="settings-divider" />
     <section><span className="eyebrow">Backups</span><BackupsPanel load={loadBackups} onRestore={restoreBackup} onBackUp={backUpNow} /></section>
-    {campaign && onRename && onArchive && onExport && <><div className="settings-divider" /><section><span className="eyebrow">Current adventure</span><h3>{campaign.title}</h3></section><CampaignSettings key={campaign.id} campaign={campaign} onRename={onRename} onArchive={onArchive} onExport={onExport} onStory={onStory} /></>}
+    {campaign && onRename && onArchive && onExport && <><div className="settings-divider" /><section><span className="eyebrow">Current adventure</span><h3>{campaign.title}</h3></section><CampaignSettings key={campaign.id} campaign={campaign} onRename={onRename} onArchive={onArchive} onExport={onExport} onStory={onStory} onDelete={onDelete} /></>}
   </div>;
 }

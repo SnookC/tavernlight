@@ -2416,3 +2416,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .give-form .danger { border-color: var(--red, #e06c75); color: var(--red, #e06c75); }
 .map-travel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .map-travel > span { color: var(--muted); font-size: 12px; margin-right: 2px; }
+.delete-confirm { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.delete-confirm input { padding: 6px 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
