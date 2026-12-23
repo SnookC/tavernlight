@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.69.0",
+    title: "Know your enemy",
+    items: [
+      "New Study action in fights: recall what you know of a foe with the right knowledge skill (Religion for the undead, History for people, Nature for beasts, Arcana for the rest). Success tells you its toughness, armour, how hard it hits and its tricks.",
+      "What you learn goes straight into the Foes faced notes, with no need to beat two of them first, and it stays learned for that kind of foe."
+    ]
+  },
+  {
     version: "0.68.1",
     title: "Grudges",
     items: ["Foes who got away don't just wait. Each day that passes there's a 1-in-6 chance the most recent one comes looking for you, so long downtime makes it likelier. The GM brings them into the scene, perhaps with friends."]

@@ -6,7 +6,7 @@ import json
 
 from sqlmodel import Session, col, select
 
-from dndllm26.db.models import Combatant, Encounter
+from dndllm26.db.models import Combatant, Encounter, GameEvent
 from dndllm26.game.catalog import ENEMIES
 
 KILLS_TO_KNOW = 2
@@ -74,12 +74,20 @@ def foes_faced(session: Session, campaign_id: int) -> list[dict[str, object]]:
             row["surrendered"] += 1
         elif foe.defeated:
             row["defeated"] += 1
+    studied = {
+        str(json.loads(payload).get("enemy_key"))
+        for payload in session.exec(
+            select(GameEvent.payload_json).where(
+                GameEvent.campaign_id == campaign_id, GameEvent.event_type == "foe_studied"
+            )
+        ).all()
+    }
     rows: list[dict[str, object]] = []
     for key, row in sorted(tally.items(), key=lambda item: (-item[1]["met"], item[0])):
         stats = ENEMIES[key]
         known = (
             f"About {stats['hp']} HP, AC {stats['ac']}, hits for {stats['damage']}"
-            if row["defeated"] >= KILLS_TO_KNOW
+            if row["defeated"] >= KILLS_TO_KNOW or key in studied
             else ""
         )
         if key in TRAITS and row["met"]:

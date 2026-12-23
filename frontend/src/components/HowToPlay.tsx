@@ -65,6 +65,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
       "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
       "From the back lane anyone can Hide (a Stealth check) to slip out of sight; your next attack comes from hiding, which gives a rogue a Sneak Attack opening.",
+      "Study recalls what you know of a foe (Religion for the undead, History for people, Nature for beasts, Arcana for the rest): its toughness, armour, how hard it hits and its tricks.",
       "With a companion beside you, Help distracts a foe so your companion's next attack on it has advantage.",
       "Disengage backs you out of the front line without the parting swing you'd take from just changing lane.",
       "Grapple grabs a foe with an Athletics check: it has to fight you and can't run, so if its side breaks it is taken captive. Use it on someone you want to question.",

@@ -623,6 +623,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
     "disengage": {"label": "Disengage", "kind": "move", "target": "none"},
     "hide": {"label": "Hide", "kind": "hide", "target": "none"},
     "help": {"label": "Help", "kind": "help", "target": "enemy"},
+    "study": {"label": "Study", "kind": "study", "target": "enemy", "range": "any"},
     "offhand_attack": {"label": "Off-hand Attack", "kind": "attack", "target": "enemy"},
     "hold_person": {
         "label": "Hold Person",

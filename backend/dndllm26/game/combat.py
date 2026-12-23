@@ -444,6 +444,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "shove",
                     "grapple",
                     "help",
+                    "study",
                     "disengage",
                     "hide",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
@@ -472,6 +473,14 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 if action_id == "disengage" and protagonist.lane != "front":
+                    continue
+                if action_id == "study" and not any(
+                    item.side == "enemy"
+                    and not item.defeated
+                    and not _resources_of(item).get("studied")
+                    and enemy_key(item) not in studied_keys(session, character.campaign_id)
+                    for item in combatants
+                ):
                     continue
                 if action_id == "help" and (
                     protagonist.lane != "front"
@@ -1095,6 +1104,8 @@ def prepare_combat_action(
             raise ValidationError(f"Hold Person only works on people, not on {target.name}.")
         if action_id == "shove" and shove_dc(target) is None:
             raise ValidationError(f"{target.name} is far too big to shove.")
+        if action_id == "study" and _resources_of(target).get("studied"):
+            raise ValidationError(f"You already know what {target.name} is.")
         if action_id == "grapple" and shove_dc(target) is None:
             raise ValidationError(f"{target.name} is far too big to grab hold of.")
         if action_id == "grapple" and "grappled" in _conditions(target):
@@ -1223,6 +1234,8 @@ def prepare_combat_action(
         if definition.get("kind") == "hide"
         else f"1d20{skill_bonus(character, 'Athletics'):+d}"
         if definition.get("kind") in {"shove", "grapple"}
+        else f"1d20{skill_bonus(character, study_skill(target)):+d}"
+        if definition.get("kind") == "study" and target
         else upcast_formula(_action_roll_formula(actor, definition), action_id, upcast)
         if definition.get("kind") in {"heal", "auto_damage", "area_damage"}
         else _action_roll_formula(actor, definition),
@@ -1237,6 +1250,8 @@ def prepare_combat_action(
             if definition.get("kind") == "hide"
             else (shove_dc(target) or 10)
             if definition.get("kind") in {"shove", "grapple"} and target
+            else study_dc(target)
+            if definition.get("kind") == "study" and target
             else 1
         ),
         reason=f"Resolve {action_id.replace('_', ' ')}.",
@@ -1350,6 +1365,21 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         else:
             events.append(f"{target.name} stands firm against {actor.name}'s shove.")
         session.add(target)
+    elif kind == "study" and target:
+        skill = study_skill(target)
+        if roll.outcome == "success":
+            for kin in _combatants(session, encounter.id):
+                if kin.side == "enemy" and enemy_key(kin) == enemy_key(target):
+                    held = _resources_of(kin)
+                    held["studied"] = True
+                    kin.resources_json = json.dumps(held)
+                    session.add(kin)
+            from dndllm26.game.campaigns import add_event as _record
+
+            _record(session, encounter.campaign_id, "foe_studied", {"enemy_key": enemy_key(target)})
+            events.append(f"{actor.name} recalls what {skill} teaches of it: {foe_notes(target)}")
+        else:
+            events.append(f"{actor.name} can't place what {target.name} is ({skill}).")
     elif kind == "help" and target:
         _add_condition(target, "distracted")
         events.append(
@@ -3036,6 +3066,68 @@ _PEOPLE = frozenset(
         "veteran",
     }
 )
+
+
+_BEASTS = frozenset(
+    {
+        "wolf",
+        "dire_wolf",
+        "giant_rat",
+        "giant_spider",
+        "giant_scorpion",
+        "brown_bear",
+        "boar",
+        "owlbear",
+        "wyvern",
+        "basilisk",
+        "manticore",
+        "harpy",
+    }
+)
+
+
+def studied_keys(session: Session, campaign_id: int) -> set[str]:
+    """Kinds of foe the party has already studied: what they learned stays learned."""
+    return {
+        str(json.loads(payload).get("enemy_key"))
+        for payload in session.exec(
+            select(GameEvent.payload_json).where(
+                GameEvent.campaign_id == campaign_id, GameEvent.event_type == "foe_studied"
+            )
+        ).all()
+    }
+
+
+def study_skill(foe: Combatant) -> str:
+    """The knowledge that covers a foe: Religion for the undead, History for people, Nature for
+    beasts and monsters of the wild, Arcana for the rest (dragons, giants, magical things)."""
+    from dndllm26.game.loot import PEOPLE
+
+    key = enemy_key(foe)
+    if key in UNDEAD:
+        return "Religion"
+    if key in PEOPLE or key in {"gnoll", "lizardfolk"}:
+        return "History"
+    if key in _BEASTS:
+        return "Nature"
+    return "Arcana"
+
+
+def study_dc(foe: Combatant) -> int:
+    from dndllm26.game.loot import GREAT_FOES
+
+    return 15 if enemy_key(foe) in GREAT_FOES else 12
+
+
+def foe_notes(foe: Combatant) -> str:
+    from dndllm26.game.bestiary import TRAITS
+
+    stats = ENEMIES.get(enemy_key(foe))
+    if not stats:
+        return "nothing useful."
+    line = f"about {stats['hp']} HP, AC {stats['ac']}, hits for {stats['damage']}."
+    trait = TRAITS.get(enemy_key(foe))
+    return f"{line} {trait}" if trait else line
 
 
 def helped_attack_roll(

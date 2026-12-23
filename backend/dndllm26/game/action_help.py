@@ -124,6 +124,13 @@ def describe_action(key: str) -> str:
             "Take careful aim as a bonus action: your next weapon attack this fight has advantage, "
             "which also opens up a Sneak Attack."
         )
+    if key == "study":
+        return (
+            "Spend your action recalling what you know of a foe (Religion for the undead, History "
+            "for people, Nature for beasts, Arcana for the rest; DC 12, or 15 for great foes). "
+            "Success tells you its toughness, armour, how hard it hits and its tricks, and it goes "
+            "into your Foes faced notes."
+        )
     if key == "help":
         return (
             "Spend your action distracting a foe you're fighting: the next attack a companion "
