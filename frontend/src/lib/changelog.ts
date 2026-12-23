@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.77.2",
+    title: "A tidier GM memory",
+    items: [
+      "What the GM remembers no longer fills up with the same fact said twice (\"the patrol is erratic\", \"the patrol remains erratic\"): only the newest wording is kept, leaving room for facts that matter.",
+      "The GM's notes on your party are shorter, so a local model reads them faster."
+    ]
+  },
+  {
     version: "0.77.1",
     title: "Travel light",
     items: [

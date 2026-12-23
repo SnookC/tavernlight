@@ -5,6 +5,8 @@ reminder; the GM sees the corrected list from the next turn on."""
 
 from __future__ import annotations
 
+import re
+
 import json
 
 from sqlmodel import Session
@@ -70,9 +72,31 @@ def _set_pins(session: Session, campaign_id: int, pins: list[str]) -> None:
     add_event(session, campaign_id, PIN_EVENT, {"facts": pins})
 
 
+_FILLER = frozenset(
+    "is are was were remains remain now still has have had been the a an very".split()
+)
+
+
+def _gist(fact: str) -> str:
+    words = re.findall(r"[\w']+", fact.casefold())
+    return " ".join(word for word in words if word not in _FILLER)
+
+
+def collapse_similar(facts: list[str]) -> list[str]:
+    """'The patrol is erratic' then 'The patrol remains erratic': keep only the newest wording,
+    so the GM's memory isn't filled with the same fact told twice."""
+    newest: dict[str, int] = {}
+    for index, fact in enumerate(facts):
+        newest[_gist(fact) or fact.casefold()] = index
+    return [
+        fact for index, fact in enumerate(facts) if newest[_gist(fact) or fact.casefold()] == index
+    ]
+
+
 def keep_pinned(session: Session, campaign_id: int, facts: list[str]) -> list[str]:
     """Pinned facts stay in the GM's memory however many new ones arrive; the oldest unpinned
     facts make room for them."""
+    facts = collapse_similar(facts)
     pins = pinned_facts(session, campaign_id)
     if not pins:
         return facts[-MAX_FACTS:]

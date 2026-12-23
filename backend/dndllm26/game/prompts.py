@@ -562,7 +562,7 @@ def _context_block(context: CampaignContext) -> str:
         f"level {character.level} "
         f"{character.ancestry} {character.character_class}; HP {character.current_hp}/{character.max_hp}; "
         f"AC {character.armor_class}; passive Perception {_passive_perception(character)}; "
-        f"abilities {dict(character.abilities)}; skills {', '.join(character.skills)}; "
+        f"{_scores(character.abilities)}; skills {', '.join(character.skills)}; "
         f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
         f"{'; ' + character.spells if character.spells else ''}. "
         f"Backstory: {character.backstory}"
@@ -1198,3 +1198,8 @@ def ground_combat_narration(
     if prose and not combat_narration_is_grounded(context, f"{ledger} {prose}", events):
         return None
     return f"{ledger}\n\n{prose}" if prose else ledger
+
+
+def _scores(abilities) -> str:
+    """'STR 11, DEX 16, ...' rather than a dictionary: fewer tokens, same meaning."""
+    return ", ".join(f"{str(name)[:3].upper()} {score}" for name, score in dict(abilities).items())

@@ -130,3 +130,24 @@ def test_a_narrated_turn_keeps_pinned_facts(engine) -> None:
         edit_facts(session, cid, pin="The king is my father")
         _turn(session, cid, "pin-0001", facts=("Something else",))
         assert _facts(session, cid) == ["The king is my father", "Something else"]
+
+
+def test_near_repeats_of_a_fact_keep_only_the_newest() -> None:
+    from dndllm26.game.gm_memory import collapse_similar
+
+    facts = [
+        "Guard's patrol is erratic.",
+        "Vault near city archives.",
+        "Guard's patrol remains erratic.",
+        "Merchant hints at guarded vault.",
+        "Guard's patrol is vigilant.",
+        "Guard's patrol remains vigilant.",
+        "The gatehouse door has been sealed since dusk.",
+    ]
+    assert collapse_similar(facts) == [
+        "Vault near city archives.",
+        "Guard's patrol remains erratic.",
+        "Merchant hints at guarded vault.",
+        "Guard's patrol remains vigilant.",
+        "The gatehouse door has been sealed since dusk.",
+    ]
