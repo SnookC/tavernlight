@@ -603,6 +603,7 @@ def campaign_detail(
     campaign = session.get(Campaign, campaign_id)
     if not campaign:
         raise NotFoundError("Campaign not found.")
+    _sync_armor(session, campaign_id)
     state = get_or_create_world_state(session, campaign_id)
     if state in session.new:
         session.commit()
@@ -743,3 +744,9 @@ def _food(session: Session, campaign_id: int) -> dict[str, object]:
         "rations": party_rations(session, campaign_id),
         "foraged_today": foraged_today(session, campaign_id),
     }
+
+
+def _sync_armor(session: Session, campaign_id: int) -> None:
+    from dndllm26.game.armor import sync_armor_class
+
+    sync_armor_class(session, campaign_id)

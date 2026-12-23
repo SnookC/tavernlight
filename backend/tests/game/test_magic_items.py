@@ -53,8 +53,10 @@ def test_a_fighter_carries_the_bonus_into_a_fight(engine) -> None:
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
         hero = protagonist(session, campaign_id)
-        (base_ac,) = (hero.armor_class,)
         hero.inventory_json = json.dumps(["+1 longsword", "cloak of protection"])
+        from dndllm26.game.armor import armor_class_for
+
+        base_ac = armor_class_for(hero)  # no armour in this pack: the cloak's +1 goes on top
         session.add(hero)
         session.commit()
         encounter = start_encounter(session, campaign_id, ["bandit"])

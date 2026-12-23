@@ -1,0 +1,78 @@
+"""Armour class from the armour a hero carries (2024 rules). Magic pluses (+1 chain mail, a
+cloak of protection) are added on top in fights, as before."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character
+from dndllm26.game.catalog import ability_modifier
+from dndllm26.game.inventory import parse_entry
+
+# name: (category, base AC)
+ARMOR: dict[str, tuple[str, int]] = {
+    "padded armor": ("light", 11), "padded": ("light", 11),
+    "leather armor": ("light", 11), "leather": ("light", 11),
+    "studded leather armor": ("light", 12), "studded leather": ("light", 12),
+    "hide armor": ("medium", 12), "hide": ("medium", 12),
+    "chain shirt": ("medium", 13), "scale mail": ("medium", 14),
+    "breastplate": ("medium", 14), "half plate": ("medium", 15), "half plate armor": ("medium", 15),
+    "ring mail": ("heavy", 14), "chain mail": ("heavy", 16),
+    "splint": ("heavy", 17), "splint armor": ("heavy", 17),
+    "plate": ("heavy", 18), "plate armor": ("heavy", 18),
+}  # fmt: skip
+_ALL = {"light", "medium", "heavy", "shield"}
+_MIDDLE = {"light", "medium", "shield"}
+TRAINING: dict[str, set[str]] = {
+    "Fighter": _ALL, "Paladin": _ALL,
+    "Cleric": _MIDDLE, "Ranger": _MIDDLE, "Barbarian": _MIDDLE, "Druid": _MIDDLE,
+    "Rogue": {"light"}, "Bard": {"light"}, "Warlock": {"light"},
+    "Monk": set(), "Sorcerer": set(), "Wizard": set(),
+}  # fmt: skip
+_PLUS = re.compile(r"^\+[1-3]\s+")
+
+
+def _names(character: Character) -> list[str]:
+    names = []
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(str(entry))
+        if parsed:
+            names.append(_PLUS.sub("", parsed[0]).strip())
+    return names
+
+
+def armor_class_for(character: Character) -> int:
+    training = TRAINING.get(character.character_class, set())
+    dex = ability_modifier(int(character.dexterity))
+    names = _names(character)
+    shield = "shield" in training and any("shield" in name for name in names)
+    unarmored = 10 + dex
+    if character.character_class == "Barbarian":
+        unarmored += ability_modifier(int(character.constitution))
+    elif character.character_class == "Monk" and not any("shield" in name for name in names):
+        unarmored += ability_modifier(int(character.wisdom))
+    best = unarmored
+    for name in names:
+        kind = ARMOR.get(name)
+        if kind is None or kind[0] not in training:
+            continue
+        category, base = kind
+        worn = base + (dex if category == "light" else min(dex, 2) if category == "medium" else 0)
+        best = max(best, worn)
+    return best + (2 if shield else 0)
+
+
+def sync_armor_class(session: Session, campaign_id: int) -> None:
+    """Keep each hero's AC in step with what they carry (bought, found, given away)."""
+    changed = False
+    for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
+        ac = armor_class_for(character)
+        if character.armor_class != ac:
+            character.armor_class = ac
+            session.add(character)
+            changed = True
+    if changed:
+        session.commit()

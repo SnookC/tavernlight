@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.0",
+    title: "Armour matters",
+    items: [
+      "Your AC now comes from the armour you actually carry, as in the rules: leather 11 + Dex, studded leather 12 + Dex, chain shirt 13 + Dex (up to +2), chain mail 16, plate 18, and a shield adds 2. Your class decides what you can wear (a wizard gets nothing from chain mail). Barbarians and monks keep their Unarmored Defense.",
+      "Buy, find, give away or drop armour and your AC follows. Magic armour, cloaks and rings still add their bonus on top.",
+      "Heads-up for existing heroes: someone carrying no armour now has 10 + Dex. Mira, for one, carries none, so her AC is 13; leather armour costs 10 gp and brings it back to 14."
+    ]
+  },
+  {
     version: "0.82.1",
     title: "Forage",
     items: [

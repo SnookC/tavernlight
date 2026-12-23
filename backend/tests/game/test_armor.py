@@ -1,0 +1,58 @@
+"""Armour class follows the armour a hero actually carries, as in the rules."""
+
+from __future__ import annotations
+
+import json
+
+from dndllm26.db.models import Character
+from dndllm26.game.armor import armor_class_for
+
+
+def _hero(klass: str, pack: list[str], **scores: int) -> Character:
+    base = {"strength": 10, "dexterity": 10, "constitution": 10, "intelligence": 10,
+            "wisdom": 10, "charisma": 10, **scores}  # fmt: skip
+    return Character(campaign_id=1, name="H", ancestry="Human", character_class=klass,
+                     inventory_json=json.dumps(pack), **base)  # fmt: skip
+
+
+def test_light_medium_and_heavy_armour() -> None:
+    assert armor_class_for(_hero("Rogue", ["leather armor"], dexterity=16)) == 14
+    assert armor_class_for(_hero("Ranger", ["scale mail"], dexterity=18)) == 16  # Dex caps at +2
+    assert armor_class_for(_hero("Fighter", ["chain mail", "shield"], dexterity=14)) == 18
+    assert armor_class_for(_hero("Fighter", ["+1 chain mail"])) == 16  # the +1 is added in fights
+
+
+def test_no_armour_and_untrained_armour() -> None:
+    assert armor_class_for(_hero("Rogue", ["shortbow"], dexterity=16)) == 13
+    assert armor_class_for(_hero("Wizard", ["chain mail"], dexterity=14)) == 12  # can't use it
+    assert armor_class_for(_hero("Rogue", ["leather armor", "shield"], dexterity=16)) == 14
+
+
+def test_unarmoured_defence() -> None:
+    assert armor_class_for(_hero("Barbarian", ["greataxe"], dexterity=14, constitution=16)) == 15
+    assert armor_class_for(_hero("Monk", ["shortsword"], dexterity=16, wisdom=14)) == 15
+    assert armor_class_for(_hero("Barbarian", ["shield"], dexterity=14, constitution=16)) == 17
+
+
+def test_fights_and_the_sheet_follow_new_armour(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.game.campaigns import campaign_detail
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.character_class, hero.dexterity = "Rogue", 16
+        hero.inventory_json = json.dumps(["shortbow"])
+        session.add(hero)
+        session.commit()
+        campaign_detail(session, cid, turn_limit=4)
+        session.refresh(hero)
+        assert hero.armor_class == 13
+        hero.inventory_json = json.dumps(["shortbow", "studded leather armor"])
+        session.add(hero)
+        session.commit()
+        campaign_detail(session, cid, turn_limit=4)
+        session.refresh(hero)
+    assert hero.armor_class == 15

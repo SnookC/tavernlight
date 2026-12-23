@@ -796,7 +796,11 @@ def start_encounter(
     if assign_companion_subclasses(session, campaign_id):
         session.flush()
     aura = aura_bonus(characters)
+    from dndllm26.game.armor import armor_class_for
+
     for character in characters:
+        character.armor_class = armor_class_for(character)
+        session.add(character)
         primary = attack_ability(character.character_class)
         magic = item_bonuses(json.loads(character.inventory_json or "[]"))
         path = subclass_of(character.resources_json)
