@@ -113,6 +113,11 @@ def describe_action(key: str) -> str:
             "get your action. Its damage gets no ability bonus. Needs two light melee weapons, "
             "like a shortsword and a dagger, or two daggers."
         )
+    if key == "steady_aim":
+        return (
+            "Take careful aim as a bonus action: your next weapon attack this fight has advantage, "
+            "which also opens up a Sneak Attack."
+        )
     if key == "hide":
         return (
             "From the back lane, spend your action on a Stealth check (DC 13) to slip out of "

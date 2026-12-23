@@ -36,7 +36,13 @@ CLASSES: dict[str, dict[str, Any]] = {
         "saves": ["dexterity", "intelligence"],
         "skills": ["Stealth", "Investigation", "Perception"],
         "equipment": ["shortsword", "shortbow", "leather armor", "thieves' tools"],
-        "actions": ["weapon_attack", "sneak_attack", "cunning_action", "cunning_hide"],
+        "actions": [
+            "weapon_attack",
+            "sneak_attack",
+            "cunning_action",
+            "cunning_hide",
+            "steady_aim",
+        ],
     },
     "Cleric": {
         "array": (13, 10, 14, 8, 15, 12),
@@ -762,6 +768,13 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "enemies",
         "condition": "hindered",
         "uses": 1,
+        "min_level": 3,
+    },
+    "steady_aim": {
+        "label": "Steady Aim",
+        "kind": "condition",
+        "target": "self",
+        "condition": "steady",
         "min_level": 3,
     },
     "cunning_hide": {

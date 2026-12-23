@@ -90,6 +90,7 @@ _ENCOUNTER_CONDITIONS = {
     "chilled",
     "sapped",
     "vexing",
+    "steady",
     "slowed",
     "grappled",
     "blessed",
@@ -1166,8 +1167,13 @@ def prepare_combat_action(
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
     elif action_id in VEX_ATTACKS and "vexing" in _conditions(actor):
         context["helped_by"] = "Vex"  # the weapon's mastery set this attack up
+    elif action_id in VEX_ATTACKS and "steady" in _conditions(actor):
+        context["helped_by"] = "Steady Aim"
     if action_id in VEX_ATTACKS and "vexing" in _conditions(actor):
         _remove_condition(actor, "vexing")
+        session.add(actor)
+    elif action_id in VEX_ATTACKS and "steady" in _conditions(actor):
+        _remove_condition(actor, "steady")
         session.add(actor)
     if action_id == "reckless_attack":
         context["helped_by"] = "Reckless"  # advantage now, but foes get +2 until your next turn
@@ -2025,7 +2031,15 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             condition
             for condition in _conditions(protagonist)
             if condition
-            not in {"dodging", "shielded", "inspired", "hindered", "paralyzed", "reckless"}
+            not in {
+                "dodging",
+                "shielded",
+                "inspired",
+                "hindered",
+                "paralyzed",
+                "reckless",
+                "steady",
+            }
         ]
     )
     fresh = _resources_of(protagonist)
@@ -2133,6 +2147,7 @@ BONUS_ACTIONS = frozenset(
         "drink_greater_potion",
         "flurry_of_blows",
         "offhand_attack",
+        "steady_aim",
     }
 )
 
@@ -2644,7 +2659,7 @@ def shove_dc(target: Combatant) -> int | None:
 def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[Combatant]) -> bool:
     """Sneak Attack needs advantage (hidden, a Vex set-up, a helpless foe) or another standing
     hero in the front line, beside the foe."""
-    if {"hidden", "vexing"} & set(_conditions(actor)):
+    if {"hidden", "vexing", "steady"} & set(_conditions(actor)):
         return True
     if SNEAK_OPENINGS & set(_conditions(target)):
         return True
@@ -2779,6 +2794,8 @@ def attack_edge(
         good = "Hiding"
     elif action_id in VEX_ATTACKS and "vexing" in _conditions(hero):
         good = "Vex"
+    elif action_id in VEX_ATTACKS and "steady" in _conditions(hero):
+        good = "Steady Aim"
     elif action_id == "reckless_attack":
         good = "Reckless"
     bad = (

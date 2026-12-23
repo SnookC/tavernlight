@@ -17,7 +17,8 @@ def test_a_wizard_at_level_three_gets_second_level_spells() -> None:
 
 def test_extra_attack_at_five_and_nothing_to_report_otherwise() -> None:
     assert "Extra Attack" in new_at_level("Fighter", 4, 5)
-    assert new_at_level("Rogue", 2, 3) == ""
+    assert new_at_level("Rogue", 3, 4) == ""
+    assert "Steady Aim" in new_at_level("Rogue", 2, 3)
 
 
 def test_rogues_learn_uncanny_dodge_at_five() -> None:
