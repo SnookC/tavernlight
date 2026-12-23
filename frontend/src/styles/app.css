@@ -2339,3 +2339,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .dice-log-panel .dice-result[data-outcome="success"] { color: var(--teal); }
 .dice-log-panel .dice-result[data-outcome="failure"] { color: #e07a6a; }
 .dice-log-panel .nat { color: var(--gold); font-weight: 700; }
+
+.feature-list { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }

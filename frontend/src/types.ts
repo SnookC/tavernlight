@@ -125,6 +125,7 @@ export type CampaignDetail = {
   tally?: Tally;
   deeds?: Deed[];
   dice_log?: DiceLog;
+  features?: Record<string, string[]>;
   foes_faced?: FoeFaced[];
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };

@@ -61,3 +61,12 @@ test("paladins wait until level 2 for a style, and a chosen style is shown", asy
     onLoadStyles={() => Promise.resolve(styles)} onChooseStyle={vi.fn()} />);
   expect(await screen.findByText(/Defense style/)).toBeInTheDocument();
 });
+
+test("a hero card lists the hero's features", async () => {
+  const user = userEvent.setup();
+  const hero = { ...base, id: 5, character_class: "Fighter", level: 3, resources_json: "{}" };
+  render(<PartyPanel characters={[hero] as never} fallen={[]} onSpendAbilityIncrease={vi.fn(async () => undefined)}
+    features={{ "5": ["Second Wind (1 left)", "Longsword mastery (Sap): −2 to the foe's next attack"] }} />);
+  await user.click(screen.getByText("Features"));
+  expect(screen.getByRole("list", { name: "Ash's features" })).toHaveTextContent("Longsword mastery (Sap)");
+});

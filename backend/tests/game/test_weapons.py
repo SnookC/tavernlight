@@ -85,3 +85,17 @@ def test_the_app_knows_the_same_weapons() -> None:
     text = source.read_text(encoding="utf-8")
     for name in WEAPON_DICE:
         assert f'"{name}"' in text, name
+
+
+def test_the_app_shows_the_same_class_kits() -> None:
+    from pathlib import Path
+
+    from dndllm26.game.catalog import CLASSES
+
+    text = (Path(__file__).parents[3] / "frontend" / "src" / "lib" / "classKits.ts").read_text(
+        encoding="utf-8"
+    )
+    for name, data in CLASSES.items():
+        line = next(row for row in text.splitlines() if row.strip().startswith(f"{name}:"))
+        for item in data["equipment"]:
+            assert f'"{item}"' in line, (name, item)

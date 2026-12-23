@@ -108,6 +108,12 @@ def spend_spells(session: Session, campaign_id: int, cast: tuple[str, ...]) -> N
 
 def feature_summary(character: Character) -> str:
     """Class features that aren't spells, with uses left, for the GM."""
+    features = feature_list(character)
+    return f"class features {', '.join(features)}" if features else ""
+
+
+def feature_list(character: Character) -> list[str]:
+    """The hero's class features, path, style, mastery, background and feats, one per line."""
     resources = _resources(character)
     features = []
     for action in CLASSES.get(character.character_class, {}).get("actions", []):
@@ -145,4 +151,4 @@ def feature_summary(character: Character) -> str:
     taken = [FEATS[feat]["name"] for feat in feats_of(resources) if feat in FEATS]
     if taken:
         features.append(f"feats {', '.join(taken)}")
-    return f"class features {', '.join(features)}" if features else ""
+    return features

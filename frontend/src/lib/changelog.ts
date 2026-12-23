@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.40.1",
+    title: "Know your hero",
+    items: [
+      "Each hero card on the Party tab has a Features list: class features with uses left, your path, fighting style, weapon mastery, save features like Evasion or Aura of Protection, background and feats.",
+      "Making a hero: the inventory box shows the class kit you get if you leave it empty."
+    ]
+  },
+  {
     version: "0.40.0",
     title: "More class features",
     items: [

@@ -28,7 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
-from dndllm26.game.spellcasting import feature_summary, spell_summary
+from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
@@ -589,6 +589,12 @@ def campaign_detail(
         "tally": campaign_tally(session, campaign_id),
         "deeds": campaign_deeds(session, campaign_id),
         "dice_log": dice_log(session, campaign_id),
+        "features": {
+            str(character.id): feature_list(character)
+            for character in session.exec(
+                select(Character).where(Character.campaign_id == campaign_id)
+            ).all()
+        },
         "foes_faced": foes_faced(session, campaign_id),
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),

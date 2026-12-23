@@ -1,3 +1,4 @@
+import { CLASS_KITS } from "../../lib/classKits";
 import { ClassIcon } from "../../components/ClassIcon";
 import { Edit3, Plus, Save, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { useState } from "react";
@@ -230,6 +231,9 @@ export function HeroManager({
         <label>
           <span>Starting inventory · separate items with commas</span>
           <input
+            placeholder={CLASS_KITS[draft.character_class]
+              ? `Leave empty for the ${draft.character_class} kit: ${CLASS_KITS[draft.character_class]!.join(", ")}`
+              : undefined}
             value={draft.inventory.join(", ")}
             onChange={(event) =>
               setDraft({

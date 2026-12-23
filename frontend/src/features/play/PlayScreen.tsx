@@ -287,7 +287,7 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} />
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} features={detail.features} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -705,7 +705,8 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, features = {} }: {
+  features?: Record<string, string[]>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onLoadFeats?: () => Promise<PathOption[]>;
@@ -779,6 +780,11 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             <details><summary>Skills and saves</summary>
               <SkillsList character={character} />
             </details>
+            {(features[String(character.id)]?.length ?? 0) > 0 && <details><summary>Features</summary>
+              <ul className="feature-list" aria-label={`${character.name}'s features`}>
+                {features[String(character.id)]!.map((feature) => <li key={feature}>{feature}</li>)}
+              </ul>
+            </details>}
             <details><summary>Inventory & resources</summary>
               {onWield && <WeaponPicker name={character.name} entries={readStringList(character.inventory_json)}
                 inFight={Boolean(inFight)} onWield={(item) => onWield(character.id, item)} />}
