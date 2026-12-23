@@ -41,9 +41,13 @@ def campaign_tally(session: Session, campaign_id: int) -> dict[str, int]:
             if not json.loads(foe.resources_json or "{}").get("fled"):
                 foes += 1
     twenties = ones = 0
-    for formula, rolls_json in session.exec(
-        select(DiceRoll.formula, DiceRoll.rolls_json).where(DiceRoll.campaign_id == campaign_id)
+    for formula, rolls_json, dc in session.exec(
+        select(DiceRoll.formula, DiceRoll.rolls_json, DiceRoll.dc).where(
+            DiceRoll.campaign_id == campaign_id
+        )
     ).all():
+        if dc is not None and dc <= 1:
+            continue  # an automatic move (dodge, change lane): its d20 means nothing
         try:
             natural = _natural(formula, [int(value) for value in json.loads(rolls_json)])
         except (ValueError, TypeError):

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.35.1",
+    title: "A cleaner dice log",
+    items: ["The Dice log no longer lists the meaningless d20 behind moves that can't fail, like dodging or changing lane, and those rolls no longer count toward natural 20s, natural 1s or the d20 average. Healing rolls show just how much they healed."]
+  },
+  {
     version: "0.35.0",
     title: "Dice log",
     items: ["The Journal has a Dice log: your last 30 rolls, newest first, each with what it was for, the dice, your bonus, the total and the DC, with natural 20s and 1s marked. It also shows how your d20s have averaged over the whole campaign next to the 10.5 a fair die gives, so you can see the dice aren't rigged either way."]

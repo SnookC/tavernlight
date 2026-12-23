@@ -37,7 +37,10 @@ def dice_log(session: Session, campaign_id: int, limit: int = LIMIT) -> dict[str
     ).all()
     naturals: list[int] = []
     listed: list[dict[str, object]] = []
-    for index, roll in enumerate(rows):
+    for roll in rows:
+        automatic = roll.dc is not None and roll.dc <= 1
+        if automatic and "d20" in roll.formula:
+            continue  # moving, dodging and the like can't fail: the d20 means nothing
         try:
             faces = [int(value) for value in json.loads(roll.rolls_json or "[]")]
         except (TypeError, ValueError):
@@ -45,7 +48,7 @@ def dice_log(session: Session, campaign_id: int, limit: int = LIMIT) -> dict[str
         natural = _natural(roll.formula, faces)
         if natural:
             naturals.append(natural)
-        if index < limit:
+        if len(listed) < limit:
             listed.append(
                 {
                     "id": roll.id,
@@ -55,8 +58,8 @@ def dice_log(session: Session, campaign_id: int, limit: int = LIMIT) -> dict[str
                     "natural": natural or None,
                     "modifier": roll.modifier,
                     "total": roll.total,
-                    "dc": roll.dc,
-                    "outcome": roll.outcome,
+                    "dc": None if automatic else roll.dc,
+                    "outcome": "rolled" if automatic else roll.outcome,
                 }
             )
     return {

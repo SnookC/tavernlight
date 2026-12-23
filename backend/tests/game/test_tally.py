@@ -50,6 +50,8 @@ def test_the_tally_counts_moves_fights_foes_dice_and_coin(engine) -> None:
             session.add(
                 DiceRoll(campaign_id=cid, formula=formula, rolls_json=json.dumps(rolls), total=0)
             )
+        # A dodge's d20 can't fail, so a 20 on it isn't a lucky roll.
+        session.add(DiceRoll(campaign_id=cid, formula="1d20", rolls_json="[20]", total=20, dc=1))
         session.add(
             GameEvent(
                 campaign_id=cid,

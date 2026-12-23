@@ -27,15 +27,27 @@ def test_the_log_lists_the_newest_rolls_first_with_their_details(engine) -> None
                 )
             )  # fmt: skip
         session.add(DiceRoll(campaign_id=cid, formula="2d6", rolls_json="[3, 5]", total=8))
+        # Automatic moves (DC 1): a dodge's d20 is left out; a potion's healing roll stays.
+        session.add(
+            DiceRoll(campaign_id=cid, formula="1d20", rolls_json="[11]", total=11, dc=1,
+                     outcome="success", reason="Resolve dodge.")
+        )  # fmt: skip
+        session.add(
+            DiceRoll(campaign_id=cid, formula="2d4+2", rolls_json="[2, 2]", modifier=2, total=6,
+                     dc=1, outcome="success", reason="Resolve drink potion.")
+        )  # fmt: skip
         session.commit()
         log = dice_log(session, cid)
     rolls = log["rolls"]
     assert [r["what"] for r in rolls] == [
+        "Drink potion",
         "2d6",
         "Weapon attack",
         "Athletics: Climb the wall",
         "Stealth: Sneak past",
     ]
+    assert rolls[0]["dc"] is None and rolls[0]["outcome"] == "rolled"
+    rolls = rolls[1:]
     attack = rolls[1]
     assert attack["natural"] == 17 and attack["faces"] == [4, 17] and attack["outcome"] == "success"
     assert rolls[2]["natural"] == 1 and rolls[2]["dc"] == 10
