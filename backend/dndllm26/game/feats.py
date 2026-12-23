@@ -1,4 +1,5 @@
-"""Feats: at levels 4 and 8 a hero may take one of these instead of two ability points."""
+"""Feats: at levels 4 and 8 (fighters also 6, rogues also 10) a hero may take one of these
+instead of two ability points."""
 
 from __future__ import annotations
 

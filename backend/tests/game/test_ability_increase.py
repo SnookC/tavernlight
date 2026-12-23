@@ -112,3 +112,26 @@ def test_the_api_spends_the_points(settings) -> None:
         assert again.status_code == 409
         with Session(engine) as session:
             assert session.get(Character, hero_id).strength == strength + 2
+
+
+def _level_hero_to(session: Session, klass: str, milestones: int) -> Character:
+    campaign_id = make_party(session, companions=0)
+    hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
+    hero.character_class = klass
+    session.add(hero)
+    campaign = session.get(Campaign, campaign_id)
+    campaign.milestone_points = milestones
+    apply_levels(session, campaign)
+    session.commit()
+    session.refresh(hero)
+    return hero
+
+
+def test_fighters_get_an_extra_increase_at_six_and_rogues_at_ten(engine) -> None:
+    with Session(engine) as session:
+        fighter = _level_hero_to(session, "Fighter", 8)  # level 6
+        assert fighter.level == 6 and _pending(fighter) == 4  # levels 4 and 6
+        rogue = _level_hero_to(session, "Rogue", 16)  # level 10
+        assert rogue.level == 10 and _pending(rogue) == 6  # levels 4, 8 and 10
+        cleric = _level_hero_to(session, "Cleric", 16)
+        assert _pending(cleric) == 4  # levels 4 and 8 only

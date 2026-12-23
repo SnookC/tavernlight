@@ -78,7 +78,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
       "At level 3 your hero takes a path (a subclass) on the Party sheet: two to choose from for each class, each with its own feature. Companions take theirs on their own.",
-      "At levels 4 and 8 you choose your own ability increase on the Party sheet, or take a feat instead (Tough, Alert, War Caster, Savage Attacker or Resilient). Heroes can reach level 10.",
+      "At levels 4 and 8 (fighters also at 6, rogues also at 10) you choose your own ability increase on the Party sheet, or take a feat instead (Tough, Alert, War Caster, Savage Attacker or Resilient). Heroes can reach level 10.",
       "Fighters choose a fighting style at level 1, and paladins and rangers at level 2: Defense (+1 AC), Dueling (+2 damage) or Archery (+2 to hit)."
     ]
   },

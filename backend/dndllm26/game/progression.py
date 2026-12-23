@@ -35,6 +35,12 @@ from dndllm26.game.subclasses import (
 
 LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16}
 ABILITY_INCREASE_LEVELS = frozenset({4, 8})
+# Fighters train harder (an extra increase at 6) and rogues at 10, as in the rules.
+EXTRA_INCREASE_LEVELS = {"Fighter": frozenset({6}), "Rogue": frozenset({10})}
+
+
+def ability_increase_levels(character_class: str) -> frozenset[int]:
+    return ABILITY_INCREASE_LEVELS | EXTRA_INCREASE_LEVELS.get(character_class, frozenset())
 
 
 def _require_idle(session: Session, campaign_id: int) -> None:
@@ -332,7 +338,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
             )
             character.max_hp += gain
             character.current_hp += gain
-            if character.level in ABILITY_INCREASE_LEVELS:
+            if character.level in ability_increase_levels(character.character_class):
                 if character.role == "protagonist":
                     points += 2  # the player chooses where these go
                 else:

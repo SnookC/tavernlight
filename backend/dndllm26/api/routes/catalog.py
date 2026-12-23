@@ -27,7 +27,7 @@ def subclasses() -> dict[str, list[dict[str, str]]]:
 
 @router.get("/feats")
 def feats() -> list[dict[str, str]]:
-    """Feats a hero may take instead of two ability points at levels 4 and 8."""
+    """Feats a hero may take instead of two ability points (levels 4 and 8, and more for some)."""
     return [{"key": key, **info} for key, info in FEATS.items()]
 
 

@@ -45,7 +45,7 @@ def test_a_party_can_reach_level_ten_and_choose_again_at_eight(engine) -> None:
         party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
         hero = next(c for c in party if c.role == "protagonist")
         assert all(member.level == 10 for member in party)
-        assert json.loads(hero.resources_json)["ability_increase_pending"] == 4  # levels 4 and 8
+        assert json.loads(hero.resources_json)["ability_increase_pending"] == 6  # Fighter: 4, 6, 8
         assert hero.max_hp > 60
 
 
