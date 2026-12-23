@@ -501,6 +501,16 @@ def delete_campaign_route(
     return {"deleted": True, "backup": backup}
 
 
+@router.post("/{campaign_id}/forage")
+def forage_for_food(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, str]:
+    """In the wild: the party's best survivor spends a few hours looking for food."""
+    from dndllm26.game.forage import forage
+
+    if session.get(Campaign, campaign_id) is None:
+        raise NotFoundError("Campaign not found.")
+    return {"note": forage(session, campaign_id)}
+
+
 @router.post("/{campaign_id}/session/end")
 def call_it_a_night(
     campaign_id: int,

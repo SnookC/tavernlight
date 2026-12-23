@@ -130,6 +130,7 @@ export type CampaignDetail = {
   safe_place?: boolean;
   in_the_wild?: boolean;
   rations?: number;
+  foraged_today?: boolean;
   table_talk?: TableTalk[];
   pinned_facts?: string[];
   portraits?: Record<string, number>;

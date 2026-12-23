@@ -430,6 +430,19 @@ export function useCampaignPlay(
     }
   }, [campaignId, detail?.encounter?.status, mutationPending, onOperationSettled, refreshDetail, state.pendingRoll, state.retry, state.streaming]);
 
+  const forage = useCallback(async () => {
+    if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry || detail?.encounter?.status === "active") return;
+    setMutationPending("forage");
+    try {
+      await postJson(`/campaigns/${campaignId}/forage`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    } finally {
+      setMutationPending(null);
+    }
+  }, [campaignId, detail?.encounter?.status, mutationPending, refreshDetail, state.pendingRoll, state.retry, state.streaming]);
+
   const downtime = useCallback(async (activity: string, days: number, topic: string) => {
     if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry || detail?.encounter?.status === "active") return;
     setMutationPending("downtime");
@@ -757,6 +770,7 @@ export function useCampaignPlay(
     loadOlderTurns,
     rest,
     downtime,
+    forage,
     askGm,
     editFacts,
     completeQuest,

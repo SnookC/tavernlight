@@ -914,3 +914,13 @@ test("out in the wild, the Journal says a long rest eats a ration each", () => {
   renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: false, rations: 0 } as CampaignDetail);
   expect(screen.queryByText(/eats a ration/)).toBeNull();
 });
+
+test("forage for food out in the wild, once a day", async () => {
+  const onForage = vi.fn(async () => undefined);
+  renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: true, rations: 0 } as CampaignDetail, { onForage });
+  await userEvent.click(screen.getByRole("button", { name: "Forage" }));
+  expect(onForage).toHaveBeenCalled();
+  cleanup();
+  renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: true, foraged_today: true } as CampaignDetail, { onForage });
+  expect(screen.getByRole("button", { name: "Forage" })).toBeDisabled();
+});

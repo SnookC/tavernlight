@@ -440,6 +440,7 @@ class CampaignDetailOut(BaseModel):
     safe_place: bool = False
     in_the_wild: bool = False
     rations: int = 0
+    foraged_today: bool = False
     table_talk: list[dict[str, str]] = []
     pinned_facts: list[str] = []
     portraits: dict[str, int] = {}

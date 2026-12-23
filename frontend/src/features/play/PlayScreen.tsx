@@ -107,6 +107,7 @@ export function PlayScreen({
   onDrop,
   onCallItANight,
   onListenRumours,
+  onForage,
   onUploadPortrait,
   onRemovePortrait,
   onLoadRevive,
@@ -167,6 +168,7 @@ export function PlayScreen({
   onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
   onCallItANight?: () => Promise<NightTally | undefined>;
   onListenRumours?: () => Promise<void>;
+  onForage?: () => Promise<void>;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
@@ -370,7 +372,7 @@ export function PlayScreen({
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
+            onRest={onRest} onDowntime={onDowntime} onForage={onForage} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
@@ -1076,8 +1078,9 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull, onAbandonQuest, onForgetPerson, onSeek }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onForage, onSetPlotPull, onAbandonQuest, onForgetPerson, onSeek }: {
   onSeek?: (move: string) => void;
+  onForage?: () => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
@@ -1212,6 +1215,11 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
           {onDowntime && detail.safe_place && <button type="button" disabled={mutationPending !== null || interactionBlocked}
             onClick={() => setPlanningDowntime(true)}>
             {mutationPending === "downtime" ? "Passing the days..." : "Downtime"}
+          </button>}
+          {onForage && detail.in_the_wild && <button type="button" disabled={mutationPending !== null || interactionBlocked || Boolean(detail.foraged_today)}
+            title={detail.foraged_today ? "Already searched for food today" : "Your best survivor spends a few hours looking for food (Survival check, once a day)"}
+            onClick={() => void onForage()}>
+            {mutationPending === "forage" ? "Foraging..." : "Forage"}
           </button>}
           {detail.in_the_wild && <small className={`ration-note${(detail.rations ?? 0) === 0 ? " empty" : ""}`}>
             {(detail.rations ?? 0) > 0

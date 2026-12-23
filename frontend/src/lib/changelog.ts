@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.82.1",
+    title: "Forage",
+    items: [
+      "Out in the wild, Forage (beside the rest buttons in the Journal) sends your best survivor looking for food for a few hours: a Survival check, DC 10 in forests, fields and hills, 15 in deserts, mountains, caves and ruins. Success finds 1d6 + Wisdom days of rations. Once a day."
+    ]
+  },
+  {
     version: "0.82.0",
     title: "Rations",
     items: [

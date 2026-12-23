@@ -735,9 +735,11 @@ def _tidy_facts(facts: list[str]) -> list[str]:
 
 
 def _food(session: Session, campaign_id: int) -> dict[str, object]:
+    from dndllm26.game.forage import foraged_today
     from dndllm26.game.progression import in_the_wild, party_rations
 
     return {
         "in_the_wild": in_the_wild(session, campaign_id),
         "rations": party_rations(session, campaign_id),
+        "foraged_today": foraged_today(session, campaign_id),
     }
