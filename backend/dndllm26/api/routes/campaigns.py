@@ -24,6 +24,7 @@ from dndllm26.api.schemas import (
     WieldRequest,
     ReviveRequest,
     RestRequest,
+    DowntimeRequest,
     StoryHitOut,
     SuccessorIn,
 )
@@ -299,6 +300,17 @@ def successor(
     if pending is not None:
         result["pending_roll"] = asdict(pending)
     return result
+
+
+@router.post("/{campaign_id}/downtime")
+def downtime(
+    campaign_id: int,
+    payload: DowntimeRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    from dndllm26.game.downtime import spend_downtime
+
+    return spend_downtime(session, campaign_id, payload.activity, payload.days, topic=payload.topic)
 
 
 @router.post("/{campaign_id}/rest")

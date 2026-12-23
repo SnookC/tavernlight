@@ -166,6 +166,7 @@ def rest_party(
     hit_dice: int,
     *,
     dice: RandomSource | None = None,
+    downtime: bool = False,
 ) -> list[str]:
     campaign = playable_campaign(session, campaign_id)
     _require_idle(session, campaign_id)
@@ -176,7 +177,7 @@ def rest_party(
     ).first()
     if active:
         raise ConflictError("The party cannot rest during an active encounter.")
-    if kind == "long" and _rested_this_morning(session, campaign_id):
+    if kind == "long" and not downtime and _rested_this_morning(session, campaign_id):
         raise ConflictError(
             "The party only just woke from a long rest. Another one does no good until later "
             "in the day; a short rest is fine."
@@ -227,7 +228,13 @@ def rest_party(
                 }
             )
             # What a night's sleep doesn't take away: the hero's path and unspent increases.
-            for kept in ("subclass", "ability_increase_pending", "feats", "fighting_style"):
+            for kept in (
+                "subclass",
+                "ability_increase_pending",
+                "feats",
+                "fighting_style",
+                "inspiration",
+            ):
                 if resources.get(kept):
                     refreshed[kept] = resources[kept]
             if refreshed.get("subclass") == "battle_master":

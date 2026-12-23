@@ -40,6 +40,7 @@ import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
 import { FoesPanel } from "./FoesPanel";
+import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
 import { SkillsList } from "./SkillsList";
@@ -63,6 +64,7 @@ export function PlayScreen({
   onClearError,
   onLoadOlderTurns,
   onRest,
+  onDowntime,
   onSetPlotPull,
   onSpendAbilityIncrease,
   onDownloadSheet,
@@ -106,6 +108,7 @@ export function PlayScreen({
   onLoadOlderTurns: () => Promise<void>;
   onRest: (kind: "short" | "long", hitDice?: number) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
+  onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
   onLoadHealing?: () => Promise<HealOption[]>;
@@ -293,7 +296,7 @@ export function PlayScreen({
         <div className="journal-stack">
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onSetPlotPull={onSetPlotPull} />
+            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
@@ -852,8 +855,9 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSetPlotPull }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull }: {
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
+  onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   detail: CampaignDetail;
   mutationPending: string | null;
   interactionBlocked: boolean;
@@ -863,6 +867,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSet
   const finishedQuests = detail.quests.filter((quest) => quest.status === "complete");
   const [confirmation, setConfirmation] = useState<{ kind: "short" | "long" } | null>(null);
   const [hitDice, setHitDice] = useState(1);
+  const [planningDowntime, setPlanningDowntime] = useState(false);
   return (
     <section className="rail-panel">
       <div className="rail-title">
@@ -961,8 +966,14 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSet
           <button type="button" disabled={mutationPending !== null || interactionBlocked} onClick={() => setConfirmation({ kind: "long" })}>
             {mutationPending === "rest-long" ? "Resting..." : "Long Rest"}
           </button>
+          {onDowntime && detail.safe_place && <button type="button" disabled={mutationPending !== null || interactionBlocked}
+            onClick={() => setPlanningDowntime(true)}>
+            {mutationPending === "downtime" ? "Passing the days..." : "Downtime"}
+          </button>}
         </div>
       )}
+      {planningDowntime && onDowntime && <DowntimeDialog onClose={() => setPlanningDowntime(false)}
+        onSpend={(activity, days, topic) => { setPlanningDowntime(false); void onDowntime(activity, days, topic); }} />}
       {confirmation && <Dialog titleId="confirm-world-action" onClose={() => setConfirmation(null)} className="confirm-dialog">
         <div className="modal-head"><div><span className="eyebrow">Confirm action</span>
           <h2 id="confirm-world-action">{`Take a ${confirmation.kind} rest?`}</h2></div>

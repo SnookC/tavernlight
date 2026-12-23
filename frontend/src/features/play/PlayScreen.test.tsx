@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, within, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, within, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -388,6 +388,20 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(within(people).getByText("Hostile")).toHaveClass("attitude-hostile");
     expect(within(people).getByText("you punched him")).toBeInTheDocument();
     expect(within(people).getByText("Friendly")).toHaveClass("attitude-friendly");
+  });
+
+  test("downtime is offered in a safe place and spends the chosen days", () => {
+    const onDowntime = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", { ...detail, safe_place: true }, { onDowntime });
+    fireEvent.click(screen.getByRole("button", { name: "Downtime" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Carouse/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Spend the days" }));
+    expect(onDowntime).toHaveBeenCalledWith("carouse", 1, "");
+  });
+
+  test("no downtime out on the road", () => {
+    renderScreen(null, false, {}, "journal", { ...detail, safe_place: false }, { onDowntime: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Downtime" })).toBeNull();
   });
 
   test("the Journal lists groups and how they regard you", () => {

@@ -210,6 +210,12 @@ class HealRequest(BaseModel):
     target_id: int
 
 
+class DowntimeRequest(BaseModel):
+    activity: Literal["work", "brew", "carouse", "research"]
+    days: int = Field(default=1, ge=1, le=7)
+    topic: str = Field(default="", max_length=120)
+
+
 class RestRequest(BaseModel):
     kind: Literal["short", "long"]
     hit_dice: int = Field(default=1, ge=0, le=5)
@@ -397,6 +403,7 @@ class CampaignDetailOut(BaseModel):
     dice_log: dict[str, object] = {}
     foes_at_large: list[str] = []
     factions: list[dict[str, Any]] = []
+    safe_place: bool = False
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

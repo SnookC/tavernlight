@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.55.0",
+    title: "Downtime",
+    items: [
+      "In an inn, temple, town or other safe place, the Journal now has a Downtime button. Spend 1 to 7 days working a trade for coin, brewing healing potions (25 gp of herbs each), carousing (a good night can earn Inspiration and new friends) or researching something you name, so the GM can hand you a real lead.",
+      "The days pass on the clock, the party sleeps each night and ends the downtime fully rested, and the GM hears what came of it.",
+      "Fixed: Inspiration no longer vanishes when you take a long rest."
+    ]
+  },
+  {
     version: "0.54.1",
     title: "Disengage",
     items: ["Anyone in the front line can now Disengage: spend your action to back out to the rear without the foes there getting a parting swing at you."]

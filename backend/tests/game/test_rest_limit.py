@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError
 from dndllm26.db.models import WorldState
@@ -35,3 +35,22 @@ def test_resting_again_straight_after_waking_is_refused(engine) -> None:
         session.commit()
         rest_party(session, cid, "long", 0)  # a night's sleep after a full day is fine
         assert current_time(session, cid) == (day + 1, "morning")
+
+
+def test_inspiration_survives_a_nights_sleep(engine) -> None:
+    import json
+
+    from dndllm26.db.models import Character
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _safe_place(session, cid)
+        hero = session.exec(
+            select(Character).where(Character.campaign_id == cid, Character.role == "protagonist")
+        ).one()
+        hero.resources_json = json.dumps({**json.loads(hero.resources_json), "inspiration": True})
+        session.add(hero)
+        session.commit()
+        rest_party(session, cid, "long", 0)
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["inspiration"] is True
