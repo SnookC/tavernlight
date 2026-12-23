@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.43.2",
+    title: "Flurry of Blows done right",
+    items: ["A monk's Flurry of Blows is now two unarmed strikes, each your martial arts die plus Dexterity (2d6 + twice your Dex at level 1, growing at levels 5 and 11), and it's a bonus action, so you still get your attack that turn."]
+  },
+  {
     version: "0.43.1",
     title: "Lay on Hands done right",
     items: ["A paladin's Lay on Hands is now a pool of 5 HP per paladin level, as in the rules (25 HP at level 5), instead of a single 1d10 + level heal. Each use gives exactly what's needed and the rest stays in the pool until a long rest. Your fight button and Patch up show what's left."]

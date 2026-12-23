@@ -56,7 +56,7 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.weapons import hero_damage
+from dndllm26.game.weapons import hero_damage, martial_arts_die
 from dndllm26.game.upcast import UPCAST, merge_dice, upcast_formula
 from dndllm26.game.saves import aura_bonus, dex_save_profile
 from dndllm26.game.masteries import (
@@ -543,6 +543,13 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                                 f"{1 + (character.level - 1) // 2}d6 sneak",
                             }
                             if action_id == "sneak_attack"
+                            else {
+                                **definition,
+                                "damage": flurry_formula(
+                                    character.level, protagonist.dexterity_modifier
+                                ),
+                            }
+                            if action_id == "flurry_of_blows"
                             else definition
                         )
                         + (
@@ -1365,6 +1372,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     action_id,
                     _weapon_formula(actor)
                     if weapon_id in {"weapon_attack", "sneak_attack"}
+                    else flurry_formula(_character_level(session, actor), actor.dexterity_modifier)
+                    if weapon_id == "flurry_of_blows"
                     else str(definition.get("damage", actor.damage_formula)),
                     _character_level(session, actor),
                 ),
@@ -1909,6 +1918,7 @@ BONUS_ACTIONS = frozenset(
         "bardic_inspiration",
         "drink_potion",
         "drink_greater_potion",
+        "flurry_of_blows",
     }
 )
 
@@ -2415,6 +2425,13 @@ def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[C
         and item.lane == "front"
         for item in everyone
     )
+
+
+def flurry_formula(level: int, dex_mod: int) -> str:
+    """Flurry of Blows: two unarmed strikes, each the martial arts die plus Dexterity."""
+    die = martial_arts_die(level).split("d")[1]
+    bonus = max(0, dex_mod) * 2
+    return f"2d{die}+{bonus}" if bonus else f"2d{die}"
 
 
 def brutal_critical_dice(character_class: str, level: int, damage_formula: str) -> str:

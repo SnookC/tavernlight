@@ -57,3 +57,13 @@ def test_indomitable_rerolls_a_failed_save_once_per_fight() -> None:
     dragon.resources_json = json.dumps({"enemy_key": "young_dragon"})
     dragon_breath(dragon, [hero], [], dice=Rolls(3, *[3] * 8))  # used up: fails, full damage
     assert hero.current_hp == 60 - 12 - 24
+
+
+def test_flurry_is_two_martial_arts_strikes_and_a_bonus_action() -> None:
+    from dndllm26.game.combat import BONUS_ACTIONS, flurry_formula
+
+    assert "flurry_of_blows" in BONUS_ACTIONS
+    assert flurry_formula(1, 3) == "2d6+6"
+    assert flurry_formula(5, 4) == "2d8+8"
+    assert flurry_formula(11, 2) == "2d10+4"
+    assert flurry_formula(3, -1) == "2d6"
