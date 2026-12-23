@@ -70,6 +70,7 @@ from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.bosses import (
     DISABLED as BOSS_DISABLED,
+    foe_save_bonus,
     legendary_resistance,
     legendary_strikes,
     sleep_takes,
@@ -2534,7 +2535,7 @@ def stunning_strike(
     if level < 5 or target.defeated:
         return False
     dc = 8 + proficiency_bonus(level) + ability_modifier(wisdom)
-    if roll_formula("1d20+2", random_source=dice).total >= dc:
+    if roll_formula("1d20", random_source=dice).total + foe_save_bonus(target) + 1 >= dc:
         return False
     if legendary_resistance(target, events):
         return False

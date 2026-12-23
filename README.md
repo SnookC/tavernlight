@@ -26,19 +26,25 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   and the features that come at level 5.
 - **Paths:** at level 3 every hero takes one of two subclasses for their class (Champion or
   Battle Master, Assassin or Thief, Evocation or Abjuration and so on), each with a real feature.
-  Feats at levels 4 and 8 and fighting styles for fighters, paladins and rangers.
-- **Growth:** milestones level the party to 10, with ability increases you choose at levels 4
-  and 8, 4th- and 5th-level spells, level-up notes that say what's new, and tougher monsters as
+  Feats at levels 4 and 8 (fighters also 6, rogues also 10) and fighting styles for fighters,
+  paladins and rangers.
+- **Growth:** milestones level the party to 10, with ability increases you choose,
+  4th- and 5th-level spells (cast higher for more power), level-up notes that say what's new, and tougher monsters as
   you grow.
 - **Published adventures:** mark an adventure PDF in Lore and the GM follows its story while
   letting you roam; "Plot pull" sets how firmly it steers you back.
 - **Fights like a real table:** enemy health is described, not numbered; enemies lose their
   nerve and flee or surrender once half their side falls; beaten foes carry coin and the odd
   healing potion; potions can be drunk mid-fight; and a "Foes faced" list teaches you what
-  you've beaten. Thirty-four monsters each fight their own way (trolls regenerate, ghouls
-  paralyse, mages throw fireballs, priests heal, gargoyles shrug off ordinary weapons, dragons breathe fire, cold, lightning, poison or acid by colour, basilisks petrify, gelatinous cubes engulf), weapon masteries for martial heroes, spell scrolls to read in a pinch, magic weapons, armour,
-  cloaks and rings count in every fight, lasting spells need concentration, and number keys pick
-  your action.
+  you've beaten. More than fifty monsters each fight their own way (trolls regenerate, ghouls
+  paralyse, mages throw fireballs, priests heal, gargoyles and specters shrug off ordinary
+  weapons, dragons breathe fire, cold, lightning, poison or acid by colour, basilisks petrify,
+  gelatinous cubes engulf), big monsters attack several times a turn and great foes resist
+  spells and strike between turns when alone. Bonus actions, opportunity attacks, Sneak
+  Attack, Action Surge, Lay on Hands and the rest work as the rules say; weapons deal their own
+  damage with their 2024 masteries; spell scrolls can be read in a pinch; magic weapons, armour,
+  cloaks and rings count in every fight; lasting spells need concentration; and number keys
+  pick your action.
 - **The rules that matter:** advantage from a companion's Help, disadvantage from poison, fear
   and exhaustion, group Stealth checks, passive Perception, darkvision and light, wandering
   trouble on the road, and exhaustion if you skip sleep. Roll your own dice if you like and
@@ -48,6 +54,7 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Your story, kept safe:** search the whole story from the Journal, see the adventure in
   numbers, earn deeds the world remembers (Dragonslayer, Against the Odds and more), check every roll in the dice log, download it as a readable book or a hero's sheet, choose a comfortable text size,
   and get a daily backup of your save that Settings can restore.
+- **Companions with a life:** after a long rest, a companion may open up by the campfire.
 - **Atmosphere:** optional ambient sound that follows the scene: rain, thunder, wind, a
   crackling hearth, crickets at night and drips in caves.
 

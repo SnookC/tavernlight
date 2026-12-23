@@ -17,6 +17,23 @@ from dndllm26.game.loot import GREAT_FOES
 
 SLEEP_POOL = "5d8"
 FOE_SAVE = "1d20+1"
+# A rough saving-throw bonus per monster (its usual ability bonus plus any proficiency).
+# Anything not listed saves at +1.
+SAVE_BONUS: dict[str, int] = {
+    "young_dragon": 5, "young_white_dragon": 5, "young_blue_dragon": 5,
+    "young_green_dragon": 5, "young_black_dragon": 5, "wyvern": 3,
+    "mage": 3, "priest": 3, "vampire_spawn": 3, "troll": 2, "hill_giant": 1, "ettin": 2,
+    "veteran": 2, "bandit_captain": 2, "wight": 2, "specter": 1, "owlbear": 1, "ogre": 0,
+    "minotaur": 2, "gargoyle": 1, "mimic": 1, "basilisk": 1, "manticore": 1,
+    "hell_hound": 1, "werewolf": 2, "cultist": 1, "zombie": 0, "skeleton": 0,
+    "gelatinous_cube": -2, "giant_rat": 0, "kobold": 0, "boar": 0,
+}  # fmt: skip
+
+
+def foe_save_bonus(foe: Combatant) -> int:
+    return SAVE_BONUS.get(_key(foe), 1)
+
+
 MAX_STRIKES = 2
 DISABLED = frozenset({"sleeping", "stunned", "paralyzed", "surprised"})
 
@@ -71,7 +88,7 @@ def spell_save_targets(
         if item.side != "enemy":
             caught.append(item)
             continue
-        if roll_formula(FOE_SAVE, random_source=dice).total >= save_dc:
+        if roll_formula("1d20", random_source=dice).total + foe_save_bonus(item) >= save_dc:
             events.append(f"{item.name} shakes off {label}.")
         elif not legendary_resistance(item, events):
             caught.append(item)

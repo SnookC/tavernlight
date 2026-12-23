@@ -152,3 +152,19 @@ def test_a_lone_dragon_facing_a_lone_hero_gets_no_extra_strikes(engine, monkeypa
     events: list[str] = []
     combat._run_automatic_turns(session, encounter, events)
     assert not any("legendary action" in e for e in events)
+
+
+def test_tough_monsters_save_better_than_mindless_ones() -> None:
+    from dndllm26.game.bosses import foe_save_bonus
+
+    assert foe_save_bonus(_c("young_red_dragon")) == 1  # unknown key: the old default
+    assert foe_save_bonus(_c("young_blue_dragon")) == 5
+    assert foe_save_bonus(_c("mage")) == 3
+    assert foe_save_bonus(_c("gelatinous_cube")) == -2
+    assert foe_save_bonus(_c("goblin")) == 1
+    # a dragon making a 10 saves against DC 15 (10 + 5), a goblin doesn't
+    events: list[str] = []
+    caught = spell_save_targets(
+        [_c("young_blue_dragon"), _c("goblin")], 15, "Web", events, dice=Rolls(10, 10)
+    )
+    assert [c.name for c in caught] == ["Goblin"]

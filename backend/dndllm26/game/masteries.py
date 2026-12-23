@@ -19,7 +19,7 @@ import re
 from collections.abc import Sequence
 
 from dndllm26.db.models import Character, Combatant
-from dndllm26.game.bosses import legendary_resistance
+from dndllm26.game.bosses import foe_save_bonus, legendary_resistance
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import parse_entry
 
@@ -135,7 +135,7 @@ def mastery_on_hit(
             f"{actor.name} has {target.name}'s measure: advantage on the next attack (Vex)."
         )
     elif mastery == "topple" and not target.defeated:
-        if roll_formula(FOE_SAVE, random_source=dice).total >= save_dc:
+        if roll_formula("1d20", random_source=dice).total + foe_save_bonus(target) >= save_dc:
             events.append(f"{target.name} keeps its feet.")
         elif not legendary_resistance(target, events):
             _add(target, "prone")

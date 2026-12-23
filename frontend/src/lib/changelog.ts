@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.45.0",
+    title: "Monsters save like monsters",
+    items: ["Foes used to resist spells, Topple and Stunning Strike with the same +1 bonus, whether they were a goblin or a dragon. Now each monster has its own saving throw bonus: dragons +5, mages, priests and vampire spawn +3, trolls and veterans +2, mindless zombies and skeletons +0, a sluggish gelatinous cube −2. Your spells land more on the weak and less on the mighty."]
+  },
+  {
     version: "0.44.2",
     title: "Shield and Rage numbers",
     items: ["The Shield spell now gives +5 AC, as in the rules (it gave +2). Rage damage grows to +3 at level 9, and it now counts on Sneak Attacks too."]
