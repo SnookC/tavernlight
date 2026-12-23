@@ -38,6 +38,12 @@ PRICES: dict[str, str] = {
     "Inn stay, comfortable (per day)": "8 sp",
     "Meal, modest": "3 sp",
     "Ale (mug)": "4 cp",
+    "Uncommon magic items, only in big cities and rarely in stock (always use these exact "
+    "names): +1 weapon (e.g. '+1 longsword'), +1 shield, cloak of protection, ring of "
+    "protection, boots of elvenkind, cloak of elvenkind, eyes of the eagle, eyes of minute "
+    "seeing, gloves of thievery, gloves of swimming and climbing, goggles of night, "
+    "wand of magic missiles": "400 gp each",
+    "Rare magic items (almost never for sale): +1 chain mail, bracers of defense": "4,000 gp each",
 }
 _SHOPPING = re.compile(
     r"\b(buy|buys|bought|sell|sells|sold|shop|shops|store|merchant|trader|vendor|market|"
