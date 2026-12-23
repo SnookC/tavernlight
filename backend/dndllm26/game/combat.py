@@ -450,6 +450,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "study",
                     "disengage",
                     "hide",
+                    "demand_surrender",
                     "surrender",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
                     "flee",
@@ -487,6 +488,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 if action_id == "surrender" and not _all_people(combatants):
+                    continue
+                if action_id == "demand_surrender" and not _can_demand(combatants):
                     continue
                 if action_id == "help" and (
                     protagonist.lane != "front"
@@ -1236,6 +1239,8 @@ def prepare_combat_action(
         if definition.get("kind") in {"shove", "grapple"}
         else f"1d20{skill_bonus(character, study_skill(target)):+d}"
         if definition.get("kind") == "study" and target
+        else f"1d20{skill_bonus(character, 'Intimidation'):+d}"
+        if definition.get("kind") == "intimidate"
         else upcast_formula(_action_roll_formula(actor, definition), action_id, upcast)
         if definition.get("kind") in {"heal", "auto_damage", "area_damage"}
         else _action_roll_formula(actor, definition),
@@ -1252,6 +1257,8 @@ def prepare_combat_action(
             if definition.get("kind") in {"shove", "grapple"} and target
             else study_dc(target)
             if definition.get("kind") == "study" and target
+            else _demand_dc(session, encounter_id)
+            if definition.get("kind") == "intimidate"
             else 1
         ),
         reason=f"Resolve {action_id.replace('_', ' ')}.",
@@ -1340,6 +1347,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 )
     elif action_id == "surrender":
         _yield(session, encounter, actor, events)
+    elif kind == "intimidate":
+        _demand_surrender(session, encounter, actor, events, roll.outcome == "success")
     elif action_id == "flee" and roll.outcome == "success":
         encounter.status = "fled"
         events.append(f"{actor.name} leads the party to safety.")
@@ -4089,6 +4098,57 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
         _clear_encounter_conditions(session, encounter)
         _wake_downed_party(session, encounter, events)
         session.add(encounter)
+
+
+def surrender_dc(*, standing: int, total: int) -> int:
+    """15, easier (12) once half their side is down, harder with every extra foe still up."""
+    dc = 15 + 2 * max(0, standing - 1)
+    if (total - standing) * 2 >= total:
+        dc -= 3
+    return dc
+
+
+def _can_demand(combatants: Sequence[Combatant]) -> bool:
+    """People only, once at least one of them has fallen, and only once a fight."""
+    enemies = [item for item in combatants if item.side == "enemy"]
+    standing = [item for item in enemies if not item.defeated]
+    return (
+        _all_people(combatants)
+        and len(standing) < len(enemies)
+        and not any(enemy_key(item) in FEARLESS for item in standing)
+        and not any(_resources_of(item).get("demanded") for item in standing)
+    )
+
+
+def _demand_dc(session: Session, encounter_id: int | None) -> int:
+    enemies = [item for item in _combatants(session, encounter_id) if item.side == "enemy"]
+    standing = sum(not item.defeated for item in enemies)
+    return surrender_dc(standing=max(1, standing), total=max(1, len(enemies)))
+
+
+def _demand_surrender(
+    session: Session, encounter: Encounter, actor: Combatant, events: list[str], cowed: bool
+) -> None:
+    standing = [
+        item
+        for item in _combatants(session, encounter.id)
+        if item.side == "enemy" and not item.defeated
+    ]
+    names = sorted({item.name for item in standing})
+    for item in standing:
+        resources = _resources_of(item)
+        resources["demanded"] = True
+        if cowed:
+            resources["surrendered"] = True
+            item.defeated = True
+        item.resources_json = json.dumps(resources)
+        session.add(item)
+    if not cowed:
+        who = names[0] if len(names) == 1 else "They"
+        events.append(f"{actor.name} demands their surrender. {who} refuse and fight on.")
+        return
+    events.append(f"{actor.name} demands their surrender. " + morale_line(names, surrender=True))
+    _finish_victory(session, encounter, events)
 
 
 def _all_people(combatants: Sequence[Combatant]) -> bool:

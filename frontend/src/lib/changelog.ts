@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.79.0",
+    title: "Yield!",
+    items: [
+      "New in fights against people: once one of them falls, Demand Surrender. It's an Intimidation check: DC 15, 3 easier once half their side is down, 2 harder for each extra foe still standing. Succeed and the rest throw down their weapons (the fight is won and they're your captives); fail and they fight on. Once a fight. Beasts, undead and the fearless can't be talked down.",
+      "Each quest in the Journal has Work on it, which puts \"I work on the quest: ...\" into your next move."
+    ]
+  },
+  {
     version: "0.78.1",
     title: "Seek them out",
     items: [

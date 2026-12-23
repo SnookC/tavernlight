@@ -69,6 +69,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Study recalls what you know of a foe (Religion for the undead, History for people, Nature for beasts, Arcana for the rest): its toughness, armour, how hard it hits and its tricks.",
       "With a companion beside you, Help distracts a foe so your companion's next attack on it has advantage.",
       "Against people (not beasts or monsters) you can Surrender: the fight ends and the party is taken captive, unhurt. Then it's up to you: talk, bargain, wait or escape.",
+      "Once at least one of them has fallen, you can turn it around: Demand Surrender is an Intimidation check (easier once half their side is down, harder the more are still standing). Succeed and the rest give up; fail and they fight on. Once a fight.",
       "Disengage backs you out of the front line without the parting swing you'd take from just changing lane.",
       "Grapple grabs a foe with an Athletics check: it has to fight you and can't run, so if its side breaks it is taken captive. Use it on someone you want to question.",
       "Bows and crossbows belong in the back line: archers start there, and shooting from the front line with a foe in your face is at disadvantage.",

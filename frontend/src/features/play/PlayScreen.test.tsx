@@ -523,6 +523,13 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onForgetPerson).toHaveBeenCalledWith("Holt");
   });
 
+  test("work on a quest from the Journal: it becomes your next move", () => {
+    const onSetAction = vi.fn();
+    renderScreen(null, false, {}, "journal", { ...detail, quests: [{ id: 3, campaign_id: 1, title: "Clear the mill", objective: "Rats", status: "active", created_at: "", updated_at: "" }] } as unknown as CampaignDetail, { onSetAction });
+    fireEvent.click(screen.getByRole("button", { name: "Work on Clear the mill" }));
+    expect(onSetAction).toHaveBeenCalledWith("I work on the quest: Clear the mill.");
+  });
+
   test("seek someone out from the People list: it becomes your next move", () => {
     const onSetAction = vi.fn();
     renderScreen(null, false, {}, "journal", { ...detail, npcs: [{ name: "Holt", attitude: "friendly", note: "" }] }, { onSetAction });

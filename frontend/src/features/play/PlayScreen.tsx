@@ -1124,6 +1124,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
               <ul className="quest-list">
                 {activeQuests.map((quest) => (
                   <li key={quest.id}><strong>{quest.title}</strong><span>{quest.objective}</span>
+                    {onSeek && givingUp !== quest.id && <button type="button" className="link-button" aria-label={`Work on ${quest.title}`}
+                      onClick={() => onSeek(`I work on the quest: ${quest.title}.`)}>Work on it</button>}
                     {onAbandonQuest && (givingUp === quest.id
                       ? <span className="quest-give-up">
                         <button type="button" className="secondary" onClick={() => setGivingUp(null)}>Keep it</button>

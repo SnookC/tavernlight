@@ -26,7 +26,8 @@ RULES = (
     "bonus against a DC: 5 trivial, 10 easy, 15 medium, 20 hard). Fights use a front and a back "
     "lane; the back lane is safer, archers shoot best from it, and leaving the front draws a "
     "parting swing unless you Disengage. Each turn the hero gets one action and maybe one bonus "
-    "action (marked on its button). Shove knocks a foe prone, Grapple holds it so it can't run. "
+    "action (marked on its button). Shove knocks a foe prone, Grapple holds it so it can't run, and once a foe falls "
+    "the hero can Demand Surrender (Intimidation) of the people still standing. "
     "Short rests are an hour; a long rest is a night's sleep, once a day. Downtime is a few days "
     "spent in a safe place working, brewing potions, carousing or researching."
 )
