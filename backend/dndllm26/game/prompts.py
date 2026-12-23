@@ -42,7 +42,12 @@ TRUE_GM_RULES = (
 )
 DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "
-    "5 trivial, 10 easy, 15 medium, 20 hard, 25 nearly impossible."
+    "5 trivial, 10 easy, 15 medium, 20 hard, 25 nearly impossible. Most everyday adventuring "
+    "tasks are 10 or 15, so use the whole scale: climbing a rough wall or calming a frightened "
+    "horse is 10; picking a good lock, spotting a hidden door or talking a wary guard round is "
+    "15; swimming a raging river, lying to a suspicious noble or finding a master's secret "
+    "panel is 20. A friendly or already-convinced listener lowers a social DC; a hostile one "
+    "raises it."
 )
 
 
@@ -499,7 +504,7 @@ Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}{_camp_line(context.world.camp_companion)}
 {_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
-{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
+{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
@@ -767,6 +772,16 @@ def _camp_line(companion: str) -> str:
         "something personal by the fire (a memory, a worry, a hope, or what they make of recent "
         "events), true to their backstory and to what has happened. Two to four sentences, in "
         "their own voice, then carry on with the player's action."
+    )
+
+
+def _fallen_line(foes: tuple[str, ...]) -> str:
+    """Named foes the party has dealt with for good: the slain stay dead."""
+    if not foes:
+        return ""
+    return (
+        f"Foes the party has dealt with: {'; '.join(foes)}. The slain are dead and stay dead; "
+        "others may mourn or avenge them.\n"
     )
 
 

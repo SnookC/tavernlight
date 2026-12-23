@@ -121,10 +121,20 @@ def _remembered(session: Session, campaign_id: int) -> list[NpcMemory]:
     ]
 
 
+def _slain(session: Session, campaign_id: int) -> set[str]:
+    from dndllm26.game.foes_at_large import slain_names
+
+    return slain_names(session, campaign_id)
+
+
 def npc_feelings(session: Session, campaign_id: int) -> tuple[str, ...]:
     """The GM's view: the NPCs most recently dealt with, and why they feel as they do."""
     lines = []
+    dead = _slain(session, campaign_id)
     for memory in _remembered(session, campaign_id)[:MAX_SHOWN]:
+        if memory.name.casefold() in dead:
+            lines.append(f"{memory.name}: dead (slain by the party)")
+            continue
         notes = json.loads(memory.notes_json)
         why = f" ({'; '.join(notes)})" if notes else ""
         lines.append(f"{memory.name}: {memory.attitude}{why}")
@@ -133,11 +143,14 @@ def npc_feelings(session: Session, campaign_id: int) -> tuple[str, ...]:
 
 def npc_journal(session: Session, campaign_id: int) -> list[dict[str, str]]:
     """The player's view for the Journal: who they've met and the latest reason."""
+    dead = _slain(session, campaign_id)
     return [
         {
             "name": memory.name,
             "attitude": memory.attitude,
-            "note": (json.loads(memory.notes_json) or [""])[-1],
+            "note": "Slain by the party."
+            if memory.name.casefold() in dead
+            else (json.loads(memory.notes_json) or [""])[-1],
         }
         for memory in _remembered(session, campaign_id)
     ]

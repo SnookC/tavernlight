@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.51.0",
+    title: "The dead stay dead",
+    items: [
+      "Named foes you kill or capture (Captain Rusk, not \"Bandit 2\") are now remembered. The GM knows they're dead and stay dead, or in your hands, and that others may mourn or avenge them. The People list in your Journal marks them \"Slain by the party\".",
+      "The GM also has clearer examples for setting check difficulty, so not every check is DC 15."
+    ]
+  },
+  {
     version: "0.50.2",
     title: "Know your odds",
     items: ["Attack buttons now say beforehand if the roll will have advantage (hiding, Vex, Reckless) or disadvantage (shooting with a foe in your face), or that the two cancel out."]

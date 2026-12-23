@@ -8,10 +8,12 @@ longer at large.
 from __future__ import annotations
 
 import json
+import re
 
 from sqlmodel import Session, col, select
 
 from dndllm26.db.models import Combatant, Encounter
+from dndllm26.game.catalog import ENEMIES
 
 LIMIT = 5
 
@@ -47,3 +49,45 @@ def foes_at_large(session: Session, campaign_id: int) -> list[str]:
             how = "you fled from them" if encounter.status == "fled" else "fled"
             found.append(f"{_names(away)} ({how}: {encounter.name})")
     return found
+
+
+_NUMBERED = re.compile(r"\s+\d+$")
+GENERIC = {str(stats["name"]).casefold() for stats in ENEMIES.values()}
+
+
+def _named(name: str) -> bool:
+    """'Captain Rusk' is someone; 'Bandit 2' or 'Young Blue Dragon' is just a monster."""
+    return _NUMBERED.sub("", name).casefold() not in GENERIC
+
+
+def fallen_foes(session: Session, campaign_id: int, limit: int = 10) -> list[str]:
+    """Named foes the party has killed or taken captive, newest first."""
+    won = session.exec(
+        select(Encounter.id)
+        .where(Encounter.campaign_id == campaign_id, Encounter.status == "victory")
+        .order_by(col(Encounter.id).desc())
+    ).all()
+    found: list[str] = []
+    seen: set[str] = set()
+    for encounter_id in won:
+        for foe in session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter_id,
+                Combatant.side == "enemy",
+                Combatant.defeated == True,  # noqa: E712 - SQL comparison
+            )
+        ).all():
+            resources = json.loads(foe.resources_json or "{}")
+            if resources.get("fled") or not _named(foe.name) or foe.name.casefold() in seen:
+                continue
+            seen.add(foe.name.casefold())
+            found.append(f"{foe.name} ({'captured' if resources.get('surrendered') else 'slain'})")
+    return found[:limit]
+
+
+def slain_names(session: Session, campaign_id: int) -> set[str]:
+    return {
+        line.rsplit(" (", 1)[0].casefold()
+        for line in fallen_foes(session, campaign_id, limit=100)
+        if line.endswith("(slain)")
+    }
