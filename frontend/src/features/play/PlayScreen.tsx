@@ -45,7 +45,7 @@ import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
-import { RestNudge } from "./RestNudge";
+import { MarketNudge, RestNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
 import { Portrait } from "./Portrait";
@@ -360,8 +360,11 @@ export function PlayScreen({
             <EncounterOutcome encounter={detail.encounter} />
           )}
           {openingReady && !detail.needs_successor && !activeEncounter && (
+            <>{market && !detail.in_the_wild && !state.streaming && !state.pendingRoll && (
+              <MarketNudge move={state.action} onOpen={() => { setShoppingHere(true); onSetAction(""); }} />
+            )}
             <RestNudge move={state.action} onRest={async (kind, dice) => { await onRest(kind, dice); onSetAction(""); }}
-              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(mutationPending)} />
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(mutationPending)} /></>
           )}
           {openingReady && !detail.needs_successor && !activeEncounter && (
             <ActionComposer

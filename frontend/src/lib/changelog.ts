@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.7",
+    title: "Shop when you ask to",
+    items: [
+      "In town, typing a move like \"I buy a healing potion\" or \"I sell my old armour\" shows a note with an Open the Market button. The Market takes the right coin and puts the goods in your pack, which the story alone doesn't always do."
+    ]
+  },
+  {
     version: "0.96.6",
     title: "Rest when you ask to",
     items: [

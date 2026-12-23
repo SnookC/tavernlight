@@ -1,4 +1,4 @@
-import { BedDouble, Hourglass } from "lucide-react";
+import { BedDouble, Hourglass, Store } from "lucide-react";
 import { useState } from "react";
 
 const REST = /\b(?:short|long) rest\b|\b(?:take|have|get) (?:a |some )?(?:short |long |quick )?rest\b|\b(?:i|we) (?:sit and )?rest\b|\bmake camp\b|\bcamp for the night\b|\bsleep (?:for|until|through)\b|\bcatch (?:my|our) breath\b/i;
@@ -28,6 +28,30 @@ export function RestNudge({ move, disabled = false, onRest }: {
       </button>
       <button type="button" className="secondary" disabled={disabled || busy} onClick={() => void rest("long")}>
         <BedDouble size={14} aria-hidden="true" />Long rest (the night)
+      </button>
+    </div>
+  );
+}
+
+const MARKET = /\b(?:buy|buys|buying|purchase|sell|sells|selling|shop for|trade for)\b(?! (?:time|a moment|us|me|some time)\b)/i;
+
+/** True when a typed move is shopping, which the Market does at fair prices. */
+export function wantsMarket(move: string): boolean {
+  return MARKET.test(move);
+}
+
+/** Shopping typed as a move: offer the Market, which takes the coin and hands over the goods. */
+export function MarketNudge({ move, disabled = false, onOpen }: {
+  move: string;
+  disabled?: boolean;
+  onOpen: () => void;
+}) {
+  if (!wantsMarket(move)) return null;
+  return (
+    <div className="rest-nudge" role="note">
+      <span>Shopping is quickest at the Market: it takes the right coin and puts the goods in your pack.</span>
+      <button type="button" className="secondary" disabled={disabled} onClick={onOpen}>
+        <Store size={14} aria-hidden="true" />Open the Market
       </button>
     </div>
   );

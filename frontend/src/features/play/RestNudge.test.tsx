@@ -28,3 +28,15 @@ test("nothing shows for an ordinary move", () => {
   const { container } = render(<RestNudge move="I climb the wall" onRest={vi.fn(async () => undefined)} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+test("buying or selling points to the Market", async () => {
+  const { wantsMarket, MarketNudge } = await import("./RestNudge");
+  expect(wantsMarket("I buy a new shortsword")).toBe(true);
+  expect(wantsMarket("I sell my old armour to the smith")).toBe(true);
+  expect(wantsMarket("I buy time by talking")).toBe(false);
+  expect(wantsMarket("I ask the guard about the gate")).toBe(false);
+  const onOpen = vi.fn();
+  render(<MarketNudge move="I buy a healing potion" onOpen={onOpen} />);
+  await userEvent.click(screen.getByRole("button", { name: "Open the Market" }));
+  expect(onOpen).toHaveBeenCalledOnce();
+});
