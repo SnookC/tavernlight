@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.77.0",
+    title: "The weapon decides",
+    items: [
+      "Your weapon now decides whether you use Strength or Dexterity, to hit and for damage, as in the rules: bows use Dexterity, finesse weapons (dagger, rapier, shortsword, scimitar, whip) the better of the two, and other melee weapons Strength. A fighter with a longbow aims with Dexterity; a rogue who picks up a greataxe swings it with Strength. Monks still use the better of the two with their weapons and fists.",
+      "Fights already under way catch up when you change weapons."
+    ]
+  },
+  {
     version: "0.76.1",
     title: "Two hands",
     items: [

@@ -15,7 +15,7 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character
-from dndllm26.game.catalog import ability_modifier, attack_ability
+from dndllm26.game.catalog import ability_modifier
 from dndllm26.game.inventory import parse_entry
 
 WEAPON_DICE: dict[str, str] = {
@@ -96,13 +96,9 @@ def offhand_formula(character: Character) -> str:
     """The off-hand weapon's dice: no ability bonus, though a penalty still counts."""
     weapon = offhand_weapon(character)
     dice = weapon[1] if weapon else BARE_HANDS
-    ability = attack_ability(character.character_class)
-    if ability in {"strength", "dexterity"}:
-        modifier = ability_modifier(int(getattr(character, ability)))
-    else:
-        modifier = max(
-            ability_modifier(int(character.strength)), ability_modifier(int(character.dexterity))
-        )
+    modifier = ability_modifier(
+        int(getattr(character, weapon_ability(character, weapon[0] if weapon else "")))
+    )
     from dndllm26.game.fighting_styles import style_of
 
     if modifier < 0 or (modifier and style_of(character.resources_json) == "two_weapon_fighting"):
@@ -124,6 +120,27 @@ def _average(dice: str) -> float:
     return count * (sides + 1) / 2
 
 
+FINESSE = frozenset({"dagger", "dart", "rapier", "scimitar", "shortsword", "whip"})
+MONK_WEAPONS = frozenset(
+    {"club", "dagger", "handaxe", "javelin", "light hammer", "mace", "quarterstaff", "sickle",
+     "spear", "dart", "sling", "shortsword"}
+)  # fmt: skip
+
+
+def weapon_ability(character: Character, weapon: str | None = None) -> str:
+    """Strength or Dexterity, as the weapon decides: bows use Dexterity, finesse weapons (and a
+    monk's weapons and fists) the better of the two, other melee weapons Strength."""
+    name = main_weapon(character)[0] if weapon is None else weapon
+    better = "dexterity" if int(character.dexterity) > int(character.strength) else "strength"
+    if name in RANGED and name not in FINESSE:
+        return "dexterity"
+    if name in FINESSE or (
+        character.character_class == "Monk" and (not name or name in MONK_WEAPONS)
+    ):
+        return better
+    return "strength"
+
+
 def hero_damage(character: Character, bonus: int = 0) -> str:
     """'1d8+3': weapon dice plus attack ability (and any magic or style bonus)."""
     _name, dice = main_weapon(character)
@@ -131,13 +148,7 @@ def hero_damage(character: Character, bonus: int = 0) -> str:
         art = martial_arts_die(character.level)
         if _average(art) > _average(dice):
             dice = art
-    ability = attack_ability(character.character_class)
-    if ability in {"strength", "dexterity"}:
-        modifier = ability_modifier(int(getattr(character, ability)))
-    else:
-        modifier = max(
-            ability_modifier(int(character.strength)), ability_modifier(int(character.dexterity))
-        )
+    modifier = ability_modifier(int(getattr(character, weapon_ability(character))))
     total = max(0, modifier) + bonus
     return f"{dice}+{total}" if total > 0 else dice
 

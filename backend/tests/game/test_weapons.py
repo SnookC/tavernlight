@@ -33,10 +33,10 @@ def test_damage_is_weapon_dice_plus_the_attack_ability() -> None:
     assert hero_damage(_hero("Fighter", ["longsword", "shield"], strength=16), bonus=3) == "1d8+6"
 
 
-def test_casters_swing_with_the_better_of_strength_and_dexterity() -> None:
-    assert (
-        hero_damage(_hero("Wizard", ["quarterstaff"], intelligence=18, dexterity=14)) == "1d8+2"
-    )  # two-handed
+def test_casters_swing_like_anyone_else() -> None:
+    staff = _hero("Wizard", ["quarterstaff"], intelligence=18, dexterity=14)
+    assert hero_damage(staff) == "1d8"  # a quarterstaff in two hands uses Strength (10)
+    assert hero_damage(_hero("Wizard", ["dagger"], intelligence=18, dexterity=14)) == "1d4+2"
 
 
 def test_weak_heroes_never_go_below_the_bare_dice() -> None:
@@ -111,3 +111,45 @@ def test_versatile_weapons_hit_harder_in_two_hands() -> None:
     assert main_weapon(_hero("Monk", ["quarterstaff"]))[1] == "1d8"
     assert main_weapon(_hero("Fighter", ["+1 battleaxe"])) == ("battleaxe", "1d10")
     assert hero_damage(_hero("Fighter", ["warhammer", "shield"], strength=16)) == "1d8+3"
+
+
+def test_the_weapon_decides_strength_or_dexterity() -> None:
+    from dndllm26.game.weapons import weapon_ability
+
+    strong_and_quick = {"strength": 16, "dexterity": 14}
+    assert weapon_ability(_hero("Fighter", ["longbow"], **strong_and_quick)) == "dexterity"
+    assert weapon_ability(_hero("Rogue", ["greataxe"], **strong_and_quick)) == "strength"
+    assert (
+        weapon_ability(_hero("Fighter", ["rapier"], **strong_and_quick)) == "strength"
+    )  # finesse: the better
+    assert weapon_ability(_hero("Fighter", ["rapier"], strength=10, dexterity=16)) == "dexterity"
+    assert weapon_ability(_hero("Monk", ["quarterstaff"], strength=10, dexterity=16)) == "dexterity"
+    assert hero_damage(_hero("Fighter", ["longbow"], strength=16, dexterity=12)) == "1d8+1"
+    assert hero_damage(_hero("Rogue", ["greataxe"], strength=14, dexterity=18)) == "1d12+2"
+
+
+def test_a_fighter_with_a_bow_aims_with_dexterity_in_a_fight(engine) -> None:
+    from sqlmodel import Session, select
+
+    from dndllm26.db.models import Character as Hero_, Combatant
+    from dndllm26.game.catalog import ability_modifier, proficiency_bonus
+    from dndllm26.game.combat import encounter_detail, start_encounter
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        me = session.exec(select(Hero_).where(Hero_.campaign_id == cid)).one()
+        me.character_class, me.strength, me.dexterity = "Fighter", 10, 16
+        me.inventory_json = json.dumps(["longbow"])
+        me.resources_json = "{}"
+        session.add(me)
+        session.commit()
+        encounter = start_encounter(session, cid, ["bandit"])
+        mine = session.exec(select(Combatant).where(Combatant.character_id == me.id)).one()
+        assert mine.attack_bonus == ability_modifier(16) + proficiency_bonus(me.level)
+        me.inventory_json = json.dumps(["greataxe"])  # picked up mid-campaign; fights catch up
+        session.add(me)
+        session.commit()
+        encounter_detail(session, encounter.campaign_id)
+        session.refresh(mine)
+        assert mine.attack_bonus == ability_modifier(10) + proficiency_bonus(me.level)

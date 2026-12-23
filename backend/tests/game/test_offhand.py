@@ -13,9 +13,9 @@ from tests.game.test_barbarian_paladin import _fight
 from tests.game.test_bonus_actions import _act
 
 
-def _hero(items: list[str], dex: int = 16, klass: str = "Bard") -> Character:
+def _hero(items: list[str], dex: int = 16, klass: str = "Bard", strength: int = 10) -> Character:
     return Character(campaign_id=1, name="Mira", character_class=klass, ancestry="Human",
-                     dexterity=dex, inventory_json=json.dumps(items))  # fmt: skip
+                     dexterity=dex, strength=strength, inventory_json=json.dumps(items))  # fmt: skip
 
 
 def test_a_second_light_weapon_is_needed() -> None:
@@ -28,7 +28,8 @@ def test_a_second_light_weapon_is_needed() -> None:
 
 def test_the_off_hand_adds_no_ability_bonus_but_keeps_a_penalty() -> None:
     assert offhand_formula(_hero(["shortsword", "scimitar"])) == "1d6"
-    assert offhand_formula(_hero(["shortsword", "dagger"], dex=8, klass="Rogue")) == "1d4-1"
+    weak = _hero(["shortsword", "dagger"], dex=8, klass="Rogue", strength=8)
+    assert offhand_formula(weak) == "1d4-1"
 
 
 def test_a_rogue_with_two_blades_swings_twice(engine) -> None:

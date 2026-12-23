@@ -58,6 +58,7 @@ from dndllm26.game.subclasses import (
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.weapons import (
     hero_damage,
+    weapon_ability,
     is_ranged,
     martial_arts_die,
     offhand_formula,
@@ -823,11 +824,7 @@ def start_encounter(
                 + fight_armor_bonus(path)
                 + style_armor_bonus(fighting),
                 dexterity_modifier=ability_modifier(character.dexterity),
-                attack_bonus=ability_modifier(getattr(character, primary))
-                + proficiency_bonus(character.level)
-                + magic["attack"]
-                + fight_attack_bonus(path)
-                + style_attack_bonus(fighting),
+                attack_bonus=hero_fight_attack(character),
                 damage_formula=hero_fight_damage(character),
                 save_dc=8
                 + proficiency_bonus(character.level)
@@ -2567,6 +2564,24 @@ def hero_fight_damage(character: Character) -> str:
     )
 
 
+def hero_fight_attack(character: Character) -> int:
+    """The hero's to-hit in a fight. Martial heroes aim with what their weapon uses (Dexterity
+    for a bow, Strength for an axe); casters with their spellcasting ability, as before."""
+    primary = attack_ability(character.character_class)
+    magic = item_bonuses(json.loads(character.inventory_json or "[]"))
+    if primary in {"strength", "dexterity"}:
+        primary = weapon_ability(character)
+    else:
+        magic["attack"] = 0
+    return (
+        ability_modifier(getattr(character, primary))
+        + proficiency_bonus(character.level)
+        + magic["attack"]
+        + fight_attack_bonus(subclass_of(character.resources_json))
+        + style_attack_bonus(style_of(character.resources_json))
+    )
+
+
 def refresh_hero_damage(session: Session, encounter_id: int | None) -> None:
     """Fights begun under older rules (or before a weapon change) catch up with the hero."""
     changed = False
@@ -2577,8 +2592,9 @@ def refresh_hero_damage(session: Session, encounter_id: int | None) -> None:
         if character is None:
             continue
         current = hero_fight_damage(character)
-        if item.damage_formula != current:
-            item.damage_formula = current
+        aim = hero_fight_attack(character)
+        if item.damage_formula != current or item.attack_bonus != aim:
+            item.damage_formula, item.attack_bonus = current, aim
             session.add(item)
             changed = True
     if changed:

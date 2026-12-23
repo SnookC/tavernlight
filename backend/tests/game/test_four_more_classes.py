@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from sqlmodel import Session, select
 
@@ -34,6 +36,13 @@ from tests.game.test_barbarian_paladin import _fight
 def test_each_class_attacks_with_its_main_ability(engine, character_class, ability) -> None:
     with Session(engine) as session:
         encounter, me = _fight(session, character_class)
+        if (
+            character_class == "Rogue"
+        ):  # a rogue's rapier; bare-handed, anyone punches with Strength
+            me.inventory_json = json.dumps(["rapier"])
+            session.add(me)
+            session.commit()
+            encounter_detail(session, encounter.campaign_id)
         party = session.exec(
             select(Combatant).where(
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
