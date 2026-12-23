@@ -3,9 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.70.6",
+    title: "One look for the Journal",
+    items: ["Every text box and button in the Journal now has the same dark look, so the story search, notes and Ask the GM boxes no longer look like they came from another app."]
+  },
+  {
     version: "0.70.5",
     title: "Journal jumps, tidier",
-    items: ["The Journal's quick-jump row now sits flush at the top while you scroll, with nothing peeking out above it.", "Every text box and button in the Journal now has the same dark look."]
+    items: ["The Journal's quick-jump row now sits flush at the top while you scroll, with nothing peeking out above it."]
   },
   {
     version: "0.70.4",
