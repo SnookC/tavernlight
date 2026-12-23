@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.50.1",
+    title: "Companions drink their potions",
+    items: ["A companion down to a quarter of their HP now drinks a healing potion from their own pack (the greater kind first) as a bonus action, and still fights that turn."]
+  },
+  {
     version: "0.50.0",
     title: "Foes at large",
     items: [

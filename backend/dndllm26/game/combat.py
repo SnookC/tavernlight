@@ -1693,6 +1693,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             target = enemy_target(actor, party)
         if not target:
             continue
+        if actor.side == "party" and not legendary:
+            companion_potion(session, actor, events)  # a bonus action: the turn goes on
         if actor.side == "party" and companion_heals(session, actor, party, events):
             continue
         if actor.side == "party" and companion_tactics(
@@ -2615,6 +2617,35 @@ def extra_attack(
     session.add(target)
     _weapon_mastery(session, encounter, actor, target, "weapon_attack", events, hit=True)
     _settle_if_decided(session, encounter, events)
+
+
+def companion_potion(session: Session, actor: Combatant, events: list[str]) -> bool:
+    """A companion at a quarter of their HP or less drinks a healing potion from their pack."""
+    if actor.current_hp <= 0 or actor.current_hp * 4 > actor.max_hp or not actor.character_id:
+        return False
+    character = session.get(Character, actor.character_id)
+    if character is None or character.role == "protagonist":
+        return False
+    for greater in (True, False):
+        name, count = potions_in_pack(character, greater=greater)
+        if count:
+            break
+    else:
+        return False
+    character.inventory_json = json.dumps(
+        apply_inventory_changes(json.loads(character.inventory_json or "[]"), [], [name])
+    )
+    healed = min(
+        actor.max_hp - actor.current_hp, roll_formula("4d4+4" if greater else "2d4+2").total
+    )
+    actor.current_hp += healed
+    character.current_hp = actor.current_hp
+    session.add_all([actor, character])
+    events.append(
+        f"{actor.name} drinks a {'potion of greater healing' if greater else 'healing potion'} "
+        f"(+{healed} HP)."
+    )
+    return True
 
 
 def attacks_for(actor: Combatant) -> int:
