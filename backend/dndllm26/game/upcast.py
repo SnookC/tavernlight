@@ -11,6 +11,7 @@ from collections import Counter
 
 UPCAST: dict[str, str] = {
     "magic_missile": "1d4+1",
+    "divine_smite": "1d8",
     "cure_wounds": "1d8",
     "healing_word": "1d4",
     "mass_cure_wounds": "1d8",

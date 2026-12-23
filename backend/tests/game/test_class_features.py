@@ -67,3 +67,15 @@ def test_flurry_is_two_martial_arts_strikes_and_a_bonus_action() -> None:
     assert flurry_formula(5, 4) == "2d8+8"
     assert flurry_formula(11, 2) == "2d10+4"
     assert flurry_formula(3, -1) == "2d6"
+
+
+def test_divine_smite_rides_on_the_weapon_and_burns_undead() -> None:
+    from dndllm26.game.combat import smite_formula
+    from dndllm26.game.upcast import UPCAST
+
+    assert (
+        smite_formula("1d8+3", undead=False) == "1d8+2d8+3"
+        or smite_formula("1d8+3", undead=False) == "3d8+3"
+    )
+    assert smite_formula("2d6+3", undead=True) == "2d6+3d8+3"
+    assert "divine_smite" in UPCAST

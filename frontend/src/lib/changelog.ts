@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.43.3",
+    title: "Divine Smite done right",
+    items: ["Divine Smite is now your weapon's damage plus 2d8 radiant, as in the rules, instead of a flat 3d8+2: 3d8 against undead, and 1d8 more for each slot level above 1st (pick it with Cast at). Your weapon's mastery works on it too."]
+  },
+  {
     version: "0.43.2",
     title: "Flurry of Blows done right",
     items: ["A monk's Flurry of Blows is now two unarmed strikes, each your martial arts die plus Dexterity (2d6 + twice your Dex at level 1, growing at levels 5 and 11), and it's a bonus action, so you still get your attack that turn."]

@@ -550,6 +550,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                                 ),
                             }
                             if action_id == "flurry_of_blows"
+                            else {
+                                **definition,
+                                "damage": f"{_weapon_formula(protagonist)} + 2d8 radiant",
+                            }
+                            if action_id == "divine_smite"
                             else definition
                         )
                         + (
@@ -1374,6 +1379,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     if weapon_id in {"weapon_attack", "sneak_attack"}
                     else flurry_formula(_character_level(session, actor), actor.dexterity_modifier)
                     if weapon_id == "flurry_of_blows"
+                    else smite_formula(_weapon_formula(actor), undead=enemy_key(target) in UNDEAD)
+                    if weapon_id == "divine_smite"
                     else str(definition.get("damage", actor.damage_formula)),
                     _character_level(session, actor),
                 ),
@@ -2427,6 +2434,11 @@ def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[C
     )
 
 
+def smite_formula(weapon: str, *, undead: bool) -> str:
+    """Divine Smite: the weapon's damage plus 2d8 radiant (3d8 against undead)."""
+    return merge_dice(weapon, "3d8" if undead else "2d8")
+
+
 def flurry_formula(level: int, dex_mod: int) -> str:
     """Flurry of Blows: two unarmed strikes, each the martial arts die plus Dexterity."""
     die = martial_arts_die(level).split("d")[1]
@@ -3105,7 +3117,11 @@ def _weapon_mastery(
     hit: bool,
 ) -> None:
     """The hero's weapon mastery after a Weapon Attack (not in beast form)."""
-    if weapon_id not in {"weapon_attack", "sneak_attack"} or "wild_shape" in _conditions(actor):
+    if weapon_id not in {
+        "weapon_attack",
+        "sneak_attack",
+        "divine_smite",
+    } or "wild_shape" in _conditions(actor):
         return
     character = session.get(Character, actor.character_id) if actor.character_id else None
     found = weapon_mastery(character) if character else None
