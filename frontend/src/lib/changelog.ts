@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.95.0",
+    title: "Spells for the big slots",
+    items: [
+      "Casters past level 10 learn spells of their own: Chain Lightning (6th level, wizards and sorcerers), Sunbeam (6th, druids), Heal (6th, clerics and druids, about 70 HP), Fire Storm (7th, clerics and druids, from level 13) and Meteor Swarm (9th, wizards and sorcerers, from level 17).",
+      "Companion casters reach for the new area spells first when a crowd gathers, and Evocation wizards shape Chain Lightning and Meteor Swarm around their friends."
+    ]
+  },
+  {
     version: "0.94.1",
     title: "Scrolls only where they work",
     items: ["A scroll or wand of Hold Person used to be offered against a troll and then refused. It's now offered only when a foe it can hold is standing, and it names the foes it works on, like the spell does."]

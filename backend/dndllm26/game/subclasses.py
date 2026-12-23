@@ -158,6 +158,8 @@ EVOCATION_SPELLS = frozenset(
         "thunderwave",
         "shatter",
         "lightning_bolt",
+        "chain_lightning",
+        "meteor_swarm",
     }
 )
 

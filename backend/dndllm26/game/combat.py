@@ -2474,6 +2474,10 @@ def _party_snuck_up(session: Session, campaign_id: int) -> bool:
 
 
 AREA_PRIORITY = (
+    "meteor_swarm",
+    "fire_storm",
+    "chain_lightning",
+    "sunbeam",
     "cone_of_cold",
     "ice_storm",
     "fireball",
@@ -2836,7 +2840,15 @@ EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paral
 
 
 FIRE_ACTIONS = frozenset(
-    {"fire_bolt", "fireball", "burning_hands", "produce_flame", "scorching_ray"}
+    {
+        "fire_bolt",
+        "fireball",
+        "burning_hands",
+        "produce_flame",
+        "scorching_ray",
+        "fire_storm",
+        "meteor_swarm",
+    }
 )
 
 
