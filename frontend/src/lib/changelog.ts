@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.43.1",
+    title: "Lay on Hands done right",
+    items: ["A paladin's Lay on Hands is now a pool of 5 HP per paladin level, as in the rules (25 HP at level 5), instead of a single 1d10 + level heal. Each use gives exactly what's needed and the rest stays in the pool until a long rest. Your fight button and Patch up show what's left."]
+  },
+  {
     version: "0.43.0",
     title: "Action Surge done right",
     items: ["A fighter's Action Surge used to cost the whole turn and only add some damage to the next swing. Now it works like the rules: it costs nothing itself, and you take two actions that turn, so you can attack twice, or attack and drink, or dodge and strike."]

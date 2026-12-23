@@ -515,6 +515,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             for key, left in resources.get("spell_slots", {}).items()
                             if int(key) >= int(spell_level) and int(left) > 0
                         )
+                elif action_id == "lay_on_hands":
+                    resource_label = (
+                        f"{resources.get('class_uses', {}).get(action_id, 0)} HP in the pool"
+                    )
                 elif definition.get("uses"):
                     resource_label = (
                         f"{resources.get('class_uses', {}).get(action_id, 0)} uses remaining"
@@ -1014,7 +1018,8 @@ def prepare_combat_action(
         remaining = resources.get("class_uses", {}).get(action_id, 0)
         if remaining <= 0:
             raise ValidationError("That class feature has no uses remaining.")
-        resources["class_uses"][action_id] = remaining - 1
+        if action_id != "lay_on_hands":  # a pool: what is spent depends on the healing given
+            resources["class_uses"][action_id] = remaining - 1
     if definition.get("item"):
         name, count = potions_in_pack(character, greater=action_id == "drink_greater_potion")
         if not count:
@@ -1238,10 +1243,20 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if definition.get("target") == "party"
             else [target]
         )
+        if action_id == "lay_on_hands":
+            pool_holder = _resources_of(actor)
+            pool = int(pool_holder.get("class_uses", {}).get("lay_on_hands", 0))
+            needed = target.max_hp - target.current_hp if target else 0
+            healing_total = min(pool, needed)
+            pool_holder.setdefault("class_uses", {})["lay_on_hands"] = pool - healing_total
+            actor.resources_json = json.dumps(pool_holder)
+            session.add(actor)
         for recipient in recipients:
             if recipient is None:
                 continue
             healed = min(recipient.max_hp - recipient.current_hp, max(1, healing_total))
+            if action_id == "lay_on_hands":
+                healed = min(recipient.max_hp - recipient.current_hp, healing_total)
             recipient.current_hp += healed
             recipient.death_successes = recipient.death_failures = 0
             events.append(f"{actor.name} restores {healed} HP to {recipient.name}.")

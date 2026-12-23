@@ -63,6 +63,8 @@ def _can(character: Character, method: str) -> str | None:
         slot = slot_for(resources.get("spell_slots", {}), str(definition["spell_level"]))
         return f"level {slot} slot" if slot else None
     left = int(resources.get("class_uses", {}).get(method, 0))
+    if method == "lay_on_hands":
+        return f"{left} HP in the pool" if left > 0 else None
     return f"{left} use{'s' if left != 1 else ''} left" if left > 0 else None
 
 
@@ -159,14 +161,16 @@ def field_heal(
             slot = slot_for(resources["spell_slots"], str(definition["spell_level"]))
             resources["spell_slots"][str(slot)] -= 1
             extra = int(slot or 0) - int(definition["spell_level"])
-        else:
+        elif method != "lay_on_hands":
             resources["class_uses"][method] -= 1
-        healer.resources_json = json.dumps(resources)
         effect = upcast_formula(str(definition["effect"]), method, extra)
         amount = roll_formula(effect, random_source=dice).total
         amount += heal_bonus(subclass_of(healer.resources_json), method)
         if method == "lay_on_hands":
-            amount += healer.level
+            pool = int(resources["class_uses"].get(method, 0))
+            amount = min(pool, target.max_hp - target.current_hp)
+            resources["class_uses"][method] = pool - amount
+        healer.resources_json = json.dumps(resources)
         label = f"uses {definition['label']}" + (
             "" if target.id == healer.id else f" on {target.name}"
         )

@@ -1024,6 +1024,9 @@ def slot_for(slots: dict[str, int], spell_level: str) -> str | None:
     return str(usable[0]) if usable else None
 
 
+LAY_ON_HANDS_PER_LEVEL = 5
+
+
 def normalise_resources(character_class: str, level: int, stored: dict[str, Any]) -> dict[str, Any]:
     resources = dict(stored)
     maximum_slots = spell_slots(character_class, level)
@@ -1037,6 +1040,8 @@ def normalise_resources(character_class: str, level: int, stored: dict[str, Any]
     extra = SUBCLASS_ACTIONS.get(str(resources.get("subclass") or ""), ())
     for action_id in (*CLASSES[character_class]["actions"], *extra):
         uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
+        if action_id == "lay_on_hands":
+            uses = LAY_ON_HANDS_PER_LEVEL * level  # a pool of hit points, not a count of uses
         if uses:
             resources["class_uses"].setdefault(action_id, uses)
     return resources
