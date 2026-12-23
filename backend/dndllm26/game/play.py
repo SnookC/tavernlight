@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
+from dndllm26.game.skills import ability_check_bonus, skill_bonus
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
@@ -60,7 +61,7 @@ from dndllm26.game.dice import (
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.progression import award_milestone, finish_quest
 from dndllm26.game.text import is_similar_choice
-from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
+from dndllm26.game.catalog import SKILL_ABILITIES
 from dndllm26.game.schemas import RollDecisionOutput
 from dndllm26.game.types import (
     ActionPreparation,
@@ -172,9 +173,7 @@ def _group_check(
     passes = int(hero_outcome == "success")
     parts = []
     for companion in companions:
-        bonus = ability_modifier(companion.dexterity)
-        if "Stealth" in json.loads(companion.skills_json or "[]"):
-            bonus += proficiency_bonus(companion.level)
+        bonus = skill_bonus(companion, "Stealth")
         natural = roll_formula("1d20", random_source=dice).total
         total = natural + bonus
         passed = total >= pending.dc
@@ -367,14 +366,23 @@ def create_pending_roll(
         .where(Character.role == "protagonist")
     ).first()
     ability_name = decision.ability.casefold().split()[0]
-    skill_name = decision.skill.title() if decision.skill else None
+    skill_name = (
+        next(
+            (known for known in SKILL_ABILITIES if known.casefold() == decision.skill.casefold()),
+            decision.skill.title(),
+        )
+        if decision.skill
+        else None
+    )
     if skill_name in SKILL_ABILITIES:
         ability_name = SKILL_ABILITIES[skill_name]
     modifier = 0
     if protagonist and hasattr(protagonist, ability_name):
-        modifier = ability_modifier(int(getattr(protagonist, ability_name)))
-        if skill_name and skill_name in json.loads(protagonist.skills_json):
-            modifier += proficiency_bonus(protagonist.level)
+        modifier = (
+            skill_bonus(protagonist, skill_name, ability_name)
+            if skill_name
+            else ability_check_bonus(protagonist, ability_name)
+        )
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
     party = session.exec(
         select(Character).where(Character.campaign_id == request.campaign_id)

@@ -145,6 +145,12 @@ def feature_list(character: Character) -> list[str]:
     if note := mastery_note(character):
         features.append(note)
     features.extend(passive_save_features(character))
+    from dndllm26.game.skills import expertise_skills
+
+    if expert := expertise_skills(character):
+        features.append(f"Expertise (double proficiency): {', '.join(expert)}")
+    if character.character_class == "Bard" and character.level >= 2:
+        features.append("Jack of All Trades (half proficiency on untrained checks)")
     past = background_of(resources)
     if past:
         features.append(f"background {BACKGROUNDS[past]['name']}")

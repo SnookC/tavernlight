@@ -33,11 +33,12 @@ def sheet_markdown(session: Session, character: Character) -> str:
     del session  # kept for symmetry with the other exports
     skills = json.loads(character.skills_json or "[]")
     magic_ac = item_bonuses(json.loads(character.inventory_json or "[]"))["armor"]
-    passive = (
-        10
-        + ability_modifier(character.wisdom)
-        + (proficiency_bonus(character.level) if "Perception" in skills else 0)
+    from dndllm26.game.skills import expertise_skills, passive_perception
+
+    passive = passive_perception(
+        character.character_class, character.level, int(character.wisdom), skills
     )
+    expert = expertise_skills(character)
     lines = [
         f"# {character.name}",
         "",
@@ -81,6 +82,8 @@ def sheet_markdown(session: Session, character: Character) -> str:
         score = int(getattr(character, name))
         lines.append(f"| {name.title()} | {score} | {ability_modifier(score):+d} |")
     lines += ["", "## Skills", "", ", ".join(skills) or "None", ""]
+    if expert:
+        lines += [f"Expertise (double proficiency): {', '.join(expert)}", ""]
     spells = spell_summary(character)
     if spells:
         lines += ["## Spells", "", spells.removeprefix("spells ").replace("; ", "\n\n"), ""]

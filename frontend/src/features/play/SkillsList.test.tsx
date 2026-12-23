@@ -25,3 +25,10 @@ test("the list marks proficient skills and saves", () => {
   expect(screen.getByText("Strength save").closest("li")).toHaveTextContent("+6");
   expect(screen.getByText("Wisdom save").closest("li")).toHaveTextContent("+1");
 });
+
+test("the game's own bonuses win and Expertise is starred", () => {
+  render(<SkillsList character={hero} sheet={{ bonuses: { Stealth: 9 }, expertise: ["Stealth"] }} />);
+  const stealth = screen.getByText("Stealth").closest("li")!;
+  expect(stealth).toHaveTextContent("+9");
+  expect(stealth.querySelector("abbr")).toHaveAttribute("title", "Expertise: double proficiency");
+});

@@ -1,0 +1,80 @@
+"""Skill check bonuses as the rules have them, Expertise and Jack of All Trades included.
+
+Rogues double their proficiency in two skills from level 1 and two more at level 6; bards in two
+from level 3 and two more at level 10. Heroes don't pick: the game takes the skills such a hero
+would (Stealth and Perception for rogues, Persuasion and Performance for bards), then the rest of
+their trained skills in order. From level 2 a bard adds half proficiency to checks they're not
+trained in (Jack of All Trades).
+"""
+
+from __future__ import annotations
+
+import json
+
+from dndllm26.db.models import Character
+from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
+
+EXPERTISE_LEVELS = {"Rogue": ((1, 2), (6, 2)), "Bard": ((3, 2), (10, 2))}
+FAVOURITES = {
+    "Rogue": ("Stealth", "Perception", "Sleight of Hand", "Acrobatics", "Investigation"),
+    "Bard": ("Persuasion", "Performance", "Deception", "Insight"),
+}
+
+
+def _trained(character: Character) -> list[str]:
+    return [str(skill) for skill in json.loads(character.skills_json or "[]")]
+
+
+def expertise_from(character_class: str, level: int, trained: list[str]) -> list[str]:
+    count = sum(number for at, number in EXPERTISE_LEVELS.get(character_class, ()) if level >= at)
+    if not count:
+        return []
+    order = [s for s in FAVOURITES.get(character_class, ()) if s in trained]
+    order += [s for s in trained if s not in order]
+    return order[:count]
+
+
+def expertise_skills(character: Character) -> list[str]:
+    return expertise_from(character.character_class, character.level, _trained(character))
+
+
+def passive_perception(character_class: str, level: int, wisdom: int, trained: list[str]) -> int:
+    bonus = ability_modifier(wisdom)
+    proficiency = proficiency_bonus(level)
+    if "Perception" in trained:
+        bonus += proficiency * (
+            2 if "Perception" in expertise_from(character_class, level, trained) else 1
+        )
+    elif character_class == "Bard" and level >= 2:
+        bonus += proficiency // 2
+    return 10 + bonus
+
+
+def ability_check_bonus(character: Character, ability: str) -> int:
+    """A plain ability check (no skill): a bard's Jack of All Trades still helps."""
+    bonus = ability_modifier(int(getattr(character, ability)))
+    if character.character_class == "Bard" and character.level >= 2:
+        bonus += proficiency_bonus(character.level) // 2
+    return bonus
+
+
+def skill_bonus(character: Character, skill: str, ability: str | None = None) -> int:
+    """The bonus to a check with this skill (ability bonus plus training)."""
+    ability_name = ability or SKILL_ABILITIES.get(skill, "wisdom")
+    bonus = ability_modifier(int(getattr(character, ability_name)))
+    proficiency = proficiency_bonus(character.level)
+    trained = {item.casefold(): item for item in _trained(character)}
+    if skill.casefold() in trained:
+        skill = trained[skill.casefold()]
+        bonus += proficiency * (2 if skill in expertise_skills(character) else 1)
+    elif character.character_class == "Bard" and character.level >= 2:
+        bonus += proficiency // 2
+    return bonus
+
+
+def skill_sheet(character: Character) -> dict[str, object]:
+    """Every skill's bonus and the Expertise skills, for the hero card."""
+    return {
+        "bonuses": {skill: skill_bonus(character, skill) for skill in SKILL_ABILITIES},
+        "expertise": expertise_skills(character),
+    }

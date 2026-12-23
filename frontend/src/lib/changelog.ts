@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.46.0",
+    title: "Expertise",
+    items: [
+      "Rogues now have Expertise from level 1: double proficiency in two skills (Stealth and Perception if they're trained, else their other trained skills), and two more at level 6. Bards get it at levels 3 and 10. Bards also get Jack of All Trades at level 2: half proficiency on checks they're not trained in.",
+      "Skills marked ★ on the Party tab have Expertise, and the bonuses shown there are exactly what the game rolls. Passive Perception counts Expertise too.",
+      "Fixed: Sleight of Hand checks didn't count your training."
+    ]
+  },
+  {
     version: "0.45.1",
     title: "Extra Attack, two real swings",
     items: ["From level 5, a fighter's, paladin's, ranger's, barbarian's or monk's Weapon Attack used to be one roll that hit for double damage or missed completely. Now it's two swings, as in the rules: your roll, then a second attack roll of its own. If the first blow drops the foe, the second goes to another one."]

@@ -287,7 +287,7 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} features={detail.features} />
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} features={detail.features} skillSheets={detail.skill_sheets} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -705,8 +705,9 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, features = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, features = {}, skillSheets = {} }: {
   features?: Record<string, string[]>;
+  skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onLoadFeats?: () => Promise<PathOption[]>;
@@ -778,7 +779,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             </dl>
             <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} feats={feats} onTakeFeat={onTakeFeat} />
             <details><summary>Skills and saves</summary>
-              <SkillsList character={character} />
+              <SkillsList character={character} sheet={skillSheets[String(character.id)]} />
             </details>
             {(features[String(character.id)]?.length ?? 0) > 0 && <details><summary>Features</summary>
               <ul className="feature-list" aria-label={`${character.name}'s features`}>

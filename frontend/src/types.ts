@@ -126,6 +126,7 @@ export type CampaignDetail = {
   deeds?: Deed[];
   dice_log?: DiceLog;
   features?: Record<string, string[]>;
+  skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   foes_faced?: FoeFaced[];
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };

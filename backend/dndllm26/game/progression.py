@@ -22,7 +22,6 @@ from dndllm26.game.catalog import (
     COMBAT_ACTIONS,
     ability_modifier,
     normalise_resources,
-    proficiency_bonus,
     spell_slots,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
@@ -95,10 +94,9 @@ WATCH_DC = 13
 
 
 def _perception(character: Character) -> int:
-    bonus = ability_modifier(character.wisdom)
-    if "Perception" in json.loads(character.skills_json or "[]"):
-        bonus += proficiency_bonus(character.level)
-    return bonus
+    from dndllm26.game.skills import skill_bonus
+
+    return skill_bonus(character, "Perception")
 
 
 def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -> str:

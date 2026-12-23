@@ -444,9 +444,15 @@ def light_line(characters: Sequence[CharacterSnapshot]) -> str:
 
 
 def _passive_perception(character: CharacterSnapshot) -> int:
-    wisdom = dict(character.abilities).get("wisdom", 10)
-    proficient = any(skill.casefold() == "perception" for skill in character.skills)
-    return 10 + (wisdom - 10) // 2 + ((character.level - 1) // 4 + 2 if proficient else 0)
+    from dndllm26.game.skills import passive_perception
+
+    trained = ["Perception" if s.casefold() == "perception" else s for s in character.skills]
+    return passive_perception(
+        character.character_class,
+        character.level,
+        dict(character.abilities).get("wisdom", 10),
+        trained,
+    )
 
 
 def _context_block(context: CampaignContext) -> str:

@@ -34,6 +34,7 @@ from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
 from dndllm26.game.camp import camp_companion
 from dndllm26.game.dice_log import dice_log
+from dndllm26.game.skills import skill_sheet
 from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
 from dndllm26.game.table_rules import avoided_topics, player_notes
@@ -591,6 +592,12 @@ def campaign_detail(
         "dice_log": dice_log(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
+            for character in session.exec(
+                select(Character).where(Character.campaign_id == campaign_id)
+            ).all()
+        },
+        "skill_sheets": {
+            str(character.id): skill_sheet(character)
             for character in session.exec(
                 select(Character).where(Character.campaign_id == campaign_id)
             ).all()

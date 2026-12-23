@@ -24,16 +24,20 @@ export function skillBonus(character: Sheet, skill: string): number {
   return modifier(character[ability]) + (trained ? proficiency(character.level) : 0);
 }
 
-/** Every skill and saving throw with the hero's bonus; trained ones are marked. */
-export function SkillsList({ character }: { character: Sheet }) {
+export type SkillSheet = { bonuses: Record<string, number>; expertise: string[] };
+
+/** Every skill and saving throw with the hero's bonus; trained ones are marked, Expertise starred. */
+export function SkillsList({ character, sheet }: { character: Sheet; sheet?: SkillSheet }) {
   const trained = list(character.skills_json).map((item) => item.toLowerCase());
+  const expert = (sheet?.expertise ?? []).map((item) => item.toLowerCase());
   const saves = list(character.saves_json).map((item) => item.toLowerCase());
   return (
     <div className="skills-list">
       <ul aria-label="Skills">
         {Object.keys(SKILL_ABILITY).map((skill) => (
           <li key={skill} className={trained.includes(skill.toLowerCase()) ? "proficient" : undefined}>
-            <span>{skill}</span><b>{signed(skillBonus(character, skill))}</b>
+            <span>{skill}{expert.includes(skill.toLowerCase()) && <abbr title="Expertise: double proficiency"> ★</abbr>}</span>
+            <b>{signed(sheet?.bonuses[skill] ?? skillBonus(character, skill))}</b>
           </li>
         ))}
       </ul>

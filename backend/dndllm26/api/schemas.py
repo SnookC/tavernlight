@@ -396,6 +396,7 @@ class CampaignDetailOut(BaseModel):
     deeds: list[dict[str, object]] = []
     dice_log: dict[str, object] = {}
     features: dict[str, list[str]] = {}
+    skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
     adventure: dict[str, str] | None = None
     clock: dict[str, object] = {}
