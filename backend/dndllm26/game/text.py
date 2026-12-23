@@ -293,3 +293,31 @@ def clean_roll_text(value: Any, fallback: str) -> str:
     if not text or any(fragment in text.casefold() for fragment in blocked):
         text = fallback
     return text[:180]
+
+
+# Things a hero can strike, kick or shoot at without starting a fight.
+_HARMLESS_STRIKE = re.compile(
+    r"\b(?:strike|strikes|striking|kick|kicks|punch|punches|hit|hits|shoot|shoots|fire at|"
+    r"attack|attacks|smash|smashes|stab|stabs|slash|slashes)\s+"
+    r"(?:at\s+)?(?:a|an|the|my|his|her|its|their|this|that|some)?\s*(?:\w+\s+)?"
+    r"(?:match|matches|gong|bell|drum|door|doors|dough|target|targets|apple|wall|lock|chest|"
+    r"anvil|tree|rock|stone|ball|dummy|post|barrel|crate|window|flint|deal|bargain|pose|"
+    r"balance|nail|log|bale|sack|lever|switch|button|ice|ground|floor|table|bottle|jar|"
+    r"lantern|torch|rope|chain|bars|grate)\b",
+    re.IGNORECASE,
+)
+
+
+_THINGS = _HARMLESS_STRIKE.pattern.rsplit("(?:match|", 1)[1]
+# "I shoot an arrow at the apple", "I throw a stone at the bell".
+_HARMLESS_SHOT = re.compile(
+    r"\b(?:shoot|shoots|fire|fires|loose|looses|throw|throws|hurl|hurls)\s+(?:a|an|the|my)?\s*"
+    r"\w+\s+at\s+(?:a|an|the|my|this|that)?\s*(?:\w+\s+)?(?:match|" + _THINGS,
+    re.IGNORECASE,
+)
+
+
+def harmless_strike(action: str) -> bool:
+    """True when the move hits a thing, not a creature ("I strike a match", "I kick the door")."""
+    text = action or ""
+    return bool(_HARMLESS_STRIKE.search(text) or _HARMLESS_SHOT.search(text))

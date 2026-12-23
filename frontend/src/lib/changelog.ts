@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.8",
+    title: "Doors aren't foes",
+    items: [
+      "Striking a match, kicking a door open, punching dough or shooting at a target could start a fight with a bandit out of nowhere when the model's rules reply couldn't be used. Hitting things is no longer treated as attacking someone; hitting a person or a monster still starts the fight."
+    ]
+  },
+  {
     version: "0.96.7",
     title: "Shop when you ask to",
     items: [

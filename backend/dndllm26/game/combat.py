@@ -351,8 +351,12 @@ def assess_combat(
     context_text: str = "",
 ) -> CombatAssessment:
     """Combine deterministic evidence with model hints; model output is never the sole gate."""
-    committed = bool(_COMMITTED_ACTION_RE.search(action)) and not bool(
-        _PREPARATORY_ACTION_RE.search(action)
+    from dndllm26.game.text import harmless_strike
+
+    committed = (
+        bool(_COMMITTED_ACTION_RE.search(action))
+        and not bool(_PREPARATORY_ACTION_RE.search(action))
+        and not harmless_strike(action)
     )
     npc_attack = bool(narration and _NPC_ATTACK_RE.search(narration))
     if not committed and not npc_attack:

@@ -6,7 +6,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
 from dndllm26.game.dice import normalize_formula
-from dndllm26.game.text import clean_choice_list, clean_choice_value, clean_roll_text
+from dndllm26.game.text import (
+    clean_choice_list,
+    clean_choice_value,
+    clean_roll_text,
+    harmless_strike,
+)
 
 
 EnemyKey = Literal[
@@ -229,8 +234,10 @@ def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> Rol
         "accept the duel",
     )
     preparatory = ("look for an opening", "wait for an opening", "prepare", "ready")
-    if any(word in lower for word in combat_words) and not any(
-        phrase in lower for phrase in preparatory
+    if (
+        any(word in lower for word in combat_words)
+        and not any(phrase in lower for phrase in preparatory)
+        and not harmless_strike(action)
     ):
         target_names: list[str] = []
         for raw_npc in known_npcs:
