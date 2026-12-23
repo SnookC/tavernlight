@@ -608,6 +608,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
     "dodge": {"label": "Dodge", "kind": "condition", "target": "self", "condition": "dodging"},
     "shove": {"label": "Shove", "kind": "shove", "target": "enemy"},
     "grapple": {"label": "Grapple", "kind": "grapple", "target": "enemy"},
+    "disengage": {"label": "Disengage", "kind": "move", "target": "none"},
     "hold_person": {
         "label": "Hold Person",
         "kind": "condition",

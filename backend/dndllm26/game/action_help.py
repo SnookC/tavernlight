@@ -107,6 +107,11 @@ def describe_action(key: str) -> str:
             "turn, everyone hits it more easily and a rogue gets a Sneak Attack opening. Too-big "
             "foes like giants, trolls and dragons can't be shoved."
         )
+    if key == "disengage":
+        return (
+            "Spend your action backing carefully out of the front line to the back lane: foes "
+            "there don't get a parting swing at you, as they would if you just Changed Lane."
+        )
     if key == "grapple":
         return (
             "Athletics check to grab a foe (DC 10 + its toughness). While you hold it, it has to "

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.54.1",
+    title: "Disengage",
+    items: ["Anyone in the front line can now Disengage: spend your action to back out to the rear without the foes there getting a parting swing at you."]
+  },
+  {
     version: "0.54.0",
     title: "Groups remember you",
     items: [

@@ -434,6 +434,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "dodge",
                     "shove",
                     "grapple",
+                    "disengage",
                     "flee",
                     *CLASSES[character.character_class]["actions"],
                     *SUBCLASS_ACTIONS.get(subclass_of(character.resources_json) or "", ()),
@@ -453,7 +454,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ]
             bonus_spent = bool(_resources_of(protagonist).get("bonus_used"))
             for action_id in dict.fromkeys(action_ids):
-                if action_id == "move_lane" and "restrained" in _conditions(protagonist):
+                if action_id in {"move_lane", "disengage"} and "restrained" in _conditions(
+                    protagonist
+                ):
+                    continue
+                if action_id == "disengage" and protagonist.lane != "front":
                     continue
                 if bonus_spent and action_id in BONUS_ACTIONS:
                     continue
@@ -1001,7 +1006,11 @@ def prepare_combat_action(
         action_id = scroll_spell
     definition = COMBAT_ACTIONS[action_id]
     target = session.get(Combatant, target_id) if target_id else None
-    if action_id == "move_lane":
+    if action_id == "disengage":
+        if actor.lane != "front":
+            raise ConflictError("Disengage is for backing out of the front line.")
+        destination_lane = "back"
+    if action_id in {"move_lane", "disengage"}:
         if "restrained" in _conditions(actor):
             raise ConflictError("A restrained combatant cannot change lanes.")
         if destination_lane not in {"front", "back"}:
@@ -1310,7 +1319,11 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     session.add(mover)
                 session.add_all(everyone)
         actor.lane = destination
-        events.append(f"{actor.name} moves to the {actor.lane} lane.")
+        events.append(
+            f"{actor.name} backs carefully out of reach, to the back lane."
+            if action_id == "disengage"
+            else f"{actor.name} moves to the {actor.lane} lane."
+        )
     elif kind == "heal" and (target or definition.get("target") == "party"):
         healing_total = roll.total + (
             _character_level(session, actor) if action_id in {"second_wind", "lay_on_hands"} else 0

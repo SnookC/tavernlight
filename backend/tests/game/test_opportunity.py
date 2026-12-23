@@ -82,3 +82,38 @@ def test_changing_lane_in_a_real_fight_draws_the_swing(engine) -> None:
         events = apply_combat_roll(session, pending.id, roll)
     assert any("parting swing" in e for e in events)
     assert any("moves to the back lane" in e for e in events)
+
+
+def test_disengaging_steps_back_without_the_swing(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.db.models import DiceRoll
+    from dndllm26.game.combat import apply_combat_roll, encounter_detail, prepare_combat_action
+    from tests.game.test_barbarian_paladin import _fight
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=3)
+        detail = encounter_detail(session, encounter.campaign_id)
+        assert "disengage" in [a["id"] for a in detail["legal_actions"]]
+        pending, _ = prepare_combat_action(
+            session,
+            campaign_id=encounter.campaign_id,
+            encounter_id=encounter.id,
+            idempotency_key="careful-step-back",
+            action_id="disengage",
+            target_id=None,
+            destination_lane=None,
+        )
+        roll = DiceRoll(
+            campaign_id=encounter.campaign_id, pending_roll_id=pending.id, formula=pending.formula,
+            rolls_json="[10]", total=10, dc=pending.dc, outcome="success", reason=pending.reason,
+        )  # fmt: skip
+        session.add(roll)
+        session.flush()
+        events = apply_combat_roll(session, pending.id, roll)
+        after = encounter_detail(session, encounter.campaign_id)
+    assert not any("parting swing" in e for e in events)
+    assert any("backs carefully out" in e for e in events)
+    hero = next(c for c in after["combatants"] if c["side"] == "party")
+    assert hero["lane"] == "back"
+    assert "disengage" not in [a["id"] for a in after["legal_actions"]]  # already at the back
