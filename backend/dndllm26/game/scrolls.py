@@ -26,6 +26,7 @@ SCROLLS: tuple[str, ...] = (
     "shield",
     "scorching_ray",
     "web",
+    "hold_person",
     "shatter",
     "fireball",
     "lightning_bolt",

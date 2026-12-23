@@ -1011,6 +1011,8 @@ def prepare_combat_action(
             or target.defeated
         ):
             raise ValidationError("Choose a valid enemy target.")
+        if action_id == "hold_person" and enemy_key(target) not in _PEOPLE:
+            raise ValidationError(f"Hold Person only works on people, not on {target.name}.")
         if action_id == "shove" and shove_dc(target) is None:
             raise ValidationError(f"{target.name} is far too big to shove.")
         if action_id == "sneak_attack" and not sneak_attack_ready(
@@ -1358,6 +1360,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     )
             for recipient in targets:
                 _add_condition(recipient, str(definition["condition"]))
+                if action_id == "hold_person" and recipient is not None:
+                    held = _resources_of(recipient)
+                    held["held_dc"] = actor.save_dc
+                    recipient.resources_json = json.dumps(held)
                 session.add(recipient)
             events.append(f"{definition['label']} takes effect.")
             if action_id in CONCENTRATION:
@@ -1668,6 +1674,9 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             _remove_condition(actor, "prone")
             events.append(f"{actor.name} gets back up.")
             session.add(actor)
+        if actor.side == "enemy" and held_turn(actor, events):
+            session.add(actor)
+            continue
         if actor.side == "enemy" and "stunned" in _conditions(actor):
             _remove_condition(actor, "stunned")
             events.append(f"{actor.name} is stunned and loses the turn.")
@@ -2736,8 +2745,52 @@ def undead_fortitude(
 
 
 CONCENTRATION = frozenset(
-    {"bless", "hex", "hunters_mark", "web", "faerie_fire", "confusion", "hypnotic_pattern"}
+    {
+        "bless",
+        "hex",
+        "hunters_mark",
+        "web",
+        "faerie_fire",
+        "confusion",
+        "hypnotic_pattern",
+        "hold_person",
+    }
 )
+HOLD_DC = 13
+_PEOPLE = frozenset(
+    {
+        "bandit",
+        "bandit_captain",
+        "bugbear",
+        "cultist",
+        "gnoll",
+        "goblin",
+        "guard",
+        "hobgoblin",
+        "kobold",
+        "lizardfolk",
+        "mage",
+        "orc",
+        "priest",
+        "thug",
+        "veteran",
+    }
+)
+
+
+def held_turn(foe: Combatant, events: list[str], *, dice: RandomSource | None = None) -> bool:
+    """A foe caught by Hold Person loses its turn, then makes a Wisdom save to break free.
+    True if the foe was held (its turn is lost)."""
+    if "paralyzed" not in _conditions(foe):
+        return False
+    events.append(f"{foe.name} is held fast and can't act.")
+    dc = int(_resources_of(foe).get("held_dc", HOLD_DC))
+    if roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe) >= dc:
+        _remove_condition(foe, "paralyzed")
+        events.append(f"{foe.name} breaks free of the spell.")
+    return True
+
+
 CON_SAVE_CLASSES = frozenset({"Barbarian", "Fighter", "Sorcerer"})
 
 

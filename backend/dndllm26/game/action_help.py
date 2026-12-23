@@ -29,6 +29,8 @@ _NOTES = {
     "cunning_action": " Slips away without drawing a parting swing.",
     "sleep": " Only works on a foe with about 22 HP or less left (5d8); a hit wakes it.",
     "web": " The foe may shake it off with a save.",
+    "hold_person": " People only (not beasts or monsters); a held foe loses its turns, is easier to "
+    "hit, and tries to break free each turn.",
     "wild_shape": " A wolf, then a black bear from level 4 and a brown bear from level 8.",
 }
 _TARGETS = {

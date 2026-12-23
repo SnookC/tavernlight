@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.49.0",
+    title: "Hold Person",
+    items: ["New spell for clerics, bards, wizards, sorcerers, warlocks and druids from level 3: Hold Person. A person (not a beast or monster) who fails a Wisdom save is paralysed: it loses its turns, everyone hits it more easily, and rogues get a Sneak Attack opening. It tries to break free each turn, and the spell needs concentration. It can turn up on scrolls too."]
+  },
+  {
     version: "0.48.1",
     title: "Monsters crit too",
     items: ["As in the rules, a monster's (or companion's) natural 20 is now a critical hit that rolls extra damage dice, and a natural 1 always misses, however weak your armour."]
