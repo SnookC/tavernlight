@@ -131,3 +131,20 @@ def test_no_patching_up_in_the_middle_of_a_fight(engine) -> None:
         assert heal_options(session, campaign_id) == []
         with pytest.raises(ConflictError, match="fight"):
             field_heal(session, campaign_id, cleric.id, "cure_wounds", hero.id)
+
+
+def test_a_level_eleven_cleric_can_cast_heal_between_fights(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        hero, cleric = protagonist(session, campaign_id), _cleric(session, campaign_id)
+        methods = {(o["healer_id"], o["method"]) for o in heal_options(session, campaign_id)}
+        assert (cleric.id, "heal") not in methods  # not before level 11
+        cleric.level = 11
+        hero.max_hp, hero.current_hp = 120, 10
+        session.add_all([cleric, hero])
+        session.commit()
+        methods = {(o["healer_id"], o["method"]) for o in heal_options(session, campaign_id)}
+        assert (cleric.id, "heal") in methods
+        message = field_heal(session, campaign_id, cleric.id, "heal", hero.id)
+        session.refresh(hero)
+        assert hero.current_hp >= 65 and "Heal" in message

@@ -3802,6 +3802,7 @@ def enemy_heals(
 
 
 HEALING_SPELLS = ("cure_wounds", "healing_word")
+DEEP_WOUND = 50  # missing this many HP, a companion who knows Heal casts it
 
 
 def companion_heals(
@@ -3827,15 +3828,21 @@ def companion_heals(
         return False
     if _divine_spark(session, character, actor, hurt, events):
         return True
-    spell = next(
-        (name for name in HEALING_SPELLS if name in CLASSES[character.character_class]["actions"]),
-        None,
-    )
-    if spell is None:
-        return False
     resources = normalise_resources(
         character.character_class, character.level, json.loads(character.resources_json or "{}")
     )
+    worst = min(hurt, key=lambda item: item.current_hp / item.max_hp)
+    known = CLASSES[character.character_class]["actions"]
+    spell = (
+        "heal"
+        if "heal" in known
+        and character.level >= int(COMBAT_ACTIONS["heal"]["min_level"])
+        and worst.max_hp - worst.current_hp >= DEEP_WOUND
+        and slot_for(resources.get("spell_slots", {}), "6")
+        else next((name for name in HEALING_SPELLS if name in known), None)
+    )
+    if spell is None:
+        return False
     slot = slot_for(resources.get("spell_slots", {}), str(COMBAT_ACTIONS[spell]["spell_level"]))
     if slot is None:
         return False

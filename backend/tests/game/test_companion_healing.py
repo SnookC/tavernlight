@@ -89,3 +89,34 @@ def test_a_seasoned_cleric_companion_heals_with_divine_spark_before_a_slot(engin
         session.refresh(cleric)
         stored = json.loads(cleric.resources_json)
         assert stored["class_uses"]["turn_undead"] == 1 and stored["spell_slots"]["1"] == 3
+
+
+def test_a_high_level_cleric_casts_heal_on_a_deep_wound(engine) -> None:
+    """Cure Wounds barely dents a 150 HP fighter's wounds; a level 11 cleric reaches for Heal."""
+    with Session(engine) as session:
+        cleric, me, hurt = _setup(session)
+        cleric.level = 11
+        cleric.resources_json = json.dumps(
+            {**json.loads(cleric.resources_json), "class_uses": {"turn_undead": 0}}
+        )
+        session.add(cleric)
+        hurt.max_hp, hurt.current_hp = 150, 20
+        session.commit()
+        events: list[str] = []
+        assert companion_heals(session, me, [me, hurt], events) is True
+        assert any("casts Heal" in e for e in events), events
+        assert hurt.current_hp >= 75
+
+
+def test_a_small_wound_still_gets_cure_wounds(engine) -> None:
+    with Session(engine) as session:
+        cleric, me, hurt = _setup(session)
+        cleric.level = 11
+        cleric.resources_json = json.dumps(
+            {**json.loads(cleric.resources_json), "class_uses": {"turn_undead": 0}}
+        )
+        session.add(cleric)
+        session.commit()
+        events: list[str] = []
+        assert companion_heals(session, me, [me, hurt], events) is True
+        assert not any("casts Heal" in e for e in events), events

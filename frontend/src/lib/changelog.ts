@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.95.1",
+    title: "Heal where it matters",
+    items: [
+      "A companion cleric or druid of level 11 or more casts Heal on a friend missing 50 or more hit points, instead of a Cure Wounds that barely dents the wound.",
+      "Heal can also be cast between fights from the healing dialog."
+    ]
+  },
+  {
     version: "0.95.0",
     title: "Spells for the big slots",
     items: [

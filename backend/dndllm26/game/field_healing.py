@@ -19,8 +19,8 @@ from dndllm26.game.upcast import upcast_formula
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.subclasses import heal_bonus, subclass_of
 
-SPELLS = ("cure_wounds", "healing_word")
-SCROLL_METHODS = tuple(f"scroll_{spell}" for spell in SPELLS)
+SPELLS = ("cure_wounds", "healing_word", "heal")
+SCROLL_METHODS = tuple(f"scroll_{spell}" for spell in ("cure_wounds", "healing_word"))
 METHODS = ("potion", "greater_potion", *SPELLS, "lay_on_hands", *SCROLL_METHODS)
 POTIONS = {"potion": ("2d4+2", 10, False), "greater_potion": ("4d4+4", 20, True)}
 
