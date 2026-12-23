@@ -61,6 +61,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
       "Your Weapon Attack uses your chosen weapon: its damage (a greataxe 1d12, a dagger 1d4) plus your Strength or Dexterity bonus. Carrying more than one? Pick with Fights with under Inventory on the Party tab, between fights.",
       "Fighters, barbarians, paladins, rangers and rogues (companions too) know their weapon's mastery. A longsword saps the foe (−2 to its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
+      "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Stepping back from the front line to the back gives a foe in the front line a parting swing at you. A rogue's Cunning Action and Misty Step slip away without it.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
       "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too.",

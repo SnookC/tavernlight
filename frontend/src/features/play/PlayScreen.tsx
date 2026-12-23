@@ -97,7 +97,7 @@ export function PlayScreen({
   onSetAction: (value: string) => void;
   onSubmitAction: (content: string) => Promise<void>;
   onSubmitCombatAction: (encounterId: number, actionId: string, targetId: number | null,
-    destinationLane?: "front" | "back" | null) => Promise<void>;
+    destinationLane?: "front" | "back" | null, slotLevel?: number | null) => Promise<void>;
   onResolvePendingRoll: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
   onGenerateOpening: () => Promise<void>;
   onRetry: () => Promise<void>;
@@ -999,7 +999,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   disabled: boolean;
   classes?: Record<number, string>;
   onAct: (encounterId: number, actionId: string, targetId: number | null,
-    destinationLane?: "front" | "back" | null) => Promise<void>;
+    destinationLane?: "front" | "back" | null, slotLevel?: number | null) => Promise<void>;
 }) {
   const [targetId, setTargetId] = useState<number | null>(
     encounter.combatants.find((combatant) => combatant.side === "enemy" && !combatant.defeated)?.id ?? null
@@ -1007,6 +1007,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
   const [allyTargetId, setAllyTargetId] = useState<number | null>(encounter.protagonist_combatant_id);
   const [selectedSide, setSelectedSide] = useState<"party" | "enemy">("enemy");
   const [destinationLane, setDestinationLane] = useState<"front" | "back">("front");
+  const [slotChoice, setSlotChoice] = useState<Record<string, number>>({});
   const actionButtons = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => {
     // Number keys 1-9 pick fight actions, unless you are typing somewhere.
@@ -1098,11 +1099,18 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
           const isMovement = movementActions.has(action.id);
           const actionTarget = action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null;
           const targetName = encounter.combatants.find((combatant) => combatant.id === actionTarget)?.name;
-          return <div className={`combat-action-control${isMovement ? " movement" : ""}`} key={action.id}>
+          const choosesSlot = Boolean(action.slot_levels && action.slot_levels.length > 1);
+          return <div className={`combat-action-control${isMovement || choosesSlot ? " movement" : ""}`} key={action.id}>
             {isMovement && <label className="lane-choice"><span>Destination</span><select value={destinationLane}
               disabled={disabled} onChange={(event) => setDestinationLane(event.target.value as "front" | "back")}
               aria-label={`${action.label} destination`}>
               <option value="front">Front lane</option><option value="back">Back lane</option>
+            </select></label>}
+            {action.slot_levels && action.slot_levels.length > 1 && <label className="lane-choice"><span>Cast at</span><select
+              value={slotChoice[action.id] ?? action.slot_levels[0]} disabled={disabled}
+              onChange={(event) => setSlotChoice((current) => ({ ...current, [action.id]: Number(event.target.value) }))}
+              aria-label={`${action.label} slot level`}>
+              {action.slot_levels.map((level) => <option key={level} value={level}>Level {level}</option>)}
             </select></label>}
             <button type="button" ref={(element) => { actionButtons.current[index] = element; }}
               aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
@@ -1112,7 +1120,8 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
               onClick={() => void onAct(encounter.id, action.id,
                 action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null,
                 isMovement
-                ? destinationLane : null)}>
+                ? destinationLane : null,
+                action.slot_levels && action.slot_levels.length > 1 ? (slotChoice[action.id] ?? null) : null)}>
               <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
               <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
               {targetName && <small className="action-target">Target: {targetName}</small>}

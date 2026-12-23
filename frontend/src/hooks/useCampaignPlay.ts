@@ -257,7 +257,8 @@ export function useCampaignPlay(
         const body = operation.kind === "action"
           ? { content: operation.content }
           : operation.kind === "combat"
-            ? { action_id: operation.actionId, target_id: operation.targetId, destination_lane: operation.destinationLane }
+            ? { action_id: operation.actionId, target_id: operation.targetId, destination_lane: operation.destinationLane,
+                ...(operation.slotLevel ? { slot_level: operation.slotLevel } : {}) }
             : operation.kind === "roll" && (operation.useInspiration || operation.manualRolls)
               ? {
                   ...(operation.useInspiration ? { use_inspiration: true } : {}),
@@ -375,11 +376,12 @@ export function useCampaignPlay(
     encounterId: number,
     actionId: string,
     targetId: number | null,
-    destinationLane: "front" | "back" | null = null
+    destinationLane: "front" | "back" | null = null,
+    slotLevel: number | null = null
   ) => {
     if (!campaignId || state.streaming || state.pendingRoll || state.retry) return;
     await runOperation({ kind: "combat", campaignId, encounterId, actionId, targetId,
-      destinationLane, idempotencyKey: createIdempotencyKey() }, false);
+      destinationLane, slotLevel, idempotencyKey: createIdempotencyKey() }, false);
   }, [campaignId, runOperation, state.pendingRoll, state.retry, state.streaming]);
 
   const retry = useCallback(async () => {

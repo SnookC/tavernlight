@@ -44,6 +44,7 @@ async def combat_action_stream(
             action_id=payload.action_id,
             target_id=payload.target_id,
             destination_lane=payload.destination_lane,
+            slot_level=payload.slot_level,
         )
     emitter = SseEmitter(request.state.request_id, campaign_id)
 

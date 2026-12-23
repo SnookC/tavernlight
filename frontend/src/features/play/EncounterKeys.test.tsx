@@ -28,9 +28,9 @@ test("number keys pick fight actions", () => {
   render(<EncounterPanel encounter={encounter} disabled={false} onAct={onAct} />);
   expect(screen.getByRole("button", { name: /Weapon Attack/ })).toHaveTextContent("1");
   fireEvent.keyDown(window, { key: "2" });
-  expect(onAct).toHaveBeenCalledWith(3, "dodge", null, null);
+  expect(onAct).toHaveBeenCalledWith(3, "dodge", null, null, null);
   fireEvent.keyDown(window, { key: "1" });
-  expect(onAct).toHaveBeenLastCalledWith(3, "weapon_attack", 11, null);
+  expect(onAct).toHaveBeenLastCalledWith(3, "weapon_attack", 11, null, null);
 });
 
 test("number keys do nothing while typing or when the panel is busy", () => {
@@ -61,4 +61,17 @@ test("the whole fight can be read back", async () => {
     log: ["Mira hits Bandit for 4 damage.", "Bandit ducks."] }} disabled={false} onAct={vi.fn(async () => undefined)} />);
   await user.click(screen.getByText("Whole fight (2 lines)"));
   expect(screen.getByRole("list", { name: "Whole fight" })).toHaveTextContent("Mira hits Bandit for 4 damage.");
+});
+
+test("a spell can be cast with a higher slot", () => {
+  const onAct = vi.fn(async () => undefined);
+  const withSpell: Encounter = {
+    ...encounter,
+    legal_actions: [{ id: "magic_missile", label: "Magic Missile", requires_target: true, target_type: "enemy",
+      description: "Auto damage", resource: "Level 1 slot · 4 remaining", slot_levels: [1, 2, 3] }]
+  };
+  render(<EncounterPanel encounter={withSpell} disabled={false} onAct={onAct} />);
+  fireEvent.change(screen.getByLabelText("Magic Missile slot level"), { target: { value: "3" } });
+  fireEvent.click(screen.getByRole("button", { name: /Magic Missile/ }));
+  expect(onAct).toHaveBeenCalledWith(3, "magic_missile", 11, null, 3);
 });

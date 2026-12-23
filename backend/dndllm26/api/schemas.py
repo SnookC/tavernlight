@@ -148,6 +148,7 @@ class CombatAction(BaseModel):
     action_id: str = Field(min_length=1, max_length=80)
     target_id: int | None = Field(default=None, gt=0)
     destination_lane: Literal["front", "back"] | None = None
+    slot_level: int | None = Field(default=None, ge=1, le=9)
 
 
 AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]

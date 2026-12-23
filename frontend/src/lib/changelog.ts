@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.38.1",
+    title: "Choose your slot",
+    items: ["Spells that grow stronger with a higher slot now have a Cast at picker on their fight button, so you can choose to throw a level 3 Magic Missile or a bigger Cure Wounds when it matters. Left alone, it uses the lowest free slot as before."]
+  },
+  {
     version: "0.38.0",
     title: "Upcasting",
     items: [

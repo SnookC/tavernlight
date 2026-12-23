@@ -486,6 +486,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     continue
                 target_type = str(definition.get("target", "none"))
                 resource_label = None
+                slot_levels: list[int] = []
                 if spell_level and slot is not None:
                     resource_label = (
                         f"Level {slot} slot · "
@@ -493,6 +494,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     )
                     if int(slot) > int(spell_level) and action_id in UPCAST:
                         resource_label += f" · stronger at level {slot}"
+                    if action_id in UPCAST or action_id == "sleep":
+                        slot_levels = sorted(
+                            int(key)
+                            for key, left in resources.get("spell_slots", {}).items()
+                            if int(key) >= int(spell_level) and int(left) > 0
+                        )
                 elif definition.get("uses"):
                     resource_label = (
                         f"{resources.get('class_uses', {}).get(action_id, 0)} uses remaining"
@@ -521,6 +528,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             else ""
                         ),
                         "resource": resource_label,
+                        **({"slot_levels": slot_levels} if len(slot_levels) > 1 else {}),
                     }
                 )
     summary = None
@@ -865,11 +873,13 @@ def prepare_combat_action(
     action_id: str,
     target_id: int | None,
     destination_lane: str | None,
+    slot_level: int | None = None,
 ) -> tuple[PendingRoll, bool]:
     playable_campaign(session, campaign_id)
     canonical_payload = json.dumps(
         {
             "action_id": action_id,
+            **({"slot_level": slot_level} if slot_level else {}),
             "destination_lane": destination_lane,
             "encounter_id": encounter_id,
             "target_id": target_id,
@@ -955,6 +965,14 @@ def prepare_combat_action(
     upcast = 0
     if spell_level and not scroll_spell:
         slot = slot_for(resources.get("spell_slots", {}), spell_level)
+        if slot_level:
+            chosen = str(slot_level)
+            if (
+                slot_level < int(spell_level)
+                or int(resources.get("spell_slots", {}).get(chosen, 0)) <= 0
+            ):
+                raise ValidationError("You have no free slot of that level for this spell.")
+            slot = chosen
         if slot is None:
             raise ValidationError("No spell slot remains for that action.")
         resources["spell_slots"][slot] -= 1

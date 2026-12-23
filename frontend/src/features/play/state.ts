@@ -28,6 +28,7 @@ export type RetryOperation =
       actionId: string;
       targetId: number | null;
       destinationLane: "front" | "back" | null;
+      slotLevel?: number | null;
       idempotencyKey: string;
     };
 

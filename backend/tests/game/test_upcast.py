@@ -82,3 +82,41 @@ def test_patch_up_with_a_higher_slot_heals_more(engine) -> None:
         session.commit()
         message = field_heal(session, cid, cleric.id, "cure_wounds", hero.id, dice=Fixed())
     assert "+8 HP" in message or "+11 HP" in message  # 2d8 at 4s (+ the cleric's bonus, if any)
+
+
+def test_the_player_can_choose_to_cast_with_a_higher_slot(engine) -> None:
+    import json
+
+    import pytest
+    from sqlmodel import Session
+
+    from dndllm26.core.errors import ValidationError
+    from dndllm26.game.combat import encounter_detail, prepare_combat_action
+    from tests.game.test_barbarian_paladin import _fight
+
+    with Session(engine) as session:
+        encounter, me = _fight(session, "Wizard", level=5)
+        detail = encounter_detail(session, encounter.campaign_id)
+        missile = next(a for a in detail["legal_actions"] if a["id"] == "magic_missile")
+        assert missile["slot_levels"] == [1, 2, 3]
+        foe = next(c for c in detail["combatants"] if c["side"] == "enemy")
+
+        def cast(key: str, level: int | None):
+            return prepare_combat_action(
+                session,
+                campaign_id=encounter.campaign_id,
+                encounter_id=encounter.id,
+                idempotency_key=key,
+                action_id="magic_missile",
+                target_id=foe["id"],
+                destination_lane=None,
+                slot_level=level,
+            )
+
+        with pytest.raises(ValidationError):
+            cast("too-high-slot", 4)
+        pending, _ = cast("chosen-slot", 3)
+        assert pending.formula == "5d4+5"
+        session.refresh(me)
+        slots = json.loads(me.resources_json)["spell_slots"]
+        assert slots["3"] == 1 and slots["1"] == 4

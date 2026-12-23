@@ -359,6 +359,7 @@ export type CombatActionOption = {
   target_type: "enemy" | "ally" | "self" | "party" | "none";
   description: string;
   resource: string | null;
+  slot_levels?: number[];
 };
 
 export type Encounter = {
