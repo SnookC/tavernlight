@@ -117,3 +117,35 @@ def test_a_held_foe_cannot_run_and_is_taken_captive(engine) -> None:
         resources = json.loads(foes[1].resources_json)
     assert resources.get("surrendered") is True and not resources.get("fled")
     assert any("pinned" in e and "captive" in e for e in events)
+
+
+def test_shoving_and_grabbing_need_you_in_the_front_line(engine) -> None:
+    import pytest
+    from sqlmodel import select
+
+    from dndllm26.core.errors import ConflictError, ValidationError
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
+        me.lane = "back"
+        session.add(me)
+        session.commit()
+        detail = encounter_detail(session, encounter.campaign_id)
+        ids = {a["id"] for a in detail["legal_actions"]}
+        assert not {"shove", "grapple"} & ids
+        foe = next(c for c in detail["combatants"] if c["side"] == "enemy")
+        with pytest.raises((ConflictError, ValidationError)):
+            prepare_combat_action(
+                session,
+                campaign_id=encounter.campaign_id,
+                encounter_id=encounter.id,
+                idempotency_key="reach-from-back",
+                action_id="grapple",
+                target_id=foe["id"],
+                destination_lane=None,
+            )

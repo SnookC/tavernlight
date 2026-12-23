@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.59.1",
+    title: "Hands-on needs reach",
+    items: ["Shove and Grapple now only show up when you're in the front line, since you have to be close enough to lay hands on the foe."]
+  },
+  {
     version: "0.59.0",
     title: "Anyone can Hide",
     items: [

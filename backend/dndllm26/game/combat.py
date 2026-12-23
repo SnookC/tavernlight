@@ -476,6 +476,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     continue
                 if bonus_spent and action_id in BONUS_ACTIONS:
                     continue
+                if action_id in {"shove", "grapple"} and protagonist.lane != "front":
+                    continue
                 if action_id in {"shove", "grapple"} and not any(
                     shove_dc(item) is not None
                     for item in combatants
@@ -1048,6 +1050,8 @@ def prepare_combat_action(
         scroll_spell = wand_spell  # fired from an item: no slot, no bonus-action rules
     definition = COMBAT_ACTIONS[action_id]
     target = session.get(Combatant, target_id) if target_id else None
+    if action_id in {"shove", "grapple"} and actor.lane != "front":
+        raise ConflictError("You need to be in the front line to lay hands on a foe.")
     if action_id == "hide" and actor.lane != "back":
         raise ConflictError("There's nowhere to hide in the thick of the front line.")
     if action_id == "disengage":
