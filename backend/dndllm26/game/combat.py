@@ -4550,7 +4550,12 @@ def companion_cantrip_miss(
     spell = COMPANION_CANTRIPS.get(character_class)
     if not spell:
         return False
-    events.append(f"{name}'s {spell} misses {target.name}.")
+    if spell == "Sacred Flame":
+        events.append(f"{target.name} dodges the Sacred Flame {name} calls down.")
+    elif spell == "Vicious Mockery":
+        events.append(f"{target.name} shrugs off {name}'s Vicious Mockery.")
+    else:
+        events.append(f"{name}'s {spell} misses {target.name}.")
     return True
 
 

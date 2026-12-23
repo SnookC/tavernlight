@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.92.3",
+    title: "Know before you buy",
+    items: [
+      "The Market marks armour, shields and weapons the shopper isn't trained for (\"Not trained\"), and asks a second time before buying one. Armour you aren't trained for adds nothing to your AC: a monk once paid 5 gp for padded armour that did nothing.",
+      "Cheap goods fetch at least a copper apiece: selling a torch no longer pays \"0 cp\".",
+      "When a companion's Sacred Flame or Vicious Mockery fails, the foe dodges or shrugs it off, rather than being \"missed\" (those spells are saves, not attacks)."
+    ]
+  },
+  {
     version: "0.92.2",
     title: "Every campaign, and a way to find it",
     items: [

@@ -90,3 +90,18 @@ test("selling what a hero is wearing or wielding asks twice", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Yes, sell one dagger for 1 gp" }));
   expect(onSell).toHaveBeenCalledWith(1, "dagger", 1);
 });
+
+test("gear the shopper isn't trained for is marked and asks twice", async () => {
+  const monk = view(2000);
+  monk.heroes[0] = { ...monk.heroes[0]!, untrained: ["longsword"] };
+  const onBuy = vi.fn().mockResolvedValue("Mira buys longsword for 15 gp.");
+  render(<MarketDialog load={vi.fn().mockResolvedValue(monk)} onBuy={onBuy} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  expect(screen.getByText("Not trained")).toBeInTheDocument();
+  const first = screen.getByRole("button", { name: /Buy longsword, 15 gp/ });
+  await userEvent.click(first);
+  expect(onBuy).not.toHaveBeenCalled();
+  expect(screen.getByText(/Mira isn't trained for this/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /Yes, buy longsword/ }));
+  expect(onBuy).toHaveBeenCalledWith(1, "longsword", 1);
+});

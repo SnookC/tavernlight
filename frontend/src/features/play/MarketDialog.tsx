@@ -13,6 +13,8 @@ export type MarketView = {
     purse_cp: number;
     able: boolean;
     sellable: { item: string; count: number; each: string; in_use?: boolean }[];
+    /** Armour, shields and weapons on sale that this hero isn't trained to use. */
+    untrained?: string[];
   }[];
 };
 
@@ -68,13 +70,13 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
       {view && <>
         <div className="market-controls">
           <label className="rest-dice-field"><span>Shopping for</span>
-            <select value={heroId ?? ""} onChange={(event) => setHeroId(Number(event.target.value))}>
+            <select value={heroId ?? ""} onChange={(event) => { setHeroId(Number(event.target.value)); setConfirming(null); }}>
               {view.heroes.filter((entry) => entry.able).map((entry) =>
                 <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select></label>
           <div className="market-modes" role="group" aria-label="Buy or sell">
-            <button type="button" className="secondary" aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>Buy</button>
-            <button type="button" className="secondary" aria-pressed={mode === "sell"} onClick={() => setMode("sell")}>Sell</button>
+            <button type="button" className="secondary" aria-pressed={mode === "buy"} onClick={() => { setMode("buy"); setConfirming(null); }}>Buy</button>
+            <button type="button" className="secondary" aria-pressed={mode === "sell"} onClick={() => { setMode("sell"); setConfirming(null); }}>Sell</button>
           </div>
         </div>
         {hero && <p className="market-purse">{hero.name}'s purse: {hero.purse}</p>}
@@ -87,13 +89,21 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
             {view.stock.filter((entry) => shelf === "All" || entry.shelf === shelf).map((entry) => {
               const short = !hero || hero.purse_cp < entry.price_cp;
               const label = entry.bundle > 1 ? `${entry.item} (${entry.bundle})` : entry.item;
+              const untrained = Boolean(hero?.untrained?.includes(entry.item));
+              const asking = confirming === `buy:${entry.item}`;
               return <li key={entry.item}>
-                <span>{label}</span>
+                <span>{label}
+                  {untrained && !asking && <small className="market-untrained"> Not trained</small>}
+                  {asking && hero && <small className="market-warning"> {hero.name} isn't trained for this: it won't help {hero.name} in a fight.</small>}</span>
                 <span className="market-price">{entry.price}</span>
                 <button type="button" className="secondary" disabled={busy || short || !(entry.available ?? !closed)}
-                  aria-label={`Buy ${entry.item}, ${entry.price}`}
+                  aria-label={`${asking ? "Yes, buy" : "Buy"} ${entry.item}, ${entry.price}${untrained && !asking ? ", not trained" : ""}`}
                   title={short ? "Not enough coin" : undefined}
-                  onClick={() => void trade(onBuy, entry.item)}>Buy</button>
+                  onClick={() => {
+                    if (untrained && !asking) { setConfirming(`buy:${entry.item}`); return; }
+                    setConfirming(null);
+                    void trade(onBuy, entry.item);
+                  }}>{asking ? "Buy anyway" : "Buy"}</button>
               </li>;
             })}
           </ul>

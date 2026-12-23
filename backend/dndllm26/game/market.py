@@ -313,8 +313,7 @@ def sell(
     )
     if held < quantity:
         raise ConflictError(f"{character.name} doesn't have {_label(name, quantity)} to sell.")
-    # Bundled goods (arrows) sell by the piece at half the bundle's price per piece.
-    paid = (price * quantity // 2) if bundle == 1 else (price * quantity // (2 * bundle))
+    paid = sale_price(price, bundle, quantity)
     character.inventory_json = json.dumps(
         apply_inventory_changes(pack, _coins(paid), [_label(held_name, quantity)])
     )
@@ -327,6 +326,34 @@ def sell(
     _refresh_armour(session, campaign_id, name)
     session.commit()
     return line
+
+
+def untrained_goods(character: Character) -> list[str]:
+    """Armour, shields and weapons on sale that this hero isn't trained to use: armour they
+    aren't trained for adds nothing to their AC, and such a weapon swings without proficiency."""
+    from dndllm26.game.armor import ARMOR, TRAINING
+    from dndllm26.game.weapons import WEAPON_DICE, proficient_with
+
+    training = TRAINING.get(character.character_class, set())
+    names = []
+    for name, _price, shelf, _bundle in STOCK:
+        if name == "shield":
+            bad = "shield" not in training
+        elif name in ARMOR:
+            bad = ARMOR[name][0] not in training
+        elif shelf == "Weapons" and name in WEAPON_DICE:
+            bad = not proficient_with(character, name)
+        else:
+            bad = False
+        if bad:
+            names.append(name)
+    return names
+
+
+def sale_price(price: int, bundle: int, quantity: int) -> int:
+    """Half the price, by the piece for bundled goods (arrows), and never less than a copper a
+    piece: a torch is worth something."""
+    return max(quantity, price * quantity // (2 * bundle))
 
 
 def market_view(session: Session, campaign_id: int) -> dict[str, object]:
@@ -360,7 +387,7 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 {
                     "item": parsed[0],
                     "count": parsed[1],
-                    "each": price_text(price // 2 if bundle == 1 else price // (2 * bundle)),
+                    "each": price_text(sale_price(price, bundle, 1)),
                     "in_use": parsed[0] in in_use,
                 }
             )
@@ -372,6 +399,7 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "purse_cp": purse_copper(character),
                 "able": character.current_hp > 0,
                 "sellable": sellable,
+                "untrained": untrained_goods(character),
             }
         )
     return {

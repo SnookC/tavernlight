@@ -167,3 +167,32 @@ def test_the_inn_takes_guests_at_night_when_the_shops_are_shut(engine) -> None:
         buy(session, cid, hero.id, "a room at the inn")
         with pytest.raises(ConflictError):
             buy(session, cid, hero.id, "rope")
+
+
+def test_cheap_goods_still_fetch_a_copper(engine) -> None:
+    """A torch costs 1 cp; half of that used to round down to a sale "for 0 cp"."""
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["torch (3)"])
+        line = sell(session, cid, hero.id, "torch", 2)
+        assert "for 2 cp" in line, line
+        view = market_view(session, cid)
+        mine = next(h for h in view["heroes"] if h["id"] == hero.id)
+        assert next(s for s in mine["sellable"] if s["item"] == "torch")["each"] == "1 cp"
+
+
+def test_the_market_says_what_a_hero_is_not_trained_for(engine) -> None:
+    """A monk once bought padded armour that did nothing for them: the view now lists the gear
+    each hero isn't trained to use, so the Market can warn before the coin is spent."""
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["20 gp"])
+        hero.character_class = "Monk"
+        session.add(hero)
+        session.commit()
+        mine = next(h for h in market_view(session, cid)["heroes"] if h["id"] == hero.id)
+        assert {"padded armor", "chain mail", "shield", "longsword"} <= set(mine["untrained"])
+        assert "dagger" not in mine["untrained"] and "torch" not in mine["untrained"]
+        hero.character_class = "Fighter"
+        session.add(hero)
+        session.commit()
+        mine = next(h for h in market_view(session, cid)["heroes"] if h["id"] == hero.id)
+        assert mine["untrained"] == []
