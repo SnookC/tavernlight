@@ -60,3 +60,10 @@ test("magic armour adds up the way the game counts it", () => {
 test("a potion of greater healing says how much it heals", () => {
   expect(inventorySlots(["potion of greater healing"])[0]?.description).toBe("Drink it to regain 4d4 + 4 hit points.");
 });
+
+test("a spell scroll gets its own icon and says how to use it", () => {
+  const slot = inventorySlots(["Scroll of Fireball (2)"])[0]!;
+  expect(slot.icon).toBe("tied-scroll");
+  expect(slot.quantity).toBe(2);
+  expect(slot.description).toMatch(/read it in a fight/);
+});

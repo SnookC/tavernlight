@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.magic_items import TREASURE
+from dndllm26.game.scrolls import SCROLL_CARRIERS, SCROLLS, scroll_name
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 # enemy key -> (dice, coin, multiplier); None carries nothing worth taking.
@@ -113,6 +114,11 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
         found.append(TREASURE[roll_formula("1d8", random_source=dice).total - 1])
     if great and roll_formula("1d6", random_source=dice).total >= 5:
         found.append(GREATER_POTION)
+    if (great or SCROLL_CARRIERS.intersection(keys)) and roll_formula(
+        "1d6", random_source=dice
+    ).total == 6:
+        spell = SCROLLS[roll_formula(f"1d{len(SCROLLS)}", random_source=dice).total - 1]
+        found.append(scroll_name(spell))
     return found
 
 

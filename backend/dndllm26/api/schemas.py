@@ -193,7 +193,15 @@ class RollResolveRequest(BaseModel):
 
 class HealRequest(BaseModel):
     healer_id: int
-    method: Literal["potion", "greater_potion", "cure_wounds", "healing_word", "lay_on_hands"]
+    method: Literal[
+        "potion",
+        "greater_potion",
+        "cure_wounds",
+        "healing_word",
+        "lay_on_hands",
+        "scroll_cure_wounds",
+        "scroll_healing_word",
+    ]
     target_id: int
 
 

@@ -36,6 +36,7 @@ const CATALOG: { match: RegExp; icon: string; description: string }[] = [
   { match: /greater healing|potion of greater/, icon: "standing-potion", description: "Drink it to regain 4d4 + 4 hit points." },
   { match: /healing potion|potion of healing/, icon: "standing-potion", description: "Drink it to regain 2d4 + 2 hit points." },
   { match: /potion|elixir|philter/, icon: "magic-potion", description: "A magical draught. Its effect may be unknown." },
+  { match: /^scroll of /, icon: "tied-scroll", description: "A spell scroll. A spellcaster who can cast spells of its level can read it in a fight to cast the spell once, without using a slot." },
   { match: /thieves'? tools|lock ?picks?/, icon: "lockpicks", description: "Picks and files for opening locks and disarming traps." },
   { match: /healer'?s kit|first.?aid/, icon: "first-aid-kit", description: "Bandages and salves. Lets you stabilize a dying ally." },
   { match: /component pouch/, icon: "pouch-with-beads", description: "Odds and ends a spellcaster uses as spell components." },

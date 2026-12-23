@@ -83,6 +83,10 @@ def item_bonuses(entries: Iterable[str]) -> dict[str, int]:
 
 def describe_item(entry: str) -> str:
     """A short note for magic items (empty for ordinary gear)."""
+    from dndllm26.game.scrolls import describe_scroll
+
+    if note := describe_scroll(_name(entry)):
+        return note
     found = _kind(_name(entry))
     if found is None:
         return ""

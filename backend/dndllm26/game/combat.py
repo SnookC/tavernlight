@@ -56,6 +56,8 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
+from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.bosses import (
     DISABLED as BOSS_DISABLED,
     legendary_resistance,
@@ -413,8 +415,30 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     ),
                 ]
             )
+            if protagonist.current_hp > 0:
+                action_ids += [
+                    f"{SCROLL_PREFIX}{spell}"
+                    for spell in scrolls_in_pack(character)
+                    if can_read(character, spell)
+                ]
             for action_id in dict.fromkeys(action_ids):
                 if action_id == "move_lane" and "restrained" in _conditions(protagonist):
+                    continue
+                read = scroll_action(action_id)
+                if read:
+                    spell_def = COMBAT_ACTIONS[read]
+                    target_type = str(spell_def.get("target", "none"))
+                    legal_actions.append(
+                        {
+                            "id": action_id,
+                            "label": f"Read Scroll of {spell_def['label']}",
+                            "target_type": target_type,
+                            "requires_target": target_type in {"enemy", "ally"},
+                            "description": "Casts it once without a spell slot; the scroll "
+                            "crumbles. " + _action_description(spell_def),
+                            "resource_label": f"{scrolls_in_pack(character)[read][1]} in your pack",
+                        }
+                    )
                     continue
                 definition = COMBAT_ACTIONS[action_id]
                 if int(definition.get("min_level", 1)) > character.level:
@@ -851,6 +875,17 @@ def prepare_combat_action(
     character = session.get(Character, actor.character_id)
     if not character:
         raise ConflictError("The protagonist character is unavailable.")
+    scroll_spell = scroll_action(action_id)
+    if scroll_spell:
+        scroll_entry = scrolls_in_pack(character).get(scroll_spell)
+        if not scroll_entry:
+            raise ValidationError("That scroll is no longer in your pack.")
+        character.inventory_json = json.dumps(
+            apply_inventory_changes(
+                json.loads(character.inventory_json or "[]"), [], [scroll_entry[0]]
+            )
+        )
+        action_id = scroll_spell
     definition = COMBAT_ACTIONS[action_id]
     target = session.get(Combatant, target_id) if target_id else None
     if action_id == "move_lane":
@@ -885,7 +920,7 @@ def prepare_combat_action(
         character.character_class, character.level, json.loads(character.resources_json)
     )
     spell_level = str(definition.get("spell_level", ""))
-    if spell_level:
+    if spell_level and not scroll_spell:
         slot = slot_for(resources.get("spell_slots", {}), spell_level)
         if slot is None:
             raise ValidationError("No spell slot remains for that action.")
@@ -928,6 +963,8 @@ def prepare_combat_action(
         "destination_lane": destination_lane,
         "applied": False,
     }
+    if scroll_spell:
+        context["scroll"] = True
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
     if action_id == "reckless_attack":
@@ -1010,6 +1047,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     action_id = context["action_id"]
     definition = COMBAT_ACTIONS[action_id]
     kind = str(definition["kind"])
+    if context.get("scroll"):
+        events.append(
+            f"{actor.name} reads the Scroll of {definition['label']}, and it crumbles to dust."
+        )
     if kind == "death_save":
         natural = int(json.loads(roll.rolls_json)[0])
         if natural == 20:

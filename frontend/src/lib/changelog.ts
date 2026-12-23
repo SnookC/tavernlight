@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.30.0",
+    title: "Spell scrolls",
+    items: [
+      "Spell scrolls can turn up as loot: mages, priests and cultists sometimes carry one, and great foes may guard one. Shops may sell them too, at a price.",
+      "In a fight, a spellcaster who can cast spells of the scroll's level can read it to cast the spell once without using a slot. Even a cleric can read a Scroll of Fireball. The scroll crumbles afterwards.",
+      "Scrolls of Cure Wounds and Healing Word can also be read from Patch up between fights."
+    ]
+  },
+  {
     version: "0.29.1",
     title: "Deeds show up",
     items: ["Fixed: the Deeds panel didn't appear in the Journal. It's there now."]
