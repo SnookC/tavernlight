@@ -56,3 +56,10 @@ test("nothing shows when nobody is hurt", async () => {
     load={load} onHeal={vi.fn()} />);
   await waitFor(() => expect(container).toBeEmptyDOMElement());
 });
+
+test("the Patch up box has no automated accessibility problems", async () => {
+  const { axe } = await import("vitest-axe");
+  const { container } = render(<PatchUp heroes={heroes} load={() => Promise.resolve(options)} onHeal={vi.fn()} />);
+  await screen.findByText("Patch up");
+  expect((await axe(container)).violations).toEqual([]);
+});

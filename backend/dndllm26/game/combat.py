@@ -992,7 +992,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             else [target or actor]
         )
         if definition.get("condition") == "wild_shape":
-            start_wild_shape(actor, events)
+            start_wild_shape(actor, events, level=_character_level(session, actor))
             session.add(actor)
         else:
             for recipient in targets:
@@ -1250,7 +1250,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 target.defeated = target.current_hp == 0
             if raw != before:
                 events.append(
-                    f"{actor.name} hits {target.name} for {raw} damage; the wolf form takes "
+                    f"{actor.name} hits {target.name} for {raw} damage; the {_resources_of(target).get('wild_beast', 'wolf')} form takes "
                     f"{raw - before} and {damage} gets through."
                 )
                 events.extend(absorbed_events)
@@ -1366,7 +1366,9 @@ def crit_range(character_class: str, level: int) -> int:
 
 def _weapon_formula(actor: Combatant) -> str:
     """The hero's own weapon damage: a wolf's bite in Wild Shape, else their weapon (magic included)."""
-    return WILD_SHAPE_BITE if "wild_shape" in _conditions(actor) else actor.damage_formula
+    if "wild_shape" in _conditions(actor):
+        return str(_resources_of(actor).get("wild_bite", WILD_SHAPE_BITE))
+    return actor.damage_formula
 
 
 def _action_description(definition: dict[str, object]) -> str:
@@ -1516,12 +1518,30 @@ WILD_SHAPE_HP = 11  # a wolf
 WILD_SHAPE_BITE = "2d4+2"
 
 
-def start_wild_shape(actor: Combatant, events: list[str]) -> None:
+WILD_SHAPE_BEASTS = (  # (from druid level, beast, HP, bite)
+    (8, "brown bear", 34, "2d6+4"),
+    (4, "black bear", 19, "2d6+2"),
+    (2, "wolf", WILD_SHAPE_HP, WILD_SHAPE_BITE),
+)
+
+
+def wild_shape_beast(level: int) -> tuple[str, int, str]:
+    """The beast a druid becomes: a wolf, a black bear from level 4, a brown bear from level 8."""
+    for minimum, beast, hp, bite in WILD_SHAPE_BEASTS:
+        if level >= minimum:
+            return beast, hp, bite
+    return "wolf", WILD_SHAPE_HP, WILD_SHAPE_BITE
+
+
+def start_wild_shape(actor: Combatant, events: list[str], *, level: int = 2) -> None:
+    beast, hp, bite = wild_shape_beast(level)
     resources = json.loads(actor.resources_json or "{}")
-    resources["wild_hp"] = WILD_SHAPE_HP
+    resources["wild_hp"] = hp
+    resources["wild_beast"] = beast
+    resources["wild_bite"] = bite
     actor.resources_json = json.dumps(resources)
     _add_condition(actor, "wild_shape")
-    events.append(f"{actor.name} becomes a wolf ({WILD_SHAPE_HP} HP of wolf to lose first).")
+    events.append(f"{actor.name} becomes a {beast} ({hp} HP of {beast} to lose first).")
 
 
 def wild_shape_absorb(target: Combatant, damage: int, events: list[str]) -> int:
@@ -1535,7 +1555,7 @@ def wild_shape_absorb(target: Combatant, damage: int, events: list[str]) -> int:
     target.resources_json = json.dumps(resources)
     if resources["wild_hp"] <= 0:
         _remove_condition(target, "wild_shape")
-        events.append(f"{target.name} drops out of wolf form.")
+        events.append(f"{target.name} drops out of {resources.get('wild_beast', 'wolf')} form.")
     return damage - taken
 
 

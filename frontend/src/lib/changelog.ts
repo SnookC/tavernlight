@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.24.9",
+    title: "Bigger beasts for druids",
+    items: ["Wild Shape grows with the druid: a wolf at first (11 HP, 2d4+2), a black bear from level 4 (19 HP, 2d6+2) and a brown bear from level 8 (34 HP, 2d6+4)."]
+  },
+  {
     version: "0.24.8",
     title: "After-fight summary",
     items: ["When a fight ends, the banner now sums it up: how many rounds it took, how much damage each of your party dealt, any critical hits, and what you found on the fallen."]

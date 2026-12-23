@@ -42,3 +42,9 @@ test("number keys do nothing while typing or when the panel is busy", () => {
   fireEvent.keyDown(window, { key: "1" });
   expect(onAct).not.toHaveBeenCalled();
 });
+
+test("the fight panel has no automated accessibility problems", async () => {
+  const { axe } = await import("vitest-axe");
+  const { container } = render(<EncounterPanel encounter={encounter} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  expect((await axe(container)).violations).toEqual([]);
+});

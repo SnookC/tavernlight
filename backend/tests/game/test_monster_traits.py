@@ -168,3 +168,17 @@ def test_companion_casters_fight_with_their_cantrips() -> None:
     assert other == ["Ana hits Bandit with Sacred Flame for 5 damage."]
     assert "burned" not in json.loads(bandit.conditions_json or "[]")
     assert companion_cantrip_hit("Fighter", "Gar", bandit, 5, []) is False
+
+
+def test_wild_shape_beasts_grow_with_the_druid() -> None:
+    from dndllm26.game.combat import _weapon_formula, start_wild_shape, wild_shape_beast
+
+    assert wild_shape_beast(2) == ("wolf", 11, "2d4+2")
+    assert wild_shape_beast(4) == ("black bear", 19, "2d6+2")
+    assert wild_shape_beast(8) == ("brown bear", 34, "2d6+4")
+    druid = _c("druid", side="party", hp=40)
+    events: list[str] = []
+    start_wild_shape(druid, events, level=8)
+    assert json.loads(druid.resources_json)["wild_hp"] == 34
+    assert _weapon_formula(druid) == "2d6+4"
+    assert "brown bear" in events[0]
