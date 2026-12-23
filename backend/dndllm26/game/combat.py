@@ -1770,11 +1770,13 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 attack = type(attack)(
                     attack.formula, attack.rolls, attack.modifier, attack.total + 2
                 )
-            if attack.total >= defense:
-                damage = _after_resistance(
-                    target,
-                    roll_formula(actor.damage_formula).total + minotaur_charge(actor, events),
-                )
+            natural = attack.rolls[0] if attack.rolls else 10
+            if natural == 20 or (natural != 1 and attack.total >= defense):
+                rolled = roll_formula(actor.damage_formula).total
+                if natural == 20:
+                    rolled += roll_formula(weapon_dice(actor.damage_formula)).total
+                    events.append(f"{actor.name} lands a critical hit!")
+                damage = _after_resistance(target, rolled + minotaur_charge(actor, events))
                 if actor.side == "party" and target.side == "enemy":
                     if "raging" in _conditions(actor):
                         damage += rage_damage(_character_level(session, actor))

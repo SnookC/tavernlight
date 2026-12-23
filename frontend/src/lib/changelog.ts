@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.48.1",
+    title: "Monsters crit too",
+    items: ["As in the rules, a monster's (or companion's) natural 20 is now a critical hit that rolls extra damage dice, and a natural 1 always misses, however weak your armour."]
+  },
+  {
     version: "0.48.0",
     title: "Archers in the back line",
     items: [

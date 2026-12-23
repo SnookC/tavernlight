@@ -96,3 +96,34 @@ def test_the_heros_extra_attack_is_its_own_roll_and_finds_a_new_foe(engine) -> N
         combat.extra_attack(session, encounter, hero, first, events, dice=Rolls(18, 3, 3, 3))
         assert second.current_hp < combat.ENEMIES["goblin"]["hp"]
         assert any("Extra Attack" in e and second.name in e for e in events)
+
+
+def test_a_natural_twenty_from_a_monster_is_a_critical_hit_and_a_one_always_misses(
+    engine, monkeypatch
+) -> None:
+    from dndllm26.game import combat
+
+    class Fixed:
+        def __init__(self, value: int) -> None:
+            self.value = value
+
+        def randint(self, low: int, high: int) -> int:
+            return max(low, min(high, self.value))
+
+    real = combat.roll_formula
+    for face, expect_crit, expect_hit in ((20, True, True), (1, False, False)):
+        monkeypatch.setattr(
+            combat, "roll_formula", lambda f, *a, _v=face, **k: real(f, random_source=Fixed(_v))
+        )
+        with Session(engine) as session:
+            cid = make_party(session, companions=0)
+            for member in session.exec(select(Character).where(Character.campaign_id == cid)).all():
+                member.max_hp = member.current_hp = 300
+                member.armor_class = 1 if face == 1 else 30
+                session.add(member)
+            session.commit()
+            encounter = combat.start_encounter(session, cid, ["bandit"])
+            events: list[str] = []
+            combat._run_automatic_turns(session, encounter, events)
+            assert any("critical hit" in e for e in events) is expect_crit
+            assert any(e.startswith("Bandit hits") for e in events) is expect_hit
