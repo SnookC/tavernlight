@@ -227,6 +227,7 @@ def song_of_rest_roll() -> int:
 
 # Class features the rules give back on a short rest.
 SHORT_REST_USES = (
+    "rage",
     "second_wind",
     "action_surge",
     "flurry_of_blows",
@@ -234,7 +235,7 @@ SHORT_REST_USES = (
     "wild_shape",
     "fey_presence",
 )
-SHORT_REST_ONE = frozenset({"second_wind", "turn_undead", "wild_shape"})
+SHORT_REST_ONE = frozenset({"rage", "second_wind", "turn_undead", "wild_shape"})
 # Conditions that wear off within the hour a short rest takes.
 SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
 

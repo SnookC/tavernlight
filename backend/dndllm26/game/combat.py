@@ -1248,6 +1248,8 @@ def prepare_combat_action(
         context["upcast"] = upcast
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
+    elif _innate(action_id, definition, actor):
+        context["helped_by"] = "Innate Sorcery"
     elif action_id in VEX_ATTACKS and "vexing" in _conditions(actor):
         context["helped_by"] = "Vex"  # the weapon's mastery set this attack up
     elif action_id in VEX_ATTACKS and "steady" in _conditions(actor):
@@ -2275,6 +2277,7 @@ VEX_ATTACKS = frozenset({"weapon_attack", "reckless_attack", "sneak_attack"})
 BONUS_ACTIONS = frozenset(
     {
         "rage",
+        "innate_sorcery",
         "second_wind",
         "hex",
         "hunters_mark",
@@ -3056,6 +3059,8 @@ def attack_edge(
     good = ""
     if "hidden" in _conditions(hero):
         good = "Hiding"
+    elif _innate(action_id, definition, hero):
+        good = "Innate Sorcery"
     elif action_id in VEX_ATTACKS and "vexing" in _conditions(hero):
         good = "Vex"
     elif action_id in VEX_ATTACKS and "steady" in _conditions(hero):
@@ -4485,3 +4490,14 @@ def breath_uses_left(character: Character) -> int:
         return 0
     used = int(json.loads(character.resources_json or "{}").get(BREATH_FLAG, 0))
     return max(0, proficiency_bonus(character.level) - used)
+
+
+def _innate(action_id: str, definition: dict, hero: Combatant) -> bool:
+    """A sorcerer's Innate Sorcery gives their spell attacks advantage."""
+    from dndllm26.game.spellcasting import CANTRIPS
+
+    return (
+        "innate_sorcery" in _conditions(hero)
+        and definition.get("kind") == "attack"
+        and (action_id in CANTRIPS or bool(definition.get("spell_level")))
+    )

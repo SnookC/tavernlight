@@ -132,6 +132,7 @@ CLASSES: dict[str, dict[str, Any]] = {
         "equipment": ["light crossbow", "component pouch", "dagger (2)"],
         "actions": [
             "fire_bolt",
+            "innate_sorcery",
             "magic_missile",
             "shield",
             "burning_hands",
@@ -723,6 +724,14 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "damage": "1d8+2",
         "min_level": 2,
     },
+    "innate_sorcery": {
+        "label": "Innate Sorcery",
+        "kind": "condition",
+        "target": "self",
+        "condition": "innate_sorcery",
+        "uses": 2,
+        "blurb": "Your spell attacks have advantage for the rest of the fight",
+    },
     "rage": {
         "label": "Rage",
         "kind": "condition",
@@ -1038,7 +1047,6 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "enemy",
         "condition": "marked",
         "spell_level": 1,
-        "min_level": 2,
         "range": "any",
     },
     "hail_of_thorns": {
@@ -1165,8 +1173,10 @@ def spell_slots(character_class: str, level: int) -> dict[str, int]:
             9: (4, 3, 3, 3, 1),
             10: (4, 3, 3, 3, 2),
         }
-    elif character_class in {"Ranger", "Paladin"} and level >= 2:
+    elif character_class in {"Ranger", "Paladin"}:
+        # 2024 half casters cast from level 1.
         rows = {
+            1: (2,),
             2: (2,),
             3: (3,),
             4: (3,),

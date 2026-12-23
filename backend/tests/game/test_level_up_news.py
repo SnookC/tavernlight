@@ -5,9 +5,9 @@ from __future__ import annotations
 from dndllm26.game.progression import new_at_level
 
 
-def test_a_paladin_at_level_two_learns_smite_and_gets_slots() -> None:
+def test_a_paladin_at_level_two_learns_smite() -> None:
     news = new_at_level("Paladin", 1, 2)
-    assert "Divine Smite" in news and "1st-level spell slots" in news
+    assert "Divine Smite" in news and "spell slots" not in news  # slots came at level 1
 
 
 def test_a_wizard_at_level_three_gets_second_level_spells() -> None:

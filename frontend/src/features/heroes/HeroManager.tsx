@@ -57,10 +57,10 @@ const ANCESTRY_NOTES: Record<string, string> = {
 const CLASS_NOTES: Record<string, string> = {
   Fighter: "Armoured front-liner. Second Wind heals; Action Surge hits twice as hard.",
   Barbarian: "Toughest hit points. Rage for extra damage and half damage taken.",
-  Paladin: "Heavy armour and faith. Lay on Hands heals; Divine Smite from level 2.",
+  Paladin: "Heavy armour and faith. Lay on Hands heals and spells from level 1; Divine Smite from level 2.",
   Monk: "Fast unarmoured fighter. Flurry of Blows from level 2.",
   Rogue: "Sneaky and skilled. Sneak Attack deals big damage.",
-  Ranger: "Bow and wilderness. Hunter's Mark and a little healing from level 2.",
+  Ranger: "Bow and wilderness. Hunter's Mark and a little healing from level 1.",
   Cleric: "Healer with armour. Cure Wounds, Bless and Sacred Flame.",
   Druid: "Nature magic. Produce Flame, healing, Moonbeam and lightning.",
   Wizard: "Book of spells. Fire Bolt, Magic Missile, Shield and Fireball; fragile.",

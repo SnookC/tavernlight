@@ -85,3 +85,9 @@ def test_new_spell_slots_arrive_with_the_level(engine) -> None:
         session.commit()
         session.refresh(iris)
         assert json.loads(iris.resources_json)["spell_slots"] == {"1": 2, "2": 2}
+
+
+def test_half_casters_cast_from_level_one_as_in_2024() -> None:
+    assert spell_slots("Paladin", 1) == {"1": 2}
+    assert spell_slots("Ranger", 1) == {"1": 2}
+    assert spell_slots("Ranger", 2) == {"1": 2}

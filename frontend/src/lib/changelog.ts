@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.0",
+    title: "Closer to the 2024 rules",
+    items: [
+      "Sorcerers have Innate Sorcery: a bonus action, twice a long rest, that gives their spell attacks advantage for the rest of the fight. The attack buttons show it.",
+      "Paladins and rangers cast spells from level 1, with two 1st-level slots, as the 2024 Player's Handbook has it. Rangers have Hunter's Mark from level 1. Heroes you already have get their slots straight away.",
+      "A barbarian gets one Rage back on a short rest, like Second Wind."
+    ]
+  },
+  {
     version: "0.89.0",
     title: "Class features grow with you",
     items: [

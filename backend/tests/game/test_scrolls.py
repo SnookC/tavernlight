@@ -62,7 +62,7 @@ def test_only_casters_who_can_cast_that_level_can_read_a_scroll() -> None:
     assert not can_read(_character("Wizard", 4, []), "fireball")  # no 3rd-level slots yet
     assert can_read(_character("Cleric", 1, []), "magic_missile")  # any spell, if the level fits
     assert not can_read(_character("Fighter", 10, []), "magic_missile")
-    assert not can_read(_character("Ranger", 1, []), "magic_missile")  # rangers cast from level 2
+    assert can_read(_character("Ranger", 1, []), "magic_missile")  # 2024: rangers cast from level 1
 
 
 def test_the_pack_lists_readable_scrolls_with_counts() -> None:

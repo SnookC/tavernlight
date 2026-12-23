@@ -34,7 +34,7 @@ def test_the_new_classes_have_sheets() -> None:
     assert CLASSES["Barbarian"]["hit_die"] == 12 and barbarian["max_hp"] >= 12
     paladin = build_hero_sheet("Human", "Paladin")
     assert paladin["armor_class"] == 18
-    assert spell_slots("Paladin", 1) == {} and spell_slots("Paladin", 2) == {"1": 2}
+    assert spell_slots("Paladin", 1) == {"1": 2} and spell_slots("Paladin", 2) == {"1": 2}
 
 
 def _fight(session: Session, character_class: str, level: int = 1):
