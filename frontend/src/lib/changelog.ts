@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.66.1",
+    title: "Help in a fight",
+    items: ["With a companion at your side, you can now Help from the front line: distract a foe so your companion's next attack on it has advantage."]
+  },
+  {
     version: "0.66.0",
     title: "Orders for companions",
     items: [

@@ -124,6 +124,11 @@ def describe_action(key: str) -> str:
             "Take careful aim as a bonus action: your next weapon attack this fight has advantage, "
             "which also opens up a Sneak Attack."
         )
+    if key == "help":
+        return (
+            "Spend your action distracting a foe you're fighting: the next attack a companion "
+            "makes against it has advantage."
+        )
     if key == "hide":
         return (
             "From the back lane, spend your action on a Stealth check (DC 13) to slip out of "

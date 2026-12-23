@@ -93,6 +93,7 @@ _ENCOUNTER_CONDITIONS = {
     "steady",
     "slowed",
     "grappled",
+    "distracted",
     "blessed",
     "in_darkness",
     "reckless",
@@ -442,6 +443,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "dodge",
                     "shove",
                     "grapple",
+                    "help",
                     "disengage",
                     "hide",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
@@ -470,6 +472,17 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 if action_id == "disengage" and protagonist.lane != "front":
+                    continue
+                if action_id == "help" and (
+                    protagonist.lane != "front"
+                    or not any(
+                        item.side == "party"
+                        and item.id != protagonist.id
+                        and not item.defeated
+                        and item.current_hp > 0
+                        for item in combatants
+                    )
+                ):
                     continue
                 if action_id == "hide" and (
                     protagonist.lane != "back" or "hidden" in _conditions(protagonist)
@@ -1337,6 +1350,12 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         else:
             events.append(f"{target.name} stands firm against {actor.name}'s shove.")
         session.add(target)
+    elif kind == "help" and target:
+        _add_condition(target, "distracted")
+        events.append(
+            f"{actor.name} distracts {target.name}, opening it up for a friend's next attack."
+        )
+        session.add(target)
     elif kind == "grapple" and target:
         if roll.outcome == "success":
             _add_condition(target, "grappled")
@@ -1886,6 +1905,12 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             attack = roll_formula(
                 f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) - reeling:+d}"
             )
+            if actor.side == "party" and "distracted" in _conditions(target):
+                kept = helped_attack_roll(actor, target, events, first=attack.rolls[0])
+                attack = type(attack)(
+                    attack.formula, [kept], attack.modifier, kept + attack.modifier
+                )
+                session.add(target)
             defense = _effective_defense(target)
             target_conditions = _conditions(target)
             if (
@@ -3011,6 +3036,25 @@ _PEOPLE = frozenset(
         "veteran",
     }
 )
+
+
+def helped_attack_roll(
+    actor: Combatant,
+    target: Combatant,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+    first: int | None = None,
+) -> int:
+    """A companion's d20 against a foe the hero distracted: rolled twice, the better kept, and
+    the distraction used up. Returns the d20 kept."""
+    roll = first if first is not None else roll_formula("1d20", random_source=dice).total
+    if actor.side != "party" or "distracted" not in _conditions(target):
+        return roll
+    second = roll_formula("1d20", random_source=dice).total
+    _remove_condition(target, "distracted")
+    events.append(f"{actor.name} takes the opening and attacks {target.name} with advantage.")
+    return max(roll, second)
 
 
 def grapple_turn(
