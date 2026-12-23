@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.44.0",
+    title: "Multiattack",
+    items: [
+      "Big monsters now attack as often as their stat blocks say. Trolls, bandit captains, manticores and giant scorpions strike three times a turn. Veterans, owlbears, hill giants, ettins, wights, werewolves, vampire spawn, gargoyles, bears, wyverns and dragons strike twice. If the first blow drops someone, the next one goes to another target.",
+      "Their damage per hit was adjusted to fit, so most are a little more dangerous than before, as the real rules make them. Check the danger rating before you charge in."
+    ]
+  },
+  {
     version: "0.43.3",
     title: "Divine Smite done right",
     items: ["Divine Smite is now your weapon's damage plus 2d8 radiant, as in the rules, instead of a flat 3d8+2: 3d8 against undead, and 1d8 more for each slot level above 1st (pick it with Cast at). Your weapon's mastery works on it too."]

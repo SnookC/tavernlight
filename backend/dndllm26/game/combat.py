@@ -1681,138 +1681,162 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     session.add(character)
             session.add(actor)
             continue
-        reeling = 2 if actor.side == "enemy" and "sapped" in _conditions(actor) else 0
-        if reeling:
-            _remove_condition(actor, "sapped")
-        attack = roll_formula(
-            f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) - reeling:+d}"
-        )
-        defense = _effective_defense(target)
-        target_conditions = _conditions(target)
-        if (
-            "exposed" in target_conditions
-            or "reckless" in target_conditions
-            or "blessed" in _conditions(actor)
-        ):
-            attack = type(attack)(attack.formula, attack.rolls, attack.modifier, attack.total + 2)
-        if attack.total >= defense:
-            damage = _after_resistance(
-                target, roll_formula(actor.damage_formula).total + minotaur_charge(actor, events)
+        strikes = 1 if legendary else attacks_for(actor)
+        for strike in range(strikes):
+            if strike and (target.defeated or target.current_hp <= 0):
+                standing = [
+                    item
+                    for item in combatants
+                    if item.side != actor.side and not item.defeated and item.current_hp > 0
+                ]
+                if not standing:
+                    break
+                target = (
+                    enemy_target(actor, standing)
+                    if actor.side == "enemy"
+                    else min(standing, key=lambda item: item.current_hp)
+                )
+                if target is None:
+                    break
+            reeling = 2 if actor.side == "enemy" and "sapped" in _conditions(actor) else 0
+            if reeling:
+                _remove_condition(actor, "sapped")
+            attack = roll_formula(
+                f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) - reeling:+d}"
             )
-            if actor.side == "party" and target.side == "enemy":
-                if "raging" in _conditions(actor):
-                    damage += 2
-                damage += paladin_smite(_character_class(session, actor), actor, target, events)
-                if _character_class(session, actor) == "Rogue" and sneak_attack_ready(
-                    actor, target, combatants
-                ):
-                    sneak = roll_formula(
-                        f"{1 + (_character_level(session, actor) - 1) // 2}d6"
-                    ).total
-                    damage += sneak
-                    events.append(f"{actor.name} finds an opening: +{sneak} (Sneak Attack).")
-                damage += companion_path_bonus(
-                    actor,
-                    _character_class(session, actor),
-                    target,
-                    round_number=encounter.round_number,
-                    int_mod=_int_mod(session, actor),
-                )
-                damage = stone_skin(
-                    target,
-                    damage,
-                    magical=_character_class(session, actor) in COMPANION_CANTRIPS
-                    or _has_magic_weapon(session, actor, target),
-                )
-            if "hindered" in _conditions(actor):
-                damage = max(0, damage - 2)
-            if target.side == "party" and actor.side == "enemy":
-                damage = cutting_words(
-                    [item for item in combatants if item.side == "party"],
-                    damage,
-                    cut_this_round,
-                    events,
-                )
-                damage = ward_absorb(target, damage, events)
-            raw = damage
-            absorbed_events: list[str] = []
-            if target.side == "party":
-                damage = wild_shape_absorb(target, damage, absorbed_events)
-            before = damage
-            deflected = 0
-            if target.side == "party":
-                damage = uncanny_dodge(
-                    _character_class(session, target),
-                    _character_level(session, target),
-                    target,
-                    damage,
-                    dodged,
-                )
-            dodged_to = damage
-            if target.side == "party" and actor.side == "enemy":
-                deflected = deflect_missiles(
-                    _character_class(session, target),
-                    _character_level(session, target),
-                    target.dexterity_modifier,
-                    actor,
-                    damage,
-                )
-                damage -= deflected
-            target.current_hp = max(0, target.current_hp - damage)
-            _remove_condition(target, "sleeping")
-            if target.side == "enemy":
-                target.defeated = target.current_hp == 0
-            if raw != before:
-                events.append(
-                    f"{actor.name} hits {target.name} for {raw} damage; the {_resources_of(target).get('wild_beast', 'wolf')} form takes "
-                    f"{raw - before} and {damage} gets through."
-                )
-                events.extend(absorbed_events)
-            elif not (
-                actor.side == "party"
-                and companion_cantrip_hit(
-                    _character_class(session, actor), actor.name, target, damage, events
-                )
+            defense = _effective_defense(target)
+            target_conditions = _conditions(target)
+            if (
+                "exposed" in target_conditions
+                or "reckless" in target_conditions
+                or "blessed" in _conditions(actor)
             ):
-                events.append(f"{actor.name} hits {target.name} for {damage} damage.")
-            if target.side == "party" and dodged_to < before:
-                events.append(f"{target.name} twists aside and takes only half (Uncanny Dodge).")
-            if deflected:
-                events.append(
-                    f"{target.name} knocks the missile aside, taking {deflected} less (Deflect Missiles)."
+                attack = type(attack)(
+                    attack.formula, attack.rolls, attack.modifier, attack.total + 2
                 )
-            if target.side == "party":
-                concentration_check(target, damage, _con_save(session, target), combatants, events)
-                for item in combatants:
-                    session.add(item)
-            life_drain(session, actor, target, damage, events)
-            if enemy_key(actor) == "vampire_spawn" and damage > 0:
-                actor.current_hp = min(actor.max_hp, actor.current_hp + damage // 2)
-                events.append(f"{actor.name} feeds on the wound.")
-            if target.side == "party" and target.character_id:
-                hit = session.get(Character, target.character_id)
-                ghoul_paralysis(
-                    actor,
+            if attack.total >= defense:
+                damage = _after_resistance(
                     target,
-                    hit.ancestry if hit else "",
-                    _con_save(session, target),
-                    events,
+                    roll_formula(actor.damage_formula).total + minotaur_charge(actor, events),
                 )
-                mimic_adhesive(actor, target, events)
-            if target.side == "party" and target.character_id and target.current_hp > 0:
-                basilisk_gaze(actor, target, _con_save(session, target), events)
-            venom(actor, target, events)
-            chilling_touch(actor, target, events)
-            if actor.side == "party" and target.side == "enemy":
-                _weapon_mastery(
-                    session, encounter, actor, target, "weapon_attack", events, hit=True
-                )
-            session.add(target)
-            if target.character_id:
-                character = session.get(Character, target.character_id)
-                if character:
-                    character.current_hp = target.current_hp
-                    session.add(character)
+                if actor.side == "party" and target.side == "enemy":
+                    if "raging" in _conditions(actor):
+                        damage += 2
+                    damage += paladin_smite(_character_class(session, actor), actor, target, events)
+                    if _character_class(session, actor) == "Rogue" and sneak_attack_ready(
+                        actor, target, combatants
+                    ):
+                        sneak = roll_formula(
+                            f"{1 + (_character_level(session, actor) - 1) // 2}d6"
+                        ).total
+                        damage += sneak
+                        events.append(f"{actor.name} finds an opening: +{sneak} (Sneak Attack).")
+                    damage += companion_path_bonus(
+                        actor,
+                        _character_class(session, actor),
+                        target,
+                        round_number=encounter.round_number,
+                        int_mod=_int_mod(session, actor),
+                    )
+                    damage = stone_skin(
+                        target,
+                        damage,
+                        magical=_character_class(session, actor) in COMPANION_CANTRIPS
+                        or _has_magic_weapon(session, actor, target),
+                    )
+                if "hindered" in _conditions(actor):
+                    damage = max(0, damage - 2)
+                if target.side == "party" and actor.side == "enemy":
+                    damage = cutting_words(
+                        [item for item in combatants if item.side == "party"],
+                        damage,
+                        cut_this_round,
+                        events,
+                    )
+                    damage = ward_absorb(target, damage, events)
+                raw = damage
+                absorbed_events: list[str] = []
+                if target.side == "party":
+                    damage = wild_shape_absorb(target, damage, absorbed_events)
+                before = damage
+                deflected = 0
+                if target.side == "party":
+                    damage = uncanny_dodge(
+                        _character_class(session, target),
+                        _character_level(session, target),
+                        target,
+                        damage,
+                        dodged,
+                    )
+                dodged_to = damage
+                if target.side == "party" and actor.side == "enemy":
+                    deflected = deflect_missiles(
+                        _character_class(session, target),
+                        _character_level(session, target),
+                        target.dexterity_modifier,
+                        actor,
+                        damage,
+                    )
+                    damage -= deflected
+                target.current_hp = max(0, target.current_hp - damage)
+                _remove_condition(target, "sleeping")
+                if target.side == "enemy":
+                    target.defeated = target.current_hp == 0
+                if raw != before:
+                    events.append(
+                        f"{actor.name} hits {target.name} for {raw} damage; the {_resources_of(target).get('wild_beast', 'wolf')} form takes "
+                        f"{raw - before} and {damage} gets through."
+                    )
+                    events.extend(absorbed_events)
+                elif not (
+                    actor.side == "party"
+                    and companion_cantrip_hit(
+                        _character_class(session, actor), actor.name, target, damage, events
+                    )
+                ):
+                    events.append(f"{actor.name} hits {target.name} for {damage} damage.")
+                if target.side == "party" and dodged_to < before:
+                    events.append(
+                        f"{target.name} twists aside and takes only half (Uncanny Dodge)."
+                    )
+                if deflected:
+                    events.append(
+                        f"{target.name} knocks the missile aside, taking {deflected} less (Deflect Missiles)."
+                    )
+                if target.side == "party":
+                    concentration_check(
+                        target, damage, _con_save(session, target), combatants, events
+                    )
+                    for item in combatants:
+                        session.add(item)
+                life_drain(session, actor, target, damage, events)
+                if enemy_key(actor) == "vampire_spawn" and damage > 0:
+                    actor.current_hp = min(actor.max_hp, actor.current_hp + damage // 2)
+                    events.append(f"{actor.name} feeds on the wound.")
+                if target.side == "party" and target.character_id:
+                    hit = session.get(Character, target.character_id)
+                    ghoul_paralysis(
+                        actor,
+                        target,
+                        hit.ancestry if hit else "",
+                        _con_save(session, target),
+                        events,
+                    )
+                    mimic_adhesive(actor, target, events)
+                if target.side == "party" and target.character_id and target.current_hp > 0:
+                    basilisk_gaze(actor, target, _con_save(session, target), events)
+                venom(actor, target, events)
+                chilling_touch(actor, target, events)
+                if actor.side == "party" and target.side == "enemy":
+                    _weapon_mastery(
+                        session, encounter, actor, target, "weapon_attack", events, hit=True
+                    )
+                session.add(target)
+                if target.character_id:
+                    character = session.get(Character, target.character_id)
+                    if character:
+                        character.current_hp = target.current_hp
+                        session.add(character)
         if not legendary:
             _remove_condition(actor, "restrained")
         session.add(actor)
@@ -2444,6 +2468,13 @@ def flurry_formula(level: int, dex_mod: int) -> str:
     die = martial_arts_die(level).split("d")[1]
     bonus = max(0, dex_mod) * 2
     return f"2d{die}+{bonus}" if bonus else f"2d{die}"
+
+
+def attacks_for(actor: Combatant) -> int:
+    """How many attacks a combatant makes on its turn: a monster's multiattack, else one."""
+    if actor.side != "enemy":
+        return 1
+    return int(ENEMIES.get(enemy_key(actor), {}).get("attacks", 1))
 
 
 def brutal_critical_dice(character_class: str, level: int, damage_formula: str) -> str:
@@ -3445,11 +3476,11 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "gnoll": 2,
     "ghoul": 2,
     "harpy": 2,
-    "veteran": 3,
+    "veteran": 5,
     "gargoyle": 4,
     "mimic": 4,
     "minotaur": 6,
-    "werewolf": 4,
+    "werewolf": 5,
     "vampire_spawn": 6,
     "bandit_captain": 4,
     "ettin": 6,
