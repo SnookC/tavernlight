@@ -303,6 +303,38 @@ ENEMIES: dict[str, dict[str, Any]] = {
         "damage": "2d8+5",
         "lane": "front",
     },
+    "young_white_dragon": {
+        "name": "Young White Dragon",
+        "hp": 133,
+        "ac": 17,
+        "attack": 7,
+        "damage": "2d10+4",
+        "lane": "front",
+    },
+    "young_blue_dragon": {
+        "name": "Young Blue Dragon",
+        "hp": 152,
+        "ac": 18,
+        "attack": 9,
+        "damage": "2d10+5",
+        "lane": "front",
+    },
+    "young_green_dragon": {
+        "name": "Young Green Dragon",
+        "hp": 136,
+        "ac": 18,
+        "attack": 7,
+        "damage": "2d10+4",
+        "lane": "front",
+    },
+    "young_black_dragon": {
+        "name": "Young Black Dragon",
+        "hp": 127,
+        "ac": 18,
+        "attack": 7,
+        "damage": "2d10+4",
+        "lane": "front",
+    },
     "werewolf": {
         "name": "Werewolf",
         "hp": 58,
@@ -413,7 +445,11 @@ ENEMY_GUIDE: dict[str, str] = {
     "minotaur": "minotaurs, bull-headed labyrinth brutes",
     "troll": "trolls",
     "hill_giant": "giants",
-    "young_dragon": "dragons, wyrms, drakes",
+    "young_dragon": "red dragons, and any dragon, wyrm or drake of unknown colour (fire breath)",
+    "young_white_dragon": "white or frost dragons (cold breath over the whole party)",
+    "young_blue_dragon": "blue dragons (a line of lightning down the front rank)",
+    "young_green_dragon": "green dragons (poison breath; it lingers as poison)",
+    "young_black_dragon": "black dragons (a line of acid down the front rank)",
 }
 
 # Engine-owned action definitions. The model may describe these effects but never changes them.

@@ -52,7 +52,7 @@ def test_the_referee_may_choose_every_monster() -> None:
         ("Wolf 2", "wolf"),
         ("Sewer rat", "giant_rat"),
         ("Hill Giant", "hill_giant"),
-        ("Young green dragon", "young_dragon"),
+        ("Young green dragon", "young_green_dragon"),
         ("Troll", "troll"),
         ("Someone odd", "bandit"),
     ],

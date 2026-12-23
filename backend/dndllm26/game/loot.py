@@ -48,6 +48,10 @@ LOOT: dict[str, tuple[str, str, int] | None] = {
     "vampire_spawn": ("3d6", "gp", 1),
     "bandit_captain": ("4d6", "gp", 1),
     "ettin": ("2d6", "gp", 1),
+    "young_white_dragon": ("6d6", "gp", 10),
+    "young_blue_dragon": ("6d6", "gp", 10),
+    "young_green_dragon": ("6d6", "gp", 10),
+    "young_black_dragon": ("6d6", "gp", 10),
 }
 PEOPLE = frozenset(
     {
@@ -81,6 +85,10 @@ GREAT_FOES = frozenset(
         "vampire_spawn",
         "ettin",
         "bandit_captain",
+        "young_white_dragon",
+        "young_blue_dragon",
+        "young_green_dragon",
+        "young_black_dragon",
     }
 )
 LOOT_EVENT = "loot_found"
@@ -100,7 +108,8 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
     if any(key in PEOPLE for key in keys) and roll_formula("1d6", random_source=dice).total == 6:
         found.append(POTION)
     great = [key for key in keys if key in GREAT_FOES]
-    if great and ("young_dragon" in great or roll_formula("1d6", random_source=dice).total == 6):
+    hoard = any(key.startswith("young_") and key.endswith("dragon") for key in great)
+    if great and (hoard or roll_formula("1d6", random_source=dice).total == 6):
         found.append(TREASURE[roll_formula("1d8", random_source=dice).total - 1])
     if great and roll_formula("1d6", random_source=dice).total >= 5:
         found.append(GREATER_POTION)

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.6",
+    title: "Dragons of every colour",
+    items: ["Dragons now come in five colours, each with its own breath. White dragons breathe freezing cold over the whole party, blue and black dragons breathe a line of lightning or acid down your front rank, green dragons leave anyone who fails poisoned, and red dragons (or a dragon of unknown colour) still breathe fire. Every dragon guards a hoard."]
+  },
+  {
     version: "0.27.5",
     title: "Smarter companions",
     items: ["Companions now fight like their class. Barbarians rage (and hit harder), hurt fighters catch a Second Wind, clerics and paladins open a fight with Bless, paladins smite big foes, and wizards, sorcerers, druids and clerics hit a crowd of three or more with their biggest area spell, once per fight."]

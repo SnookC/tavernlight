@@ -153,6 +153,10 @@ def normalise_npc_identity(value: str) -> str:
 
 _TEMPLATE_WORDS = (
     # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin".
+    ("young_white_dragon", r"(?:white|frost|ice) (?:dragons?|wyrms?|drakes?)"),
+    ("young_blue_dragon", r"blue (?:dragons?|wyrms?|drakes?)"),
+    ("young_green_dragon", r"green (?:dragons?|wyrms?|drakes?)"),
+    ("young_black_dragon", r"black (?:dragons?|wyrms?|drakes?)"),
     ("young_dragon", r"dragons?|wyrms?|wyrmlings?|drakes?"),
     ("hill_giant", r"giants?(?! (?:spiders?|rats?))"),
     ("troll", r"trolls?"),
@@ -2328,10 +2332,15 @@ HIDE_DC = 13
 BREATH_DC = 15
 
 
-# Area attacks some foes open with: (damage, save DC, recharge on a d6 or None for once a fight, verb).
-BLASTS: dict[str, tuple[str, int, int | None, str]] = {
-    "young_dragon": ("8d6", BREATH_DC, 5, "breathes fire over the party"),
-    "mage": ("6d6", 14, None, "hurls a fireball into the party"),
+# Area attacks some foes open with: damage, save DC, recharge on a d6 (None: once a fight), what it
+# looks like, and optionally who it reaches ("front": a line down the front rank) and what lingers.
+BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
+    "young_dragon": ("8d6", BREATH_DC, 5, "breathes fire over the party", None, None),
+    "young_white_dragon": ("7d6", 14, 5, "breathes a blast of freezing cold", None, None),
+    "young_blue_dragon": ("8d6", BREATH_DC, 5, "breathes a line of lightning", "front", None),
+    "young_green_dragon": ("8d6", 14, 5, "breathes a cloud of poison", None, "poisoned"),
+    "young_black_dragon": ("7d6", 14, 5, "breathes a line of acid", "front", None),
+    "mage": ("6d6", 14, None, "hurls a fireball into the party", None, None),
 }
 
 
@@ -2349,12 +2358,14 @@ def dragon_breath(
     blast = BLASTS.get(enemy_key(actor))
     if blast is None:
         return False
-    damage_dice, dc, recharge, verb = blast
+    damage_dice, dc, recharge, verb, reach, lingers = blast
     resources = json.loads(actor.resources_json or "{}")
     if resources.get("breath_used"):
         if recharge is None or roll_formula("1d6", random_source=dice).total < recharge:
             return False
     targets = [item for item in party if not item.defeated and item.current_hp > 0]
+    if reach == "front":
+        targets = [item for item in targets if item.lane == "front"] or targets
     if not targets:
         return False
     saves = {
@@ -2369,6 +2380,8 @@ def dragon_breath(
         taken = damage // 2 if saved else damage
         item.current_hp = max(0, item.current_hp - taken)
         parts.append(f"{item.name} {taken}{' (dodged half)' if saved else ''}")
+        if lingers and not saved and item.current_hp > 0:
+            _add_condition(item, lingers)
     resources["breath_used"] = True
     actor.resources_json = json.dumps(resources)
     events.append(f"{actor.name} {verb}: {', '.join(parts)}.")
@@ -2825,6 +2838,10 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "troll": 9,
     "hill_giant": 10,
     "young_dragon": 14,
+    "young_white_dragon": 12,
+    "young_blue_dragon": 14,
+    "young_green_dragon": 14,
+    "young_black_dragon": 13,
     "gnoll": 2,
     "ghoul": 2,
     "harpy": 2,

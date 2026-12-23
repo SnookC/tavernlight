@@ -32,6 +32,10 @@ TRAITS = {
     "vampire_spawn": "Heals 10 a turn and feeds on its bites, unless radiant magic sears it.",
     "bandit_captain": "A seasoned leader who hits hard, and may surrender when the band breaks.",
     "ettin": "Two heads keep watch: it can't be caught off guard.",
+    "young_white_dragon": "Breathes freezing cold over the whole party; a quick dodge halves it.",
+    "young_blue_dragon": "Breathes a line of lightning down your front rank.",
+    "young_green_dragon": "Breathes poison over the party; those who fail are left poisoned.",
+    "young_black_dragon": "Breathes a line of acid down your front rank.",
 }
 
 

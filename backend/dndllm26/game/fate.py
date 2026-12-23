@@ -47,6 +47,10 @@ FATE_BY_ENEMY: dict[str, Fate] = {
     "vampire_spawn": "killed",
     "bandit_captain": "robbed",
     "ettin": "killed",
+    "young_white_dragon": "killed",
+    "young_blue_dragon": "killed",
+    "young_green_dragon": "killed",
+    "young_black_dragon": "killed",
 }
 _SEVERITY = {"killed": 3, "captured": 2, "robbed": 1}
 PLURAL = {
@@ -84,6 +88,10 @@ PLURAL = {
     "vampire_spawn": "vampire spawn",
     "bandit_captain": "bandit captains",
     "ettin": "ettins",
+    "young_white_dragon": "young white dragons",
+    "young_blue_dragon": "young blue dragons",
+    "young_green_dragon": "young green dragons",
+    "young_black_dragon": "young black dragons",
 }
 
 
