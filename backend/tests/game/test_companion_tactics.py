@@ -136,7 +136,8 @@ def test_a_wizard_companion_spends_a_slot_on_a_big_foe_once_a_fight(engine) -> N
         events: list[str] = []
         assert companion_tactics(session, encounter, me, fighters, events) is True
         assert any("Scorching Ray" in e for e in events), events
-        assert foe.current_hp < 60
+        # A spell attack can still miss (a natural 1); either way the slot is spent.
+        assert foe.current_hp < 60 or any("misses" in e for e in events), events
         assert json.loads(me.resources_json)["spell_slots"]["2"] == 2
         assert companion_tactics(session, encounter, me, fighters, []) is False
 

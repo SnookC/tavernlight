@@ -390,6 +390,8 @@ export type CombatActionOption = {
   slot_levels?: number[];
   bonus?: boolean;
   edge?: string;
+  /** Set when the action works only on some foes (Hold Person on people): their ids. */
+  only_targets?: number[];
 };
 
 export type Encounter = {

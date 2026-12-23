@@ -75,3 +75,42 @@ def test_it_only_works_on_people(engine) -> None:
                 target_id=wolf.id,
                 destination_lane=None,
             )
+
+
+def _my_turn_against(session, foes: list[str]):
+    from dndllm26.game.combat import encounter_detail
+
+    first, me = _fight(session, "Wizard", level=9)  # high enough that a troll isn't swapped out
+    first.status = "victory"
+    session.add(first)
+    session.commit()
+    encounter = start_encounter(session, first.campaign_id, foes[:1])
+    for extra in foes[1:]:  # added by hand: the level balancer would trim a mixed group
+        session.add(Combatant(encounter_id=encounter.id, name=extra.title(), side="enemy",
+                              initiative=1, max_hp=11, current_hp=11, armor_class=12, lane="front",
+                              resources_json=json.dumps({"enemy_key": extra})))  # fmt: skip
+    session.commit()
+    fighters = session.exec(select(Combatant).where(Combatant.encounter_id == encounter.id)).all()
+    for fighter in fighters:
+        fighter.initiative = 99 if fighter.side == "party" else 1
+        session.add(fighter)
+    encounter.turn_index = 0
+    session.add(encounter)
+    session.commit()
+    detail = encounter_detail(session, encounter.campaign_id)
+    return {a["id"]: a for a in detail["legal_actions"]}, fighters
+
+
+def test_hold_person_is_not_offered_when_no_foe_is_a_person(engine) -> None:
+    with Session(engine) as session:
+        actions, _fighters = _my_turn_against(session, ["troll"])
+        assert "hold_person" not in actions
+        assert "fire_bolt" in actions
+
+
+def test_hold_person_names_only_the_people_it_can_hold(engine) -> None:
+    with Session(engine) as session:
+        actions, fighters = _my_turn_against(session, ["troll", "bandit"])
+        bandit = next(f for f in fighters if f.side == "enemy" and "Bandit" in f.name)
+        assert actions["hold_person"]["only_targets"] == [bandit.id]
+        assert "only_targets" not in actions["fire_bolt"]

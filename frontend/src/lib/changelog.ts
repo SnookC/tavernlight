@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.85.2",
+    title: "Spells that can't land aren't offered",
+    items: [
+      "Hold Person only works on people. Against a troll, an owlbear or the undead it's no longer offered, and in a mixed fight its button says it won't work on the foe you've picked until you pick a person. Shove does the same for foes too big to push.",
+      "Found by playing bards and wizards against ogres, trolls, owlbears, zombies and young dragons."
+    ]
+  },
+  {
     version: "0.85.1",
     title: "Fight the monster you name",
     items: [

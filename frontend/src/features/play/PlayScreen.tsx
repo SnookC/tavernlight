@@ -1396,6 +1396,8 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
           const actionTarget = action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null;
           const targetName = encounter.combatants.find((combatant) => combatant.id === actionTarget)?.name;
           const choosesSlot = Boolean(action.slot_levels && action.slot_levels.length > 1);
+          const wrongTarget = Boolean(action.only_targets && actionTarget !== null &&
+            !action.only_targets.includes(actionTarget));
           return <div className={`combat-action-control${isMovement || choosesSlot ? " movement" : ""}`} key={action.id}>
             {isMovement && <label className="lane-choice"><span>Destination</span><select value={destinationLane}
               disabled={disabled} onChange={(event) => setDestinationLane(event.target.value as "front" | "back")}
@@ -1410,7 +1412,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
             </select></label>}
             <button type="button" ref={(element) => { actionButtons.current[index] = element; }}
               aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-              disabled={disabled || (action.requires_target &&
+              disabled={disabled || wrongTarget || (action.requires_target &&
             (action.target_type === "ally" ? !allyTargetId : !targetId))}
               title={`${action.description}${action.resource ? ` · ${action.resource}` : ""}`}
               onClick={() => void onAct(encounter.id, action.id,
@@ -1421,7 +1423,9 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
               <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
               <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
               {action.edge && <small className="action-edge" data-good={action.edge.startsWith("Advantage:") ? "yes" : undefined}>{action.edge}</small>}
-              {targetName && <small className="action-target">Target: {targetName}</small>}
+              {targetName && (wrongTarget
+                ? <small className="action-target">Won't work on {targetName}: pick another foe</small>
+                : <small className="action-target">Target: {targetName}</small>)}
             </button>
           </div>;
         })}

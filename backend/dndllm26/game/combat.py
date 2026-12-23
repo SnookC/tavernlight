@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 from random import SystemRandom
-from typing import Sequence
+from typing import Callable, Sequence
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -614,6 +614,9 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     for item in combatants
                 ):
                     continue
+                only_targets = _fitting_targets(action_id, combatants)
+                if only_targets == []:
+                    continue  # nobody here it can work on (Hold Person against a troll)
                 spell_level = str(definition.get("spell_level", ""))
                 slot = (
                     slot_for(resources.get("spell_slots", {}), spell_level) if spell_level else None
@@ -700,6 +703,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         "resource": resource_label,
                         **({"slot_levels": slot_levels} if len(slot_levels) > 1 else {}),
                         **({"bonus": True} if action_id in BONUS_ACTIONS else {}),
+                        **({"only_targets": only_targets} if only_targets else {}),
                         **(
                             {"edge": edge}
                             if (
@@ -4418,3 +4422,18 @@ def hit_line(actor: str, target: str, damage: int) -> str:
     if damage <= 0:
         return f"{actor} hits {target}, but the blow does no harm."
     return f"{actor} hits {target} for {damage} damage."
+
+
+def _fitting_targets(action_id: str, combatants: Sequence[Combatant]) -> list[int] | None:
+    """For actions that only work on some foes: the ids they can target, or None when any
+    standing foe will do. An empty list means none can be targeted."""
+    fits: dict[str, Callable[[Combatant], bool]] = {
+        "hold_person": lambda foe: enemy_key(foe) in _PEOPLE,
+        "shove": lambda foe: shove_dc(foe) is not None,
+    }
+    test = fits.get(action_id)
+    if test is None:
+        return None
+    standing = [item for item in combatants if item.side == "enemy" and not item.defeated]
+    good = [item.id or 0 for item in standing if test(item)]
+    return None if len(good) == len(standing) and good else good

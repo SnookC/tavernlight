@@ -85,3 +85,21 @@ test("an attack shows what will tilt its roll", () => {
   render(<EncounterPanel encounter={tilted} disabled={false} onAct={vi.fn(async () => undefined)} />);
   expect(screen.getByText("Disadvantage: Shooting in melee")).toBeInTheDocument();
 });
+
+test("an action that only works on some foes says so and waits for one of them", () => {
+  const onAct = vi.fn(async () => undefined);
+  const mixed: Encounter = {
+    ...encounter,
+    combatants: [...encounter.combatants.map((c) => c.id === 11 ? { ...c, name: "Troll" } : c),
+      { id: 12, character_id: null, name: "Bandit", side: "enemy", lane: "front", initiative: 9, max_hp: 11,
+        current_hp: 11, armor_class: 12, conditions: [], death_successes: 0, death_failures: 0, defeated: false }],
+    legal_actions: [{ id: "hold_person", label: "Hold Person", requires_target: true, target_type: "enemy",
+      description: "Paralyse a person", resource: null, only_targets: [12] }]
+  };
+  render(<EncounterPanel encounter={mixed} disabled={false} onAct={onAct} />);
+  const button = screen.getByRole("button", { name: /Hold Person/ });
+  expect(button).toBeDisabled();
+  expect(button).toHaveTextContent("Won't work on Troll");
+  fireEvent.keyDown(window, { key: "1" });
+  expect(onAct).not.toHaveBeenCalled();
+});
