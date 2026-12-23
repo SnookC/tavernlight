@@ -32,3 +32,14 @@ def test_a_cleric_heals_with_divine_spark_and_it_spends_channel_divinity(engine)
         _act(session, encounter, "divine_spark", "spark-1", total=7)
         hero = session.get(Character, me.id)
         assert json.loads(hero.resources_json)["class_uses"]["turn_undead"] == 1
+
+
+def test_divine_spark_heals_with_the_clerics_wisdom(engine) -> None:
+    from dndllm26.game.combat import spark_dice
+
+    cleric = Character(campaign_id=1, name="C", role="protagonist", ancestry="Human",
+                       character_class="Cleric", level=2, speed=30, max_hp=10, current_hp=10,
+                       armor_class=10, wisdom=16)  # fmt: skip
+    assert spark_dice(cleric) == "1d8+3"
+    cleric.level = 7
+    assert spark_dice(cleric) == "2d8+3"

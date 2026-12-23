@@ -95,3 +95,25 @@ def test_successor_cannot_duplicate_a_companion(engine) -> None:
         ally_template = session.exec(select(Hero).where(Hero.name == "Ally0")).one()
         with pytest.raises(ConflictError, match="already in the party"):
             add_successor(session, campaign_id, ally_template.id or 0)
+
+
+def test_a_successor_arrives_at_the_level_the_party_has_earned(engine) -> None:
+    from dndllm26.db.models import Campaign
+    from dndllm26.game.history import add_successor
+    from tests.game.party import roster_hero
+
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        campaign = session.get(Campaign, campaign_id)
+        campaign.milestone_points = 6  # level 5 earned
+        session.add(campaign)
+        record_fallen(session, protagonist(session, campaign_id), "Slain.")
+        newcomer = roster_hero(session, "Brin", "Elf", "Rogue")
+        session.commit()
+        hero = add_successor(session, campaign_id, newcomer.id or 0)
+        session.commit()
+        session.refresh(hero)
+        assert hero.level == 5
+        assert hero.current_hp == hero.max_hp > newcomer.max_hp
+        resources = json.loads(hero.resources_json)
+        assert resources.get("ability_increase_pending") == 2  # their level-4 choice waits

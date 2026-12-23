@@ -839,7 +839,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "uses": 1,
         "uses_pool": "turn_undead",  # one of the cleric's Channel Divinity uses
         "range": "any",
-        "blurb": "Channel Divinity: heal an ally 1d8 + 3",
+        "blurb": "Channel Divinity: heal an ally 1d8 + your Wisdom (2d8 from level 7)",
     },
     "action_surge": {
         "label": "Action Surge",

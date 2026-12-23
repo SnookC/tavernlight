@@ -642,6 +642,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             for key, left in resources.get("spell_slots", {}).items()
                             if int(key) >= int(spell_level) and int(left) > 0
                         )
+                elif action_id == "divine_spark" and definition.get("uses"):
+                    definition = {**definition, "effect": spark_dice(character)}
+                    resource_label = (
+                        f"{resources.get('class_uses', {}).get(pool, 0)} uses remaining"
+                    )
                 elif action_id == "breath_weapon":
                     left = breath_uses_left(character)
                     resource_label = f"{left} use{'s' if left != 1 else ''} left"
@@ -1122,6 +1127,8 @@ def prepare_combat_action(
         action_id = wand_spell
         scroll_spell = wand_spell  # fired from an item: no slot, no bonus-action rules
     definition = COMBAT_ACTIONS[action_id]
+    if action_id == "divine_spark":
+        definition = {**definition, "effect": spark_dice(character)}
     if action_id == "breath_weapon":
         if breath_uses_left(character) <= 0:
             raise ValidationError("Your breath is spent until a long rest.")
@@ -4499,4 +4506,14 @@ def _innate(action_id: str, definition: dict, hero: Combatant) -> bool:
         "innate_sorcery" in _conditions(hero)
         and definition.get("kind") == "attack"
         and (action_id in CANTRIPS or bool(definition.get("spell_level")))
+    )
+
+
+def spark_dice(character: Character) -> str:
+    """Divine Spark heals 1d8 + Wisdom modifier, 2d8 from level 7."""
+    wisdom = ability_modifier(int(character.wisdom))
+    return (
+        f"{2 if character.level >= 7 else 1}d8{wisdom:+d}"
+        if wisdom
+        else f"{2 if character.level >= 7 else 1}d8"
     )

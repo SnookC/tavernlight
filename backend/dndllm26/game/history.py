@@ -117,6 +117,17 @@ def add_successor(session: Session, campaign_id: int, hero_id: int) -> Character
     session.add(
         Turn(campaign_id=campaign_id, speaker="System", content=f"{hero.name} arrives in {place}.")
     )
+    from dndllm26.db.models import Campaign
+    from dndllm26.game.progression import apply_levels
+
+    campaign = session.get(Campaign, campaign_id)
+    if campaign is not None:
+        session.flush()
+        # A newcomer arrives at the level the party has earned, choices waiting on their sheet.
+        for line in apply_levels(session, campaign):
+            if line.startswith(hero.name):
+                session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+        character.current_hp = character.max_hp
     add_event(session, campaign_id, "successor_joined", {"name": hero.name, "place": place})
     touch_campaign(session, campaign_id)
     session.flush()

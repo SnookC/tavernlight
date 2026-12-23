@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.3",
+    title: "Successors arrive ready",
+    items: [
+      "When your hero falls and someone new carries the story on, they now arrive at the level the party has earned, with full HP and any ability increase or path choice waiting on their Party card. Before, a first-level newcomer could walk into a level 7 world.",
+      "Divine Spark now heals 1d8 plus the cleric's actual Wisdom bonus, and 2d8 from level 7."
+    ]
+  },
+  {
     version: "0.90.2",
     title: "Divine Spark",
     items: [
