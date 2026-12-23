@@ -644,6 +644,17 @@ export function useCampaignPlay(
     if (action) await submitAction(action);
   }, [campaignId, mutationPending, refreshDetail, state.pendingRoll, state.retry, state.streaming, submitAction]);
 
+  const takeBack = useCallback(async () => {
+    if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
+    try {
+      const { action } = await postJson<{ action: string }>(`/campaigns/${campaignId}/retell`);
+      await refreshDetail(campaignId);
+      if (action) setAction(action);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, mutationPending, refreshDetail, setAction, state.pendingRoll, state.retry, state.streaming]);
+
   const clearAsked = useCallback(async () => {
     if (!campaignId) return;
     try {
@@ -746,6 +757,7 @@ export function useCampaignPlay(
     setOrders,
     give,
     callItANight,
+    takeBack,
     setWantedMore,
     setHeroGoal,
     uploadPortrait,

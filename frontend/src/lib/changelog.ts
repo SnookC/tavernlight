@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.75.0",
+    title: "Take back my move",
+    items: [
+      "Didn't mean that? Take back my move (beside Tell it again) undoes your last move and puts your words back in the box so you can change them. Like Tell it again, it works when nothing but the telling changed: scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+    ]
+  },
+  {
     version: "0.74.1",
     title: "Nights in the vault",
     items: [

@@ -491,6 +491,20 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onRetell).toHaveBeenCalled();
   });
 
+  test("the latest move can be taken back", () => {
+    const onTakeBack = vi.fn(async () => undefined);
+    const answered = { ...detail, turns: [
+      { id: 1, campaign_id: 1, speaker: "Player" as const, content: "I knock.", created_at: "2026-08-21T00:00:00Z" },
+      { id: 2, campaign_id: 1, speaker: "DM" as const, content: "The gate creaks.", created_at: "2026-08-21T00:00:00Z" }
+    ] };
+    renderScreen(null, false, {}, null, answered, { onTakeBack });
+    fireEvent.click(screen.getByRole("button", { name: "Take back my move" }));
+    expect(onTakeBack).toHaveBeenCalled();
+    cleanup();
+    renderScreen(null, false, {}, null, detail, { onTakeBack });
+    expect(screen.queryByRole("button", { name: "Take back my move" })).toBeNull();
+  });
+
   test("no retelling while the GM is still writing, or for the opening scene", () => {
     renderScreen(null, false, {}, null, detail, { onRetell: vi.fn() });
     expect(screen.queryByRole("button", { name: "Tell it again" })).toBeNull();

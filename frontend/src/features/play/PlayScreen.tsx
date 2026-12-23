@@ -119,6 +119,7 @@ export function PlayScreen({
   onAbandonQuest,
   onForgetPerson,
   onRetell,
+  onTakeBack,
   onNewOpening,
   onSearchStory,
   holdDialogs = false,
@@ -179,6 +180,7 @@ export function PlayScreen({
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
   onRetell?: () => Promise<void>;
+  onTakeBack?: () => Promise<void>;
   onNewOpening?: () => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
@@ -301,6 +303,7 @@ export function PlayScreen({
               streaming={state.streaming}
               turns={view.turns}
               onRetell={onRetell && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onRetell : undefined}
+              onTakeBack={onTakeBack && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onTakeBack : undefined}
               onNewOpening={onNewOpening && !state.pendingRoll && !state.retry && mutationPending === null ? onNewOpening : undefined}
             />
             </>
@@ -539,6 +542,7 @@ function SceneViewport({
   streaming,
   turns,
   onRetell,
+  onTakeBack,
   onNewOpening,
   recap
 }: {
@@ -548,6 +552,7 @@ function SceneViewport({
   streaming: boolean;
   turns: Turn[];
   onRetell?: () => Promise<void>;
+  onTakeBack?: () => Promise<void>;
   onNewOpening?: () => Promise<void>;
 }) {
   const onlyOpening = Boolean(onNewOpening) && !streaming && turns.some((turn) => turn.speaker === "DM")
@@ -555,8 +560,8 @@ function SceneViewport({
   const [retelling, setRetelling] = useState(false);
   const lastTurn = turns[turns.length - 1];
   // Only a scene that answered a move of yours (not the opening, not a roll) can be told again.
-  const canRetell = Boolean(onRetell) && !streaming && lastTurn?.speaker === "DM"
-    && turns[turns.length - 2]?.speaker === "Player";
+  const answeredMove = !streaming && lastTurn?.speaker === "DM" && turns[turns.length - 2]?.speaker === "Player";
+  const canRetell = Boolean(onRetell) && answeredMove;
   const featured = streaming && draft ? { speaker: "DM", content: draft } : latestSceneTurn(turns);
   const contentRef = useRef<HTMLDivElement>(null);
   const featuredTurnId = [...turns].reverse().find((turn) => turn.speaker === "DM")?.id ?? 0;
@@ -582,6 +587,11 @@ function SceneViewport({
           title="Didn't come out right? The GM tells this scene again. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
           onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
           {retelling ? "Retelling..." : "Tell it again"}
+        </button>}
+        {onTakeBack && answeredMove && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
+          title="Didn't mean that? Undo your last move and get it back in the box to change. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+          onClick={async () => { setRetelling(true); try { await onTakeBack(); } finally { setRetelling(false); } }}>
+          Take back my move
         </button>}
         {onlyOpening && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
           title="Not grabbed by this start? The GM opens the adventure a different way."

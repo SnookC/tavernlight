@@ -169,6 +169,7 @@ def test_graze_deals_the_ability_bonus_even_on_a_miss() -> None:
 def test_a_fighters_longsword_saps_in_a_real_fight_and_the_foe_pays_for_it(engine) -> None:
     from sqlmodel import Session
 
+    from dndllm26.db.models import Combatant
     from dndllm26.game.combat import encounter_detail
     from tests.game.test_barbarian_paladin import _fight, _resolve
 
@@ -181,6 +182,10 @@ def test_a_fighters_longsword_saps_in_a_real_fight_and_the_foe_pays_for_it(engin
         attack = next(a for a in detail["legal_actions"] if a["id"] == "weapon_attack")
         assert "Longsword mastery (Sap)" in attack["description"]
         foe = next(c for c in detail["combatants"] if c["side"] == "enemy")
+        tough = session.get(Combatant, foe["id"])
+        tough.max_hp = tough.current_hp = 80  # the hit must not drop it, or there's no one to sap
+        session.add(tough)
+        session.commit()
         events = _resolve(session, encounter, "weapon_attack", foe["id"], rolls=(18,), total=30)
     assert any("reels from the blow" in e for e in events)
 

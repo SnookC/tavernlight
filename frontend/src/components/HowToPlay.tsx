@@ -121,6 +121,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "When the GM gets it wrong",
     points: [
       "Tell it again (above the scene) retells the last scene if it came out badly. Scenes with dice rolls, a fight, or changes to items, health, level or quests stand as they are.",
+      "Take back my move undoes your last move (same limits) and puts your words back in the box to change.",
       "Try another opening: before your first move, the GM can start the adventure a different way.",
       "What the GM remembers: strike out a wrong fact, add a reminder, or pin up to five facts so they're never forgotten. You can also take a stray name off the People list.",
       "Ask the GM: out-of-character questions about what your hero would know or how a rule works. The story doesn't move.",

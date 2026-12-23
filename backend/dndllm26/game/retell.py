@@ -114,7 +114,7 @@ def _latest_snapshot(session: Session, campaign_id: int) -> tuple[GameEvent, dic
         .order_by(col(GameEvent.id).desc())
     ).first()
     if event is None:
-        raise ConflictError("There's no scene to tell again yet.")
+        raise ConflictError("There's no move to tell again or take back yet.")
     return event, json.loads(event.payload_json)
 
 
@@ -130,7 +130,7 @@ def retell_last(session: Session, campaign_id: int) -> dict[str, str]:
     if latest is not None and latest.operation == "roll_resolution":
         raise ConflictError("The dice were rolled in that scene, so it stands.")
     if request is None or latest is None or latest.id != request.id:
-        raise ConflictError("Only the most recent scene can be told again.")
+        raise ConflictError("Only the most recent scene can be told again or taken back.")
     if session.exec(select(PendingRoll).where(PendingRoll.action_request_id == request.id)).first():
         raise ConflictError("The dice were rolled in that scene, so it stands.")
     if request.status != "complete":
