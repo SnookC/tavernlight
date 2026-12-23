@@ -24,6 +24,7 @@ _NOTES = {
     "reckless_attack": " Rolled with advantage, but foes get +2 to hit you until your next turn.",
     "hypnotic_pattern": " Each foe may shake it off with a save; a hit wakes it.",
     "fey_presence": " Recharges on a short rest.",
+    "action_surge": " Costs nothing itself: you then take two actions this turn.",
     "move_lane": " Stepping back out of the front line lets a foe there take a parting swing.",
     "cunning_action": " Slips away without drawing a parting swing.",
     "sleep": " Only works on a foe with about 22 HP or less left (5d8); a hit wakes it.",

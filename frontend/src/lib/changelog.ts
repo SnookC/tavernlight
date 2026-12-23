@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.43.0",
+    title: "Action Surge done right",
+    items: ["A fighter's Action Surge used to cost the whole turn and only add some damage to the next swing. Now it works like the rules: it costs nothing itself, and you take two actions that turn, so you can attack twice, or attack and drink, or dodge and strike."]
+  },
+  {
     version: "0.42.1",
     title: "Companion rogues find openings",
     items: ["Rogue companions now add their Sneak Attack dice when they have an opening, for example when you stand in the front line beside the foe they're attacking."]

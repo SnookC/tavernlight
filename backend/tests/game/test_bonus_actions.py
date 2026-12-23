@@ -77,3 +77,23 @@ def test_a_rogue_dashes_back_then_still_shoots_in_the_same_turn(engine) -> None:
             assert "cunning_action" in {a["id"] for a in detail["legal_actions"]}
             hero = session.get(Combatant, detail["protagonist_combatant_id"])
             assert not json.loads(hero.resources_json).get("bonus_used")
+
+
+def test_action_surge_gives_two_more_actions_this_turn(engine) -> None:
+    with Session(engine) as session:
+        encounter, me = _fight(session, "Fighter", level=2)
+        detail = encounter_detail(session, encounter.campaign_id)
+        round_before = detail["round_number"]
+        foe_id = next(c for c in detail["combatants"] if c["side"] == "enemy")["id"]
+        surge = _act(session, encounter, "action_surge", "surge-now")
+        assert any("Action Surge" in e for e in surge)
+        first = _act(session, encounter, "dodge", "first-action")
+        assert not any("Bandit hits" in e or "Bandit misses" in e for e in first)
+        detail = encounter_detail(session, encounter.campaign_id)
+        assert detail["round_number"] == round_before and detail["legal_actions"]
+        hero = session.get(Combatant, detail["protagonist_combatant_id"])
+        assert "surging" not in json.loads(hero.conditions_json)
+        _act(session, encounter, "weapon_attack", "second-action", target_id=foe_id, total=5)
+        detail = encounter_detail(session, encounter.campaign_id)
+        if detail and detail["status"] == "active":
+            assert detail["round_number"] == round_before + 1

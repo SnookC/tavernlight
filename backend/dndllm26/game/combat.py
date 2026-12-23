@@ -1478,12 +1478,27 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         and not _resources_of(actor).get("bonus_used")
         and actor.current_hp > 0
     )
-    if bonus and encounter.status == "active":
-        spent = _resources_of(actor)
-        spent["bonus_used"] = True
-        actor.resources_json = json.dumps(spent)
+    held = _resources_of(actor)
+    if action_id == "action_surge" and encounter.status == "active":
+        # One more action on top of this turn's action: neither costs the turn.
+        _remove_condition(actor, "surging")
+        held = _resources_of(actor)
+        held["surge_ready"] = True
+        actor.resources_json = json.dumps(held)
+        session.add(actor)
+        events.append(
+            f"{actor.name} pushes beyond their limits (Action Surge): two actions this turn."
+        )
+    elif bonus and encounter.status == "active":
+        held["bonus_used"] = True
+        actor.resources_json = json.dumps(held)
         session.add(actor)
         events.append(f"{actor.name} still has an action this turn.")
+    elif held.get("surge_ready") and encounter.status == "active":
+        held.pop("surge_ready")
+        actor.resources_json = json.dumps(held)
+        session.add(actor)
+        events.append(f"{actor.name} still has one more action (Action Surge).")
     elif encounter.status == "active":
         _run_automatic_turns(session, encounter, events)
     context["applied"] = True
@@ -1779,7 +1794,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         ]
     )
     fresh = _resources_of(protagonist)
-    if fresh.pop("bonus_used", None) is not None:
+    if any([fresh.pop(flag, None) is not None for flag in ("bonus_used", "surge_ready")]):
         protagonist.resources_json = json.dumps(fresh)
     for item in combatants:
         if item.side == "party" and item is not protagonist and "paralyzed" in _conditions(item):
@@ -1883,6 +1898,7 @@ BONUS_ACTIONS = frozenset(
 )
 
 FIGHT_FLAGS = (
+    "surge_ready",
     "bonus_used",
     "indomitable_used",
     "concentrating",
