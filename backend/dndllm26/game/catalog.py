@@ -399,6 +399,13 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "effect": "2d4+2",
         "item": "healing potion",
     },
+    "drink_greater_potion": {
+        "label": "Drink Greater Healing Potion",
+        "kind": "heal",
+        "target": "self",
+        "effect": "4d4+4",
+        "item": "potion of greater healing",
+    },
     "flee": {"label": "Attempt to Flee", "kind": "check", "target": "none"},
     "second_wind": {
         "label": "Second Wind",

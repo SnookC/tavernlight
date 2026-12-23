@@ -34,6 +34,14 @@ from dndllm26.game.catalog import (
     proficiency_bonus,
 )
 from dndllm26.game import style
+from dndllm26.game.feats import feats_of
+from dndllm26.game.fighting_styles import (
+    armor_bonus as style_armor_bonus,
+    assign_companion_styles,
+    attack_bonus as style_attack_bonus,
+    damage_bonus as style_damage_bonus,
+    style_of,
+)
 from dndllm26.game.magic_items import item_bonuses
 from dndllm26.game.subclasses import (
     SUBCLASS_ACTIONS,
@@ -382,6 +390,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     *CLASSES[character.character_class]["actions"],
                     *SUBCLASS_ACTIONS.get(subclass_of(character.resources_json) or "", ()),
                     *(["drink_potion"] if potions_in_pack(character)[1] else []),
+                    *(
+                        ["drink_greater_potion"]
+                        if potions_in_pack(character, greater=True)[1]
+                        else []
+                    ),
                 ]
             )
             for action_id in dict.fromkeys(action_ids):
@@ -424,7 +437,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         f"{resources.get('class_uses', {}).get(action_id, 0)} uses remaining"
                     )
                 elif definition.get("item"):
-                    resource_label = f"{potions_in_pack(character)[1]} in your pack"
+                    resource_label = (
+                        f"{potions_in_pack(character, greater=action_id == 'drink_greater_potion')[1]}"
+                        " in your pack"
+                    )
                 legal_actions.append(
                     {
                         "id": action_id,
@@ -546,12 +562,14 @@ def start_encounter(
     ).all()
     if not any(character.role == "protagonist" for character in characters):
         raise ValidationError("A protagonist is required before starting an encounter.")
+    assign_companion_styles(session, campaign_id)
     if assign_companion_subclasses(session, campaign_id):
         session.flush()
     for character in characters:
         primary = attack_ability(character.character_class)
         magic = item_bonuses(json.loads(character.inventory_json or "[]"))
         path = subclass_of(character.resources_json)
+        fighting = style_of(character.resources_json)
         fight_resources = json.loads(character.resources_json or "{}")
         ward = ward_hp(path, character.level, ability_modifier(character.intelligence))
         if ward:
@@ -568,16 +586,22 @@ def start_encounter(
                 if character.character_class
                 in {"Fighter", "Rogue", "Ranger", "Barbarian", "Paladin", "Monk"}
                 else "back",
-                initiative=rng.randint(1, 20) + ability_modifier(character.dexterity),
+                initiative=rng.randint(1, 20)
+                + ability_modifier(character.dexterity)
+                + (5 if "alert" in feats_of(character.resources_json) else 0),
                 max_hp=character.max_hp,
                 current_hp=character.current_hp,
-                armor_class=character.armor_class + magic["armor"] + fight_armor_bonus(path),
+                armor_class=character.armor_class
+                + magic["armor"]
+                + fight_armor_bonus(path)
+                + style_armor_bonus(fighting),
                 dexterity_modifier=ability_modifier(character.dexterity),
                 attack_bonus=ability_modifier(getattr(character, primary))
                 + proficiency_bonus(character.level)
                 + magic["attack"]
-                + fight_attack_bonus(path),
-                damage_formula=f"1d8+{2 + magic['damage']}",
+                + fight_attack_bonus(path)
+                + style_attack_bonus(fighting),
+                damage_formula=f"1d8+{2 + magic['damage'] + style_damage_bonus(fighting)}",
                 save_dc=8
                 + proficiency_bonus(character.level)
                 + ability_modifier(getattr(character, primary)),
@@ -828,7 +852,7 @@ def prepare_combat_action(
             raise ValidationError("That class feature has no uses remaining.")
         resources["class_uses"][action_id] = remaining - 1
     if definition.get("item"):
-        name, count = potions_in_pack(character)
+        name, count = potions_in_pack(character, greater=action_id == "drink_greater_potion")
         if not count:
             raise ValidationError("There is no healing potion in your pack.")
         character.inventory_json = json.dumps(
@@ -1003,6 +1027,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         healing_total += heal_bonus(subclass_of(actor.resources_json), action_id)
         if action_id == "drink_potion" and subclass_of(actor.resources_json) == "thief":
             healing_total = 10  # Fast Hands: the most a potion can give
+        if action_id == "drink_greater_potion" and subclass_of(actor.resources_json) == "thief":
+            healing_total = 20
         recipients = (
             [
                 item
@@ -1119,6 +1145,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 first = roll_formula(damage_formula).total
                 second = roll_formula(damage_formula).total
                 damage_total = first + second
+            elif weapon_id in WEAPON_BLOWS:
+                damage_total = savage_damage(feats_of(actor.resources_json), damage_formula)
             else:
                 damage_total = roll_formula(damage_formula).total
             natural = natural_d20(roll.formula, json.loads(roll.rolls_json))
@@ -1480,6 +1508,14 @@ def _int_mod(session: Session, combatant: Combatant) -> int:
     return ability_modifier(character.intelligence) if character else 0
 
 
+def savage_damage(feats: list[str], formula: str, *, dice: RandomSource | None = None) -> int:
+    """Weapon damage, rolled twice with the higher kept for a Savage Attacker."""
+    first = roll_formula(formula, random_source=dice).total
+    if "savage_attacker" not in feats:
+        return first
+    return max(first, roll_formula(formula, random_source=dice).total)
+
+
 def companion_path_bonus(
     actor: Combatant, character_class: str, target: Combatant, *, round_number: int, int_mod: int
 ) -> int:
@@ -1810,7 +1846,9 @@ def _con_save(session: Session, combatant: Combatant) -> int:
     if character is None:
         return 0
     bonus = ability_modifier(character.constitution)
-    if character.character_class in CON_SAVE_CLASSES:
+    if character.character_class in CON_SAVE_CLASSES or "resilient" in feats_of(
+        character.resources_json
+    ):
         bonus += proficiency_bonus(character.level)
     return bonus
 
@@ -1848,6 +1886,8 @@ def concentration_check(
         return True
     if caster.current_hp > 0 and damage > 0:
         save = roll_formula(f"1d20{con_save:+d}", random_source=dice).total
+        if "war_caster" in feats_of(caster.resources_json):
+            save = max(save, roll_formula(f"1d20{con_save:+d}", random_source=dice).total)
         if save >= max(10, damage // 2):
             return True
     elif caster.current_hp > 0:
@@ -2235,15 +2275,17 @@ def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> lis
 
 
 POTION_NAMES = frozenset({"healing potion", "potion of healing"})
+GREATER_POTION_NAMES = frozenset({"potion of greater healing", "greater healing potion"})
 
 
-def potions_in_pack(character: Character) -> tuple[str, int]:
+def potions_in_pack(character: Character, *, greater: bool = False) -> tuple[str, int]:
     """The pack's healing-potion entry name and how many there are (both spellings count)."""
+    names = GREATER_POTION_NAMES if greater else POTION_NAMES
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(entry)
-        if parsed and parsed[0] in POTION_NAMES:
+        if parsed and parsed[0] in names:
             return parsed[0], parsed[1]
-    return "healing potion", 0
+    return ("potion of greater healing" if greater else "healing potion"), 0
 
 
 FEARLESS = frozenset({"skeleton", "zombie", "wight", "ghoul", "gargoyle"})

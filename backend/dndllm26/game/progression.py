@@ -26,6 +26,7 @@ from dndllm26.game.catalog import (
     spell_slots,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.fighting_styles import assign_companion_styles
 from dndllm26.game.subclasses import (
     SUBCLASS_LEVEL,
     SUPERIORITY_DICE,
@@ -200,7 +201,7 @@ def rest_party(
                 }
             )
             # What a night's sleep doesn't take away: the hero's path and unspent increases.
-            for kept in ("subclass", "ability_increase_pending"):
+            for kept in ("subclass", "ability_increase_pending", "feats", "fighting_style"):
                 if resources.get(kept):
                     refreshed[kept] = resources[kept]
             if refreshed.get("subclass") == "battle_master":
@@ -349,6 +350,9 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 for key, total in after.items()
             }
         resources = normalise_resources(character.character_class, character.level, stored)
+        if "tough" in resources.get("feats", []) and character.level > previous_level:
+            character.max_hp += 2 * (character.level - previous_level)
+            character.current_hp += 2 * (character.level - previous_level)
         if resources.get("subclass") == "draconic" and character.level > previous_level:
             gained_levels = character.level - previous_level
             character.max_hp += gained_levels
@@ -364,6 +368,13 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
             news = new_at_level(character.character_class, previous_level, character.level)
             if (
                 character.role == "protagonist"
+                and character.character_class in {"Paladin", "Ranger"}
+                and previous_level < 2 <= character.level
+                and not resources.get("fighting_style")
+            ):
+                news = f"{news} Choose a fighting style on the Party sheet.".strip()
+            if (
+                character.role == "protagonist"
                 and previous_level < SUBCLASS_LEVEL <= character.level
                 and not resources.get("subclass")
             ):
@@ -375,6 +386,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 + (" Choose an ability increase on the Party sheet." if points else "")
             )
     announcements.extend(assign_companion_subclasses(session, campaign.id or 0))
+    assign_companion_styles(session, campaign.id or 0)
     return announcements
 
 

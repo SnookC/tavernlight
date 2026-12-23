@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    title: "Feats, fighting styles and greater potions",
+    items: [
+      "Feats: at levels 4 and 8 you can take a feat instead of the two ability points. Tough gives +2 HP per level, Alert +5 initiative, War Caster steadier concentration, Savage Attacker rolls weapon damage twice and keeps the higher, and Resilient gives +1 Constitution and better Constitution saves.",
+      "Fighting styles: fighters choose one at level 1, and paladins and rangers at level 2. Defense gives +1 AC, Dueling +2 damage and Archery +2 to hit. Companions pick their own.",
+      "Potions of greater healing (4d4+4) can turn up on great foes, cost 150 gp in shops, and can be drunk in a fight or from Patch up."
+    ]
+  },
+  {
     version: "0.25.0",
     title: "Subclasses",
     items: [

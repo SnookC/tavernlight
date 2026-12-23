@@ -18,7 +18,8 @@ from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.subclasses import heal_bonus, subclass_of
 
 SPELLS = ("cure_wounds", "healing_word")
-METHODS = ("potion", *SPELLS, "lay_on_hands")
+METHODS = ("potion", "greater_potion", *SPELLS, "lay_on_hands")
+POTIONS = {"potion": ("2d4+2", 10, False), "greater_potion": ("4d4+4", 20, True)}
 
 
 def _party(session: Session, campaign_id: int) -> list[Character]:
@@ -39,9 +40,9 @@ def _can(character: Character, method: str) -> str | None:
     """What the method would cost this healer, or None if they can't use it now."""
     if character.current_hp <= 0:
         return None
-    if method == "potion":
-        count = potions_in_pack(character)[1]
-        return f"{count} potion{'s' if count != 1 else ''} in pack" if count else None
+    if method in POTIONS:
+        count = potions_in_pack(character, greater=POTIONS[method][2])[1]
+        return f"{count} in pack" if count else None
     if method not in CLASSES.get(character.character_class, {}).get("actions", []):
         return None
     definition = COMBAT_ACTIONS[method]
@@ -71,9 +72,11 @@ def heal_options(session: Session, campaign_id: int) -> list[dict]:
                         "method": method,
                         "label": "Drink Healing Potion"
                         if method == "potion"
+                        else "Drink Greater Healing Potion"
+                        if method == "greater_potion"
                         else str(COMBAT_ACTIONS[method]["label"]),
                         "cost": cost,
-                        "self_only": method == "potion",
+                        "self_only": method in POTIONS,
                     }
                 )
     return options
@@ -103,28 +106,29 @@ def field_heal(
         raise NotFoundError("That hero is not in this party.")
     if method not in METHODS:
         raise ValidationError("Unknown way to heal.")
-    if method == "potion" and target.id != healer.id:
+    if method in POTIONS and target.id != healer.id:
         raise ValidationError("A potion is drunk by whoever carries it.")
     if target.current_hp >= target.max_hp:
         raise ValidationError(f"{target.name} is already at full health.")
     if _can(healer, method) is None:
-        if method == "potion":
-            raise ValidationError("There is no healing potion in that pack.")
+        if method in POTIONS:
+            raise ValidationError("There is no such potion in that pack.")
         if "spell_level" in COMBAT_ACTIONS.get(method, {}) and method in CLASSES.get(
             healer.character_class, {}
         ).get("actions", []):
             raise ValidationError("No spell slot remains for that spell.")
         raise ValidationError(f"{healer.name} can't do that right now.")
 
-    if method == "potion":
-        name, _count = potions_in_pack(healer)
+    if method in POTIONS:
+        formula, most, greater = POTIONS[method]
+        name, _count = potions_in_pack(healer, greater=greater)
         healer.inventory_json = json.dumps(
             apply_inventory_changes(json.loads(healer.inventory_json or "[]"), [], [name])
         )
-        amount = roll_formula("2d4+2", random_source=dice).total
+        amount = roll_formula(formula, random_source=dice).total
         if subclass_of(healer.resources_json) == "thief":
-            amount = 10  # Fast Hands: the most a potion can give
-        label = "drinks a healing potion"
+            amount = most  # Fast Hands: the most a potion can give
+        label = f"drinks a {'potion of greater healing' if greater else 'healing potion'}"
     else:
         definition = COMBAT_ACTIONS[method]
         resources = _resources(healer)

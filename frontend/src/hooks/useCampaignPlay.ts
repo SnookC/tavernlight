@@ -1,5 +1,5 @@
 import type { HealOption } from "../features/play/PatchUp";
-import type { PathCatalog } from "../features/play/SubclassChoice";
+import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type {
   PlotPull,
@@ -447,6 +447,20 @@ export function useCampaignPlay(
   }, [campaignId, refreshDetail]);
 
   const loadSubclasses = useCallback(async (): Promise<PathCatalog> => getJson<PathCatalog>("/subclasses"), []);
+  const loadFeats = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/feats"), []);
+  const loadStyles = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/fighting-styles"), []);
+
+  const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string>) => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/characters/${characterId}/${path}`, body);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+  const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
+  const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
 
   const chooseSubclass = useCallback(async (characterId: number, subclass: string) => {
     if (!campaignId) return;
@@ -545,6 +559,10 @@ export function useCampaignPlay(
     heal,
     loadSubclasses,
     chooseSubclass,
+    loadFeats,
+    takeFeat,
+    loadStyles,
+    chooseStyle,
     retry,
     cancel,
     loadOlderTurns,

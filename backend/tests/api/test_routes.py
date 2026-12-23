@@ -367,3 +367,16 @@ def test_paths_are_listed_and_can_be_chosen(settings) -> None:
             json={"subclass": paths[hero["character_class"]][0]["key"]},
         )
         assert early.status_code == 409  # level 1 is too soon
+
+
+def test_feats_are_listed_and_need_a_waiting_increase(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        feats = client.get("/api/feats").json()
+        assert {f["key"] for f in feats} >= {"tough", "alert"}
+        campaign = _create_campaign(client)
+        hero = client.get(f"/api/campaigns/{campaign['id']}").json()["characters"][0]
+        refused = client.post(
+            f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/feat", json={"feat": "tough"}
+        )
+        assert refused.status_code == 409

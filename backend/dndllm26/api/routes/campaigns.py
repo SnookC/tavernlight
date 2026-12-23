@@ -19,6 +19,8 @@ from dndllm26.api.schemas import (
     PlotPullRequest,
     HealRequest,
     SubclassRequest,
+    FeatRequest,
+    StyleRequest,
     RestRequest,
     StoryHitOut,
     SuccessorIn,
@@ -47,6 +49,8 @@ from dndllm26.game.campaigns import (
     list_campaigns,
 )
 from dndllm26.game.field_healing import field_heal, heal_options
+from dndllm26.game.feats import take_feat
+from dndllm26.game.fighting_styles import choose_style
 from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
@@ -355,6 +359,29 @@ def subclass(
     """Choose the hero's path at level 3."""
     character = choose_subclass(session, campaign_id, character_id, payload.subclass)
     return {"character_id": character.id, "subclass": payload.subclass}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/feat")
+def feat(
+    campaign_id: int,
+    character_id: int,
+    payload: FeatRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Take a feat instead of the waiting ability increase."""
+    character = take_feat(session, campaign_id, character_id, payload.feat)
+    return {"character_id": character.id, "feat": payload.feat}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/fighting-style")
+def fighting_style(
+    campaign_id: int,
+    character_id: int,
+    payload: StyleRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    character = choose_style(session, campaign_id, character_id, payload.style)
+    return {"character_id": character.id, "style": payload.style}
 
 
 @router.patch("/{campaign_id}/notes")

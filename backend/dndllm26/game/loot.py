@@ -62,6 +62,7 @@ PEOPLE = frozenset(
     }
 )
 POTION = "healing potion"
+GREATER_POTION = "potion of greater healing"
 # Foes who may carry a magic item (1 in 6; a dragon's hoard always holds one).
 GREAT_FOES = frozenset(
     {"troll", "hill_giant", "young_dragon", "wight", "ogre", "minotaur", "mimic"}
@@ -85,6 +86,8 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
     great = [key for key in keys if key in GREAT_FOES]
     if great and ("young_dragon" in great or roll_formula("1d6", random_source=dice).total == 6):
         found.append(TREASURE[roll_formula("1d8", random_source=dice).total - 1])
+    if great and roll_formula("1d6", random_source=dice).total >= 5:
+        found.append(GREATER_POTION)
     return found
 
 

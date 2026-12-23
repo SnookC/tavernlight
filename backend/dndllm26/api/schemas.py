@@ -140,6 +140,14 @@ class CombatAction(BaseModel):
 AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 
 
+class StyleRequest(BaseModel):
+    style: str = Field(min_length=1, max_length=40)
+
+
+class FeatRequest(BaseModel):
+    feat: str = Field(min_length=1, max_length=40)
+
+
 class SubclassRequest(BaseModel):
     subclass: str = Field(min_length=1, max_length=40)
 
@@ -167,7 +175,7 @@ class RollResolveRequest(BaseModel):
 
 class HealRequest(BaseModel):
     healer_id: int
-    method: Literal["potion", "cure_wounds", "healing_word", "lay_on_hands"]
+    method: Literal["potion", "greater_potion", "cure_wounds", "healing_word", "lay_on_hands"]
     target_id: int
 
 

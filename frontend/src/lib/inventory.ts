@@ -33,6 +33,7 @@ const PURE_COIN = /^(?:(platinum|gold|electrum|silver|copper)(?:\s+(?:pieces?|co
 
 /** First match wins, so specific items sit above general ones. */
 const CATALOG: { match: RegExp; icon: string; description: string }[] = [
+  { match: /greater healing|potion of greater/, icon: "standing-potion", description: "Drink it to regain 4d4 + 4 hit points." },
   { match: /healing potion|potion of healing/, icon: "standing-potion", description: "Drink it to regain 2d4 + 2 hit points." },
   { match: /potion|elixir|philter/, icon: "magic-potion", description: "A magical draught. Its effect may be unknown." },
   { match: /thieves'? tools|lock ?picks?/, icon: "lockpicks", description: "Picks and files for opening locks and disarming traps." },

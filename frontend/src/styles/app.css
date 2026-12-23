@@ -2294,3 +2294,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .path-choice label input { margin-top: 4px; }
 .path-choice small { display: block; opacity: 0.8; }
 .path-choice .secondary { justify-self: start; min-height: 34px; }
+
+.feat-choice { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.style-line { display: block; opacity: 0.8; }

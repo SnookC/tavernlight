@@ -124,4 +124,14 @@ def feature_summary(character: Character) -> str:
     paths = SUBCLASSES.get(character.character_class, {})
     if path in paths:
         features.insert(0, f"{paths[path]['name']} ({paths[path]['summary']})")
+    from dndllm26.game.feats import FEATS, feats_of
+
+    from dndllm26.game.fighting_styles import STYLES, style_of
+
+    style = style_of(resources)
+    if style in STYLES:
+        features.append(f"{STYLES[style]['name']} style ({STYLES[style]['summary']})")
+    taken = [FEATS[feat]["name"] for feat in feats_of(resources) if feat in FEATS]
+    if taken:
+        features.append(f"feats {', '.join(taken)}")
     return f"class features {', '.join(features)}" if features else ""

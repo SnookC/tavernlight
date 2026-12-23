@@ -38,7 +38,7 @@ import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
-import { SubclassChoice, pathName, type PathCatalog } from "./SubclassChoice";
+import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
 import { magicArmor } from "../../lib/inventory";
 import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
@@ -64,6 +64,10 @@ export function PlayScreen({
   onLoadHealing,
   onHeal,
   onLoadSubclasses,
+  onLoadFeats,
+  onTakeFeat,
+  onLoadStyles,
+  onChooseStyle,
   onChooseSubclass,
   onSetAvoid,
   onSetNotes,
@@ -99,6 +103,10 @@ export function PlayScreen({
   onLoadHealing?: () => Promise<HealOption[]>;
   onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
+  onLoadFeats?: () => Promise<PathOption[]>;
+  onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
+  onLoadStyles?: () => Promise<PathOption[]>;
+  onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
@@ -265,7 +273,8 @@ export function PlayScreen({
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
-          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} />
+          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
+          onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -604,13 +613,18 @@ function pendingIncrease(character: Character): number {
   }
 }
 
-function AbilityIncrease({ character, onSpend }: {
+function AbilityIncrease({ character, onSpend, feats = [], onTakeFeat }: {
   character: Character;
   onSpend?: (characterId: number, abilities: string[]) => Promise<void>;
+  feats?: PathOption[];
+  onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
 }) {
   const [first, setFirst] = useState<string>("strength");
   const [second, setSecond] = useState<string>("strength");
+  const [feat, setFeat] = useState<string>("");
   if (character.role !== "protagonist" || pendingIncrease(character) < 2 || !onSpend) return null;
+  const taken = takenFeats(character.resources_json);
+  const open = feats.filter((option) => !taken.includes(option.key));
   return (
     <div className="ability-increase">
       <strong>Ability increase: 2 points</strong>
@@ -626,12 +640,24 @@ function AbilityIncrease({ character, onSpend }: {
         </select>
       </label>
       <button type="button" onClick={() => void onSpend(character.id, [first, second])}>Apply increase</button>
+      {onTakeFeat && open.length > 0 && (
+        <div className="feat-choice">
+          <label><span>Or take a feat</span>
+            <select aria-label="Or take a feat" value={feat} onChange={(event) => setFeat(event.target.value)}>
+              <option value="">Choose a feat…</option>
+              {open.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
+            </select>
+          </label>
+          {feat && <small>{open.find((option) => option.key === feat)?.summary}</small>}
+          <button type="button" disabled={!feat} onClick={() => void onTakeFeat(character.id, feat)}>Take this feat</button>
+        </div>
+      )}
     </div>
   );
 }
 
 /** Loads the list of paths once, for names on the Party sheet and the level 3 choice. */
-function PathCatalogLoader({ load, onLoaded }: { load?: () => Promise<PathCatalog>; onLoaded: (paths: PathCatalog) => void }) {
+function PathCatalogLoader<T>({ load, onLoaded }: { load?: () => Promise<T>; onLoaded: (value: T) => void }) {
   useEffect(() => {
     let live = true;
     load?.().then((paths) => { if (live) onLoaded(paths); }).catch(() => undefined);
@@ -640,11 +666,35 @@ function PathCatalogLoader({ load, onLoaded }: { load?: () => Promise<PathCatalo
   return null;
 }
 
+const STYLE_LEVEL: Record<string, number> = { Fighter: 1, Paladin: 2, Ranger: 2 };
+
+function readSheet(resourcesJson: string): { fighting_style?: string; feats?: string[] } {
+  try { return JSON.parse(resourcesJson || "{}") as { fighting_style?: string; feats?: string[] }; } catch { return {}; }
+}
+
+function takenFeats(resourcesJson: string): string[] {
+  return readSheet(resourcesJson).feats ?? [];
+}
+
+function styleName(styles: PathOption[], resourcesJson: string): string {
+  const key = readSheet(resourcesJson).fighting_style;
+  return styles.find((option) => option.key === key)?.name ?? "";
+}
+
+function needsStyle(character: Character): boolean {
+  const level = STYLE_LEVEL[character.character_class];
+  return level !== undefined && character.level >= level && !readSheet(character.resources_json).fighting_style;
+}
+
 function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle }: {
+  onLoadFeats?: () => Promise<PathOption[]>;
+  onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
+  onLoadStyles?: () => Promise<PathOption[]>;
+  onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   characters: Character[];
@@ -656,6 +706,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
 }) {
   const [paths, setPaths] = useState<PathCatalog>({});
+  const [feats, setFeats] = useState<PathOption[]>([]);
+  const [styles, setStyles] = useState<PathOption[]>([]);
   return (
     <section className="rail-panel">
       <div className="rail-title">
@@ -663,6 +715,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
         <span>Party</span>
       </div>
       <PathCatalogLoader load={onLoadSubclasses} onLoaded={setPaths} />
+      <PathCatalogLoader load={onLoadFeats} onLoaded={setFeats} />
+      <PathCatalogLoader load={onLoadStyles} onLoaded={setStyles} />
       {onLoadHealing && onHeal && !inFight && <PatchUp heroes={characters} load={onLoadHealing} onHeal={onHeal} />}
       <div className="party">
         {characters.length === 0 && <p className="hint">No heroes joined this campaign.</p>}
@@ -679,6 +733,11 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               !pathName(paths, character.character_class, character.resources_json) && (
               <SubclassChoice name={character.name} options={paths[character.character_class]!}
                 onChoose={(key) => onChooseSubclass(character.id, key)} />
+            )}
+            {styleName(styles, character.resources_json) && <small className="style-line">{styleName(styles, character.resources_json)} style</small>}
+            {character.role === "protagonist" && onChooseStyle && styles.length > 0 && needsStyle(character) && (
+              <SubclassChoice name={character.name} options={styles} legend={`Choose ${character.name}'s fighting style`}
+                action="Use this style" onChoose={(key) => onChooseStyle(character.id, key)} />
             )}
             <small title={heroAc(character) > character.armor_class ? `${character.armor_class} + ${heroAc(character) - character.armor_class} from magic items` : undefined}>
               HP {character.current_hp}/{character.max_hp} · AC {heroAc(character)}
@@ -698,7 +757,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 ["INT", character.intelligence], ["WIS", character.wisdom], ["CHA", character.charisma]].map(([label, value]) =>
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
-            <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} />
+            <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} feats={feats} onTakeFeat={onTakeFeat} />
             <details><summary>Inventory & resources</summary>
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               <SheetResources json={character.resources_json} />

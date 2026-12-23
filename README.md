@@ -26,6 +26,7 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   and the features that come at level 5.
 - **Paths:** at level 3 every hero takes one of two subclasses for their class (Champion or
   Battle Master, Assassin or Thief, Evocation or Abjuration and so on), each with a real feature.
+  Feats at levels 4 and 8 and fighting styles for fighters, paladins and rangers.
 - **Growth:** milestones level the party to 10, with ability increases you choose at levels 4
   and 8, 4th- and 5th-level spells, level-up notes that say what's new, and tougher monsters as
   you grow.

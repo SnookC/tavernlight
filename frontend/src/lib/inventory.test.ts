@@ -55,3 +55,8 @@ test("magic armour adds up the way the game counts it", () => {
   expect(magicArmor(["bracers of defense", "+1 longsword", "shield"])).toBe(2);
   expect(magicArmor([])).toBe(0);
 });
+
+
+test("a potion of greater healing says how much it heals", () => {
+  expect(inventorySlots(["potion of greater healing"])[0]?.description).toBe("Drink it to regain 4d4 + 4 hit points.");
+});
