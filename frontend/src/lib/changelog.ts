@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.63.0",
+    title: "Quests can fail",
+    items: [
+      "Quests can now fail in the story: if someone you were meant to save dies or a deadline passes, the GM marks the quest failed.",
+      "You can give up a quest yourself from the Journal (it asks you to confirm). Failed and abandoned quests earn nothing, and they make room for new ones, since you can have at most five active."
+    ]
+  },
+  {
     version: "0.62.0",
     title: "What the GM remembers",
     items: [

@@ -94,6 +94,7 @@ export function PlayScreen({
   onSetNotes,
   onAskGm,
   onEditFacts,
+  onAbandonQuest,
   onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
@@ -142,6 +143,7 @@ export function PlayScreen({
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
+  onAbandonQuest?: (questId: number) => Promise<void>;
   onCreateCampaign: () => void;
   onOpenParty: () => void;
   onOpenJournal: () => void;
@@ -311,7 +313,7 @@ export function PlayScreen({
         <div className="journal-stack">
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} />
+            onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} onEdit={onEditFacts} />
@@ -872,7 +874,8 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, onSetPlotPull, onAbandonQuest }: {
+  onAbandonQuest?: (questId: number) => Promise<void>;
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   detail: CampaignDetail;
@@ -882,6 +885,8 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
 }) {
   const activeQuests = detail.quests.filter((quest) => quest.status === "active");
   const finishedQuests = detail.quests.filter((quest) => quest.status === "complete");
+  const failedQuests = detail.quests.filter((quest) => quest.status === "failed");
+  const [givingUp, setGivingUp] = useState<number | null>(null);
   const [confirmation, setConfirmation] = useState<{ kind: "short" | "long" } | null>(null);
   const [hitDice, setHitDice] = useState(1);
   const [planningDowntime, setPlanningDowntime] = useState(false);
@@ -927,7 +932,16 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
             <dd>
               <ul className="quest-list">
                 {activeQuests.map((quest) => (
-                  <li key={quest.id}><strong>{quest.title}</strong><span>{quest.objective}</span></li>
+                  <li key={quest.id}><strong>{quest.title}</strong><span>{quest.objective}</span>
+                    {onAbandonQuest && (givingUp === quest.id
+                      ? <span className="quest-give-up">
+                        <button type="button" className="secondary" onClick={() => setGivingUp(null)}>Keep it</button>
+                        <button type="button" disabled={mutationPending !== null || interactionBlocked}
+                          onClick={() => { setGivingUp(null); void onAbandonQuest(quest.id); }}>Yes, give up {quest.title}</button>
+                      </span>
+                      : <button type="button" className="link-button" disabled={mutationPending !== null || interactionBlocked}
+                        onClick={() => setGivingUp(quest.id)} aria-label={`Give up ${quest.title}`}>Give up</button>)}
+                  </li>
                 ))}
               </ul>
             </dd>
@@ -973,6 +987,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
         <dd>
           {milestoneLabel(detail.campaign.milestone_points)}
           {finishedQuests.length > 0 && <small className="quest-done">Completed: {finishedQuests.map((quest) => quest.title).join(", ")}</small>}
+          {failedQuests.length > 0 && <small className="quest-done">Failed or given up: {failedQuests.map((quest) => quest.title).join(", ")}</small>}
         </dd>
       </dl>
       {detail.encounter?.status !== "active" && (

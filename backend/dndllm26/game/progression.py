@@ -500,6 +500,37 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
     award_deeds(session, campaign.id or 0)
 
 
+def abandon_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
+    """The player gives up on a quest: it is marked failed and earns nothing."""
+    from dndllm26.game.campaigns import add_event
+
+    playable_campaign(session, campaign_id)
+    _require_idle(session, campaign_id)
+    quest = session.get(Quest, quest_id)
+    if not quest or quest.campaign_id != campaign_id:
+        raise NotFoundError("Quest not found.")
+    if quest.status != "active":
+        raise ConflictError("Only an active quest can be given up.")
+    quest.status = "failed"
+    session.add(quest)
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    who = hero.name if hero else "The party"
+    session.add(
+        Turn(
+            campaign_id=campaign_id,
+            speaker="System",
+            content=f"{who} gives up on the quest: {quest.title}.",
+        )
+    )
+    add_event(session, campaign_id, "quest_abandoned", {"title": quest.title})
+    session.commit()
+    return {"id": quest.id, "title": quest.title, "status": quest.status}
+
+
 def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
     campaign = playable_campaign(session, campaign_id)
     _require_idle(session, campaign_id)

@@ -346,6 +346,17 @@ def heal(
     }
 
 
+@router.post("/{campaign_id}/quests/{quest_id}/abandon")
+def give_up_quest(
+    campaign_id: int,
+    quest_id: int,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    from dndllm26.game.progression import abandon_quest
+
+    return abandon_quest(session, campaign_id, quest_id)
+
+
 @router.post("/{campaign_id}/quests/{quest_id}/complete")
 def finish_quest(
     campaign_id: int,

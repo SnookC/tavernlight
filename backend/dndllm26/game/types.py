@@ -159,6 +159,7 @@ class WorldUpdate:
     quest_started: str = ""
     quest_objective: str = ""
     quest_completed: str = ""
+    quest_failed: str = ""
     npc_attitudes: tuple[str, ...] = ()
     faction_standing: tuple[str, ...] = ()
     spells_cast: tuple[str, ...] = ()

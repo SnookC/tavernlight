@@ -125,6 +125,7 @@ class WorldUpdateOutput(BaseModel):
     quest_started: str = ""
     quest_objective: str = ""
     quest_completed: str = ""
+    quest_failed: str = ""
     npc_attitudes: list[str] = Field(default_factory=list)
     faction_standing: list[str] = Field(default_factory=list)
     spells_cast: list[str] = Field(default_factory=list)

@@ -68,6 +68,7 @@ MAX_QUEST_TITLE_WORDS = 8
 _OPTIONAL_TEXT = (  # the quest objective may fairly repeat its title, so it is left out
     "quest_started",
     "quest_completed",
+    "quest_failed",
     "inspiration_awarded",
     "companion_joined",
     "companion_left",
@@ -236,6 +237,7 @@ async def analyse_world_update(
         quest_started=started,
         quest_objective=" ".join(extracted.quest_objective.split())[:500],
         quest_completed=completed,
+        quest_failed=" ".join(extracted.quest_failed.split())[:160],
         inspiration_awarded=_real_reason(extracted),
         time_of_day=extracted.time_of_day.strip()[:20],
         companion_joined=" ".join(extracted.companion_joined.split())[:160],

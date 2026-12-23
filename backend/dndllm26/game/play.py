@@ -599,6 +599,23 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
             finish_quest(session, campaign, done)
             add_event(session, campaign_id, "quest_completed", {"title": done.title})
             active = [quest for quest in active if quest.id != done.id]
+    if world_update.quest_failed:
+        lost = next(
+            (quest for quest in active if _same_quest(quest.title, world_update.quest_failed)),
+            None,
+        )
+        if lost is not None and _quest_old_enough(session, campaign_id, lost.title):
+            lost.status = "failed"
+            session.add(lost)
+            session.add(
+                Turn(
+                    campaign_id=campaign_id,
+                    speaker="System",
+                    content=f"Quest failed: {lost.title}.",
+                )
+            )
+            add_event(session, campaign_id, "quest_failed", {"title": lost.title})
+            active = [quest for quest in active if quest.id != lost.id]
     title = world_update.quest_started.strip()
     if (
         title

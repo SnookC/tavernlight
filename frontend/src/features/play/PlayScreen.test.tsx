@@ -404,6 +404,22 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.queryByRole("button", { name: "Downtime" })).toBeNull();
   });
 
+  test("a quest can be given up after a second click, and failed ones are listed", () => {
+    const onAbandonQuest = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", {
+      ...detail,
+      quests: [
+        { id: 2, title: "Rescue Sildar", objective: "Free him", status: "active", milestone_reward: 1 },
+        { id: 3, title: "Find the mill", objective: "Look", status: "failed", milestone_reward: 1 }
+      ]
+    }, { onAbandonQuest });
+    fireEvent.click(screen.getByRole("button", { name: "Give up Rescue Sildar" }));
+    expect(onAbandonQuest).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, give up Rescue Sildar" }));
+    expect(onAbandonQuest).toHaveBeenCalledWith(2);
+    expect(screen.getByText("Failed or given up: Find the mill")).toBeInTheDocument();
+  });
+
   test("the Journal lists groups and how they regard you", () => {
     renderScreen(null, false, {}, "journal", {
       ...detail,
