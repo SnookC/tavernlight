@@ -74,3 +74,17 @@ test("picking an adventure sets it on the campaign and names the campaign after 
   await user.selectOptions(picker, "7");
   expect(seen.at(-1)).toMatchObject({ adventure_document_id: 7, title: "Lost Mine of Phandelver" });
 });
+
+test("stuck for a world? Try another idea fills in a fresh title, tone and setting", async () => {
+  const { SETTING_IDEAS } = await import("../../lib/settingIdeas");
+  render(<Harness />);
+  await userEvent.click(screen.getByRole("button", { name: "Try another idea" }));
+  const title = (screen.getByLabelText("Campaign title") as HTMLInputElement).value;
+  const idea = SETTING_IDEAS.find((entry) => entry.title === title);
+  expect(idea).toBeDefined();
+  expect(screen.getByLabelText("Tone")).toHaveValue(idea!.tone);
+  expect(screen.getByLabelText("Setting brief")).toHaveValue(idea!.setting);
+  await userEvent.click(screen.getByRole("button", { name: "Try another idea" }));
+  expect((screen.getByLabelText("Campaign title") as HTMLInputElement).value).not.toBe(title);
+  expect(SETTING_IDEAS.length).toBeGreaterThanOrEqual(10);
+});

@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.80.1",
+    title: "World ideas",
+    items: [
+      "Stuck for a world? When you start a new campaign, Try another idea fills in one of twelve starting points (a haunted fen, a desert bazaar, a fey forest's bargain, a sunken temple and more). Change any of it before you go on."
+    ]
+  },
+  {
     version: "0.80.0",
     title: "Delete a campaign",
     items: [

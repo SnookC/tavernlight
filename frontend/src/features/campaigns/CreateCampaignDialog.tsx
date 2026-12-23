@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { adventureBooks, bookName } from "../../lib/adventure";
 import type { CampaignPayload, Hero, LoreDocument } from "../../types";
+import { SETTING_IDEAS } from "../../lib/settingIdeas";
 
 export type CampaignDraft = Omit<CampaignPayload, "protagonist_id" | "companion_ids" | "lore_document_ids">;
 
@@ -31,7 +32,12 @@ export function CreateCampaignDialog({ draft, heroes, lore, protagonistId, compa
       <button type="button" className="icon-button" onClick={onCancel} disabled={creating} aria-label="Close campaign setup"><X size={17} /></button></div>
     <div className="step-progress" aria-label={`Step ${step} of 3`}><span className={step >= 1 ? "active" : ""} /><span className={step >= 2 ? "active" : ""} /><span className={step >= 3 ? "active" : ""} /></div>
 
-    {step === 1 && <div className="wizard-page"><p className="step-intro">Give your Dungeon Master a strong starting point. You can keep the example or make it entirely yours.</p>
+    {step === 1 && <div className="wizard-page"><p className="step-intro">Give your Dungeon Master a strong starting point. You can keep the example or make it entirely yours.
+      {" "}<button type="button" className="link-button" onClick={() => {
+        const at = SETTING_IDEAS.findIndex((idea) => idea.title === draft.title);
+        const next = SETTING_IDEAS[(at + 1) % SETTING_IDEAS.length]!;
+        onDraftChange({ ...draft, title: next.title, tone: next.tone, setting: next.setting });
+      }}>Try another idea</button></p>
       <div className="campaign-form-grid"><label><span>Campaign title</span><input autoFocus data-dialog-initial-focus value={draft.title} maxLength={120} onChange={(event) => onDraftChange({ ...draft, title: event.target.value })} /></label>
         <label><span>Tone</span><input value={draft.tone} maxLength={160} placeholder="Hopeful, eerie, swashbuckling..." onChange={(event) => onDraftChange({ ...draft, tone: event.target.value })} /></label>
         <label className="full-field"><span>Play a published adventure</span>
