@@ -78,3 +78,24 @@ def skill_sheet(character: Character) -> dict[str, object]:
         "bonuses": {skill: skill_bonus(character, skill) for skill in SKILL_ABILITIES},
         "expertise": expertise_skills(character),
     }
+
+
+TOOL_WORDS = ("lock", "pick", "trap", "disarm", "thieves")
+TOOL_ITEMS = ("thieves' tools", "thieves tools", "lockpicks", "lock picks", "lockpick")
+TOOL_TRAINED = frozenset({"Rogue"})
+
+
+def tool_bonus(character: Character, skill: str | None, action: str) -> int:
+    """Thieves' tools: a trained rogue carrying them adds proficiency to picking locks and
+    disarming traps (even when the GM calls it a Dexterity or Sleight of Hand check)."""
+    if character.character_class not in TOOL_TRAINED:
+        return 0
+    text = f"{skill or ''} {action}".casefold()
+    if not any(word in text for word in TOOL_WORDS):
+        return 0
+    pack = " ".join(str(item).casefold() for item in json.loads(character.inventory_json or "[]"))
+    if not any(item in pack for item in TOOL_ITEMS):
+        return 0
+    if (skill or "").casefold() in {"sleight of hand"} and "Sleight of Hand" in _trained(character):
+        return 0  # already counted through the skill
+    return proficiency_bonus(character.level)

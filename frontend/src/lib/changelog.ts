@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.49.1",
+    title: "Thieves' tools",
+    items: ["A rogue carrying thieves' tools or lockpicks now adds their proficiency when picking a lock or disarming a trap, however the GM names the check."]
+  },
+  {
     version: "0.49.0",
     title: "Hold Person",
     items: ["New spell for clerics, bards, wizards, sorcerers, warlocks and druids from level 3: Hold Person. A person (not a beast or monster) who fails a Wisdom save is paralysed: it loses its turns, everyone hits it more easily, and rogues get a Sneak Attack opening. It tries to break free each turn, and the spell needs concentration. It can turn up on scrolls too."]

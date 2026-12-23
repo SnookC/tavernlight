@@ -41,3 +41,18 @@ def test_others_are_unchanged() -> None:
     fighter = _hero("Fighter", 5, ["Athletics"], strength=16)
     assert expertise_skills(fighter) == []
     assert skill_bonus(fighter, "Athletics") == 3 + 3
+
+
+def test_thieves_tools_count_for_rogues_picking_locks() -> None:
+    from dndllm26.game.skills import tool_bonus
+
+    rogue = _hero("Rogue", 1, ["Stealth"])
+    rogue.inventory_json = json.dumps(["shortbow", "lockpicks"])
+    assert tool_bonus(rogue, "Sleight of Hand", "I pick the lock on the door.") == 2
+    assert tool_bonus(rogue, "Thieves' Tools", "I disarm the trap.") == 2
+    assert tool_bonus(rogue, "Stealth", "I sneak past.") == 0
+    rogue.inventory_json = json.dumps(["shortbow"])
+    assert tool_bonus(rogue, "Sleight of Hand", "I pick the lock on the door.") == 0  # no tools
+    fighter = _hero("Fighter", 1, [])
+    fighter.inventory_json = json.dumps(["thieves' tools"])
+    assert tool_bonus(fighter, "Sleight of Hand", "I pick the lock.") == 0  # not trained

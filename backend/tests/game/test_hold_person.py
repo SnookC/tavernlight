@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from dndllm26.core.errors import ValidationError
 from dndllm26.db.models import Combatant
@@ -57,7 +57,7 @@ def test_it_only_works_on_people(engine) -> None:
         session.commit()
         wolf = next(
             c
-            for c in session.query(Combatant).filter(Combatant.encounter_id == encounter.id)
+            for c in session.exec(select(Combatant).where(Combatant.encounter_id == encounter.id))
             if c.side == "enemy"
         )
         from dndllm26.game.combat import encounter_detail

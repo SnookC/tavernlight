@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from dndllm26.game.skills import ability_check_bonus, skill_bonus
+from dndllm26.game.skills import ability_check_bonus, skill_bonus, tool_bonus
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
@@ -383,6 +383,8 @@ def create_pending_roll(
             if skill_name
             else ability_check_bonus(protagonist, ability_name)
         )
+        if ability_name == "dexterity":
+            modifier += tool_bonus(protagonist, skill_name, request.action_text)
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
     party = session.exec(
         select(Character).where(Character.campaign_id == request.campaign_id)
