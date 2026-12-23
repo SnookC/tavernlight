@@ -68,3 +68,18 @@ def test_no_campfire_talk_for_a_lone_hero_or_a_fallen_companion(engine) -> None:
         session.add(ally)
         _rest(session, cid)
         assert camp_companion(session, cid) == ""
+
+
+def test_companions_chat_on_the_road_but_not_when_trouble_is_coming(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session, companions=1)
+        context = build_campaign_context(session, cid, turn_limit=10)
+        _, story = build_dm_prompt(context, "We set off along the north road.", [])
+        assert "On the road, a companion (Ally0)" in story
+        _, story = build_dm_prompt(context, "I search the room.", [])
+        assert "On the road" not in story
+        alone = _ready(session, companions=0)
+        _, story = build_dm_prompt(
+            build_campaign_context(session, alone, turn_limit=10), "We set off north.", []
+        )
+        assert "On the road" not in story

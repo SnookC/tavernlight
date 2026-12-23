@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.51.1",
+    title: "Road talk",
+    items: ["When you set off on a journey with companions, one of them may now chat along the way: a joke, a worry, a memory or a remark about the land, true to who they are. Not when trouble is coming, though."]
+  },
+  {
     version: "0.51.0",
     title: "The dead stay dead",
     items: [
