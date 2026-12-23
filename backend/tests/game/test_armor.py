@@ -74,3 +74,12 @@ def test_noisy_armour_hinders_stealth() -> None:
     assert stealth_hindrance(_hero("Rogue", ["leather armor"]), "Stealth") is None
     assert stealth_hindrance(_hero("Fighter", ["chain mail"]), "Athletics") is None
     assert stealth_hindrance(_hero("Wizard", ["plate"]), "Stealth") is None  # not worn
+
+
+def test_a_two_handed_weapon_leaves_no_hand_for_the_shield() -> None:
+    from dndllm26.game.armor import worn_label
+
+    axe = _hero("Fighter", ["greataxe", "chain mail", "shield"])
+    assert armor_class_for(axe) == 16
+    assert worn_label(axe) == "Chain mail (shield unused: two-handed greataxe)"
+    assert armor_class_for(_hero("Fighter", ["longsword", "chain mail", "shield"])) == 18

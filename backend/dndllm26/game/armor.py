@@ -33,6 +33,17 @@ TRAINING: dict[str, set[str]] = {
     "Monk": set(), "Sorcerer": set(), "Wizard": set(),
 }  # fmt: skip
 _PLUS = re.compile(r"^\+[1-3]\s+")
+TWO_HANDED = frozenset(
+    {"greataxe", "greatsword", "maul", "glaive", "halberd", "pike", "greatclub", "lance",
+     "heavy crossbow", "light crossbow", "longbow", "shortbow"}
+)  # fmt: skip
+
+
+def _two_handed(character: Character) -> str:
+    from dndllm26.game.weapons import main_weapon
+
+    name = main_weapon(character)[0]
+    return name if name in TWO_HANDED else ""
 
 
 def _names(character: Character) -> list[str]:
@@ -48,7 +59,11 @@ def armor_class_for(character: Character) -> int:
     training = TRAINING.get(character.character_class, set())
     dex = ability_modifier(int(character.dexterity))
     names = _names(character)
-    shield = "shield" in training and any("shield" in name for name in names)
+    shield = (
+        "shield" in training
+        and any("shield" in name for name in names)
+        and not _two_handed(character)
+    )
     unarmored = 10 + dex
     if character.character_class == "Barbarian":
         unarmored += ability_modifier(int(character.constitution))
@@ -83,7 +98,9 @@ def worn_label(character: Character) -> str:
     training = TRAINING.get(character.character_class, set())
     names = _names(character)
     best = worn_armor(character)
-    shield = "shield" in training and any("shield" in name for name in names)
+    carried = "shield" in training and any("shield" in name for name in names)
+    both_hands = _two_handed(character)
+    shield = carried and not both_hands
     untrained = [name for name in names if name in ARMOR and ARMOR[name][0] not in training]
     if best:
         label = best.capitalize()
@@ -95,6 +112,8 @@ def worn_label(character: Character) -> str:
         label = f"{label} and shield" if best else f"{label}, shield"
     if not best and untrained:
         label += f" (not trained for {untrained[0]})"
+    if carried and both_hands:
+        label += f" (shield unused: two-handed {both_hands})"
     return label
 
 

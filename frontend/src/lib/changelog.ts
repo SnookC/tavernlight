@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.7",
+    title: "Two hands, no shield",
+    items: ["Fighting with a two-handed weapon (greataxe, greatsword, a bow or crossbow...) leaves no hand for a shield, so the shield's +2 AC doesn't count while that's your weapon. The party card says so; pick a one-handed weapon under Fights with to use the shield again."]
+  },
+  {
     version: "0.83.6",
     title: "Know your weapons",
     items: [
