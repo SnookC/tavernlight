@@ -647,6 +647,7 @@ def campaign_detail(
         **_food(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
+        "armor": _armor_labels(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(
@@ -750,3 +751,12 @@ def _sync_armor(session: Session, campaign_id: int) -> None:
     from dndllm26.game.armor import sync_armor_class
 
     sync_armor_class(session, campaign_id)
+
+
+def _armor_labels(session: Session, campaign_id: int) -> dict[str, str]:
+    from dndllm26.game.armor import worn_label
+
+    return {
+        str(character.id): worn_label(character)
+        for character in session.exec(select(Character).where(Character.campaign_id == campaign_id))
+    }

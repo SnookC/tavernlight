@@ -924,3 +924,15 @@ test("forage for food out in the wild, once a day", async () => {
   renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: true, foraged_today: true } as CampaignDetail, { onForage });
   expect(screen.getByRole("button", { name: "Forage" })).toBeDisabled();
 });
+
+test("party cards say what armour gives the AC", () => {
+  const hero = {
+    id: 3, campaign_id: 1, role: "protagonist" as const, name: "Tobin",
+    ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 1,
+    strength: 12, dexterity: 10, constitution: 14, intelligence: 10, wisdom: 16, charisma: 10,
+    max_hp: 10, current_hp: 10, armor_class: 16, speed: 25, skills_json: "[]", saves_json: "[]",
+    spells_json: "[]", inventory_json: "[]", conditions_json: "[]", resources_json: "{}"
+  };
+  renderScreen(null, false, {}, "party", { ...detail, characters: [hero], armor: { "3": "Leather armor" } } as CampaignDetail);
+  expect(screen.getByText(/AC \d+ \(Leather armor\)/)).toBeInTheDocument();
+});

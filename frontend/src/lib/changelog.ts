@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.1",
+    title: "What you're wearing",
+    items: ["Party cards now say where the AC comes from: \"AC 18 (Chain mail and shield)\", \"AC 13 (No armour)\", or why armour you carry doesn't help (\"not trained for chain mail\")."]
+  },
+  {
     version: "0.83.0",
     title: "Armour matters",
     items: [

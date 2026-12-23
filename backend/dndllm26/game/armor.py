@@ -76,3 +76,40 @@ def sync_armor_class(session: Session, campaign_id: int) -> None:
             changed = True
     if changed:
         session.commit()
+
+
+def worn_label(character: Character) -> str:
+    """'Chain mail and shield', 'No armour', or why carried armour does nothing."""
+    training = TRAINING.get(character.character_class, set())
+    names = _names(character)
+    dex = ability_modifier(int(character.dexterity))
+    usable = [name for name in names if name in ARMOR and ARMOR[name][0] in training]
+    best = max(
+        usable,
+        key=lambda name: (
+            ARMOR[name][1]
+            + (
+                dex
+                if ARMOR[name][0] == "light"
+                else min(dex, 2)
+                if ARMOR[name][0] == "medium"
+                else 0
+            )
+        ),
+        default="",
+    )
+    shield = "shield" in training and any("shield" in name for name in names)
+    untrained = [name for name in names if name in ARMOR and ARMOR[name][0] not in training]
+    if best:
+        label = best.capitalize()
+    elif character.character_class in {"Barbarian", "Monk"}:
+        label = "Unarmored Defense"
+    else:
+        label = "No armour"
+    if best and armor_class_for(character) - (2 if shield else 0) <= 10 + dex:
+        label = "No armour"  # unarmoured would be as good
+    if shield:
+        label = f"{label} and shield" if best else f"{label}, shield"
+    if not best and untrained:
+        label += f" (not trained for {untrained[0]})"
+    return label
