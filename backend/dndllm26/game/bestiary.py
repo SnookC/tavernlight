@@ -28,6 +28,10 @@ TRAITS = {
     "minotaur": "Its first hit of a fight is a charging gore for 2d8 extra damage.",
     "mage": "Opens with a fireball over the whole party (a quick dodge halves it), then fire bolts.",
     "priest": "Heals its hurt allies, twice a fight. Strike it first.",
+    "werewolf": "Ordinary weapons do half damage; silver or magic weapons and spells don't.",
+    "vampire_spawn": "Heals 10 a turn and feeds on its bites, unless radiant magic sears it.",
+    "bandit_captain": "A seasoned leader who hits hard, and may surrender when the band breaks.",
+    "ettin": "Two heads keep watch: it can't be caught off guard.",
 }
 
 

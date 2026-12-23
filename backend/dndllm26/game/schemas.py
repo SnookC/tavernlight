@@ -39,6 +39,10 @@ EnemyKey = Literal[
     "minotaur",
     "mage",
     "priest",
+    "werewolf",
+    "vampire_spawn",
+    "bandit_captain",
+    "ettin",
 ]
 
 

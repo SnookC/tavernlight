@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.1",
+    title: "Four tougher foes",
+    items: [
+      "Werewolves take half damage from ordinary weapons, so bring silver or magic. Vampire spawn heal 10 a turn and feed on their bites unless radiant magic (Sacred Flame, Guiding Bolt, Divine Smite, Spirit Guardians) sears them. Bandit captains lead the band and hit hard. Ettins have two heads and can never be caught off guard.",
+      "Vampire spawn, ettins and bandit captains sometimes carry a magic item."
+    ]
+  },
+  {
     version: "0.27.0",
     title: "Revivify",
     items: [

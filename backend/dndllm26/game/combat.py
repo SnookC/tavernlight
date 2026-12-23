@@ -177,6 +177,10 @@ _TEMPLATE_WORDS = (
     ("wolf", r"wol(?:f|ves)"),
     ("guard", r"guards?|watchm[ae]n|soldiers?|sentr(?:y|ies)"),
     ("thug", r"thugs?|ruffians?|enforcers?|redbrands?"),
+    ("werewolf", r"werewol(?:f|ves)|lycanthropes?|wererats?|wereboars?"),
+    ("vampire_spawn", r"vampires?(?: spawn)?"),
+    ("bandit_captain", r"(?:bandit|brigand|pirate) captains?"),
+    ("ettin", r"ettins?"),
     ("mage", r"mages?|wizards?|sorcer(?:er|ers|ess|esses)|warlocks?|necromancers?|magi"),
     ("priest", r"priests?|priestess(?:es)?|acolytes?|clerics?"),
     ("cultist", r"cultists?"),
@@ -631,7 +635,7 @@ def start_encounter(
                 attack_bonus=enemy["attack"],
                 damage_formula=enemy["damage"],
                 resources_json=json.dumps({"enemy_key": key}),
-                conditions_json=json.dumps(["surprised"] if off_guard else []),
+                conditions_json=json.dumps(["surprised"] if off_guard and key != "ettin" else []),
             )
         )
     session.flush()
@@ -1131,6 +1135,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             recipient.defeated = recipient.current_hp == 0
             if action_id in FIRE_ACTIONS and not recipient.defeated:
                 _add_condition(recipient, "burned")
+            if sears(action_id) and not recipient.defeated:
+                _add_condition(recipient, "seared")
             session.add(recipient)
         events.append(f"{actor.name} uses {definition['label']} for {blast_total} damage.")
     elif target:
@@ -1202,7 +1208,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 damage_total = stone_skin(
                     target,
                     damage_total,
-                    magical=not bite and _has_magic_weapon(session, actor),
+                    magical=not bite and _has_magic_weapon(session, actor, target),
                 )
             target.current_hp = max(0, target.current_hp - damage_total)
             _remove_condition(target, "sleeping")
@@ -1220,6 +1226,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             target.defeated = target.current_hp == 0
             if action_id in FIRE_ACTIONS and not target.defeated:
                 _add_condition(target, "burned")
+            if sears(action_id) and not target.defeated:
+                _add_condition(target, "seared")
             if action_id == "flurry_of_blows" and actor.character_id:
                 monk = session.get(Character, actor.character_id)
                 if monk:
@@ -1396,7 +1404,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     target,
                     damage,
                     magical=_character_class(session, actor) in COMPANION_CANTRIPS
-                    or _has_magic_weapon(session, actor),
+                    or _has_magic_weapon(session, actor, target),
                 )
             if "hindered" in _conditions(actor):
                 damage = max(0, damage - 2)
@@ -1445,6 +1453,9 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 for item in combatants:
                     session.add(item)
             life_drain(session, actor, target, damage, events)
+            if enemy_key(actor) == "vampire_spawn" and damage > 0:
+                actor.current_hp = min(actor.max_hp, actor.current_hp + damage // 2)
+                events.append(f"{actor.name} feeds on the wound.")
             if target.side == "party" and target.character_id:
                 hit = session.get(Character, target.character_id)
                 ghoul_paralysis(
@@ -1509,11 +1520,30 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
 WEAPON_BLOWS = frozenset({"weapon_attack", "sneak_attack", "flurry_of_blows", "divine_smite"})
 
 
-def _has_magic_weapon(session: Session, combatant: Combatant) -> bool:
+def has_silver_weapon(entries: list[str]) -> bool:
+    """A silvered blade bites a werewolf as deep as a magic one."""
+    from dndllm26.game.magic_items import WEAPONS
+
+    for entry in entries:
+        parsed = parse_entry(str(entry))
+        if not parsed:
+            continue
+        words = parsed[0].replace("silvered", "silver").split()
+        if "silver" in words and any(" ".join(words[i:]) in WEAPONS for i in range(len(words))):
+            return True
+    return False
+
+
+def _has_magic_weapon(
+    session: Session, combatant: Combatant, target: Combatant | None = None
+) -> bool:
     character = session.get(Character, combatant.character_id) if combatant.character_id else None
     if character is None:
         return False
-    return item_bonuses(json.loads(character.inventory_json or "[]"))["attack"] > 0
+    pack = json.loads(character.inventory_json or "[]")
+    if target is not None and enemy_key(target) == "werewolf" and has_silver_weapon(pack):
+        return True
+    return item_bonuses(pack)["attack"] > 0
 
 
 def _group_name(keys: list[str]) -> str:
@@ -1729,9 +1759,29 @@ FIRE_ACTIONS = frozenset(
 )
 
 
+RADIANT_ACTIONS = frozenset(
+    {"sacred_flame", "guiding_bolt", "divine_smite", "spirit_guardians", "turn_undead"}
+)
+
+
+def sears(action_id: str) -> bool:
+    """Radiant magic: it stops a vampire spawn knitting its wounds."""
+    return action_id in RADIANT_ACTIONS
+
+
 def regenerate(actor: Combatant, events: list[str]) -> None:
-    """A troll regains 10 hit points at the start of its turn unless fire burned it."""
-    if enemy_key(actor) != "troll" or actor.defeated or actor.current_hp <= 0:
+    """Trolls (unless burned) and vampire spawn (unless seared by radiance) heal 10 each turn."""
+    key = enemy_key(actor)
+    if key not in {"troll", "vampire_spawn"} or actor.defeated or actor.current_hp <= 0:
+        return
+    if key == "vampire_spawn":
+        if "seared" in _conditions(actor):
+            _remove_condition(actor, "seared")
+            events.append(f"{actor.name}'s seared flesh will not close this turn.")
+            return
+        if actor.current_hp < actor.max_hp:
+            actor.current_hp += min(10, actor.max_hp - actor.current_hp)
+            events.append(f"{actor.name}'s wounds close over.")
         return
     if "burned" in _conditions(actor):
         _remove_condition(actor, "burned")
@@ -1758,7 +1808,7 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
     return next((item for item in standing if item.lane == "front"), standing[0])
 
 
-UNDEAD = frozenset({"skeleton", "zombie", "wight", "ghoul"})
+UNDEAD = frozenset({"skeleton", "zombie", "wight", "ghoul", "vampire_spawn"})
 
 
 def turn_undead(
@@ -2029,7 +2079,7 @@ def ghoul_paralysis(
 
 def stone_skin(target: Combatant, damage: int, *, magical: bool) -> int:
     """Gargoyles take half damage from ordinary weapons; magic and spells hit them in full."""
-    return damage // 2 if enemy_key(target) == "gargoyle" and not magical else damage
+    return damage // 2 if enemy_key(target) in {"gargoyle", "werewolf"} and not magical else damage
 
 
 def minotaur_charge(
@@ -2372,7 +2422,7 @@ def potions_in_pack(character: Character, *, greater: bool = False) -> tuple[str
     return ("potion of greater healing" if greater else "healing potion"), 0
 
 
-FEARLESS = frozenset({"skeleton", "zombie", "wight", "ghoul", "gargoyle"})
+FEARLESS = frozenset({"skeleton", "zombie", "wight", "ghoul", "gargoyle", "vampire_spawn"})
 MORALE_DC = 10
 
 
@@ -2565,6 +2615,10 @@ def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence
         "gargoyle": 4,
         "mimic": 4,
         "minotaur": 6,
+        "werewolf": 4,
+        "vampire_spawn": 6,
+        "bandit_captain": 4,
+        "ettin": 6,
         "mage": 4,
         "priest": 2,
     }
