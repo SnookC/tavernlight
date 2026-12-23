@@ -240,3 +240,31 @@ def test_the_same_injury_reported_again_next_turn_is_not_applied_twice(engine) -
         apply_harm(session, campaign_id, _update(harm=("Ash: 2 - a goblin's thrown rock",)))
         session.refresh(hero)
         assert hero.current_hp == 7
+
+
+def test_a_tiefling_takes_half_from_a_burn_and_a_dwarf_from_poison(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero = _party(session)
+        hero.ancestry, hero.max_hp, hero.current_hp = "Tiefling", 20, 20
+        session.add(hero)
+        apply_harm(session, campaign_id, _update(harm=("Ash: 8 - burned by the brazier",)))
+        session.refresh(hero)
+        assert hero.current_hp == 16
+        assert any("resists fire" in note for note in _notes(session, campaign_id))
+        hero.ancestry = "Dwarf"
+        session.add(hero)
+        apply_harm(session, campaign_id, _update(harm=("Ash: 6 - a poisoned needle",)))
+        session.refresh(hero)
+        assert hero.current_hp == 13
+
+
+def test_a_half_orc_shrugs_off_a_fall_that_would_drop_them(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero = _party(session)
+        hero.ancestry, hero.max_hp, hero.current_hp = "Half-Orc", 20, 5
+        session.add(hero)
+        apply_harm(session, campaign_id, _update(harm=("Ash: 9 - fell from the wall",)))
+        session.refresh(hero)
+        assert hero.current_hp == 1
+        assert any("Relentless Endurance" in note for note in _notes(session, campaign_id))
+        assert json.loads(hero.resources_json)["relentless_used"] is True

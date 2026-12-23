@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from sqlmodel import Session
 
@@ -39,6 +40,36 @@ def ancestry_traits(ancestry: str) -> list[str]:
 
 def resistances(ancestry: str) -> set[str]:
     return set(RESISTANCES.get((ancestry or "").casefold(), frozenset()))
+
+
+_ELEMENT_WORDS = {
+    "fire": re.compile(
+        r"\b(?:fire|flames?|burn(?:s|ed|ing|t)?|scald(?:ed)?|brazier|embers?)\b", re.I
+    ),
+    "poison": re.compile(r"\b(?:poison(?:ed|ous)?|venom(?:ous)?|toxin|toxic)\b", re.I),
+}
+
+
+def resisted_element(ancestry: str, cause: str) -> str | None:
+    """The element an ancestry shrugs off half of, if the story's cause names it."""
+    for element in sorted(resistances(ancestry)):
+        words = _ELEMENT_WORDS.get(element)
+        if words and words.search(cause or ""):
+            return element
+    return None
+
+
+def stays_up(character: Character) -> bool:
+    """Spend a half-orc's Relentless Endurance outside a fight. True if they stay on 1 HP."""
+    if (character.ancestry or "").casefold() != "half-orc":
+        return False
+    resources = json.loads(character.resources_json or "{}")
+    if resources.get(RELENTLESS_FLAG):
+        return False
+    resources[RELENTLESS_FLAG] = True
+    character.resources_json = json.dumps(resources)
+    character.current_hp = 1
+    return True
 
 
 def kept_d20(formula: str, rolls: list[int]) -> int:

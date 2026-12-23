@@ -248,6 +248,11 @@ def apply_harm(
             continue
         amount, detail = _roll(parsed[1], dice)
         cause = parsed[2]
+        from dndllm26.game.ancestry import resisted_element, stays_up
+
+        if (element := resisted_element(character.ancestry, cause)) and amount:
+            amount //= 2
+            detail += f" (halved: a {character.ancestry.lower()} resists {element})"
         left = character.current_hp - amount
         character.current_hp = max(0, left)
         session.add(character)
@@ -258,6 +263,14 @@ def apply_harm(
             f"HP {character.current_hp}/{character.max_hp}.",
         )
         if left > 0:
+            continue
+        if -left < character.max_hp and stays_up(character):
+            session.add(character)
+            _note(
+                session,
+                campaign_id,
+                f"{character.name} refuses to fall and stays up with 1 HP (Relentless Endurance).",
+            )
             continue
         if -left >= character.max_hp:
             from dndllm26.game.history import record_fallen

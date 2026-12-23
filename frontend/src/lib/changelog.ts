@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.86.5",
+    title: "Ancestry outside fights",
+    items: [
+      "Hurts the story deals out now respect ancestry too. A tiefling burned by a brazier, or a dwarf pricked by a poisoned needle, takes half, and the note says why.",
+      "A half-orc whose fall or trap would drop them to 0 HP stays up on 1 instead (Relentless Endurance), if they haven't used it since their last long rest."
+    ]
+  },
+  {
     version: "0.86.4",
     title: "The GM knows your ancestry",
     items: [
