@@ -596,29 +596,31 @@ function SceneViewport({
           )}
           <span>{phaseLabel(phase)}</span>
         </div>}
-        {canRetell && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
-          title="Didn't come out right? The GM tells this scene again. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
-          onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
-          {retelling ? "Retelling..." : "Tell it again"}
-        </button>}
-        {canRetell && phase === "ready" && !noting && <button type="button" className="link-button retell-note-toggle"
-          disabled={retelling} onClick={() => setNoting(true)}>With a note</button>}
-        {onTakeBack && answeredMove && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
-          title="Didn't mean that? Undo your last move and get it back in the box to change. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
-          onClick={async () => { setRetelling(true); try { await onTakeBack(); } finally { setRetelling(false); } }}>
-          Take back my move
-        </button>}
-        {onlyOpening && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
-          title="Not grabbed by this start? The GM opens the adventure a different way."
-          onClick={async () => { setRetelling(true); try { await onNewOpening?.(); } finally { setRetelling(false); } }}>
-          {retelling ? "Starting over..." : "Try another opening"}
-        </button>}
+        <div className="scene-actions">
+          {canRetell && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
+            title="Didn't come out right? The GM tells this scene again. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+            onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
+            {retelling ? "Retelling..." : "Tell it again"}
+          </button>}
+          {canRetell && phase === "ready" && !noting && <button type="button" className="link-button retell-note-toggle"
+            disabled={retelling} onClick={() => setNoting(true)}>With a note</button>}
+          {onTakeBack && answeredMove && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
+            title="Didn't mean that? Undo your last move and get it back in the box to change. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+            onClick={async () => { setRetelling(true); try { await onTakeBack(); } finally { setRetelling(false); } }}>
+            Take back my move
+          </button>}
+          {onlyOpening && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
+            title="Not grabbed by this start? The GM opens the adventure a different way."
+            onClick={async () => { setRetelling(true); try { await onNewOpening?.(); } finally { setRetelling(false); } }}>
+            {retelling ? "Starting over..." : "Try another opening"}
+          </button>}
+        </div>
       </div>
       {canRetell && phase === "ready" && noting && <div className="retell-note">
         <label><span>What should the GM do differently?</span>
           <input value={note} maxLength={300} placeholder="e.g. Mara should be friendlier; less gore" onChange={(event) => setNote(event.target.value)} /></label>
         <button type="button" className="secondary" onClick={() => { setNoting(false); setNote(""); }}>Cancel</button>
-        <button type="button" disabled={retelling || !note.trim()}
+        <button type="button" className="secondary" disabled={retelling || !note.trim()}
           onClick={async () => { setRetelling(true); try { await onRetell?.(note.trim()); } finally { setRetelling(false); setNoting(false); setNote(""); } }}>Retell with this note</button>
       </div>}
       <div className="scene-content" ref={contentRef}>

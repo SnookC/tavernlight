@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.81.1",
+    title: "Tidier scene buttons",
+    items: ["Tell it again, With a note and Take back my move now sit together at the top right of the scene."]
+  },
+  {
     version: "0.81.0",
     title: "Tell it differently",
     items: [
