@@ -78,6 +78,7 @@ from dndllm26.game.bosses import (
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
+    "chilled",
     "sapped",
     "vexing",
     "slowed",
@@ -195,6 +196,8 @@ _TEMPLATE_WORDS = (
     ("lizardfolk", r"lizard ?folk|lizard ?m[ae]n"),
     ("ghoul", r"ghouls?|ghasts?"),
     ("wight", r"wights?|wraiths?"),
+    ("specter", r"spect(?:er|re)s?|ghosts?|spirits?|phantoms?|banshees?"),
+    ("shadow", r"shadows?(?!\s+[a-z])"),  # not "Shadow Cultist" or "Shadow Thief"
     ("minotaur", r"minotaurs?"),
     ("gargoyle", r"gargoyles?"),
     ("mimic", r"mimics?"),
@@ -1680,6 +1683,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if target.side == "party" and target.character_id and target.current_hp > 0:
                 basilisk_gaze(actor, target, _con_save(session, target), events)
             venom(actor, target, events)
+            chilling_touch(actor, target, events)
             if actor.side == "party" and target.side == "enemy":
                 _weapon_mastery(
                     session, encounter, actor, target, "weapon_attack", events, hit=True
@@ -2149,7 +2153,16 @@ def _remove_condition(combatant: Combatant, condition: str) -> None:
 
 # Conditions (also those picked up outside fights) cost 2, however many apply.
 HINDERED_ATTACK = frozenset(
-    {"restrained", "poisoned", "frightened", "blinded", "prone", "exhausted", "in_darkness"}
+    {
+        "restrained",
+        "poisoned",
+        "frightened",
+        "blinded",
+        "prone",
+        "exhausted",
+        "in_darkness",
+        "chilled",
+    }
 )
 EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paralyzed"})
 
@@ -2208,7 +2221,7 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
     return next((item for item in standing if item.lane == "front"), standing[0])
 
 
-UNDEAD = frozenset({"skeleton", "zombie", "wight", "ghoul", "vampire_spawn"})
+UNDEAD = frozenset({"skeleton", "zombie", "wight", "ghoul", "vampire_spawn", "specter", "shadow"})
 
 
 def turn_undead(
@@ -2484,7 +2497,8 @@ def ghoul_paralysis(
 
 def stone_skin(target: Combatant, damage: int, *, magical: bool) -> int:
     """Gargoyles take half damage from ordinary weapons; magic and spells hit them in full."""
-    return damage // 2 if enemy_key(target) in {"gargoyle", "werewolf"} and not magical else damage
+    tough = {"gargoyle", "werewolf", "specter", "shadow"}
+    return damage // 2 if enemy_key(target) in tough and not magical else damage
 
 
 def minotaur_charge(
@@ -2521,6 +2535,14 @@ def mimic_adhesive(actor: Combatant, target: Combatant, events: list[str]) -> No
         return
     _add_condition(target, "restrained")
     events.append(f"{target.name} {line}.")
+
+
+def chilling_touch(actor: Combatant, target: Combatant, events: list[str]) -> None:
+    """A shadow's touch saps strength: -2 to attacks until the fight ends."""
+    if enemy_key(actor) != "shadow" or "chilled" in _conditions(target) or target.current_hp <= 0:
+        return
+    _add_condition(target, "chilled")
+    events.append(f"{target.name} is chilled to the bone by the shadow's touch.")
 
 
 def venom(actor: Combatant, target: Combatant, events: list[str]) -> None:
@@ -2718,8 +2740,8 @@ def companion_heals(
 def life_drain(
     session: Session, actor: Combatant, target: Combatant, damage: int, events: list[str]
 ) -> None:
-    """A wight's blow also lowers the victim's hit point maximum until a long rest."""
-    if enemy_key(actor) != "wight" or damage <= 0 or target.side != "party":
+    """A wight's or specter's blow also lowers the victim's hit point maximum until a long rest."""
+    if enemy_key(actor) not in {"wight", "specter"} or damage <= 0 or target.side != "party":
         return
     drained = min(damage, target.max_hp - 1)
     if subclass_of(target.resources_json) == "bear" and "raging" in _conditions(target):
@@ -2989,7 +3011,17 @@ def potions_in_pack(character: Character, *, greater: bool = False) -> tuple[str
 
 
 FEARLESS = frozenset(
-    {"skeleton", "zombie", "wight", "ghoul", "gargoyle", "vampire_spawn", "gelatinous_cube"}
+    {
+        "skeleton",
+        "zombie",
+        "wight",
+        "ghoul",
+        "gargoyle",
+        "vampire_spawn",
+        "gelatinous_cube",
+        "specter",
+        "shadow",
+    }
 )
 MORALE_DC = 10
 
@@ -3168,6 +3200,8 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "ogre": 6,
     "dire_wolf": 3,
     "giant_spider": 3,
+    "specter": 3,
+    "shadow": 2,
     "brown_bear": 3,
     "boar": 1,
     "lizardfolk": 2,

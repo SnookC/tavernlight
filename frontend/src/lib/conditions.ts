@@ -22,6 +22,7 @@ const EFFECTS: Record<string, string> = {
   mage_armor: "defense of at least 13 + Dex.",
   shielded: "+2 defense.",
   dodging: "+2 defense.",
+  chilled: "Chilled by a shadow's touch: −2 to attacks until the fight ends.",
   sapped: "Reeling from a blow: −2 to its next attack.",
   vexing: "You have the foe's measure: advantage on your next weapon attack.",
   slowed: "Hobbled: if its side breaks and runs, it can't get away."

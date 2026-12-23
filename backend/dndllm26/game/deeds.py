@@ -19,7 +19,7 @@ from sqlmodel import Session, col, select
 from dndllm26.db.models import Combatant, Encounter, GameEvent, Quest, Turn
 from dndllm26.game.tally import campaign_tally
 
-UNDEAD = frozenset({"zombie", "skeleton", "ghoul", "wight", "vampire_spawn"})
+UNDEAD = frozenset({"zombie", "skeleton", "ghoul", "wight", "vampire_spawn", "specter", "shadow"})
 GIANTS = frozenset({"hill_giant", "ettin"})
 EVENT = "deed_earned"
 

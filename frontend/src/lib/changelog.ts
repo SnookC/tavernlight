@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.39.1",
+    title: "Specters and shadows",
+    items: ["Two new undead. Specters (and ghosts) drain life: their touch lowers your maximum HP until a long rest. Shadows' touch chills you: −2 to attacks for the rest of the fight. Ordinary weapons do half damage to both, so bring magic, radiant spells or a magic weapon. Clerics can turn them, and they count toward Bane of the Dead."]
+  },
+  {
     version: "0.39.0",
     title: "Bears, boars and lizardfolk",
     items: ["Bears, wild boars and lizardfolk are now monsters of their own, so a bear fights like a bear and doesn't drop a purse of silver. Boars open with a tusk charge. Werebears count as lycanthropes, so only silver or magic hurts them fully."]

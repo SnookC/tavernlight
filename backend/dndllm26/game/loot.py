@@ -21,6 +21,8 @@ LOOT: dict[str, tuple[str, str, int] | None] = {
     "dire_wolf": None,
     "giant_rat": None,
     "giant_spider": None,
+    "specter": None,
+    "shadow": None,
     "brown_bear": None,
     "boar": None,
     "lizardfolk": ("2d6", "cp", 1),

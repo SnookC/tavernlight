@@ -16,6 +16,8 @@ TRAITS = {
     "wolf": "Hunts in packs: harder to dodge while another wolf stands.",
     "dire_wolf": "Hunts in packs: harder to dodge while another wolf stands.",
     "giant_spider": "Its bite poisons.",
+    "specter": "Its touch drains life (lowers max HP until a long rest); ordinary weapons do half.",
+    "shadow": "Its touch chills (−2 to attacks this fight); ordinary weapons do half.",
     "brown_bear": "Big and strong, but no cleverer than any beast.",
     "boar": "Its first hit is a tusk charge for extra damage.",
     "lizardfolk": "Tough scales and a heavy club.",

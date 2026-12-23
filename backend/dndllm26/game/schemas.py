@@ -20,6 +20,8 @@ EnemyKey = Literal[
     "orc",
     "zombie",
     "giant_spider",
+    "specter",
+    "shadow",
     "brown_bear",
     "boar",
     "lizardfolk",
