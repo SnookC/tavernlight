@@ -4011,8 +4011,26 @@ def check_morale(
         events.append(f"{name} is too hobbled to get away and is cut down.")
     for name in pinned:
         events.append(f"{name} is pinned and can't run: taken captive.")
+    _note_captives(session, encounter, names if surrender else pinned)
     _finish_victory(session, encounter, events)
     return True
+
+
+def _note_captives(session: Session, encounter: Encounter, names: list[str]) -> None:
+    """Prisoners are a fact the GM must keep: they can be questioned, freed or handed over."""
+    if not names:
+        return
+    from dndllm26.game.campaigns import get_or_create_world_state
+    from dndllm26.game.gm_memory import rule_fact
+
+    who = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    where = get_or_create_world_state(session, encounter.campaign_id).current_location
+    rule_fact(
+        session,
+        encounter.campaign_id,
+        f"{who} surrendered to the party{f' at {where}' if where else ''} and "
+        f"{'is its captive' if len(names) == 1 else 'are its captives'}.",
+    )
 
 
 def morale_line(names: list[str], *, surrender: bool) -> str:
@@ -4148,6 +4166,7 @@ def _demand_surrender(
         events.append(f"{actor.name} demands their surrender. {who} refuse and fight on.")
         return
     events.append(f"{actor.name} demands their surrender. " + morale_line(names, surrender=True))
+    _note_captives(session, encounter, names)
     _finish_victory(session, encounter, events)
 
 

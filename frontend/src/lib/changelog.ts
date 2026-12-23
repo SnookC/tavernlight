@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.79.1",
+    title: "Prisoners",
+    items: [
+      "Foes who surrender (to your demand, or when their nerve breaks) become a fact the GM keeps: your captives are still there to question, free or hand over, rather than forgotten in the next scene."
+    ]
+  },
+  {
     version: "0.79.0",
     title: "Yield!",
     items: [

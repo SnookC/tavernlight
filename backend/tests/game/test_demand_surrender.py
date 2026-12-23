@@ -125,3 +125,19 @@ def test_beasts_cannot_be_talked_down(engine) -> None:
         session.add(first)
         session.commit()
         assert "demand_surrender" not in _actions(session, encounter)
+
+
+def test_captives_are_a_fact_the_gm_keeps(engine) -> None:
+    from dndllm26.game.combat import start_encounter
+    from dndllm26.game.gm_memory import ruled_since_last_scene
+
+    with Session(engine) as session:
+        cid = _seasoned(session)
+        encounter = start_encounter(session, cid, ["bandit", "bandit"])
+        first = _foes(session, encounter)[0]
+        first.defeated, first.current_hp = True, 0
+        session.add(first)
+        session.commit()
+        _demand(session, encounter, "success")
+        ruled = ruled_since_last_scene(session, cid)
+    assert any("surrendered to the party" in fact and "captive" in fact for fact in ruled)
