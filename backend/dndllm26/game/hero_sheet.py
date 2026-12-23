@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import ability_modifier, proficiency_bonus
-from dndllm26.game.magic_items import item_bonuses
+from dndllm26.game.magic_items import worn_bonuses
 from dndllm26.game.spellcasting import spell_summary
 from dndllm26.game.backgrounds import BACKGROUNDS, background_of
 from dndllm26.game.feats import FEATS, feats_of
@@ -24,7 +24,7 @@ def _weapon_line(character: Character) -> str:
     from dndllm26.game.weapons import hero_damage, main_weapon
 
     name, _dice = main_weapon(character)
-    magic = item_bonuses(json.loads(character.inventory_json or "[]"))["damage"]
+    magic = worn_bonuses(character)["damage"]
     line = f"{name or 'whatever is at hand'} ({hero_damage(character, magic)})"
     note = mastery_note(character)
     return f"{line}; {note}" if note else line
@@ -33,7 +33,7 @@ def _weapon_line(character: Character) -> str:
 def sheet_markdown(session: Session, character: Character) -> str:
     del session  # kept for symmetry with the other exports
     skills = json.loads(character.skills_json or "[]")
-    magic_ac = item_bonuses(json.loads(character.inventory_json or "[]"))["armor"]
+    magic_ac = worn_bonuses(character)["armor"]
     from dndllm26.game.skills import expertise_skills, passive_perception
 
     passive = passive_perception(

@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.8",
+    title: "Magic you actually use",
+    items: [
+      "Magic items now help only when they're in use: a +1 weapon only when it's the one you fight with, +1 armour only when it's the armour you wear (a wizard can't wear +1 chain mail), a magic shield only with a hand free, and bracers of defense only without armour or a shield. Cloaks and rings of protection still always help.",
+      "Before, a +1 dagger tucked in the pack quietly improved a bow; that's fixed."
+    ]
+  },
+  {
     version: "0.83.7",
     title: "Two hands, no shield",
     items: ["Fighting with a two-handed weapon (greataxe, greatsword, a bow or crossbow...) leaves no hand for a shield, so the shield's +2 AC doesn't count while that's your weapon. The party card says so; pick a one-handed weapon under Fights with to use the shield again."]

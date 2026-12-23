@@ -936,3 +936,16 @@ test("party cards say what armour gives the AC", () => {
   renderScreen(null, false, {}, "party", { ...detail, characters: [hero], armor: { "3": "Leather armor" } } as CampaignDetail);
   expect(screen.getByText(/AC \d+ \(Leather armor\)/)).toBeInTheDocument();
 });
+
+test("the AC shown trusts the game's count of magic that is actually used", () => {
+  const hero = {
+    id: 3, campaign_id: 1, role: "protagonist" as const, name: "Tobin",
+    ancestry: "Dwarf", character_class: "Wizard", backstory: "A mage.", level: 1,
+    strength: 12, dexterity: 10, constitution: 14, intelligence: 16, wisdom: 10, charisma: 10,
+    max_hp: 10, current_hp: 10, armor_class: 10, speed: 25, skills_json: "[]", saves_json: "[]",
+    spells_json: "[]", inventory_json: "[\"+1 chain mail\"]", conditions_json: "[]", resources_json: "{}"
+  };
+  renderScreen(null, false, {}, "party", { ...detail, characters: [hero], magic_ac: { "3": 0 } } as CampaignDetail);
+  expect(screen.getAllByText(/AC 10\b/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/AC 11\b/)).toBeNull();
+});

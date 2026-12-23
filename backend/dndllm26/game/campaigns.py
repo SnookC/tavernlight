@@ -650,6 +650,7 @@ def campaign_detail(
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
         "untrained_weapons": _untrained(session, campaign_id),
+        "magic_ac": _magic_ac(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(
@@ -779,3 +780,12 @@ def _untrained(session: Session, campaign_id: int) -> dict[str, list[str]]:
         if names:
             found[str(character.id)] = names
     return found
+
+
+def _magic_ac(session: Session, campaign_id: int) -> dict[str, int]:
+    from dndllm26.game.magic_items import worn_bonuses
+
+    return {
+        str(character.id): worn_bonuses(character)["armor"]
+        for character in session.exec(select(Character).where(Character.campaign_id == campaign_id))
+    }

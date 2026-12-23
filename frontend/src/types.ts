@@ -145,6 +145,7 @@ export type CampaignDetail = {
   rumours?: string[];
   armor?: Record<string, string>;
   untrained_weapons?: Record<string, string[]>;
+  magic_ac?: Record<string, number>;
   notes?: string;
 };
 

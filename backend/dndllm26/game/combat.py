@@ -42,7 +42,7 @@ from dndllm26.game.fighting_styles import (
     damage_bonus as style_damage_bonus,
     style_of,
 )
-from dndllm26.game.magic_items import item_bonuses
+from dndllm26.game.magic_items import worn_bonuses, item_bonuses
 from dndllm26.game.subclasses import (
     SUBCLASS_ACTIONS,
     assign_companion_subclasses,
@@ -802,7 +802,7 @@ def start_encounter(
         character.armor_class = armor_class_for(character)
         session.add(character)
         primary = attack_ability(character.character_class)
-        magic = item_bonuses(json.loads(character.inventory_json or "[]"))
+        magic = worn_bonuses(character)
         path = subclass_of(character.resources_json)
         fighting = style_of(character.resources_json)
         fight_resources = json.loads(character.resources_json or "{}")
@@ -2573,7 +2573,7 @@ def ward_absorb(target: Combatant, damage: int, events: list[str]) -> int:
 
 def hero_fight_damage(character: Character) -> str:
     """The hero's weapon damage in a fight: dice, ability, magic and fighting style."""
-    magic = item_bonuses(json.loads(character.inventory_json or "[]"))
+    magic = worn_bonuses(character)
     if attack_ability(character.character_class) not in {"strength", "dexterity"}:
         magic["damage"] = 0
     return hero_damage(
@@ -2585,7 +2585,7 @@ def hero_fight_attack(character: Character) -> int:
     """The hero's to-hit in a fight. Martial heroes aim with what their weapon uses (Dexterity
     for a bow, Strength for an axe); casters with their spellcasting ability, as before."""
     primary = attack_ability(character.character_class)
-    magic = item_bonuses(json.loads(character.inventory_json or "[]"))
+    magic = worn_bonuses(character)
     if primary in {"strength", "dexterity"}:
         primary = weapon_ability(character)
     else:

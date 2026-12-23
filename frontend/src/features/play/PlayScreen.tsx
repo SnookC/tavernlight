@@ -361,7 +361,7 @@ export function PlayScreen({
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
-          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} />
+          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <JournalJumps hidden={[
@@ -520,7 +520,7 @@ function GameHud({
             ? <img className="hero-avatar" alt="" src={`${API_BASE}/campaigns/${detail.campaign.id}/characters/${protagonist.id}/portrait?v=${detail.portraits[String(protagonist.id)]}`} />
             : <Shield size={16} aria-hidden="true" />}
           <dt>Hero</dt>
-          <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${heroAc(protagonist)}` : "No protagonist"}</dd>
+          <dd>{protagonist ? `${protagonist.name} · ${protagonist.current_hp}/${protagonist.max_hp} HP · AC ${heroAc(protagonist, detail.magic_ac)}` : "No protagonist"}</dd>
         </div>
         <div>
           <MapPin size={16} aria-hidden="true" />
@@ -858,11 +858,13 @@ function needsStyle(character: Character): boolean {
   return level !== undefined && character.level >= level && !readSheet(character.resources_json).fighting_style;
 }
 
-function heroAc(character: Character): number {
-  return character.armor_class + magicArmor(readStringList(character.inventory_json));
+function heroAc(character: Character, magicAc?: Record<string, number>): number {
+  const magic = magicAc?.[String(character.id)];
+  return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc }: {
+  magicAc?: Record<string, number>;
   armor?: Record<string, string>;
   untrained?: Record<string, string[]>;
   portraitUrl?: (characterId: number) => string | undefined;
@@ -927,8 +929,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               <SubclassChoice name={character.name} options={styles} legend={`Choose ${character.name}'s fighting style`}
                 action="Use this style" onChoose={(key) => onChooseStyle(character.id, key)} />
             )}
-            <small title={heroAc(character) > character.armor_class ? `${character.armor_class} + ${heroAc(character) - character.armor_class} from magic items` : undefined}>
-              HP {character.current_hp}/{character.max_hp} · AC {heroAc(character)}{armor[String(character.id)] ? ` (${armor[String(character.id)]})` : ""}
+            <small title={heroAc(character, magicAc) > character.armor_class ? `${character.armor_class} + ${heroAc(character, magicAc) - character.armor_class} from magic items` : undefined}>
+              HP {character.current_hp}/{character.max_hp} · AC {heroAc(character, magicAc)}{armor[String(character.id)] ? ` (${armor[String(character.id)]})` : ""}
             </small>
             <div className="hp-track" role="img" aria-label={`${character.current_hp} of ${character.max_hp} hit points`}>
               <span style={{ width: `${Math.max(0, Math.min(100, character.current_hp / character.max_hp * 100))}%` }} />

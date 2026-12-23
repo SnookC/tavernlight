@@ -105,3 +105,45 @@ def describe_item(entry: str) -> str:
     if kind == "weapon":
         return f"Magic: +{bonus} to hit and damage with weapons"
     return f"Magic: +{bonus} AC"
+
+
+def worn_bonuses(character) -> dict[str, int]:
+    """Magic that counts for what the hero actually uses: the weapon in hand, the armour worn,
+    the shield if a hand is free for it, and cloaks and rings. Bracers of defense only work
+    without armour or a shield."""
+    import json
+
+    from dndllm26.game.armor import TRAINING, _two_handed, worn_armor
+    from dndllm26.game.weapons import main_weapon
+
+    pack = [str(entry) for entry in json.loads(character.inventory_json or "[]")]
+    weapon_name = main_weapon(character)[0]
+    worn = worn_armor(character)
+    shield_used = "shield" in TRAINING.get(character.character_class, set()) and not _two_handed(
+        character
+    )
+    has_shield = any("shield" in _name(entry) for entry in pack)
+    weapon = armor = shield = flat = 0
+    weapon_seen = False
+    for entry in pack:
+        name = _name(entry)
+        found = _kind(name)
+        match = _PLUS.match(name)
+        base = match.group(2).strip() if match else name
+        if base == weapon_name and not weapon_seen and base in WEAPONS:
+            weapon_seen = True  # the first such weapon in the pack is the one in hand
+            if found and found[0] == "weapon":
+                weapon = found[1]
+            continue
+        if found is None:
+            continue
+        kind, bonus = found
+        if kind == "armor" and base == worn:
+            armor = max(armor, bonus)
+        elif kind == "shield" and shield_used:
+            shield = max(shield, bonus)
+        elif kind == "flat":
+            if name.startswith("bracers of defen") and (worn or (has_shield and shield_used)):
+                continue
+            flat += bonus
+    return {"attack": weapon, "damage": weapon, "armor": armor + shield + flat}

@@ -83,3 +83,15 @@ def test_a_two_handed_weapon_leaves_no_hand_for_the_shield() -> None:
     assert armor_class_for(axe) == 16
     assert worn_label(axe) == "Chain mail (shield unused: two-handed greataxe)"
     assert armor_class_for(_hero("Fighter", ["longsword", "chain mail", "shield"])) == 18
+
+
+def test_magic_only_counts_on_what_is_used() -> None:
+    from dndllm26.game.magic_items import worn_bonuses
+
+    assert worn_bonuses(_hero("Rogue", ["shortbow", "+1 dagger"]))["attack"] == 0
+    assert worn_bonuses(_hero("Rogue", ["+1 dagger", "shortbow"]))["attack"] == 1
+    assert worn_bonuses(_hero("Wizard", ["+1 chain mail"]))["armor"] == 0  # can't wear it
+    axe = _hero("Fighter", ["greataxe", "+1 chain mail", "+2 shield", "cloak of protection"])
+    assert worn_bonuses(axe)["armor"] == 2  # mail +1, cloak +1, shield unused
+    sword = _hero("Fighter", ["longsword", "+1 chain mail", "+2 shield"])
+    assert worn_bonuses(sword)["armor"] == 3
