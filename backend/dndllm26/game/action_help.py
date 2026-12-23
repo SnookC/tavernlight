@@ -24,6 +24,8 @@ _NOTES = {
     "reckless_attack": " Rolled with advantage, but foes get +2 to hit you until your next turn.",
     "hypnotic_pattern": " Each foe may shake it off with a save; a hit wakes it.",
     "fey_presence": " Recharges on a short rest.",
+    "sleep": " Only works on a foe with about 22 HP or less left (5d8); a hit wakes it.",
+    "web": " The foe may shake it off with a save.",
     "wild_shape": " A wolf, then a black bear from level 4 and a brown bear from level 8.",
 }
 _TARGETS = {

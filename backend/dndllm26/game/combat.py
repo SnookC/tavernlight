@@ -56,6 +56,13 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.bosses import (
+    DISABLED as BOSS_DISABLED,
+    legendary_resistance,
+    legendary_strikes,
+    sleep_takes,
+    spell_save_targets,
+)
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
@@ -1108,18 +1115,20 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             )
             session.add(actor)
         else:
-            if definition.get("save"):
-                # Each foe may shake it off: d20+1 against the caster's spell save DC.
-                resisted = [
+            if action_id == "sleep":
+                awake = [
                     item
                     for item in targets
-                    if item is not None
-                    and item.side == "enemy"
-                    and roll_formula("1d20+1").total >= actor.save_dc
+                    if item is not None and item.side == "enemy" and not sleep_takes(item)
                 ]
-                targets = [item for item in targets if item not in resisted]
-                for item in resisted:
-                    events.append(f"{item.name} shakes off {definition['label']}.")
+                targets = [item for item in targets if item not in awake]
+                for item in awake:
+                    events.append(f"{item.name} is too strong to be lulled to sleep.")
+            if definition.get("save"):
+                # Each foe may shake it off: d20+1 against the caster's spell save DC.
+                targets = spell_save_targets(
+                    targets, actor.save_dc, str(definition["label"]), events
+                )
                 if action_id == "hypnotic_pattern" and targets:
                     events.append(
                         f"{', '.join(item.name for item in targets if item)} "
@@ -1336,18 +1345,40 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             _recover_party(session, encounter, events, "The party was overwhelmed.")
         return
     protagonist_index = combatants.index(protagonist)
-    turn_order = combatants[protagonist_index + 1 :] + combatants[:protagonist_index]
+    turn_order: list[Combatant | None] = [
+        *combatants[protagonist_index + 1 :],
+        *combatants[:protagonist_index],
+        None,  # marks the end of the round: a lone great foe may strike again here
+    ]
     dodged: set[int] = set()
     cut_this_round: set[str] = set()
-    for actor in turn_order:
+    legendary_turns: set[int] = set()
+    for turn_number, actor in enumerate(turn_order):
         if check_morale(session, encounter, events):
             return
+        if actor is None:
+            standing_foes = [
+                item for item in combatants if item.side == "enemy" and not item.defeated
+            ]
+            strikes = legendary_strikes(
+                standing_foes, [item for item in combatants if item.side == "party"]
+            )
+            for _ in range(strikes):
+                legendary_turns.add(len(turn_order))
+                turn_order.append(standing_foes[0])
+            continue
+        legendary = turn_number in legendary_turns
         if actor.defeated or actor.current_hp <= 0:
             continue
+        if legendary:
+            if BOSS_DISABLED.intersection(_conditions(actor)):
+                continue
+            events.append(f"{actor.name} lashes out again (legendary action).")
         if style.is_true() and actor.side == "party" and _is_dying(protagonist):
             _try_stabilize(session, actor, protagonist, events)
             continue
-        regenerate(actor, events)
+        if not legendary:
+            regenerate(actor, events)
         if "sleeping" in _conditions(actor):
             _remove_condition(actor, "sleeping")
             events.append(f"{actor.name} is sleeping and loses the turn.")
@@ -1402,7 +1433,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         ):
             session.add_all([item for item in combatants if item.side == "enemy"])
             continue
-        if actor.side == "enemy" and dragon_breath(actor, party, events):
+        if actor.side == "enemy" and not legendary and dragon_breath(actor, party, events):
             for item in party:
                 lost = hp_before.get(item.id, item.current_hp) - item.current_hp
                 refund = bear_totem_refund(item, lost)
@@ -1520,7 +1551,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 if character:
                     character.current_hp = target.current_hp
                     session.add(character)
-        _remove_condition(actor, "restrained")
+        if not legendary:
+            _remove_condition(actor, "restrained")
         session.add(actor)
     protagonist.conditions_json = json.dumps(
         [
@@ -2089,6 +2121,8 @@ def stunning_strike(
         return False
     dc = 8 + proficiency_bonus(level) + ability_modifier(wisdom)
     if roll_formula("1d20+2", random_source=dice).total >= dc:
+        return False
+    if legendary_resistance(target, events):
         return False
     _add_condition(target, "stunned")
     events.append(f"{target.name} is stunned and will lose its next turn.")

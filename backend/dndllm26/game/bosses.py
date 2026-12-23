@@ -1,0 +1,94 @@
+"""Great foes fight like bosses.
+
+Each great foe can turn a failed save into a success (Legendary Resistance: dragons twice a fight,
+other great foes once). A great foe left standing alone strikes between the party's turns, once
+for each standing hero after the first (up to two), so a big party can't simply swarm it.
+Sleep only takes foes whose current hit points fit inside its 5d8 pool.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+
+from dndllm26.db.models import Combatant
+from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.loot import GREAT_FOES
+
+SLEEP_POOL = "5d8"
+FOE_SAVE = "1d20+1"
+MAX_STRIKES = 2
+DISABLED = frozenset({"sleeping", "stunned", "paralyzed", "surprised"})
+
+
+def _key(foe: Combatant) -> str:
+    try:
+        return str(json.loads(foe.resources_json or "{}").get("enemy_key") or "")
+    except (TypeError, ValueError):
+        return ""
+
+
+def _conditions(item: Combatant) -> list[str]:
+    try:
+        return list(json.loads(item.conditions_json or "[]"))
+    except (TypeError, ValueError):
+        return []
+
+
+def resistance_uses(foe: Combatant) -> int:
+    """How many Legendary Resistances this foe has in a fight."""
+    key = _key(foe)
+    if foe.side != "enemy" or key not in GREAT_FOES:
+        return 0
+    return 2 if key.endswith("dragon") else 1
+
+
+def legendary_resistance(foe: Combatant, events: list[str]) -> bool:
+    """Spend one Legendary Resistance if the foe has any left. True if it was spent."""
+    resources = json.loads(foe.resources_json or "{}")
+    used = int(resources.get("legendary_used", 0))
+    if used >= resistance_uses(foe):
+        return False
+    resources["legendary_used"] = used + 1
+    foe.resources_json = json.dumps(resources)
+    events.append(f"{foe.name} refuses to be beaten so easily (Legendary Resistance).")
+    return True
+
+
+def spell_save_targets(
+    targets: Sequence[Combatant | None],
+    save_dc: int,
+    label: str,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> list[Combatant]:
+    """Each foe saves (d20+1 against the caster's DC). Returns the ones the spell takes hold of."""
+    caught: list[Combatant] = []
+    for item in targets:
+        if item is None:
+            continue
+        if item.side != "enemy":
+            caught.append(item)
+            continue
+        if roll_formula(FOE_SAVE, random_source=dice).total >= save_dc:
+            events.append(f"{item.name} shakes off {label}.")
+        elif not legendary_resistance(item, events):
+            caught.append(item)
+    return caught
+
+
+def sleep_takes(target: Combatant, *, dice: RandomSource | None = None) -> bool:
+    """Sleep rolls 5d8; the foe drops only if its current hit points fit inside the total."""
+    return target.current_hp <= roll_formula(SLEEP_POOL, random_source=dice).total
+
+
+def legendary_strikes(enemies: Sequence[Combatant], party: Sequence[Combatant]) -> int:
+    """Extra strikes a lone great foe makes this round: one per standing hero after the first."""
+    standing = [item for item in enemies if not item.defeated and item.current_hp > 0]
+    if len(standing) != 1 or _key(standing[0]) not in GREAT_FOES:
+        return 0
+    if DISABLED.intersection(_conditions(standing[0])):
+        return 0
+    heroes = [item for item in party if not item.defeated and item.current_hp > 0]
+    return max(0, min(MAX_STRIKES, len(heroes) - 1))

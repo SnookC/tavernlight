@@ -713,6 +713,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "kind": "condition",
         "target": "enemy",
         "condition": "restrained",
+        "save": True,
         "spell_level": 2,
         "min_level": 3,
         "range": "any",

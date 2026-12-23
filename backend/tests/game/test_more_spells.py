@@ -35,8 +35,11 @@ def test_hypnotic_pattern_lulls_foes_who_fail_their_save(engine, monkeypatch) ->
         def randint(self, _low: int, _high: int) -> int:
             return 1
 
+    from dndllm26.game import bosses
+
     real = combat.roll_formula
     monkeypatch.setattr(combat, "roll_formula", lambda f, *a, **k: real(f, random_source=Ones()))
+    monkeypatch.setattr(bosses, "roll_formula", lambda f, *a, **k: real(f, random_source=Ones()))
     with Session(engine) as session:
         first, me = _fight(session, "Bard", level=5)
         first.status = "victory"

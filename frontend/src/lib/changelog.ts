@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.28.0",
+    title: "Bosses fight back",
+    items: [
+      "Great foes (dragons, trolls, giants, ogres, minotaurs and the like) can shrug off a spell or stun they failed to resist: dragons twice a fight, the others once.",
+      "A great foe fighting alone strikes again between your turns: once if you have one companion, twice if you have two or more. A big party can't just swarm it.",
+      "Sleep now only works on foes with about 22 HP or less left, as in the rules, and Web allows a save."
+    ]
+  },
+  {
     version: "0.27.6",
     title: "Dragons of every colour",
     items: ["Dragons now come in five colours, each with its own breath. White dragons breathe freezing cold over the whole party, blue and black dragons breathe a line of lightning or acid down your front rank, green dragons leave anyone who fails poisoned, and red dragons (or a dragon of unknown colour) still breathe fire. Every dragon guards a hoard."]
