@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.0",
+    title: "New ideas",
+    items: [
+      "Suggested actions don't fit? Press New ideas beside them. The GM offers a fresh set that fits the scene as it stands, skipping anything already suggested or done. The story doesn't move.",
+      "The last-roll line no longer repeats itself: a plain d20 reads \"14 vs DC 10\" instead of \"14 = 14 vs DC 10\".",
+      "When there are no suggestions, the panel no longer makes up three about \"the sealed ruins\"; it says to type your own move or ask for ideas."
+    ]
+  },
+  {
     version: "0.95.2",
     title: "Suggestions that fit the scene",
     items: [

@@ -49,7 +49,8 @@ export function rollSummary(result: RollResult): string {
     return `${dice}${modifier} = ${result.total}`;  // damage or healing
   }
   const dc = result.dc === null ? "" : ` vs DC ${result.dc}`;
-  return `${dice}${modifier} = ${result.total}${dc}: ${result.outcome}`;
+  const plain = !modifier && result.rolls.length === 1;  // "14 vs DC 10", not "14 = 14 vs DC 10"
+  return `${plain ? result.total : `${dice}${modifier} = ${result.total}`}${dc}: ${result.outcome}`;
 }
 
 /** "Dexterity saving throw", "Strength (Athletics) check" or "Intelligence check". */

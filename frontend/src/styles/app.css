@@ -1967,6 +1967,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .status-dot.failed { background: var(--red); }
 .quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .quick-title small { margin-left: auto; color: var(--subtle); font-size: 11px; font-weight: 500; }
+.quick-title .new-ideas { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 12px; min-height: 0; }
+.quick-title .new-ideas .spinning { animation: spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .quick-title .new-ideas .spinning { animation: none; } }
 .quick-actions button.selected { border-color: var(--mauve); background: rgba(137, 87, 180, .28); box-shadow: inset 3px 0 var(--mauve); }
 .action-bar { grid-template-columns: minmax(0, 1fr) 92px; }
 .action-bar > button { gap: 7px; }

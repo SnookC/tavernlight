@@ -795,6 +795,20 @@ async def listen_for_rumours(
     return {"rumours": await hear_rumours(session, resources.models, campaign_id)}
 
 
+@router.post("/{campaign_id}/suggestions")
+async def fresh_suggestions(
+    campaign_id: int,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, list[str]]:
+    """A new set of suggested actions for the scene as it stands. The story doesn't move."""
+    from dndllm26.game.suggestions import new_suggestions
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"choices": await new_suggestions(session, resources.models, campaign_id)}
+
+
 @router.post("/{campaign_id}/recap")
 async def session_recap(
     campaign_id: int,

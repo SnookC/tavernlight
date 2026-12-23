@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "vitest";
-import { checkTitle, diceNotation, rollHeadline } from "./dice";
+import { checkTitle, diceNotation, rollHeadline, rollSummary } from "./dice";
 
 const roll = (formula: string, rolls: number[], extra: Partial<{ modifier: number; total: number; dc: number | null; outcome: string }> = {}) => ({
   id: 1, pending_roll_id: 1, formula, rolls, modifier: 3, total: rolls[0]! + 3, dc: 15, outcome: "success", reason: "", ...extra
@@ -63,4 +63,9 @@ describe("checkTitle", () => {
     expect(checkTitle("Strength", "Athletics")).toBe("Strength (Athletics) check");
     expect(checkTitle("Intelligence", null)).toBe("Intelligence check");
   });
+});
+
+test("a single die with no modifier isn't written as '14 = 14'", () => {
+  expect(rollSummary(roll("1d20", [14], { modifier: 0, total: 14, dc: 10 }))).toBe("14 vs DC 10: success");
+  expect(rollSummary(roll("1d20+5", [14], { modifier: 5, total: 19, dc: 10 }))).toBe("14 + 5 = 19 vs DC 10: success");
 });

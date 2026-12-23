@@ -122,6 +122,7 @@ export function PlayScreen({
   onDrop,
   onCallItANight,
   onListenRumours,
+  onNewIdeas,
   onForage,
   onUploadPortrait,
   onRemovePortrait,
@@ -184,6 +185,7 @@ export function PlayScreen({
   onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
   onCallItANight?: () => Promise<NightTally | undefined>;
   onListenRumours?: () => Promise<void>;
+  onNewIdeas?: () => Promise<void>;
   onForage?: () => Promise<void>;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
@@ -349,7 +351,7 @@ export function PlayScreen({
               classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
               onAct={onSubmitCombatAction} />
           </>) : (
-            <QuickActions choices={state.choices} selectedAction={state.action}
+            <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />
           ))}
@@ -1283,30 +1285,39 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
   );
 }
 
-function QuickActions({
+export function QuickActions({
   choices,
   selectedAction,
   disabled,
-  onSelect
+  onSelect,
+  onNewIdeas
 }: {
   choices: string[];
   selectedAction: string;
   disabled: boolean;
   onSelect: (value: string) => void;
+  onNewIdeas?: () => Promise<void>;
 }) {
-  const fallback = [
-    "Ask around for rumours about the sealed ruins.",
-    "Look for a safe tavern and listen for trouble.",
-    "Inspect the nearest landmark for unusual signs."
-  ];
-  const cleaned = choices.map(cleanChoiceText).filter(Boolean);
-  const actions = cleaned.length ? cleaned : fallback;
+  const [thinking, setThinking] = useState(false);
+  const actions = choices.map(cleanChoiceText).filter(Boolean);
+  const refresh = async () => {
+    if (!onNewIdeas) return;
+    setThinking(true);
+    try { await onNewIdeas(); } finally { setThinking(false); }
+  };
   return (
     <section className="quick-actions" aria-label="Suggested actions">
       <div className="quick-title">
         <Sparkles size={16} aria-hidden="true" />
         <span>Suggested actions</span>
-        <small>Choose one to edit</small>
+        <small>{actions.length ? "Choose one to edit" : "Type your own move, or ask for ideas"}</small>
+        {onNewIdeas && (
+          <button type="button" className="secondary new-ideas" disabled={disabled || thinking} onClick={() => void refresh()}
+            title="Ask the GM for different suggestions that fit the scene">
+            <RefreshCw size={14} aria-hidden="true" className={thinking ? "spinning" : undefined} />
+            {thinking ? "Thinking..." : "New ideas"}
+          </button>
+        )}
       </div>
       {actions.map((text) => (
         <button type="button" key={text} disabled={disabled} onClick={() => onSelect(text)}
