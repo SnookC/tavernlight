@@ -37,16 +37,30 @@ RANGED = frozenset(
 _PLUS = re.compile(r"^\+[1-3]\s+")
 
 
+VERSATILE: dict[str, str] = {
+    "longsword": "1d10", "battleaxe": "1d10", "warhammer": "1d10",
+    "quarterstaff": "1d8", "spear": "1d8", "trident": "1d10",
+}  # fmt: skip
+
+
 def main_weapon(character: Character) -> tuple[str, str]:
-    """The weapon the hero fights with and its dice; ('', '1d4') with none."""
-    for entry in json.loads(character.inventory_json or "[]"):
+    """The weapon the hero fights with and its dice; ('', '1d4') with none. A versatile weapon
+    (longsword, spear...) is held in two hands, for its bigger die, unless the hero carries a shield."""
+    pack = json.loads(character.inventory_json or "[]")
+    for entry in pack:
         parsed = parse_entry(entry)
         if not parsed:
             continue
         name = _PLUS.sub("", parsed[0]).strip()
         if name in WEAPON_DICE:
+            if name in VERSATILE and not _has_shield(pack):
+                return name, VERSATILE[name]
             return name, WEAPON_DICE[name]
     return "", BARE_HANDS
+
+
+def _has_shield(pack: list) -> bool:
+    return any((parsed := parse_entry(str(entry))) and "shield" in parsed[0] for entry in pack)
 
 
 LIGHT = frozenset({"dagger", "club", "handaxe", "light hammer", "sickle", "shortsword", "scimitar"})

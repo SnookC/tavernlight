@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.76.1",
+    title: "Two hands",
+    items: [
+      "Versatile weapons hit harder in two hands, as in the rules: a longsword, battleaxe, warhammer or trident does 1d10 and a quarterstaff or spear 1d8 when you don't carry a shield. With a shield in your pack, you fight one-handed."
+    ]
+  },
+  {
     version: "0.76.0",
     title: "Rumours",
     items: [

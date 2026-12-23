@@ -30,11 +30,13 @@ def test_the_first_weapon_in_the_pack_is_the_one_used() -> None:
 def test_damage_is_weapon_dice_plus_the_attack_ability() -> None:
     assert hero_damage(_hero("Fighter", ["greatsword"], strength=16)) == "2d6+3"
     assert hero_damage(_hero("Rogue", ["rapier"], dexterity=18)) == "1d8+4"
-    assert hero_damage(_hero("Fighter", ["longsword"], strength=16), bonus=3) == "1d8+6"
+    assert hero_damage(_hero("Fighter", ["longsword", "shield"], strength=16), bonus=3) == "1d8+6"
 
 
 def test_casters_swing_with_the_better_of_strength_and_dexterity() -> None:
-    assert hero_damage(_hero("Wizard", ["quarterstaff"], intelligence=18, dexterity=14)) == "1d6+2"
+    assert (
+        hero_damage(_hero("Wizard", ["quarterstaff"], intelligence=18, dexterity=14)) == "1d8+2"
+    )  # two-handed
 
 
 def test_weak_heroes_never_go_below_the_bare_dice() -> None:
@@ -99,3 +101,13 @@ def test_the_app_shows_the_same_class_kits() -> None:
         line = next(row for row in text.splitlines() if row.strip().startswith(f"{name}:"))
         for item in data["equipment"]:
             assert f'"{item}"' in line, (name, item)
+
+
+def test_versatile_weapons_hit_harder_in_two_hands() -> None:
+    from dndllm26.game.weapons import hero_damage, main_weapon
+
+    assert main_weapon(_hero("Fighter", ["longsword"])) == ("longsword", "1d10")
+    assert main_weapon(_hero("Fighter", ["longsword", "shield"])) == ("longsword", "1d8")
+    assert main_weapon(_hero("Monk", ["quarterstaff"]))[1] == "1d8"
+    assert main_weapon(_hero("Fighter", ["+1 battleaxe"])) == ("battleaxe", "1d10")
+    assert hero_damage(_hero("Fighter", ["warhammer", "shield"], strength=16)) == "1d8+3"

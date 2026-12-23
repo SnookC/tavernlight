@@ -64,7 +64,7 @@ def test_a_fighter_carries_the_bonus_into_a_fight(engine) -> None:
             )
         ).one()
         assert me.armor_class == base_ac + 1
-        assert me.damage_formula == "1d8+4"  # longsword, Str +3, magic +1
+        assert me.damage_formula == "1d10+4"  # longsword in two hands, Str +3, magic +1
 
 
 def test_a_wizard_gains_armour_but_not_sword_skill(engine) -> None:
@@ -81,7 +81,7 @@ def test_a_wizard_gains_armour_but_not_sword_skill(engine) -> None:
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
             )
         ).one()
-        assert me.damage_formula == "1d8+3"  # the better of Str/Dex (+3), no magic bonus
+        assert me.damage_formula == "1d10+3"  # two hands, the better of Str/Dex (+3), no magic
 
 
 def test_great_foes_sometimes_carry_a_magic_item() -> None:
@@ -111,7 +111,7 @@ def test_the_heros_own_attack_uses_the_magic_weapon(engine, monkeypatch) -> None
         actions = {
             a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
         }
-        assert "1d8+4 damage" in actions["weapon_attack"]["description"]
+        assert "1d10+4 damage" in actions["weapon_attack"]["description"]  # in two hands
         seen: list[str] = []
         real = combat.roll_formula
 
@@ -128,4 +128,4 @@ def test_the_heros_own_attack_uses_the_magic_weapon(engine, monkeypatch) -> None
             if c.side == "enemy"
         )
         _resolve(session, encounter, "weapon_attack", bandit.id, rolls=(15,), total=25)
-        assert "1d8+4" in seen
+        assert "1d10+4" in seen  # longsword in two hands
