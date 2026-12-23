@@ -12,3 +12,9 @@ test("reads stored conditions safely", () => {
   expect(readConditions('["poisoned","prone"]')).toEqual(["poisoned", "prone"]);
   expect(readConditions("oops")).toEqual([]);
 });
+
+test("weapon mastery conditions explain themselves", () => {
+  expect(describeCondition("sapped")).toMatch(/−2 to its next attack/);
+  expect(describeCondition("vexing")).toMatch(/advantage on your next weapon attack/);
+  expect(describeCondition("slowed")).toMatch(/can't get away/);
+});

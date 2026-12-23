@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.31.0",
+    title: "Weapon masteries",
+    items: [
+      "Fighters, barbarians, paladins, rangers and rogues now get their weapon's mastery (from the 2024 rules) when they make a Weapon Attack. It uses the first weapon in your pack.",
+      "Sap (longsword, mace, spear): −2 to the foe's next attack. Vex (rapier, shortsword, shortbow): advantage on your next attack. Topple (battleaxe, maul, quarterstaff): the foe may fall prone. Cleave (greataxe): the swing carries into a second foe. Graze (greatsword): a miss still deals your modifier. Nick (dagger, scimitar): a quick off-hand strike. Slow (longbow, light crossbow): a hobbled foe can't run away.",
+      "Your Weapon Attack button shows which mastery you have, and the GM knows it too."
+    ]
+  },
+  {
     version: "0.30.0",
     title: "Spell scrolls",
     items: [

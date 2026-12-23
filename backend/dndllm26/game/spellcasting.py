@@ -133,6 +133,10 @@ def feature_summary(character: Character) -> str:
         features.append(f"{STYLES[style]['name']} style ({STYLES[style]['summary']})")
     from dndllm26.game.backgrounds import BACKGROUNDS, background_of
 
+    from dndllm26.game.masteries import mastery_note
+
+    if note := mastery_note(character):
+        features.append(note)
     past = background_of(resources)
     if past:
         features.append(f"background {BACKGROUNDS[past]['name']}")

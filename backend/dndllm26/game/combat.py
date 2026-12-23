@@ -56,6 +56,13 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.masteries import (
+    mastery_note,
+    mastery_on_hit,
+    mastery_on_miss,
+    weapon_dice,
+    weapon_mastery,
+)
 from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.bosses import (
@@ -68,6 +75,9 @@ from dndllm26.game.bosses import (
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
+    "sapped",
+    "vexing",
+    "slowed",
     "blessed",
     "in_darkness",
     "reckless",
@@ -491,6 +501,13 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             {**definition, "damage": _weapon_formula(protagonist)}
                             if action_id in {"weapon_attack", "reckless_attack"}
                             else definition
+                        )
+                        + (
+                            f" · {note}"
+                            if action_id in {"weapon_attack", "reckless_attack"}
+                            and "wild_shape" not in _conditions(protagonist)
+                            and (note := mastery_note(character))
+                            else ""
                         ),
                         "resource": resource_label,
                     }
@@ -967,6 +984,11 @@ def prepare_combat_action(
         context["scroll"] = True
     if definition.get("kind") == "attack" and "hidden" in _conditions(actor):
         context["helped_by"] = "Hiding"  # striking from hiding: advantage
+    elif action_id in {"weapon_attack", "reckless_attack"} and "vexing" in _conditions(actor):
+        context["helped_by"] = "Vex"  # the weapon's mastery set this attack up
+    if action_id in {"weapon_attack", "reckless_attack"} and "vexing" in _conditions(actor):
+        _remove_condition(actor, "vexing")
+        session.add(actor)
     if action_id == "reckless_attack":
         context["helped_by"] = "Reckless"  # advantage now, but foes get +2 until your next turn
     path = subclass_of(actor.resources_json)
@@ -1335,8 +1357,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                         events.append(f"Dark One's Blessing: {actor.name} regains {regained} HP.")
             if definition.get("condition") and not target.defeated:
                 _add_condition(target, str(definition["condition"]))
+            _weapon_mastery(session, encounter, actor, target, weapon_id, events, hit=True)
         else:
             events.append(f"{actor.name} misses {target.name}.")
+            _weapon_mastery(session, encounter, actor, target, weapon_id, events, hit=False)
         session.add(target)
     _remove_condition(actor, "restrained")
     if kind not in {"hide", "move"} and action_id != "dodge":
@@ -1493,7 +1517,12 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     session.add(character)
             session.add(actor)
             continue
-        attack = roll_formula(f"1d20{actor.attack_bonus + pack_bonus(actor, combatants):+d}")
+        reeling = 2 if actor.side == "enemy" and "sapped" in _conditions(actor) else 0
+        if reeling:
+            _remove_condition(actor, "sapped")
+        attack = roll_formula(
+            f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) - reeling:+d}"
+        )
         defense = _effective_defense(target)
         target_conditions = _conditions(target)
         if (
@@ -2708,6 +2737,43 @@ def _finish_victory(session: Session, encounter: Encounter, events: list[str]) -
     session.add(encounter)
 
 
+def _weapon_mastery(
+    session: Session,
+    encounter: Encounter,
+    actor: Combatant,
+    target: Combatant,
+    weapon_id: str,
+    events: list[str],
+    *,
+    hit: bool,
+) -> None:
+    """The hero's weapon mastery after a Weapon Attack (not in beast form)."""
+    if weapon_id != "weapon_attack" or "wild_shape" in _conditions(actor):
+        return
+    character = session.get(Character, actor.character_id) if actor.character_id else None
+    found = weapon_mastery(character) if character else None
+    if character is None or found is None:
+        return
+    _weapon, mastery = found
+    modifier = ability_modifier(int(getattr(character, attack_ability(character.character_class))))
+    foes = [item for item in _combatants(session, encounter.id) if item.side == "enemy"]
+    if hit:
+        mastery_on_hit(
+            mastery,
+            actor,
+            target,
+            foes,
+            events,
+            save_dc=8 + proficiency_bonus(character.level) + modifier,
+            attack_bonus=actor.attack_bonus,
+            weapon_dice=weapon_dice(_weapon_formula(actor)),
+        )
+    else:
+        mastery_on_miss(mastery, target, modifier, events)
+    session.add(actor)
+    session.add_all(foes)
+
+
 def _award_fight_deeds(session: Session, encounter: Encounter, events: list[str]) -> None:
     from dndllm26.game.deeds import award_deeds, deed_line
 
@@ -2785,9 +2851,11 @@ def check_morale(
         all(enemy_key(item) in PEOPLE for item in standing)
         and roll_formula("1d6", random_source=dice).total <= 3
     )
+    caught = [] if surrender else [item.name for item in standing if "slowed" in _conditions(item)]
     for item in standing:
         resources = json.loads(item.resources_json)
-        resources["surrendered" if surrender else "fled"] = True
+        if item.name not in caught:
+            resources["surrendered" if surrender else "fled"] = True
         item.resources_json = json.dumps(resources)
         item.defeated = True
         session.add(item)
@@ -2795,6 +2863,8 @@ def check_morale(
         f"Morale check: {nerve} vs DC {MORALE_DC}. With half their side down, "
         + morale_line(names, surrender=surrender)
     )
+    for name in caught:
+        events.append(f"{name} is too hobbled to get away and is cut down.")
     _finish_victory(session, encounter, events)
     return True
 
