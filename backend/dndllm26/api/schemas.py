@@ -91,7 +91,7 @@ class HeroCreate(BaseModel):
         max_length=4_000,
     )
     inventory: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(
-        default_factory=lambda: ["torch", "rations", "dagger"], max_length=100
+        default_factory=list, max_length=100
     )
     strength: int | None = Field(default=None, ge=3, le=18)
     dexterity: int | None = Field(default=None, ge=3, le=18)
