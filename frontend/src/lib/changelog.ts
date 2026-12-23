@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.39.0",
+    title: "Bears, boars and lizardfolk",
+    items: ["Bears, wild boars and lizardfolk are now monsters of their own, so a bear fights like a bear and doesn't drop a purse of silver. Boars open with a tusk charge. Werebears count as lycanthropes, so only silver or magic hurts them fully."]
+  },
+  {
     version: "0.38.1",
     title: "Choose your slot",
     items: ["Spells that grow stronger with a higher slot now have a Cast at picker on their fight button, so you can choose to throw a level 3 Magic Missile or a bigger Cure Wounds when it matters. Left alone, it uses the lowest free slot as before."]

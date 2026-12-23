@@ -189,6 +189,10 @@ _TEMPLATE_WORDS = (
     ("hill_giant", r"giants?(?! (?:spiders?|rats?))"),
     ("troll", r"trolls?"),
     ("owlbear", r"owlbears?"),
+    ("werewolf", r"were(?:wol(?:f|ves)|rats?|boars?|bears?)|lycanthropes?"),
+    ("brown_bear", r"(?:brown |black |grizzly |cave )?bears?"),
+    ("boar", r"(?:wild )?boars?|wild pigs?"),
+    ("lizardfolk", r"lizard ?folk|lizard ?m[ae]n"),
     ("ghoul", r"ghouls?|ghasts?"),
     ("wight", r"wights?|wraiths?"),
     ("minotaur", r"minotaurs?"),
@@ -210,7 +214,6 @@ _TEMPLATE_WORDS = (
     ("wolf", r"wol(?:f|ves)"),
     ("guard", r"guards?|watchm[ae]n|soldiers?|sentr(?:y|ies)"),
     ("thug", r"thugs?|ruffians?|enforcers?|redbrands?"),
-    ("werewolf", r"werewol(?:f|ves)|lycanthropes?|wererats?|wereboars?"),
     ("vampire_spawn", r"vampires?(?: spawn)?"),
     ("bandit_captain", r"(?:bandit|brigand|pirate) captains?"),
     ("ettin", r"ettins?"),
@@ -2487,15 +2490,17 @@ def stone_skin(target: Combatant, damage: int, *, magical: bool) -> int:
 def minotaur_charge(
     actor: Combatant, events: list[str], *, dice: RandomSource | None = None
 ) -> int:
-    """A minotaur's first hit of the fight is a gore at the charge: 2d8 more damage."""
-    if enemy_key(actor) != "minotaur":
+    """A minotaur's first hit of the fight is a gore at the charge (2d8 more damage); a boar's
+    is a tusk charge (1d6 more)."""
+    charge = {"minotaur": "2d8", "boar": "1d6"}.get(enemy_key(actor))
+    if charge is None:
         return 0
     resources = _resources_of(actor)
     if resources.get("charged"):
         return 0
     resources["charged"] = True
     actor.resources_json = json.dumps(resources)
-    extra = roll_formula("2d8", random_source=dice).total
+    extra = roll_formula(charge, random_source=dice).total
     events.append(f"{actor.name} charges and gores for {extra} extra damage.")
     return extra
 
@@ -3163,6 +3168,9 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "ogre": 6,
     "dire_wolf": 3,
     "giant_spider": 3,
+    "brown_bear": 3,
+    "boar": 1,
+    "lizardfolk": 2,
     "hell_hound": 6,
     "manticore": 6,
     "wyvern": 10,

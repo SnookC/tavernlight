@@ -57,7 +57,8 @@ def test_names_find_the_right_monster() -> None:
     assert _enemy_template("a mimic chest") == "mimic"
     assert _enemy_template("Harpy") == "harpy"
     assert _enemy_template("veteran mercenary") == "veteran"
-    assert _enemy_template("lizardfolk gladiator") == "bandit"  # still unknown
+    assert _enemy_template("lizardfolk gladiator") == "lizardfolk"
+    assert _enemy_template("a strange automaton") == "bandit"  # still unknown
 
 
 def test_ghoul_claws_can_paralyse_but_not_elves() -> None:
