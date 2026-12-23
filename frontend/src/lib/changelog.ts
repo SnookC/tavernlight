@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.85.1",
+    title: "Fight the monster you name",
+    items: [
+      "\"I attack the troll\" could start a fight against someone else in the scene (a gate keeper you'd just met, say) with a bandit's stats. Now the foe is the troll, with a troll's stats, whenever your action names a monster.",
+      "\"I fight the owlbear\" and \"We fight the wolves\" now start a fight. Before, only words like attack or strike did. Fighting the urge to run, fighting back tears or fighting for a cause still doesn't."
+    ]
+  },
+  {
     version: "0.85.0",
     title: "Every class, every level",
     items: [

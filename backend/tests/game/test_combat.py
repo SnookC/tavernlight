@@ -377,3 +377,44 @@ def test_a_blow_reduced_to_nothing_reads_as_doing_no_harm() -> None:
 
     assert hit_line("Goblin", "Mira", 0) == "Goblin hits Mira, but the blow does no harm."
     assert hit_line("Goblin", "Mira", 4) == "Goblin hits Mira for 4 damage."
+
+
+def test_fighting_a_named_monster_starts_a_fight_with_that_monster() -> None:
+    from dndllm26.game.combat import assess_combat
+
+    scene = "Mara watches from the gate."
+    npcs = ["Mara, a wary gate keeper"]
+    for action, key, name in [
+        ("I attack the troll.", "troll", "Troll"),
+        ("I fight the owlbear.", "owlbear", "Owlbear"),
+        ("We fight the ogre.", "ogre", "Ogre"),
+        ("I attack the zombie", "zombie", "Zombie"),
+    ]:
+        result = assess_combat(action, scene, known_npcs=npcs)
+        assert result.starts, action
+        assert result.enemy_keys == (key,), action
+        assert result.display_names == (name,), action
+    wolves = assess_combat("We fight the wolves.", scene, known_npcs=npcs)
+    assert wolves.starts and wolves.enemy_keys == ("wolf", "wolf")
+    # The model's template is kept, but a bystander in the scene never becomes the foe's name.
+    hinted = assess_combat(
+        "I attack the troll.", scene, model_enemy_keys=["troll"], known_npcs=npcs
+    )
+    assert hinted.display_names == ("Troll",)
+
+
+def test_fighting_words_that_are_not_fights_do_not_start_one() -> None:
+    from dndllm26.game.combat import assess_combat
+
+    for action in ["I fight the urge to run.", "I fight back tears.", "I fight off sleep."]:
+        assert not assess_combat(action).starts, action
+
+
+def test_a_monster_named_in_the_action_beats_a_model_guess_of_bandit() -> None:
+    from dndllm26.game.combat import assess_combat
+
+    result = assess_combat("I attack the troll.", model_enemy_keys=["bandit"])
+    assert result.enemy_keys == ("troll",)
+    # Several foes from the model stay as they are.
+    crowd = assess_combat("I attack the troll.", model_enemy_keys=["troll", "goblin"])
+    assert crowd.enemy_keys == ("troll", "goblin")

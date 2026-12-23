@@ -129,7 +129,10 @@ class CombatAssessment:
 _COMMITTED_ACTION_RE = re.compile(
     r"\b(?:attack|engage(?![^.]{0,40}\b(?:conversation|chat|talk|dialogue|discussion|banter))"
     r"(?!\s+with\b)|strike|stab|slash|shoot|fire\s+(?:at|on)|kill|ambush|"
-    r"grapple|tackle|punch|kick|charge|lunge|accept(?:ing|ed)?\b[^.]{0,40}\b"
+    r"grapple|tackle|punch|kick|charge|lunge|"
+    r"fight(?:s|ing)?(?!\s+(?:for|alongside|beside|through|on|to|back\s+tears|off\s+(?:sleep|fatigue|exhaustion|the\s+cold)|"
+    r"(?:the\s+|an?\s+)?(?:urge|temptation|tears|sleep|fatigue|exhaustion|feeling)))|"
+    r"accept(?:ing|ed)?\b[^.]{0,40}\b"
     r"(?:duel|challenge|fight)|cast\s+(?:fire|bolt|missile|blast|ray))\b",
     re.IGNORECASE,
 )
@@ -312,8 +315,27 @@ def _mentioned_npc(text: str, known_npcs: Sequence[str]) -> str:
 def _explicit_target(text: str) -> tuple[str, bool]:
     match = _TARGET_ROLE_RE.search(text)
     if not match:
-        return "", False
+        return _monster_target(text)
     return match.group(1).capitalize(), bool(match.group(2))
+
+
+def _monster_target(text: str) -> tuple[str, bool]:
+    """A monster the action names ("I attack the troll"): its name, and whether there are many."""
+    lower = text.casefold()
+    for _key, words in _TEMPLATE_WORDS:
+        match = re.search(rf"\b(?:{words})\b", lower)
+        if not match:
+            continue
+        word = match.group(0)
+        plural = word.endswith("s") and not word.endswith("ss")
+        if word.endswith("ves"):
+            word = word[:-3] + "f"
+        elif word.endswith("ies"):
+            word = word[:-3] + "y"
+        elif plural:
+            word = word[:-1]
+        return word.title(), plural
+    return "", False
 
 
 def assess_combat(
@@ -358,6 +380,9 @@ def assess_combat(
             duel=True,
         )
 
+    named_monster = _monster_target(trigger_text)[0]
+    if named_monster and len(valid_model_keys) == 1 and not _TARGET_ROLE_RE.search(trigger_text):
+        valid_model_keys = (_enemy_template(named_monster),)
     if valid_model_keys:
         names = cleaned_model_names[: len(valid_model_keys)]
         if target and len(valid_model_keys) == 1:
