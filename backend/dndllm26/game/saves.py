@@ -18,6 +18,7 @@ EVASION_CLASSES = frozenset({"Rogue", "Monk"})
 EVASION_LEVEL = 7
 AURA_LEVEL = 6
 DANGER_SENSE_LEVEL = 2
+INDOMITABLE_LEVEL = 9
 
 
 def aura_bonus(party: Iterable[Character]) -> int:
@@ -45,6 +46,7 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         and character.level >= EVASION_LEVEL,
         "advantage": character.character_class == "Barbarian"
         and character.level >= DANGER_SENSE_LEVEL,
+        "reroll": character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL,
     }
 
 
@@ -55,6 +57,8 @@ def passive_save_features(character: Character) -> list[str]:
         found.append("Danger Sense (advantage on Dex saves)")
     if character.character_class in EVASION_CLASSES and character.level >= EVASION_LEVEL:
         found.append("Evasion (no damage on a made Dex save, half on a failed one)")
+    if character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL:
+        found.append("Indomitable (rerolls a failed Dex save once a fight)")
     if character.character_class == "Paladin" and character.level >= AURA_LEVEL:
         bonus = max(1, ability_modifier(int(character.charisma)))
         found.append(f"Aura of Protection (+{bonus} to the party's saves)")

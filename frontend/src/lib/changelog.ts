@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.40.0",
+    title: "More class features",
+    items: [
+      "Monks get Deflect Missiles from level 3: an arrow or bolt from the back line loses 1d10 + Dexterity + monk level in damage.",
+      "Fighters get Indomitable at level 9: a failed Dexterity save against a breath weapon or fireball is rerolled, once a fight.",
+      "Barbarians get Brutal Critical at level 9: a critical hit with a weapon rolls one more weapon die."
+    ]
+  },
+  {
     version: "0.39.1",
     title: "Specters and shadows",
     items: ["Two new undead. Specters (and ghosts) drain life: their touch lowers your maximum HP until a long rest. Shadows' touch chills you: −2 to attacks for the rest of the fight. Ordinary weapons do half damage to both, so bring magic, radiant spells or a magic weapon. Clerics can turn them, and they count toward Bane of the Dead."]

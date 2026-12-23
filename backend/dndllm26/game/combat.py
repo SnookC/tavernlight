@@ -1359,7 +1359,18 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             )
             if critical:
                 damage_total += roll_formula(damage_formula).total
-                events.append("Critical hit!")
+                brutal = (
+                    brutal_critical_dice(
+                        _character_class(session, actor),
+                        _character_level(session, actor),
+                        damage_formula,
+                    )
+                    if weapon_id == "weapon_attack"
+                    else ""
+                )
+                if brutal:
+                    damage_total += roll_formula(brutal).total
+                events.append("Critical hit!" + (" (Brutal Critical)" if brutal else ""))
             if "surging" in _conditions(actor):
                 damage_total += roll_formula(actor.damage_formula).total
                 _remove_condition(actor, "surging")
@@ -1635,6 +1646,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if target.side == "party":
                 damage = wild_shape_absorb(target, damage, absorbed_events)
             before = damage
+            deflected = 0
             if target.side == "party":
                 damage = uncanny_dodge(
                     _character_class(session, target),
@@ -1643,6 +1655,16 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     damage,
                     dodged,
                 )
+            dodged_to = damage
+            if target.side == "party" and actor.side == "enemy":
+                deflected = deflect_missiles(
+                    _character_class(session, target),
+                    _character_level(session, target),
+                    target.dexterity_modifier,
+                    actor,
+                    damage,
+                )
+                damage -= deflected
             target.current_hp = max(0, target.current_hp - damage)
             _remove_condition(target, "sleeping")
             if target.side == "enemy":
@@ -1660,8 +1682,12 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 )
             ):
                 events.append(f"{actor.name} hits {target.name} for {damage} damage.")
-            if target.side == "party" and damage < before:
+            if target.side == "party" and dodged_to < before:
                 events.append(f"{target.name} twists aside and takes only half (Uncanny Dodge).")
+            if deflected:
+                events.append(
+                    f"{target.name} knocks the missile aside, taking {deflected} less (Deflect Missiles)."
+                )
             if target.side == "party":
                 concentration_check(target, damage, _con_save(session, target), combatants, events)
                 for item in combatants:
@@ -1787,6 +1813,7 @@ def _plural_name(key: str) -> str:
 
 
 FIGHT_FLAGS = (
+    "indomitable_used",
     "concentrating",
     "tides_used",
     "ward_hp",
@@ -2267,6 +2294,30 @@ def uncanny_dodge(
     return damage // 2
 
 
+def brutal_critical_dice(character_class: str, level: int, damage_formula: str) -> str:
+    """From level 9 a barbarian's critical hit rolls one more weapon die."""
+    if character_class != "Barbarian" or level < 9:
+        return ""
+    return weapon_dice(damage_formula)
+
+
+def deflect_missiles(
+    character_class: str,
+    level: int,
+    dex_mod: int,
+    attacker: Combatant,
+    damage: int,
+    *,
+    dice: RandomSource | None = None,
+) -> int:
+    """From level 3 a monk knocks aside missiles: a ranged hit (from the back lane) loses
+    1d10 + Dex + monk level. Returns how much was stopped."""
+    if character_class != "Monk" or level < 3 or attacker.lane != "back" or damage <= 0:
+        return 0
+    stopped = roll_formula("1d10", random_source=dice).total + dex_mod + level
+    return max(0, min(damage, stopped))
+
+
 def stunning_strike(
     level: int,
     wisdom: int,
@@ -2624,7 +2675,19 @@ def dragon_breath(
         natural = roll_formula("1d20", random_source=dice).total
         if profile.get("advantage"):
             natural = max(natural, roll_formula("1d20", random_source=dice).total)
-        saves[item.id or index] = natural + int(profile.get("bonus", 0)) >= dc
+        made = natural + int(profile.get("bonus", 0)) >= dc
+        held = _resources_of(item)
+        if not made and profile.get("reroll") and not held.get("indomitable_used"):
+            held["indomitable_used"] = True
+            item.resources_json = json.dumps(held)
+            made = (
+                roll_formula("1d20", random_source=dice).total + int(profile.get("bonus", 0)) >= dc
+            )
+            events.append(
+                f"{item.name} refuses to fall and tries again (Indomitable): "
+                + ("it works." if made else "no luck.")
+            )
+        saves[item.id or index] = made
     damage = roll_formula(damage_dice, random_source=dice).total
     parts = []
     for index, item in enumerate(targets):

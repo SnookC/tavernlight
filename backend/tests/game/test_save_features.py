@@ -47,6 +47,7 @@ def test_dex_save_profiles_follow_class_and_level() -> None:
         "bonus": 2,
         "evasion": False,
         "advantage": False,
+        "reroll": False,
     }
     assert dex_save_profile(_hero("Rogue", 3), aura=0)["bonus"] == 2 + 2  # proficient
     assert dex_save_profile(_hero("Rogue", 7), aura=0)["evasion"] is True
