@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.70.5",
+    title: "Journal jumps, tidier",
+    items: ["The Journal's quick-jump row now sits flush at the top while you scroll, with nothing peeking out above it."]
+  },
+  {
     version: "0.70.4",
     title: "Find your way around the Journal",
     items: ["The Journal has grown, so there's now a row of quick jumps at the top (World, Your table, Story, Foes, Map, Log) that stays in view as you scroll. Foes and Map appear once there's something in them."]
