@@ -653,6 +653,12 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "none",
         "blurb": "Stealth: your next attack strikes from hiding",
     },
+    "surrender": {
+        "label": "Surrender",
+        "kind": "surrender",
+        "target": "none",
+        "blurb": "Throw down your weapons and be taken captive, unhurt",
+    },
     "help": {
         "label": "Help",
         "kind": "help",

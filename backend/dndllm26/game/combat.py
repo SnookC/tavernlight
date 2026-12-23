@@ -447,6 +447,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "study",
                     "disengage",
                     "hide",
+                    "surrender",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
                     "flee",
                     *CLASSES[character.character_class]["actions"],
@@ -481,6 +482,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     and enemy_key(item) not in studied_keys(session, character.campaign_id)
                     for item in combatants
                 ):
+                    continue
+                if action_id == "surrender" and not _all_people(combatants):
                     continue
                 if action_id == "help" and (
                     protagonist.lane != "front"
@@ -1338,6 +1341,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 _recover_party(
                     session, encounter, events, "Defeat leaves a lasting wound and setback."
                 )
+    elif action_id == "surrender":
+        _yield(session, encounter, actor, events)
     elif action_id == "flee" and roll.outcome == "success":
         encounter.status = "fled"
         events.append(f"{actor.name} leads the party to safety.")
@@ -4040,6 +4045,38 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
         _clear_encounter_conditions(session, encounter)
         _wake_downed_party(session, encounter, events)
         session.add(encounter)
+
+
+def _all_people(combatants: Sequence[Combatant]) -> bool:
+    """Only people take prisoners: every foe still standing must be one."""
+    from dndllm26.game.loot import PEOPLE
+
+    standing = [item for item in combatants if item.side == "enemy" and not item.defeated]
+    return bool(standing) and all(enemy_key(item) in PEOPLE for item in standing)
+
+
+def _yield(session: Session, encounter: Encounter, actor: Combatant, events: list[str]) -> None:
+    """The party throws down its weapons: the fight ends and they are taken captive, unhurt."""
+    foes = [
+        item.name
+        for item in _combatants(session, encounter.id)
+        if item.side == "enemy" and not item.defeated
+    ]
+    captors = foes[0] if len(foes) == 1 else f"{', '.join(foes[:-1])} and {foes[-1]}"
+    encounter.status = "defeat"
+    session.add(encounter)
+    _clear_encounter_conditions(session, encounter)
+    events.append(f"{actor.name} throws down their weapons and surrenders to {captors}.")
+    state = session.exec(
+        select(WorldState).where(WorldState.campaign_id == encounter.campaign_id)
+    ).first()
+    if state:
+        fact = f"The party surrendered to {captors} and was taken captive."
+        state.current_location = f"Held captive by {captors}"
+        state.active_objective = "Find a way out of captivity: talk, bargain, wait or escape."
+        facts = [item for item in json.loads(state.facts_json or "[]") if item != fact]
+        state.facts_json = json.dumps([*facts, fact][-20:])
+        session.add(state)
 
 
 def _recover_party(session: Session, encounter: Encounter, events: list[str], reason: str) -> None:

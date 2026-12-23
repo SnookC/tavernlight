@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.72.0",
+    title: "Surrender",
+    items: ["Fighting people who could take you prisoner (guards, bandits, cultists), you can now Surrender instead of fighting to the bitter end. The fight stops, nobody gets hurt, and the party is taken captive. What happens next is up to your captors, and to you: talk, bargain, wait or escape."]
+  },
+  {
     version: "0.71.2",
     title: "How to play, brought up to date",
     items: ["How to play (behind the ? button) now covers tonight's additions: a new section, When the GM gets it wrong, plus companion orders, portraits, groups, grudges and quests that fail."]

@@ -124,6 +124,12 @@ def describe_action(key: str) -> str:
             "Take careful aim as a bonus action: your next weapon attack this fight has advantage, "
             "which also opens up a Sneak Attack."
         )
+    if key == "surrender":
+        return (
+            "Against people (not beasts or monsters), yield instead of fighting on: the fight ends "
+            "and the party is taken captive, unhurt. What happens next is up to your captors, and "
+            "to you: talk, bargain, wait or escape."
+        )
     if key == "study":
         return (
             "Spend your action recalling what you know of a foe (Religion for the undead, History "
