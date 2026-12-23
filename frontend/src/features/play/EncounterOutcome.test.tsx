@@ -25,6 +25,11 @@ test("a won fight shows rounds, damage, crits and what was found", () => {
   expect(summary).toHaveTextContent("Found 12 sp, healing potion");
 });
 
+test("a finished fight can be read back", () => {
+  render(<EncounterOutcome encounter={{ ...base, log: ["Kael hits Orc 1 for 13 damage."] }} />);
+  expect(screen.getByText("Read the whole fight")).toBeInTheDocument();
+});
+
 test("older fights without a summary still show the banner", () => {
   render(<EncounterOutcome encounter={base} />);
   expect(screen.queryByLabelText("Fight summary")).toBeNull();

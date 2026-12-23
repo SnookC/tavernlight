@@ -53,3 +53,12 @@ test("the fight header says how dangerous it looks", () => {
   render(<EncounterPanel encounter={{ ...encounter, danger: "Deadly" }} disabled={false} onAct={vi.fn(async () => undefined)} />);
   expect(screen.getByText("Deadly fight")).toHaveAttribute("title", "How these foes measure up against your party");
 });
+
+test("the whole fight can be read back", async () => {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  const user = userEvent.setup();
+  render(<EncounterPanel encounter={{ ...encounter, recent_events: ["Bandit ducks."],
+    log: ["Mira hits Bandit for 4 damage.", "Bandit ducks."] }} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  await user.click(screen.getByText("Whole fight (2 lines)"));
+  expect(screen.getByRole("list", { name: "Whole fight" })).toHaveTextContent("Mira hits Bandit for 4 damage.");
+});

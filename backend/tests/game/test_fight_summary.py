@@ -84,3 +84,28 @@ def test_a_finished_fight_carries_its_summary(engine) -> None:
         summary = detail["summary"]
         assert summary["damage"][0]["name"] == "Hero" and summary["damage"][0]["dealt"] >= 1
         assert summary["rounds"] >= 1
+
+
+def test_the_whole_fight_log_is_available(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.game.combat import _record_combat_events, encounter_detail, start_encounter
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        encounter = start_encounter(session, campaign_id, ["bandit"])
+        for round_number in range(1, 6):
+            _record_combat_events(
+                session,
+                campaign_id,
+                encounter.id,
+                [f"Round {round_number}: Ash swings.", "Bandit ducks."],
+            )
+        session.commit()
+        detail = encounter_detail(session, campaign_id)
+        # Foes who win initiative may already have acted when the fight began.
+        assert detail["log"][-10] == "Round 1: Ash swings."
+        assert detail["log"][-1] == "Bandit ducks."
+        assert len(detail["log"]) >= 10
+        assert len(detail["recent_events"]) <= 6

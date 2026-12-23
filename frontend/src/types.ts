@@ -371,6 +371,7 @@ export type Encounter = {
   combatants: Combatant[];
   summary?: FightSummary | null;
   danger?: "Easy" | "Fair" | "Hard" | "Deadly";
+  log?: string[];
 };
 
 export type FightSummary = {

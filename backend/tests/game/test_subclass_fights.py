@@ -463,3 +463,22 @@ def test_companions_use_their_paths_in_their_own_attacks(engine, monkeypatch) ->
         assert companion_path_bonus(ally, "Wizard", foe, round_number=2, int_mod=3) == 3
         ally.resources_json = json.dumps({"subclass": "life"})
         assert companion_path_bonus(ally, "Cleric", foe, round_number=2, int_mod=0) == 0
+
+
+def test_the_arcane_ward_survives_the_heros_first_action(engine) -> None:
+    with Session(engine) as session:
+        encounter, hero = _with_path(session, "Wizard", 3, "abjuration")
+        foe = _foe(session, encounter)
+        foe.current_hp = foe.max_hp = 60
+        session.add(foe)
+        session.commit()
+        prepare_combat_action(
+            session,
+            campaign_id=encounter.campaign_id,
+            encounter_id=encounter.id,
+            idempotency_key="ward",
+            action_id="fire_bolt",
+            target_id=foe.id,
+            destination_lane=None,
+        )
+        assert json.loads(_party(session, encounter).resources_json).get("ward_hp", 0) > 0

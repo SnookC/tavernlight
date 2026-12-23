@@ -461,21 +461,21 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     }
                 )
     summary = None
+    log: list[str] = []
+    for row in session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id)
+        .where(GameEvent.event_type == "combat_resolved")
+        .where(GameEvent.created_at >= encounter.created_at)
+        .order_by(GameEvent.created_at, GameEvent.id)
+    ).all():
+        try:
+            payload = json.loads(row.payload_json)
+        except json.JSONDecodeError:
+            continue
+        if payload.get("encounter_id") == encounter.id:
+            log.extend(str(value) for value in payload.get("events", []))
     if encounter.status != "active":
-        log: list[str] = []
-        for row in session.exec(
-            select(GameEvent)
-            .where(GameEvent.campaign_id == campaign_id)
-            .where(GameEvent.event_type == "combat_resolved")
-            .where(GameEvent.created_at >= encounter.created_at)
-            .order_by(GameEvent.created_at, GameEvent.id)
-        ).all():
-            try:
-                payload = json.loads(row.payload_json)
-            except json.JSONDecodeError:
-                continue
-            if payload.get("encounter_id") == encounter.id:
-                log.extend(str(value) for value in payload.get("events", []))
         summary = summarise_fight(
             log,
             party=[item.name for item in combatants if item.side == "party"],
@@ -492,6 +492,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
         [enemy_key(item) for item in combatants if item.side == "enemy"], party_levels or [1]
     )
     return {
+        "log": [line[:220] for line in log[-300:]],
         "danger": danger,
         "summary": summary,
         "id": encounter.id,
@@ -627,6 +628,17 @@ def start_encounter(
         )
     off_guard = _party_snuck_up(session, campaign_id)
     _mark_darkness(session, campaign_id, encounter)
+    place = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    sky = weather_effects(
+        _weather_today(session, campaign_id), place.current_location if place else ""
+    )
+    if "storm" in sky:
+        for item in _combatants(session, encounter.id):
+            if item.side == "party":
+                charged = _resources_of(item)
+                charged["storm"] = True
+                item.resources_json = json.dumps(charged)
+                session.add(item)
     for index, key in enumerate(keys, start=1):
         enemy = ENEMIES[key]
         session.add(
@@ -647,7 +659,9 @@ def start_encounter(
                 dexterity_modifier=2,
                 attack_bonus=enemy["attack"],
                 damage_formula=enemy["damage"],
-                resources_json=json.dumps({"enemy_key": key}),
+                resources_json=json.dumps(
+                    {"enemy_key": key, **({"fogbound": True} if "fog" in sky else {})}
+                ),
                 conditions_json=json.dumps(["surprised"] if off_guard and key != "ettin" else []),
             )
         )
@@ -877,6 +891,10 @@ def prepare_combat_action(
         character.inventory_json = json.dumps(
             apply_inventory_changes(json.loads(character.inventory_json or "[]"), [], [name])
         )
+    # Things that only last the fight live on the fighter: keep them.
+    resources.update(
+        {flag: value for flag, value in _resources_of(actor).items() if flag in CARRIED_IN_FIGHT}
+    )
     character.resources_json = json.dumps(resources)
     actor.resources_json = character.resources_json
     session.add(character)
@@ -1142,6 +1160,9 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             resources={},
         )
         blast_total = max(1, roll.total + spell_bonus)
+        if action_id == "call_lightning" and _resources_of(actor).get("storm"):
+            blast_total += roll_formula("1d10").total
+            events.append("The storm overhead feeds the lightning.")
         for recipient in targets:
             recipient.current_hp = max(0, recipient.current_hp - blast_total)
             _remove_condition(recipient, "sleeping")
@@ -1579,7 +1600,30 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
-FIGHT_FLAGS = ("concentrating", "tides_used", "ward_hp")
+FIGHT_FLAGS = ("concentrating", "tides_used", "ward_hp", "storm")
+CARRIED_IN_FIGHT = frozenset({*FIGHT_FLAGS, "wild_hp", "wild_beast", "wild_bite"})
+
+
+def _weather_today(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.clock import current_time, weather_for
+
+    day, _time = current_time(session, campaign_id)
+    return weather_for(campaign_id, day)
+
+
+def weather_effects(weather: str, location: str) -> set[str]:
+    """Fog and storms only matter in the open air."""
+    from dndllm26.game.darkness import INDOORS, UNDERGROUND
+
+    if INDOORS.search(location or "") or UNDERGROUND.search(location or ""):
+        return set()
+    sky = (weather or "").casefold()
+    effects = set()
+    if "fog" in sky:
+        effects.add("fog")
+    if "storm" in sky or "thunder" in sky:
+        effects.add("storm")
+    return effects
 
 
 def _int_mod(session: Session, combatant: Combatant) -> int:
@@ -1848,7 +1892,7 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
         return None
     seen = [item for item in standing if "hidden" not in _conditions(item)]
     standing = seen or standing
-    if enemy_key(actor) in ARCHERS:
+    if enemy_key(actor) in ARCHERS and not _resources_of(actor).get("fogbound"):
         return min(standing, key=lambda item: (item.current_hp, item.armor_class))
     return next((item for item in standing if item.lane == "front"), standing[0])
 
@@ -2270,6 +2314,9 @@ def companion_heals(
     if slot is None:
         return False
     resources["spell_slots"][slot] -= 1
+    resources.update(
+        {flag: value for flag, value in _resources_of(actor).items() if flag in CARRIED_IN_FIGHT}
+    )
     character.resources_json = json.dumps(resources)
     actor.resources_json = character.resources_json
     target = min(hurt, key=lambda item: item.current_hp / item.max_hp)

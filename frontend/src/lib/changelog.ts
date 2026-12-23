@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.4",
+    title: "Weather in fights and the whole fight log",
+    items: [
+      "Weather matters outdoors. In thick fog, archers can't pick out your back line and go for whoever is in front. In a thunderstorm, Call Lightning deals an extra d10.",
+      "You can read back the whole fight, round by round, during the fight and after it ends.",
+      "Fixed: an Abjurer's Arcane Ward vanished as soon as you took your first action."
+    ]
+  },
+  {
     version: "0.27.3",
     title: "Bring a torch",
     items: ["Darkness now matters in fights. Underground, or outdoors at night, if nobody in the party carries a torch, lantern or candle, heroes without darkvision fight half-blind (−2 to hit). Elves, dwarves, gnomes, half-orcs, half-elves and tieflings see fine."]

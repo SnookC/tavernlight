@@ -1075,6 +1075,12 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
           <ul>{encounter.recent_events.map((event, index) => (
             <li key={`${index}-${event}`}>{event}</li>
           ))}</ul>
+          {(encounter.log?.length ?? 0) > encounter.recent_events.length && (
+            <details className="whole-fight">
+              <summary>Whole fight ({encounter.log!.length} lines)</summary>
+              <ol aria-label="Whole fight">{encounter.log!.map((line, index) => <li key={index}>{line}</li>)}</ol>
+            </details>
+          )}
         </div>
       )}
       <div className="combat-actions">
@@ -1128,6 +1134,12 @@ export function EncounterOutcome({ encounter }: { encounter: Encounter }) {
         )}
         {encounter.summary.found.length > 0 && <li>Found {encounter.summary.found.join(", ")}</li>}
       </ul>
+    )}
+    {(encounter.log?.length ?? 0) > 0 && (
+      <details className="whole-fight">
+        <summary>Read the whole fight</summary>
+        <ol aria-label="Whole fight">{encounter.log!.map((line, index) => <li key={index}>{line}</li>)}</ol>
+      </details>
     )}
   </section>;
 }

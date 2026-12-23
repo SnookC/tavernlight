@@ -2284,7 +2284,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 /* After-fight summary under the outcome banner */
-.encounter-outcome:has(.fight-summary) { flex-wrap: wrap; }
+.encounter-outcome:has(.fight-summary), .encounter-outcome:has(.whole-fight) { flex-wrap: wrap; }
+.encounter-outcome .whole-fight { flex-basis: 100%; margin-left: 25px; color: var(--text); }
 .fight-summary { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 0 25px; padding: 0; flex-basis: 100%; font-size: 0.9rem; color: var(--text); opacity: 0.85; }
 
 /* Level 3 path picker on the Party sheet */
@@ -2314,3 +2315,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .danger-chip.fair { color: var(--muted); }
 .danger-chip.hard { color: #f0c36b; border-color: rgba(240, 195, 107, 0.5); }
 .danger-chip.deadly { color: #ff8a7a; border-color: rgba(255, 138, 122, 0.6); }
+
+.whole-fight { margin-top: 6px; }
+.whole-fight ol { max-height: 260px; overflow: auto; margin: 6px 0 0; padding-left: 22px; font-size: 0.85rem; opacity: 0.85; }
