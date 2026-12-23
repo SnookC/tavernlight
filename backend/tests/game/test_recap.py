@@ -127,3 +127,33 @@ def create_app_for(settings):
     from dndllm26.main import create_app
 
     return create_app(settings)
+
+
+class Parrot(Writer):
+    async def chat_text(self, _system, user, **_kwargs) -> str:
+        self.calls.append(user)
+        return "You slip into the crowd as torches converge."
+
+
+def test_a_recap_that_only_repeats_the_scene_on_screen_is_dropped(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        _turns(session, campaign_id, OLD_SESSION + LAST_SESSION)
+        parrot = Parrot()
+        first = asyncio.run(recap_for(session, parrot, campaign_id))
+        second = asyncio.run(recap_for(session, parrot, campaign_id))
+    assert first is None and second is None
+    assert len(parrot.calls) == 1  # not asked again on every open
+
+
+def test_an_old_stored_parrot_recap_is_not_shown(engine) -> None:
+    from dndllm26.game.campaigns import add_event
+
+    with Session(engine) as session:
+        campaign_id = make_party(session)
+        _turns(session, campaign_id, OLD_SESSION + LAST_SESSION)
+        last_id = session.exec(select(Turn.id).order_by(Turn.id.desc())).first()
+        add_event(session, campaign_id, "session_recap",
+                  {"last_turn_id": last_id, "text": "You slip into the crowd as torches converge."})  # fmt: skip
+        session.commit()
+        assert asyncio.run(recap_for(session, Writer(), campaign_id)) is None

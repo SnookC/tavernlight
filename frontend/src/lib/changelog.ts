@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.73.1",
+    title: "A tidier scene",
+    items: [
+      "Previously on... now sits at the top of the scene instead of pushing the story down, and it's skipped when it would only repeat the scene in front of you.",
+      "The scene is headed by who's speaking in plain words (The Game Master), and fight cards no longer repeat the lane they're already standing in."
+    ]
+  },
+  {
     version: "0.73.0",
     title: "Share the load",
     items: [

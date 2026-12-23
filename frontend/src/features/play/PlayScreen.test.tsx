@@ -832,3 +832,8 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onSubmitAction).not.toHaveBeenCalled();
   });
 });
+
+test("the scene is headed by who is speaking, in plain words", () => {
+  renderScreen(null);
+  expect(screen.getByRole("heading", { name: "The Game Master" })).toBeInTheDocument();
+});

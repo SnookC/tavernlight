@@ -2399,3 +2399,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .give-form label { display: grid; gap: 4px; margin: 6px 0; color: var(--muted); }
 .give-form select, .give-form input { padding: 6px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
 .give-form input { width: 6em; }
+.scene-content .recap-card { margin: 0 0 16px; font-size: 15px; }

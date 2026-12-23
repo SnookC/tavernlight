@@ -19,7 +19,7 @@ import {
   Users,
   X
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
 import { revealedView } from "./reveal";
@@ -286,8 +286,8 @@ export function PlayScreen({
             )
           ) : (
             <>
-            <RecapCard campaignId={detail.campaign.id} title={detail.campaign.title} />
             <SceneViewport
+              recap={<RecapCard campaignId={detail.campaign.id} title={detail.campaign.title} />}
               draft={view.draft}
               phase={state.phase}
               streaming={state.streaming}
@@ -528,8 +528,10 @@ function SceneViewport({
   streaming,
   turns,
   onRetell,
-  onNewOpening
+  onNewOpening,
+  recap
 }: {
+  recap?: ReactNode;
   draft: string;
   phase: PlayState["phase"];
   streaming: boolean;
@@ -555,7 +557,7 @@ function SceneViewport({
       <div className="scene-header">
         <div>
           <span className="eyebrow">Current Scene</span>
-          <h2>{featured?.speaker ?? "DM"}</h2>
+          <h2>{speakerName(featured?.speaker ?? "DM")}</h2>
         </div>
         {phase !== "ready" && phase !== "idle" && <div className={`model-indicator ${phase}`}>
           {["generating", "checking", "rolling"].includes(phase) ? (
@@ -577,6 +579,7 @@ function SceneViewport({
         </button>}
       </div>
       <div className="scene-content" ref={contentRef}>
+        {recap}
         {featured ? (
           formatSceneText(featured.content).map((paragraph, index) => (
             <p key={`${paragraph.slice(0, 24)}-${index}`}>{paragraph}</p>
@@ -592,6 +595,13 @@ function SceneViewport({
       )}
     </section>
   );
+}
+
+function speakerName(speaker: string): string {
+  if (speaker === "DM") return "The Game Master";
+  if (speaker === "Player") return "You";
+  if (speaker === "System") return "The rules";
+  return speaker;
 }
 
 /** System notes written after the latest narration: what the rules did this turn. */
@@ -1277,7 +1287,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
                   {acting && <small className="acting-label">Acting</small>}
                   {selected && <small className="target-label">Target</small>}
                 </span>
-                <span>{combatant.lane} lane</span>
+                <span className="sr-only">{combatant.lane} lane</span>
                 {combatant.side === "enemy"
                   ? <small className={`enemy-health ${enemyHealth(combatant).toLowerCase().replace(" ", "-")}`}>{enemyHealth(combatant)}</small>
                   : <small>HP {combatant.current_hp}/{combatant.max_hp} · AC {combatant.armor_class}</small>}

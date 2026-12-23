@@ -10,6 +10,7 @@ import json
 import logging
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
 from sqlmodel import Session, select
@@ -64,6 +65,18 @@ Write a recap of 3 to 5 sentences in the second person ("you"), past tense, star
 unresolved situation. Do not mention dice, numbers, game mechanics or anything that did not happen."""
 
 
+def _repeats_scene(text: str, block: Sequence[Turn]) -> bool:
+    """True when the 'recap' is just the last scene again, which is already on screen."""
+    scene = next((turn.content for turn in reversed(block) if turn.speaker == "DM"), "")
+    simple = lambda value: " ".join(value.casefold().split()).strip(' ."')  # noqa: E731
+    recap, last = simple(text), simple(scene)
+    if not recap or not last:
+        return False
+    if recap in last:
+        return True
+    return SequenceMatcher(None, recap, last).ratio() > 0.8
+
+
 async def recap_for(
     session: Session, models: ModelService, campaign_id: int, *, now: datetime | None = None
 ) -> str | None:
@@ -94,7 +107,8 @@ async def recap_for(
     ).all():
         payload = json.loads(event.payload_json or "{}")
         if payload.get("last_turn_id") == last_id:
-            return str(payload.get("text") or "") or None
+            kept = str(payload.get("text") or "")
+            return None if not kept or _repeats_scene(kept, block) else kept
     try:
         text = await models.chat_text(
             RECAP_SYSTEM, _prompt(block), temperature=0.3, num_predict=260
@@ -103,7 +117,11 @@ async def recap_for(
         logger.warning("Session recap skipped: %s", exc)
         return None
     text = " ".join(text.split()).strip().strip('"').strip()
+    if text and _repeats_scene(text, block):
+        text = ""  # kept empty so the model isn't asked again on every open
     if not text:
+        add_event(session, campaign_id, "session_recap", {"last_turn_id": last_id, "text": ""})
+        session.commit()
         return None
     add_event(session, campaign_id, "session_recap", {"last_turn_id": last_id, "text": text[:1500]})
     session.commit()
