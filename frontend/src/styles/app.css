@@ -45,6 +45,15 @@ select {
   font: inherit;
 }
 
+/* Every picker reads well even where nothing more specific styles it. */
+select {
+  color: var(--text);
+  background: var(--mantle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
 button,
 label,
 input,

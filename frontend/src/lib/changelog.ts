@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.8",
+    title: "Readable pickers",
+    items: ["A few dropdowns (like who a companion heals in Patch up) were grey with pale text and hard to read. Every dropdown now matches the rest of the app."]
+  },
+  {
     version: "0.90.7",
     title: "Market on narrow windows",
     items: ["In a narrow window the Market and Call it a night buttons were hidden along with Party and Journal (which have their own bar at the bottom). They now stay at the top of the campaign."]
