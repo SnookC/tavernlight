@@ -37,7 +37,11 @@ RULES = (
     "Ancestries: halflings reroll a natural 1 on their d20 (Lucky); half-orcs stay up on 1 HP "
     "instead of dropping, once a long rest (Relentless Endurance); tieflings take half damage from "
     "fire and dwarves from poison; dragonborn have a Breath Weapon (1d10 at every foe, a few times a "
-    "long rest). Fight actions that can't fail (Dodge, Rage, Bless) need no roll."
+    "long rest). On saving throws (the GM asks for one when the hero resists or dodges something) "
+    "heroes add their proficiency to the saves their class is trained in; gnomes have advantage "
+    "on Intelligence, Wisdom and Charisma saves, dwarves against poison, elves against being "
+    "charmed and halflings against fear. "
+    "Fight actions that can't fail (Dodge, Rage, Bless) need no roll."
 )
 
 

@@ -23,7 +23,7 @@ export function DiceLogPanel({ log }: { log?: DiceLog }) {
           Your d20s average {log.d20_average.toFixed(1)} over {log.d20_count} roll{log.d20_count === 1 ? "" : "s"} (a fair die averages 10.5).
         </p>
       )}
-      <ol aria-label="Recent rolls">
+      <ol aria-label="Recent rolls" tabIndex={0}>
         {log.rolls.map((roll) => (
           <li key={roll.id}>
             <span>{roll.what}</span>

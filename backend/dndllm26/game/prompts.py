@@ -781,7 +781,11 @@ no time pressure and no real risk (studying books, searching a quiet room thorou
 simply succeeds given enough time: no roll. A follow-up to a check that just succeeded with the same
 person or task (asking for more details, pressing an advantage) needs no new roll. Information a
 willing NPC would share needs no roll. Choose a plausible ability, optional
-skill and DC from 5-25; the engine calculates the formula from the protagonist's sheet. If
+skill and DC from 5-25; the engine calculates the formula from the protagonist's sheet. When the
+hero must resist or avoid something done to them (dodging a falling rock or a trap's blast,
+enduring poison or cold, shaking off a spell, fear or a charm), ask for a saving throw instead:
+skill "Saving Throw" and the ability it tests (Dexterity to dodge, Constitution to endure, Wisdom
+or Charisma to resist the mind, Strength to hold firm), and name what is resisted in the reason. If
 hostilities begin, use encounter_enemies only as statistics templates and set requires_roll false.
 Pick the closest template for each foe: {_enemy_guide(context.world.avoid)}.
 Put each exact established target identity in the matching encounter_names item; never rename a

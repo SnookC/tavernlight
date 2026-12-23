@@ -51,3 +51,10 @@ export function rollSummary(result: RollResult): string {
   const dc = result.dc === null ? "" : ` vs DC ${result.dc}`;
   return `${dice}${modifier} = ${result.total}${dc}: ${result.outcome}`;
 }
+
+/** "Dexterity saving throw", "Strength (Athletics) check" or "Intelligence check". */
+export function checkTitle(ability: string, skill: string | null | undefined): string {
+  const saving = /sav/i.test(`${ability} ${skill ?? ""}`);
+  if (saving) return `${ability.split(/\s+/)[0]} saving throw`;
+  return `${ability}${skill ? ` (${skill})` : ""} check`;
+}

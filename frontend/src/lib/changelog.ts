@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.93.0",
+    title: "Saving throws",
+    items: [
+      "When something is done to your hero (a falling rock, a poisoned dart, a spell, a dragon's roar) the GM can now ask for a saving throw instead of an ordinary check. Your class's trained saves add your proficiency bonus: a rogue is trained in Dexterity and Intelligence saves, a fighter in Strength and Constitution, and so on. Until now those trained saves were on the sheet but never used.",
+      "Ancestries now help with saves: gnomes roll Intelligence, Wisdom and Charisma saves with advantage (Gnome Cunning), dwarves get advantage against poison, elves against being charmed (Fey Ancestry) and halflings against fear (Brave). The dice prompt says which trait is helping.",
+      "Being poisoned or frightened gives disadvantage on checks but no longer on saves, as in the rules. Exhaustion still hurts both.",
+      "The recent-rolls list in the Journal can be scrolled with the keyboard."
+    ]
+  },
+  {
     version: "0.92.4",
     title: "Tidier Market",
     items: [

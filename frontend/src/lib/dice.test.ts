@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { diceNotation, rollHeadline } from "./dice";
+import { describe, expect, it, test } from "vitest";
+import { checkTitle, diceNotation, rollHeadline } from "./dice";
 
 const roll = (formula: string, rolls: number[], extra: Partial<{ modifier: number; total: number; dc: number | null; outcome: string }> = {}) => ({
   id: 1, pending_roll_id: 1, formula, rolls, modifier: 3, total: rolls[0]! + 3, dc: 15, outcome: "success", reason: "", ...extra
@@ -52,4 +52,15 @@ test("the one-line roll summary keeps only the die that counts", async () => {
   expect(rollSummary(roll("2d20kh1+7", [9, 16], { modifier: 7, total: 23, dc: 12 }))).toBe("(9, 16) + 7 = 23 vs DC 12: success");
   expect(rollSummary(roll("1d20+3", [14], { total: 17, dc: 15 }))).toBe("14 + 3 = 17 vs DC 15: success");
   expect(rollSummary(roll("2d6", [3, 4], { modifier: 0, total: 7, dc: null }))).toBe("3 + 4 = 7");
+});
+
+describe("checkTitle", () => {
+  it("names a saving throw as one", () => {
+    expect(checkTitle("Dexterity", "Saving Throw")).toBe("Dexterity saving throw");
+    expect(checkTitle("Wisdom saving throw", null)).toBe("Wisdom saving throw");
+  });
+  it("names a skill check", () => {
+    expect(checkTitle("Strength", "Athletics")).toBe("Strength (Athletics) check");
+    expect(checkTitle("Intelligence", null)).toBe("Intelligence check");
+  });
 });

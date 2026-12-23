@@ -5,6 +5,8 @@
 - Tiefling, Hellish Resistance: half damage from fire.
 - Dwarf, Dwarven Resilience: half damage from poison.
 - Dragonborn, Breath Weapon: a fight action (see combat.breath_dice and breath_uses_left).
+- On saving throws in the story: Gnome Cunning (Int/Wis/Cha), Dwarven Resilience (poison),
+  Fey Ancestry (elves, charm) and Brave (halflings, fear) roll with advantage.
 """
 
 from __future__ import annotations
@@ -22,10 +24,17 @@ RESISTANCES: dict[str, frozenset[str]] = {
     "dwarf": frozenset({"poison"}),
 }
 TRAITS: dict[str, tuple[str, ...]] = {
-    "halfling": ("Lucky (a natural 1 on your d20 is rolled again)",),
+    "halfling": (
+        "Lucky (a natural 1 on your d20 is rolled again)",
+        "Brave (advantage on saving throws against fear)",
+    ),
     "half-orc": ("Relentless Endurance (drop to 1 HP instead of 0, once a long rest)",),
     "tiefling": ("Hellish Resistance (half damage from fire)",),
-    "dwarf": ("Dwarven Resilience (half damage from poison)",),
+    "dwarf": (
+        "Dwarven Resilience (half damage from poison, advantage on saving throws against it)",
+    ),
+    "elf": ("Fey Ancestry (advantage on saving throws against being charmed)",),
+    "gnome": ("Gnome Cunning (advantage on Intelligence, Wisdom and Charisma saving throws)",),
     "dragonborn": (
         "Breath Weapon (1d10 at every foe, 2d10 from level 5, 3d10 from 11; "
         "as many times as your proficiency bonus between long rests)",
@@ -116,3 +125,31 @@ def relentless_endurance(session: Session, target: Combatant, events: list[str])
     session.add(character)
     session.add(target)
     events.append(f"{target.name} refuses to fall and stays up with 1 HP (Relentless Endurance).")
+
+
+_SAVE_WORDS = {
+    "dwarf": ("Dwarven Resilience", _ELEMENT_WORDS["poison"]),
+    "elf": ("Fey Ancestry", re.compile(r"\b(?:charm(?:s|ed|ing)?|beguil\w*|enthrall\w*)\b", re.I)),
+    "halfling": (
+        "Brave",
+        re.compile(r"\b(?:fear\w*|frighten\w*|terr(?:or|ified|ifying)|dread|panic\w*)\b", re.I),
+    ),
+}
+
+
+SAVE_TRAITS = frozenset({"Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave"})
+
+
+def save_advantage(ancestry: str, ability: str, cause: str) -> str | None:
+    """The ancestry trait that gives advantage on this saving throw, if any."""
+    key = (ancestry or "").casefold()
+    if key == "gnome" and ability in {"intelligence", "wisdom", "charisma"}:
+        return "Gnome Cunning"
+    found = _SAVE_WORDS.get(key)
+    if found and found[1].search(cause or ""):
+        return found[0]
+    return None
+
+
+def is_saving_throw(ability: str, skill: str | None) -> bool:
+    return "sav" in f"{ability} {skill or ''}".casefold()

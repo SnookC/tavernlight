@@ -34,7 +34,7 @@ import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
 import type { CampaignDetail, PlotPull, Character, Encounter, FallenHero, Hero, PendingRoll, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
-import { isAutomaticRoll } from "../../lib/dice";
+import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
@@ -87,6 +87,9 @@ import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
+
+/** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
+const SAVE_TRAITS = new Set(["Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave"]);
 
 export function PlayScreen({
   detail,
@@ -310,8 +313,8 @@ export function PlayScreen({
           )}
           {state.pendingRoll && setAsideRollId === state.pendingRoll.id && (
             <button type="button" className="roll-waiting" onClick={() => setSetAsideRollId(null)}
-              aria-label={`Back to the dice check: ${state.pendingRoll.ability}${state.pendingRoll.skill ? ` (${state.pendingRoll.skill})` : ""}, DC ${state.pendingRoll.dc}`}>
-              <Dice5 size={18} aria-hidden="true" /> A dice check is waiting: {state.pendingRoll.skill || state.pendingRoll.ability}, DC {state.pendingRoll.dc}. Roll when ready.
+              aria-label={`Back to the dice check: ${checkTitle(state.pendingRoll.ability, state.pendingRoll.skill).replace(/ check$/, "")}, DC ${state.pendingRoll.dc}`}>
+              <Dice5 size={18} aria-hidden="true" /> A dice check is waiting: {/sav/i.test(`${state.pendingRoll.ability} ${state.pendingRoll.skill ?? ""}`) ? checkTitle(state.pendingRoll.ability, state.pendingRoll.skill) : state.pendingRoll.skill || state.pendingRoll.ability}, DC {state.pendingRoll.dc}. Roll when ready.
             </button>
           )}
           {state.lastRoll && !view.rolling && <RollResultCard roll={state.lastRoll} />}
@@ -753,11 +756,10 @@ function RollPrompt({
         <div className="roll-copy">
           <span className="eyebrow">{resuming ? "Saved Dice Check" : "Dice Check"}</span>
           <strong id="dice-check-title">
-            {pendingRoll.ability}
-            {pendingRoll.skill ? ` (${pendingRoll.skill})` : ""} check
+            {checkTitle(pendingRoll.ability, pendingRoll.skill)}
           </strong>
           <p>{pendingRoll.reason}</p>
-          {helped && <p className="helped-note">{helpedBy} is helping: roll two d20s and keep the higher.</p>}
+          {helped && <p className="helped-note">{SAVE_TRAITS.has(helpedBy) ? `${helpedBy}: roll` : `${helpedBy} is helping: roll`} two d20s and keep the higher.</p>}
           {hindered && <p className="hindered-note">You are {hinderedBy}: roll two d20s and keep the lower.</p>}
           {helpedBy && hinderedBy && <p className="helped-note">{helpedBy}'s help and being {hinderedBy} cancel out: one ordinary roll.</p>}
           {pendingRoll.narration && <small>{pendingRoll.narration}</small>}

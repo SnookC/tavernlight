@@ -40,7 +40,13 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.help_action import helper_in
-from dndllm26.game.ancestry import kept_d20, lucky
+from dndllm26.game.ancestry import (
+    SAVE_TRAITS,
+    is_saving_throw,
+    kept_d20,
+    lucky,
+    save_advantage,
+)
 from dndllm26.game.road import check_note, is_travel, trouble_check
 from dndllm26.game.campaigns import (
     add_event,
@@ -62,7 +68,7 @@ from dndllm26.game.dice import (
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.progression import award_milestone, finish_quest
 from dndllm26.game.text import is_similar_choice
-from dndllm26.game.catalog import SKILL_ABILITIES
+from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
 from dndllm26.game.schemas import RollDecisionOutput
 from dndllm26.game.types import (
     ActionPreparation,
@@ -394,12 +400,24 @@ def create_pending_roll(
         )
         if ability_name == "dexterity":
             modifier += tool_bonus(protagonist, skill_name, request.action_text)
+    saving = is_saving_throw(decision.ability, decision.skill)
+    trait = None
+    if saving and protagonist and hasattr(protagonist, ability_name):
+        trained = {str(s).casefold() for s in json.loads(protagonist.saves_json or "[]")}
+        modifier = ability_modifier(int(getattr(protagonist, ability_name))) + (
+            proficiency_bonus(protagonist.level) if ability_name in trained else 0
+        )
+        trait = save_advantage(
+            protagonist.ancestry,
+            ability_name,
+            f"{decision.reason} {decision.narration} {request.action_text}",
+        )
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
     party = session.exec(
         select(Character).where(Character.campaign_id == request.campaign_id)
     ).all()
-    helper = helper_in(request.action_text, party)
-    if not helper and protagonist:
+    helper = trait or (None if saving else helper_in(request.action_text, party))
+    if not helper and not saving and protagonist:
         from dndllm26.game.wondrous import advantage_item
 
         helper = advantage_item(protagonist, skill_name)
@@ -409,6 +427,7 @@ def create_pending_roll(
                 condition
                 for condition in json.loads(protagonist.conditions_json or "[]")
                 if str(condition).casefold() in CHECK_DISADVANTAGE
+                and not (saving and str(condition).casefold() != "exhausted")
             ),
             None,
         )
@@ -984,7 +1003,12 @@ def prepare_roll_resolution(
             if inspiration_spent:
                 notes.append("Inspiration spent: rolled with advantage")
             if helped:
-                notes.append(f"{roll_context['helped_by']} helped: advantage")
+                helper = roll_context["helped_by"]
+                notes.append(
+                    f"{helper}: advantage"
+                    if helper in SAVE_TRAITS
+                    else f"{helper} helped: advantage"
+                )
             if disadvantage:
                 notes.append(f"{roll_context['hindered_by']}: disadvantage")
             if advantage and disadvantage:
