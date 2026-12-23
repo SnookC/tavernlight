@@ -33,3 +33,9 @@ export function rollHeadline(roll: RollResult): RollHeadline {
   if (d20 && kept === 1) return { title: "Natural 1", tone: "critical-fail", math };
   return { title: success ? "Success" : "Failure", tone: success ? "success" : "failure", math };
 }
+
+/** A fight action's die that has nothing to beat (Dodge, Rage, Bless): resolved without a roll. */
+export function isAutomaticRoll(roll: { formula: string; dc: number | null; ability?: string }): boolean {
+  return (roll.ability === undefined || roll.ability === "Combat") && /^1d20$/i.test(roll.formula.trim())
+    && roll.dc !== null && roll.dc <= 1;
+}

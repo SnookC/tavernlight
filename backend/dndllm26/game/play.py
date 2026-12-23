@@ -1050,6 +1050,14 @@ def prepare_roll_resolution(
                     outcome = "success"
                 elif natural == 1:
                     outcome = "failure"
+            automatic = (
+                pending.purpose == "combat_action"
+                and pending.dc is not None
+                and pending.dc <= 1
+                and dice.formula.startswith("1d20")
+            )
+            if automatic:
+                outcome = "success"  # nothing to beat: a natural 1 can't spoil a Dodge or a Rage
             if (pending.skill or "").casefold() == "stealth" and pending.purpose != "combat_action":
                 outcome, group_note = _group_check(
                     session, campaign_id, pending, outcome, random_source
@@ -1093,7 +1101,8 @@ def prepare_roll_resolution(
                     + f"{roll_note}"
                 ),
             )
-            session.add(roll_turn)
+            if not automatic:  # a die that can't fail isn't worth a line in the story
+                session.add(roll_turn)
             add_event(
                 session,
                 campaign_id,

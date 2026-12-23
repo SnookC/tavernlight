@@ -1,3 +1,4 @@
+import { isAutomaticRoll } from "../../lib/dice";
 import type { PendingRoll, RollResult } from "../../types";
 
 export type PlayPhase =
@@ -160,6 +161,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         statusMessage: "Dice check required. Roll to continue."
       };
     case "roll_result":
+      if (action.roll && isAutomaticRoll(action.roll)) return { ...state, pendingRoll: null };
       return { ...state, rollResult: action.text, pendingRoll: null, lastRoll: action.roll ?? state.lastRoll };
     case "choices":
       return { ...state, choices: action.choices };

@@ -70,3 +70,14 @@ test("taking a new action clears the last roll card", () => {
   const next = playReducer(rolled, { type: "operation_started", operation: { kind: "action", idempotencyKey: "k", content: "Go" } as never });
   expect(next.lastRoll).toBeNull();
 });
+
+test("an automatic roll leaves the last real roll on show", async () => {
+  const { playReducer, initialPlayState } = await import("./state");
+  const real = { id: 1, pending_roll_id: 1, formula: "1d20+3", rolls: [14], modifier: 3, total: 17, dc: 12, outcome: "success", reason: "" };
+  const auto = { ...real, id: 2, pending_roll_id: 2, formula: "1d20", rolls: [7], modifier: 0, total: 7, dc: 1 };
+  const shown = playReducer(initialPlayState, { type: "roll_result", text: "17", roll: real });
+  const after = playReducer(shown, { type: "roll_result", text: "7", roll: auto });
+  expect(after.lastRoll).toBe(real);
+  expect(after.rollResult).toBe("17");
+  expect(after.pendingRoll).toBeNull();
+});

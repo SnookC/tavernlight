@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.1",
+    title: "No pointless dice",
+    items: [
+      "Fight actions that can't fail (Dodge, Change Lane, Disengage, Help, Rage, Bless, Hunter's Mark, Innate Sorcery and the like) used to make you roll a d20 \"vs DC 1\", and a natural 1 could even spoil them. Now they simply happen: no roll prompt, no dice, no dice line in the story.",
+      "Attacks, checks, and damage and healing dice still roll as before.",
+      "Found by counting every roll the class playtests made: 30 kinds of action were asking for a roll that couldn't matter."
+    ]
+  },
+  {
     version: "0.90.0",
     title: "Closer to the 2024 rules",
     items: [

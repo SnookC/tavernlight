@@ -204,3 +204,23 @@ def test_grapple_names_only_the_foes_not_already_held(engine) -> None:
             a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
         }
     assert actions["grapple"]["only_targets"] == [loose.id]
+
+
+def test_an_automatic_action_leaves_no_dice_line_in_the_story(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.db.models import Turn
+    from dndllm26.game.play import prepare_roll_resolution
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        pending, _ = prepare_combat_action(
+            session, campaign_id=encounter.campaign_id, encounter_id=encounter.id,
+            idempotency_key="dodge-auto", action_id="dodge", target_id=None, destination_lane=None,
+        )  # fmt: skip
+        prepare_roll_resolution(
+            session, campaign_id=encounter.campaign_id, pending_roll_id=pending.id,
+            idempotency_key="dodge-auto-roll",
+        )  # fmt: skip
+        lines = session.exec(select(Turn.content).where(Turn.speaker == "Roll")).all()
+    assert not any(line.startswith("Combat (Dodge)") for line in lines)

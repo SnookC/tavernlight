@@ -34,6 +34,7 @@ import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
 import type { CampaignDetail, PlotPull, Character, Encounter, FallenHero, Hero, PendingRoll, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
+import { isAutomaticRoll } from "../../lib/dice";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
@@ -297,7 +298,7 @@ export function PlayScreen({
               <Square size={15} aria-hidden="true" /> Stop
             </button>
           </div>}
-          {state.pendingRoll && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
+          {state.pendingRoll && !isAutomaticRoll(state.pendingRoll) && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
             <RollPrompt
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}

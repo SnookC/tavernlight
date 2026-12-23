@@ -38,3 +38,11 @@ test("a damage or healing roll with no DC reads as a total, not a success", () =
   const oldSave = roll("1d10", [8], { modifier: 0, total: 8, dc: 1 });  // saved before the fix
   expect(rollHeadline(oldSave).math).toBe("(8) = 8");
 });
+
+test("rolls that can't fail are automatic", async () => {
+  const { isAutomaticRoll } = await import("./dice");
+  expect(isAutomaticRoll({ formula: "1d20", dc: 1, ability: "Combat" })).toBe(true);
+  expect(isAutomaticRoll({ formula: "1d20+5", dc: 13, ability: "Combat" })).toBe(false);
+  expect(isAutomaticRoll({ formula: "1d10", dc: 1, ability: "Combat" })).toBe(false);  // healing dice matter
+  expect(isAutomaticRoll({ formula: "1d20", dc: 1, ability: "Dexterity" })).toBe(false);
+});

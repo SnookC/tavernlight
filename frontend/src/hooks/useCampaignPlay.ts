@@ -1,4 +1,5 @@
 import type { MarketView } from "../features/play/MarketDialog";
+import { isAutomaticRoll } from "../lib/dice";
 import type { HealOption } from "../features/play/PatchUp";
 import type { NightTally } from "../features/play/NightDialog";
 import type { ReviveOption } from "../components/ReviveOffer";
@@ -376,6 +377,16 @@ export function useCampaignPlay(
       false
     );
   }, [campaignId, runOperation, state.pendingRoll, state.retry, state.streaming]);
+
+  // A fight action whose die has nothing to beat (Dodge, Rage, Bless) resolves without asking.
+  const autoRolled = useRef<number | null>(null);
+  useEffect(() => {
+    const pending = state.pendingRoll;
+    if (!pending || state.streaming || state.retry || autoRolled.current === pending.id) return;
+    if (!isAutomaticRoll(pending)) return;
+    autoRolled.current = pending.id;
+    void resolvePendingRoll();
+  }, [resolvePendingRoll, state.pendingRoll, state.retry, state.streaming]);
 
   const submitCombatAction = useCallback(async (
     encounterId: number,
