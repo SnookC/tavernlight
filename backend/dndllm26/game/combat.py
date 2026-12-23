@@ -446,8 +446,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     for spell in scrolls_in_pack(character)
                     if can_read(character, spell)
                 ]
+            bonus_spent = bool(_resources_of(protagonist).get("bonus_used"))
             for action_id in dict.fromkeys(action_ids):
                 if action_id == "move_lane" and "restrained" in _conditions(protagonist):
+                    continue
+                if bonus_spent and action_id in BONUS_ACTIONS:
                     continue
                 read = scroll_action(action_id)
                 if read:
@@ -532,9 +535,15 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             and "wild_shape" not in _conditions(protagonist)
                             and (note := mastery_note(character))
                             else ""
+                        )
+                        + (
+                            " · Bonus action: you still get your action"
+                            if action_id in BONUS_ACTIONS
+                            else ""
                         ),
                         "resource": resource_label,
                         **({"slot_levels": slot_levels} if len(slot_levels) > 1 else {}),
+                        **({"bonus": True} if action_id in BONUS_ACTIONS else {}),
                     }
                 )
     summary = None
@@ -1445,7 +1454,19 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     if kind not in {"hide", "move"} and action_id != "dodge":
         _remove_condition(actor, "hidden")  # attacking or casting gives you away
     session.add(actor)
-    if encounter.status == "active":
+    bonus = (
+        action_id in BONUS_ACTIONS
+        and not context.get("scroll")
+        and not _resources_of(actor).get("bonus_used")
+        and actor.current_hp > 0
+    )
+    if bonus and encounter.status == "active":
+        spent = _resources_of(actor)
+        spent["bonus_used"] = True
+        actor.resources_json = json.dumps(spent)
+        session.add(actor)
+        events.append(f"{actor.name} still has an action this turn.")
+    elif encounter.status == "active":
         _run_automatic_turns(session, encounter, events)
     context["applied"] = True
     context["events"] = events
@@ -1731,6 +1752,9 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             not in {"dodging", "shielded", "inspired", "hindered", "paralyzed", "reckless"}
         ]
     )
+    fresh = _resources_of(protagonist)
+    if fresh.pop("bonus_used", None) is not None:
+        protagonist.resources_json = json.dumps(fresh)
     for item in combatants:
         if item.side == "party" and item is not protagonist and "paralyzed" in _conditions(item):
             _remove_condition(item, "paralyzed")
@@ -1812,7 +1836,26 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
+# Bonus actions (as in the 2024 rules): using one leaves the hero their action this turn.
+BONUS_ACTIONS = frozenset(
+    {
+        "rage",
+        "second_wind",
+        "hex",
+        "hunters_mark",
+        "cunning_action",
+        "cunning_hide",
+        "healing_word",
+        "misty_step",
+        "spiritual_weapon",
+        "bardic_inspiration",
+        "drink_potion",
+        "drink_greater_potion",
+    }
+)
+
 FIGHT_FLAGS = (
+    "bonus_used",
     "indomitable_used",
     "concentrating",
     "tides_used",

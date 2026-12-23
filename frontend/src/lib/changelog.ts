@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.41.0",
+    title: "Bonus actions",
+    items: [
+      "Bonus actions no longer cost your whole turn. Rage, Second Wind, Cunning Action, a rogue's Hide, Hunter's Mark, Hex, Healing Word, Misty Step, Spiritual Weapon, Bardic Inspiration and drinking a potion each leave you your action, so you can rage and then swing, or dash back and then shoot.",
+      "One bonus action a turn, used before your main action. Their buttons say \"Bonus action: you still get your action\"."
+    ]
+  },
+  {
     version: "0.40.1",
     title: "Know your hero",
     items: [
