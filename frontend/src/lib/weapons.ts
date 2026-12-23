@@ -37,7 +37,7 @@ export const WEAPONS: readonly string[] = [
   "maul"
 ];
 
-const PLUS = /^\+[1-3]\s+/;
+const PLUS = /^(?:\+[1-3]\s+|silver(?:ed)?\s+)+/;
 
 /** "+1 Longsword (2)" -> "+1 longsword": the item's name as the game stores it. */
 export function itemName(entry: string): string {

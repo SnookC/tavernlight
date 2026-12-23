@@ -34,7 +34,7 @@ BARE_HANDS = "1d4"
 RANGED = frozenset(
     {"shortbow", "longbow", "light crossbow", "heavy crossbow", "hand crossbow", "sling", "dart"}
 )
-_PLUS = re.compile(r"^\+[1-3]\s+")
+_PLUS = re.compile(r"^(?:\+[1-3]\s+|silver(?:ed)?\s+)+")
 
 
 VERSATILE: dict[str, str] = {

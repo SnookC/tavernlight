@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.9",
+    title: "Silver and magic",
+    items: [
+      "A silvered weapon (\"silvered longsword\", \"silver dagger\") can now be picked under Fights with and hits like the ordinary weapon, while still biting werewolves.",
+      "Foes that shrug off ordinary weapons now check the weapon in your hand, not a magic one left in your pack."
+    ]
+  },
+  {
     version: "0.83.8",
     title: "Magic you actually use",
     items: [

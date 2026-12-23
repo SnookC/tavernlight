@@ -42,7 +42,7 @@ from dndllm26.game.fighting_styles import (
     damage_bonus as style_damage_bonus,
     style_of,
 )
-from dndllm26.game.magic_items import worn_bonuses, item_bonuses
+from dndllm26.game.magic_items import worn_bonuses
 from dndllm26.game.subclasses import (
     SUBCLASS_ACTIONS,
     assign_companion_subclasses,
@@ -2186,7 +2186,7 @@ def _has_magic_weapon(
     pack = json.loads(character.inventory_json or "[]")
     if target is not None and enemy_key(target) == "werewolf" and has_silver_weapon(pack):
         return True
-    return item_bonuses(pack)["attack"] > 0
+    return worn_bonuses(character)["attack"] > 0  # the weapon in hand, not one in the pack
 
 
 def _group_name(keys: list[str]) -> str:

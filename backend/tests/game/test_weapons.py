@@ -185,3 +185,8 @@ def test_the_pack_lists_weapons_a_hero_is_untrained_with() -> None:
         "longsword",
     ]
     assert untrained_weapons(_hero("Fighter", ["greataxe"])) == []
+
+
+def test_a_silvered_weapon_is_still_that_weapon() -> None:
+    assert main_weapon(_hero("Fighter", ["silvered longsword", "shield"])) == ("longsword", "1d8")
+    assert main_weapon(_hero("Rogue", ["silver dagger"])) == ("dagger", "1d4")
