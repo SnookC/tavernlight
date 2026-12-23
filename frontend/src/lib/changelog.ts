@@ -5,7 +5,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.70.5",
     title: "Journal jumps, tidier",
-    items: ["The Journal's quick-jump row now sits flush at the top while you scroll, with nothing peeking out above it."]
+    items: ["The Journal's quick-jump row now sits flush at the top while you scroll, with nothing peeking out above it.", "Every text box and button in the Journal now has the same dark look."]
   },
   {
     version: "0.70.4",

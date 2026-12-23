@@ -2387,3 +2387,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .chip-button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--mantle); color: var(--text); font-size: 12px; cursor: pointer; }
 .chip-button:hover { border-color: var(--gold); }
 .journal-anchor { scroll-margin-top: 64px; height: 0; margin-bottom: -12px; }
+/* One look for every text box in the Journal. */
+.journal-stack input[type="search"], .journal-stack input[type="text"], .journal-stack input:not([type]), .journal-stack textarea {
+  width: 100%; padding: 8px 10px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--base); font: inherit;
+}
+.journal-stack input:focus-visible, .journal-stack textarea:focus-visible { outline: 2px solid var(--lavender); outline-offset: 1px; }
+.story-search button, .ask-gm-panel > button, .gm-memory-panel > button { justify-self: end; min-height: 32px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); cursor: pointer; }
+.story-search button:disabled, .ask-gm-panel > button:disabled, .gm-memory-panel > button:disabled { opacity: 0.45; cursor: default; }
