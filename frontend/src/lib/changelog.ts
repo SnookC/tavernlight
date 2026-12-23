@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.93.3",
+    title: "Saves the whole party helps with",
+    items: [
+      "The features that already helped with saves in fights now help with saves in the story too: a level 6 paladin's Aura of Protection adds their Charisma to everyone's saves, a barbarian's Danger Sense gives advantage on Dexterity saves, and the Resilient feat adds your proficiency to Constitution saves."
+    ]
+  },
+  {
     version: "0.93.2",
     title: "Sturdier with small models",
     items: [

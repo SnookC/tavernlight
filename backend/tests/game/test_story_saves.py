@@ -103,3 +103,36 @@ def test_the_downloaded_sheet_lists_trained_saves(engine) -> None:
         dex = ability_modifier(hero.dexterity) + proficiency_bonus(hero.level)
         assert f"- Saving throws (trained): Dexterity {dex:+d}, Intelligence" in text
         assert "Gnome Cunning" in text
+
+
+def test_class_save_features_count_in_the_story(engine) -> None:
+    """The same features that help in fights: a paladin's Aura of Protection, a barbarian's
+    Danger Sense on Dexterity saves, and the Resilient feat."""
+    with Session(engine) as session:
+        cid, friend = _party(session)
+        friend.character_class, friend.level, friend.charisma = "Paladin", 6, 16
+        session.add(friend)
+        hero = _hero(session, cid, "Barbarian", "Human", ["strength", "constitution"])
+        hero.level = 2
+        hero.resources_json = json.dumps(
+            {**json.loads(hero.resources_json or "{}"), "feats": ["resilient"]}
+        )
+        session.add(hero)
+        session.commit()
+        pending = _save(session, cid, "Dexterity", "I leap clear", "5", "The floor gives way")
+        assert pending.helped_by == "Danger Sense"
+        assert pending.formula == f"1d20{ability_modifier(hero.dexterity) + 3:+d}"
+
+
+def test_resilient_trains_constitution_saves(engine) -> None:
+    with Session(engine) as session:
+        cid, _ = _party(session)
+        hero = _hero(session, cid, "Rogue", "Human", ["dexterity", "intelligence"])
+        hero.resources_json = json.dumps(
+            {**json.loads(hero.resources_json or "{}"), "feats": ["resilient"]}
+        )
+        session.add(hero)
+        session.commit()
+        pending = _save(session, cid, "Constitution", "I hold my breath", "6", "Choking smoke")
+        expected = ability_modifier(hero.constitution) + proficiency_bonus(hero.level)
+        assert pending.formula == f"1d20{expected:+d}"

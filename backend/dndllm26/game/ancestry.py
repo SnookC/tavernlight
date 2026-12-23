@@ -137,7 +137,9 @@ _SAVE_WORDS = {
 }
 
 
-SAVE_TRAITS = frozenset({"Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave"})
+SAVE_TRAITS = frozenset(
+    {"Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave", "Danger Sense"}
+)
 
 
 def save_advantage(ancestry: str, ability: str, cause: str) -> str | None:

@@ -89,7 +89,7 @@ import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { describeCondition, readConditions } from "../../lib/conditions";
 
 /** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
-const SAVE_TRAITS = new Set(["Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave"]);
+const SAVE_TRAITS = new Set(["Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave", "Danger Sense"]);
 
 export function PlayScreen({
   detail,

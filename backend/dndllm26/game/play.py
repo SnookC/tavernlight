@@ -400,22 +400,36 @@ def create_pending_roll(
         )
         if ability_name == "dexterity":
             modifier += tool_bonus(protagonist, skill_name, request.action_text)
+    party = session.exec(
+        select(Character).where(Character.campaign_id == request.campaign_id)
+    ).all()
     saving = is_saving_throw(decision.ability, decision.skill)
     trait = None
     if saving and protagonist and hasattr(protagonist, ability_name):
+        from dndllm26.game.feats import feats_of
+        from dndllm26.game.saves import DANGER_SENSE_LEVEL, aura_bonus
+
         trained = {str(s).casefold() for s in json.loads(protagonist.saves_json or "[]")}
-        modifier = ability_modifier(int(getattr(protagonist, ability_name))) + (
-            proficiency_bonus(protagonist.level) if ability_name in trained else 0
+        if "resilient" in feats_of(protagonist.resources_json):
+            trained.add("constitution")
+        modifier = (
+            ability_modifier(int(getattr(protagonist, ability_name)))
+            + (proficiency_bonus(protagonist.level) if ability_name in trained else 0)
+            + aura_bonus(party)
         )
         trait = save_advantage(
             protagonist.ancestry,
             ability_name,
             f"{decision.reason} {decision.narration} {request.action_text}",
         )
+        if (
+            trait is None
+            and ability_name == "dexterity"
+            and protagonist.character_class == "Barbarian"
+            and protagonist.level >= DANGER_SENSE_LEVEL
+        ):
+            trait = "Danger Sense"
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
-    party = session.exec(
-        select(Character).where(Character.campaign_id == request.campaign_id)
-    ).all()
     helper = trait or (None if saving else helper_in(request.action_text, party))
     if not helper and not saving and protagonist:
         from dndllm26.game.wondrous import advantage_item
