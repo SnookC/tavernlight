@@ -21,6 +21,7 @@ from dndllm26.api.schemas import (
     SubclassRequest,
     FeatRequest,
     StyleRequest,
+    ReviveRequest,
     RestRequest,
     StoryHitOut,
     SuccessorIn,
@@ -51,6 +52,7 @@ from dndllm26.game.campaigns import (
 from dndllm26.game.field_healing import field_heal, heal_options
 from dndllm26.game.feats import take_feat
 from dndllm26.game.fighting_styles import choose_style
+from dndllm26.game.revivify import revivify, revivify_options
 from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
@@ -382,6 +384,19 @@ def fighting_style(
 ) -> dict[str, object]:
     character = choose_style(session, campaign_id, character_id, payload.style)
     return {"character_id": character.id, "style": payload.style}
+
+
+@router.get("/{campaign_id}/revivify")
+def revive_options(campaign_id: int, session: Session = Depends(get_session)) -> list[dict]:
+    """Fallen heroes who can still be brought back, and who can do it."""
+    return revivify_options(session, campaign_id)
+
+
+@router.post("/{campaign_id}/revivify")
+def revive(
+    campaign_id: int, payload: ReviveRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    return {"message": revivify(session, campaign_id, payload.fallen_id, payload.caster_id)}
 
 
 @router.patch("/{campaign_id}/notes")

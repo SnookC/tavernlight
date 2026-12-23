@@ -1,4 +1,5 @@
 import type { HealOption } from "../features/play/PatchUp";
+import type { ReviveOption } from "../components/ReviveOffer";
 import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type {
@@ -472,6 +473,19 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const loadRevive = useCallback(async (): Promise<ReviveOption[]> => {
+    if (!campaignId) return [];
+    return getJson<ReviveOption[]>(`/campaigns/${campaignId}/revivify`);
+  }, [campaignId]);
+
+  const revive = useCallback(async (fallenId: number, casterId: number): Promise<string> => {
+    if (!campaignId) return "";
+    const result = await postJson<{ message: string }>(`/campaigns/${campaignId}/revivify`,
+      { fallen_id: fallenId, caster_id: casterId });
+    await refreshDetail(campaignId);
+    return result.message;
+  }, [campaignId, refreshDetail]);
+
   const loadHealing = useCallback(async (): Promise<HealOption[]> => {
     if (!campaignId) return [];
     return getJson<HealOption[]>(`/campaigns/${campaignId}/healing`);
@@ -557,6 +571,8 @@ export function useCampaignPlay(
     searchStory,
     loadHealing,
     heal,
+    loadRevive,
+    revive,
     loadSubclasses,
     chooseSubclass,
     loadFeats,

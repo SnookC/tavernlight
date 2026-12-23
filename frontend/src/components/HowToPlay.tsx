@@ -29,6 +29,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Falls, traps, poison and fire hurt even outside fights; the game rolls the damage.",
       "At 0 HP you fall unconscious. A conscious companion may stabilise you; otherwise death saves decide: three successes and you wake with 1 HP, three failures and your hero dies.",
+      "A cleric of level 5 (or paladin of level 9) can cast Revivify on someone who has only just died, once the fight is over and before you make another move. It costs a 3rd-level slot and a diamond or 300 gp.",
       "If your hero dies, the story goes on: choose another hero from your library to carry it."
     ]
   },

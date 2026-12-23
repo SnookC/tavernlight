@@ -2305,3 +2305,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .skills-list li.proficient { opacity: 1; }
 .skills-list li.proficient span::before { content: "● "; color: var(--gold); font-size: 0.7em; }
 .skills-list ul[aria-label="Saving throws"] { border-top: 1px dashed var(--line); padding-top: 6px; }
+
+.revive-offer { display: grid; gap: 8px; margin: 10px 0; }
+.revive-offer small { display: block; opacity: 0.8; margin-top: 4px; }

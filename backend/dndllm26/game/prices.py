@@ -7,6 +7,7 @@ import re
 PRICES: dict[str, str] = {
     "Potion of healing": "50 gp",
     "Potion of greater healing": "150 gp",
+    "Diamond (for Revivify)": "300 gp",
     "Rations (1 day)": "5 sp",
     "Rope, hempen (50 ft)": "1 gp",
     "Torch": "1 cp",

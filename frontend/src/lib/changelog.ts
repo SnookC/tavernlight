@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.0",
+    title: "Revivify",
+    items: [
+      "Death can be undone, but only just. Right after a fight, a cleric of level 5 (or paladin of level 9) can call back someone who has just died, for a 3rd-level slot and a diamond or 300 gp. Once you make your next move, the chance is gone.",
+      "It works for your own hero too, if a companion can cast it. The offer shows on the fallen screen and on the Party sheet, and shops now list a diamond at 300 gp."
+    ]
+  },
+  {
     version: "0.26.4",
     title: "New spells",
     items: [

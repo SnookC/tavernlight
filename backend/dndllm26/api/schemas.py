@@ -153,6 +153,11 @@ class CombatAction(BaseModel):
 AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 
 
+class ReviveRequest(BaseModel):
+    fallen_id: int
+    caster_id: int
+
+
 class StyleRequest(BaseModel):
     style: str = Field(min_length=1, max_length=40)
 

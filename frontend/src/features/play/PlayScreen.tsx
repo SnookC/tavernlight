@@ -40,6 +40,7 @@ import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
 import { SkillsList } from "./SkillsList";
+import { ReviveOffer, type ReviveOption } from "../../components/ReviveOffer";
 import { magicArmor } from "../../lib/inventory";
 import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
@@ -69,6 +70,8 @@ export function PlayScreen({
   onTakeFeat,
   onLoadStyles,
   onChooseStyle,
+  onLoadRevive,
+  onRevive,
   onChooseSubclass,
   onSetAvoid,
   onSetNotes,
@@ -108,6 +111,8 @@ export function PlayScreen({
   onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
+  onLoadRevive?: () => Promise<ReviveOption[]>;
+  onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
@@ -237,7 +242,8 @@ export function PlayScreen({
             <FallenPanel fallen={detail.fallen ?? []} heroes={successor.heroes}
               partyNames={detail.characters.map((character) => character.name)}
               pending={mutationPending === "successor"} onChoose={successor.onChoose}
-              onOpenHeroes={successor.onOpenHeroes} />
+              onOpenHeroes={successor.onOpenHeroes}
+              revive={onLoadRevive && onRevive ? { load: onLoadRevive, onRevive } : undefined} />
           )}
           {openingReady && !detail.needs_successor && (activeEncounter ? (
             <EncounterPanel encounter={activeEncounter}
@@ -275,7 +281,8 @@ export function PlayScreen({
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
-          onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle} />
+          onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
+          onLoadRevive={onLoadRevive} onRevive={onRevive} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -691,7 +698,9 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive }: {
+  onLoadRevive?: () => Promise<ReviveOption[]>;
+  onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onLoadFeats?: () => Promise<PathOption[]>;
   onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
   onLoadStyles?: () => Promise<PathOption[]>;
@@ -775,6 +784,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
       </div>
       {fallen.length > 0 && <>
         <div className="rail-title"><Skull size={16} aria-hidden="true" /><h3>Fallen</h3></div>
+        {onLoadRevive && onRevive && <ReviveOffer key={fallen.length} load={onLoadRevive} onRevive={onRevive} />}
         <div className="party">
           {fallen.map((hero) => (
             <article key={`${hero.name}-${hero.died_at}`} className="fallen-entry">

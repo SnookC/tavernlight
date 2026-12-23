@@ -1,11 +1,13 @@
 import { Skull, UserPlus } from "lucide-react";
 import type { FallenHero, Hero } from "../types";
+import { ReviveOffer, type ReviveOption } from "./ReviveOffer";
 
 /**
  * Shown when the player's hero has died. The world keeps going: the player
  * picks someone from their hero library to carry the story on.
  */
-export function FallenPanel({ fallen, heroes, partyNames, pending, onChoose, onOpenHeroes }: {
+export function FallenPanel({ fallen, heroes, partyNames, pending, onChoose, onOpenHeroes, revive }: {
+  revive?: { load: () => Promise<ReviveOption[]>; onRevive: (fallenId: number, casterId: number) => Promise<string> };
   fallen: FallenHero[];
   heroes: Hero[];
   partyNames: string[];
@@ -22,6 +24,7 @@ export function FallenPanel({ fallen, heroes, partyNames, pending, onChoose, onO
       <Skull size={28} aria-hidden="true" />
       <h2 id="fallen-title">{last ? `${last.name} has fallen` : "Your hero has fallen"}</h2>
       {last && <p className="fallen-cause">{last.cause} <span>({last.place})</span></p>}
+      {revive && <ReviveOffer key={fallen.length} load={revive.load} onRevive={revive.onRevive} />}
       <p className="hint">Their story is now part of this world's history. Who arrives to carry it on?</p>
       <div className="fallen-choices">
         {available.map((hero) => (
