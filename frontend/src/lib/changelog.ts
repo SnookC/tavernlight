@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.92.1",
+    title: "Poisoned blades",
+    items: [
+      "The Market now sells a poisoner's kit (50 gp, under Supplies). A rogue of level 5 or more who carries one gets a third Cunning Strike: Poison. It gives up 1d6 of Sneak Attack, and the foe must make a Constitution save or be poisoned: -2 on its attacks for the rest of the fight."
+    ]
+  },
+  {
     version: "0.92.0",
     title: "Cunning Strike for rogues",
     items: [

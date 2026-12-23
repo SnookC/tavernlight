@@ -82,3 +82,44 @@ def test_help_explains_the_trade() -> None:
 
     assert "1d6" in action_help("cunning_trip") and "prone" in action_help("cunning_trip")
     assert "back lane" in action_help("cunning_withdraw")
+
+
+def _give_kit(session: Session, hero: Combatant) -> None:
+    from dndllm26.db.models import Character
+
+    character = session.get(Character, hero.character_id)
+    character.inventory_json = json.dumps([*json.loads(character.inventory_json), "poisoner's kit"])
+    session.add(character)
+    session.commit()
+
+
+def test_poison_needs_a_poisoners_kit(engine) -> None:
+    assert COMBAT_ACTIONS["cunning_poison"]["min_level"] == 5
+    with Session(engine) as session:
+        encounter, _hero, _foe = _rogue_with_an_opening(session, 5)
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "cunning_poison" not in ids
+    with Session(engine) as session:
+        encounter, hero, _foe = _rogue_with_an_opening(session, 5)
+        _give_kit(session, hero)
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "cunning_poison" in ids
+
+
+@pytest.mark.parametrize("fails", [True, False])
+def test_poison_leaves_the_foe_poisoned_unless_it_saves(engine, monkeypatch, fails) -> None:
+    from dndllm26.game import combat
+
+    monkeypatch.setattr(combat, "_cunning_save", lambda *a, **k: not fails)
+    with Session(engine) as session:
+        encounter, hero, foe = _rogue_with_an_opening(session, 5)
+        _give_kit(session, hero)
+        events = _act(session, encounter, "cunning_poison", "poison-1", target_id=foe.id, total=30)
+        session.refresh(foe)
+        assert ("poisoned" in json.loads(foe.conditions_json)) is fails, events
+
+
+def test_the_market_sells_a_poisoners_kit() -> None:
+    from dndllm26.game.market import STOCK
+
+    assert any(row[0] == "poisoner's kit" for row in STOCK)

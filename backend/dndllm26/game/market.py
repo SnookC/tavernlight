@@ -34,6 +34,7 @@ STOCK: tuple[tuple[str, int, str, int], ...] = (
     ("waterskin", 20, "Supplies", 1),
     ("healer's kit", 500, "Supplies", 1),
     ("thieves' tools", 2500, "Supplies", 1),
+    ("poisoner's kit", 5000, "Supplies", 1),
     ("crowbar", 200, "Supplies", 1),
     ("arrows", 100, "Supplies", 20),
     ("crossbow bolts", 100, "Supplies", 20),

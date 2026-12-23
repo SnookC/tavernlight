@@ -41,6 +41,7 @@ CLASSES: dict[str, dict[str, Any]] = {
             "sneak_attack",
             "cunning_trip",
             "cunning_withdraw",
+            "cunning_poison",
             "cunning_action",
             "cunning_hide",
             "steady_aim",
@@ -874,6 +875,14 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "min_level": 5,
         "blurb": "Sneak Attack with 1d6 less, then slip back to the back lane with no parting swing",
     },
+    "cunning_poison": {
+        "label": "Cunning Strike: Poison",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d6",
+        "min_level": 5,
+        "blurb": "Sneak Attack with 1d6 less; the foe makes a Con save or is poisoned (needs a poisoner's kit)",
+    },
     "cunning_action": {"label": "Cunning Action", "kind": "move", "target": "none", "min_level": 2},
     "fey_presence": {
         "label": "Fey Presence",
@@ -1353,6 +1362,9 @@ def build_hero_sheet(
             not in {
                 "weapon_attack",
                 "sneak_attack",
+                "cunning_trip",
+                "cunning_withdraw",
+                "cunning_poison",
                 "cunning_action",
                 "second_wind",
                 "action_surge",

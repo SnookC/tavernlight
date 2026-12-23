@@ -555,6 +555,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     if item.side == "enemy" and not item.defeated
                 ):
                     continue
+                if action_id == "cunning_poison" and not carries_poisoners_kit(character):
+                    continue
                 if action_id in SNEAK_ATTACKS and not any(
                     sneak_attack_ready(protagonist, item, combatants)
                     for item in combatants
@@ -1177,6 +1179,10 @@ def prepare_combat_action(
             raise ValidationError(f"{target.name} is far too big to grab hold of.")
         if action_id == "grapple" and "grappled" in _conditions(target):
             raise ValidationError(f"{target.name} is already held.")
+        if action_id == "cunning_poison" and not carries_poisoners_kit(
+            session.get(Character, actor.character_id) if actor.character_id else None
+        ):
+            raise ValidationError("You need a poisoner's kit for that.")
         if action_id in SNEAK_ATTACKS and not sneak_attack_ready(
             actor, target, _combatants(session, encounter_id)
         ):
@@ -2292,7 +2298,7 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
-SNEAK_ATTACKS = frozenset({"sneak_attack", "cunning_trip", "cunning_withdraw"})
+SNEAK_ATTACKS = frozenset({"sneak_attack", "cunning_trip", "cunning_withdraw", "cunning_poison"})
 VEX_ATTACKS = frozenset({"weapon_attack", "reckless_attack", *SNEAK_ATTACKS})
 
 # Bonus actions (as in the 2024 rules): using one leaves the hero their action this turn.
@@ -4585,8 +4591,15 @@ def _divine_spark(
     return True
 
 
+def carries_poisoners_kit(character: Character | None) -> bool:
+    if character is None:
+        return False
+    pack = json.loads(character.inventory_json or "[]")
+    return any("poisoner" in str(item).casefold() for item in pack)
+
+
 def _cunning_save(session: Session, actor: Combatant, target: Combatant) -> bool:
-    """The foe's Dexterity save against the rogue's Cunning Strike (DC 8 + Dex + proficiency)."""
+    """The foe's save against the rogue's Cunning Strike (DC 8 + Dex + proficiency)."""
     from dndllm26.game.bosses import foe_save_bonus
 
     level = _character_level(session, actor)
@@ -4606,6 +4619,14 @@ def cunning_strike(
         else:
             _add_condition(target, "prone")
             events.append(f"{actor.name} trips {target.name}: it falls prone.")
+    if action_id == "cunning_poison" and not target.defeated:
+        if "poisoned" in _conditions(target):
+            pass
+        elif _cunning_save(session, actor, target):
+            events.append(f"{target.name} shrugs off the poison.")
+        else:
+            _add_condition(target, "poisoned")
+            events.append(f"{target.name} is poisoned by the blade.")
     if action_id == "cunning_withdraw" and actor.lane == "front":
         actor.lane = "back"
         session.add(actor)
