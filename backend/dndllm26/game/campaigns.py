@@ -508,13 +508,12 @@ def create_campaign(
     return campaign
 
 
-def list_campaigns(
-    session: Session, *, limit: int = 100, include_archived: bool = False
-) -> list[Campaign]:
+def list_campaigns(session: Session, *, include_archived: bool = False) -> list[Campaign]:
+    """Every campaign, newest activity first (no cap: older ones must not vanish)."""
     statement = select(Campaign)
     if not include_archived:
         statement = statement.where(Campaign.archived_at.is_(None))
-    return list(session.exec(statement.order_by(Campaign.updated_at.desc()).limit(limit)).all())
+    return list(session.exec(statement.order_by(Campaign.updated_at.desc())).all())
 
 
 def list_turns(

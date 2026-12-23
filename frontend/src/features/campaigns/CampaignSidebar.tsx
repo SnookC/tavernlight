@@ -1,5 +1,9 @@
 import { ArchiveRestore, ChevronLeft, ChevronRight, Plus, ScrollText } from "lucide-react";
+import { useState } from "react";
 import type { Campaign } from "../../types";
+
+/** Past this many campaigns the rail gets a search box. */
+const SEARCH_FROM = 9;
 
 export function CampaignSidebar({
   campaigns,
@@ -20,6 +24,13 @@ export function CampaignSidebar({
 }) {
   const active = campaigns.filter((campaign) => !campaign.archived_at);
   const archived = campaigns.filter((campaign) => campaign.archived_at);
+  const [query, setQuery] = useState("");
+  const searchable = active.length >= SEARCH_FROM && !collapsed;
+  const needle = searchable ? query.trim().toLowerCase() : "";
+  const shown = needle
+    ? active.filter((campaign) =>
+      `${campaign.title} ${campaign.current_location ?? ""}`.toLowerCase().includes(needle))
+    : active;
   return (
     <nav className={collapsed ? "campaign-rail collapsed" : "campaign-rail"} aria-label="Campaigns">
       <div className="rail-controls">
@@ -33,9 +44,14 @@ export function CampaignSidebar({
         <Plus size={17} aria-hidden="true" />
         <span>New Campaign</span>
       </button>
+      {searchable && (
+        <input type="search" className="campaign-search" placeholder="Find a campaign"
+          aria-label="Find a campaign" value={query} onChange={(event) => setQuery(event.target.value)} />
+      )}
       <div className="campaign-list">
         {active.length === 0 && <p className="hint">No active campaigns yet.</p>}
-        {active.map((campaign) => (
+        {active.length > 0 && shown.length === 0 && <p className="hint">No campaign matches "{query.trim()}".</p>}
+        {shown.map((campaign) => (
           <button
             type="button"
             className={campaign.id === activeId ? "campaign active" : "campaign"}

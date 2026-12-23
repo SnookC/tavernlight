@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.92.2",
+    title: "Every campaign, and a way to find it",
+    items: [
+      "The campaign list stopped at the 100 most recent campaigns, so older ones (heirs included) quietly dropped out of it. Now every campaign is listed.",
+      "Once you have nine or more campaigns, a Find a campaign box sits above the list: type part of a title or a place to narrow it down."
+    ]
+  },
+  {
     version: "0.92.1",
     title: "Poisoned blades",
     items: [

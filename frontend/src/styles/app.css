@@ -1585,6 +1585,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .rail-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .campaign-rail .new-campaign { flex: 0 0 auto; background: var(--mauve); color: var(--crust); box-shadow: none; }
 .campaign-rail .campaign-list { flex: 1 1 auto; margin: 14px 0; align-content: start; }
+.campaign-rail .campaign-search { flex: 0 0 auto; width: 100%; margin-top: 12px; }
+.campaign-rail .campaign-list .hint { padding: 0 4px; }
 .campaign-rail .campaign {
   grid-template-columns: 20px minmax(0, 1fr);
   padding: 11px;
