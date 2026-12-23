@@ -15,7 +15,8 @@ export function FallenPanel({ fallen, heroes, partyNames, pending, onChoose, onO
   onChoose: (heroId: number) => Promise<void>;
   onOpenHeroes: () => void;
 }) {
-  const last = fallen[fallen.length - 1];
+  // In a party wipe the companions may be written down after the hero: name the hero.
+  const last = [...fallen].reverse().find((dead) => dead.role === "protagonist") ?? fallen[fallen.length - 1];
   const taken = new Set(partyNames.map((name) => name.toLocaleLowerCase()));
   const available = heroes.filter((hero) => !taken.has(hero.name.toLocaleLowerCase())
     && !fallen.some((dead) => dead.name.toLocaleLowerCase() === hero.name.toLocaleLowerCase()));

@@ -32,3 +32,10 @@ test("shows who fell and lets the player choose who carries on", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Make a new hero/ }));
   expect(onOpenHeroes).toHaveBeenCalled();
 });
+
+test("when the whole party falls, the panel names your hero, not the last companion", () => {
+  const wipe: FallenHero[] = [fallen[0]!, { ...fallen[0]!, name: "Brin", role: "companion" }];
+  render(<FallenPanel fallen={wipe} heroes={[hero(6, "Cade")]} partyNames={[]}
+    pending={false} onChoose={vi.fn()} onOpenHeroes={vi.fn()} />);
+  expect(screen.getByRole("heading", { name: "Ash has fallen" })).toBeInTheDocument();
+});

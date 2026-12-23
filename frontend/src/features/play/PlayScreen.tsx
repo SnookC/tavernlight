@@ -625,7 +625,7 @@ function SceneViewport({
         <button type="button" className="secondary" disabled={retelling || !note.trim()}
           onClick={async () => { setRetelling(true); try { await onRetell?.(note.trim()); } finally { setRetelling(false); setNoting(false); setNote(""); } }}>Retell with this note</button>
       </div>}
-      <div className="scene-content" ref={contentRef}>
+      <div className="scene-content" ref={contentRef} tabIndex={0} role="region" aria-label="The story so far">
         {recap}
         {featured ? (
           formatSceneText(featured.content).map((paragraph, index) => (

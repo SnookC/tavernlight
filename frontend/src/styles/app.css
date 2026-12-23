@@ -2047,9 +2047,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .fallen-cause { margin: 0; color: #fca5a5; }
 .fallen-cause span { color: var(--muted, #9ca3af); }
 .fallen-choices { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.fallen-choices button { display: grid; text-align: left; gap: 0.15rem; padding: 0.6rem 0.9rem; border-radius: 10px; }
-.fallen-choices button span { font-size: 0.82rem; opacity: 0.75; }
-.party .fallen-entry { opacity: 0.7; }
+.fallen-choices button { display: grid; text-align: left; gap: 0.15rem; padding: 0.6rem 0.9rem; border-radius: 10px;
+  background: rgba(30, 32, 48, 0.95); border: 1px solid rgba(205, 214, 244, 0.28); color: #e6e9f7; }
+.fallen-choices button:hover:not(:disabled) { border-color: rgba(205, 214, 244, 0.6); }
+.fallen-choices button span { font-size: 0.82rem; color: #c2c8de; }
+.party .fallen-entry { opacity: 0.82; }
 .top-actions .voice-on { border-color: rgba(125, 211, 252, 0.55); color: #bae6fd; background: rgba(56, 189, 248, 0.12); }
 .spin { animation: tl-spin 1s linear infinite; }
 @keyframes tl-spin { to { transform: rotate(360deg); } }

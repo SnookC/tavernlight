@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.86.3",
+    title: "Clearer when a hero falls",
+    items: [
+      "When the whole party falls, the panel now names your hero, not whichever companion was written down last.",
+      "The \"who carries it on\" buttons looked greyed out. They now look like buttons you can press, and their text is easier to read.",
+      "Fallen heroes on the Party sheet are easier to read.",
+      "The story panel can be scrolled with the keyboard: Tab to it and use the arrow keys."
+    ]
+  },
+  {
     version: "0.86.2",
     title: "Damage rolls read as totals",
     items: [
