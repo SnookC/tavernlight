@@ -1070,7 +1070,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
     setDestinationLane(protagonist?.lane === "front" ? "back" : "front");
   }, [encounter.id, encounter.round_number, encounter.combatants, protagonist?.lane]);
   const selectedTargetId = selectedSide === "enemy" ? targetId : allyTargetId;
-  const movementActions = new Set(["move_lane", "cunning_action", "misty_step"]);
+  const movementActions = new Set(["move_lane", "cunning_action", "misty_step", "step_of_the_wind"]);
   return (
     <section className="encounter-panel" aria-label="Active encounter">
       <div className="quick-title"><Shield size={16} /><span>{encounter.name} · Round {encounter.round_number}</span>

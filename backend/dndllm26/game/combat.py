@@ -1059,7 +1059,7 @@ def prepare_combat_action(
         if actor.lane != "front":
             raise ConflictError("Disengage is for backing out of the front line.")
         destination_lane = "back"
-    if action_id in {"move_lane", "disengage"}:
+    if action_id in {"move_lane", "disengage", "step_of_the_wind"}:
         if "restrained" in _conditions(actor):
             raise ConflictError("A restrained combatant cannot change lanes.")
         if destination_lane not in {"front", "back"}:
@@ -2148,6 +2148,8 @@ BONUS_ACTIONS = frozenset(
         "flurry_of_blows",
         "offhand_attack",
         "steady_aim",
+        "patient_defense",
+        "step_of_the_wind",
     }
 )
 

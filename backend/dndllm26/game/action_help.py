@@ -113,6 +113,12 @@ def describe_action(key: str) -> str:
             "get your action. Its damage gets no ability bonus. Needs two light melee weapons, "
             "like a shortsword and a dagger, or two daggers."
         )
+    if key == "patient_defense":
+        return "Dodge as a bonus action: attacks against you are harder until your next turn."
+    if key == "step_of_the_wind":
+        return (
+            "Change lane as a bonus action, quick enough that no foe gets a parting swing at you."
+        )
     if key == "steady_aim":
         return (
             "Take careful aim as a bonus action: your next weapon attack this fight has advantage, "

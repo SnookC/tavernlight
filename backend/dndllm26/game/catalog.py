@@ -185,7 +185,13 @@ CLASSES: dict[str, dict[str, Any]] = {
         "saves": ["strength", "dexterity"],
         "skills": ["Acrobatics", "Stealth"],
         "equipment": ["shortsword", "dart (10)"],
-        "actions": ["weapon_attack", "flurry_of_blows", "dodge"],
+        "actions": [
+            "weapon_attack",
+            "flurry_of_blows",
+            "dodge",
+            "patient_defense",
+            "step_of_the_wind",
+        ],
     },
     "Bard": {
         "array": (8, 14, 12, 10, 13, 15),
@@ -872,6 +878,19 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "spell_level": 2,
         "min_level": 3,
         "range": "any",
+    },
+    "patient_defense": {
+        "label": "Patient Defense",
+        "kind": "condition",
+        "target": "self",
+        "condition": "dodging",
+        "min_level": 2,
+    },
+    "step_of_the_wind": {
+        "label": "Step of the Wind",
+        "kind": "move",
+        "target": "none",
+        "min_level": 2,
     },
     "misty_step": {
         "label": "Misty Step",

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.60.1",
+    title: "Monk footwork",
+    items: ["Monks from level 2 get Patient Defense (Dodge as a bonus action) and Step of the Wind (change lane as a bonus action, with no parting swing)."]
+  },
+  {
     version: "0.60.0",
     title: "Steady Aim",
     items: ["Rogues learn Steady Aim at level 3: a bonus action that gives your next weapon attack advantage this turn, so a Sneak Attack is ready even when you fight alone."]
