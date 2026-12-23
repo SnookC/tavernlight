@@ -726,6 +726,9 @@ def persist_narrative(
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update)
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
+    from dndllm26.game.factions import record_factions
+
+    record_factions(session, request.campaign_id, world_update.faction_standing)
     from dndllm26.game.combat import active_encounter
 
     if active_encounter(session, request.campaign_id) is None:  # fights spend their own slots

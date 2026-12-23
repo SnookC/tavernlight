@@ -929,6 +929,24 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onSet
             </dd>
           </>
         )}
+        {(detail.factions?.length ?? 0) > 0 && (
+          <>
+            <dt>Groups</dt>
+            <dd>
+              <ul className="people-list" aria-label="Groups and how they regard you">
+                {detail.factions?.map((group) => (
+                  <li key={group.name}>
+                    <strong>{group.name}</strong>
+                    <span className={`attitude attitude-${group.attitude}`}>
+                      {group.attitude.charAt(0).toUpperCase() + group.attitude.slice(1)}
+                    </span>
+                    {group.notes.length > 0 && <small>{group.notes[group.notes.length - 1]}</small>}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
         <dt>Progress</dt>
         <dd>
           {milestoneLabel(detail.campaign.milestone_points)}

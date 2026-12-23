@@ -44,6 +44,7 @@ class WorldSnapshot:
     foes_at_large: tuple[str, ...] = ()
     fallen_foes: tuple[str, ...] = ()
     npc_feelings: tuple[str, ...] = ()
+    factions: tuple[str, ...] = ()
     places_visited: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()
     clock: str = ""
@@ -159,6 +160,7 @@ class WorldUpdate:
     quest_objective: str = ""
     quest_completed: str = ""
     npc_attitudes: tuple[str, ...] = ()
+    faction_standing: tuple[str, ...] = ()
     spells_cast: tuple[str, ...] = ()
     harm: tuple[str, ...] = ()
     healing: tuple[str, ...] = ()

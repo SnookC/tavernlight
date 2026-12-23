@@ -33,6 +33,7 @@ from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
 from dndllm26.game.camp import camp_companion
+from dndllm26.game.factions import faction_journal, faction_lines
 from dndllm26.game.foes_at_large import fallen_foes, foes_at_large
 from dndllm26.game.dice_log import dice_log
 from dndllm26.game.skills import skill_sheet
@@ -303,6 +304,7 @@ def build_campaign_context(
                 ).all()
             ),
             npc_feelings=npc_feelings(session, campaign_id),
+            factions=faction_lines(session, campaign_id),
             places_visited=travel[0],
             roads=travel[1],
             clock=clock_label(session, campaign_id),
@@ -594,6 +596,7 @@ def campaign_detail(
         "deeds": campaign_deeds(session, campaign_id),
         "dice_log": dice_log(session, campaign_id),
         "foes_at_large": foes_at_large(session, campaign_id),
+        "factions": faction_journal(session, campaign_id),
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(

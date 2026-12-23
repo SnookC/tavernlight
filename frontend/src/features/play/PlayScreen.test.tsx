@@ -390,6 +390,17 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(within(people).getByText("Friendly")).toHaveClass("attitude-friendly");
   });
 
+  test("the Journal lists groups and how they regard you", () => {
+    renderScreen(null, false, {}, "journal", {
+      ...detail,
+      factions: [{ name: "City Watch", attitude: "hostile", notes: ["you drew steel on a guard", "you fled from a guard"] }]
+    });
+    const groups = screen.getByRole("list", { name: "Groups and how they regard you" });
+    expect(within(groups).getByText("City Watch")).toBeInTheDocument();
+    expect(within(groups).getByText("Hostile")).toHaveClass("attitude-hostile");
+    expect(within(groups).getByText("you fled from a guard")).toBeInTheDocument();
+  });
+
   test("no People section before you've met anyone", () => {
     renderScreen(null, false, {}, "journal", { ...detail, npcs: [] });
     expect(screen.queryByRole("list", { name: "People you've met" })).toBeNull();

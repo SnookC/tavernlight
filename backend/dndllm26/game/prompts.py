@@ -510,7 +510,7 @@ Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
 Roads the hero has travelled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
 How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelings, 1500, newest_first=True)) or "no one has strong feelings yet"}
-Selected references: {references or "None"}
+{_factions_line(context.world.factions)}Selected references: {references or "None"}
 
 Player-character identity (authoritative): The human player controls {player_label}.
 In all narration, "you" and "your" mean {player_label}. Never portray {player_label}
@@ -801,6 +801,16 @@ def _fallen_line(foes: tuple[str, ...]) -> str:
     )
 
 
+def _factions_line(factions: tuple[str, ...]) -> str:
+    """Groups share one feeling: every guard knows what the hero did to the last one."""
+    if not factions:
+        return ""
+    return (
+        f"How groups regard the hero: {'; '.join(factions)}. Their members share these feelings "
+        "and act on them.\n"
+    )
+
+
 def _at_large_line(foes: tuple[str, ...]) -> str:
     """Enemies who got away remember the party."""
     if not foes:
@@ -862,6 +872,8 @@ In npc_attitudes add one line, "Name: feeling - short reason", for each named NP
 toward the hero clearly changed in this narration because of what the hero did or said. The feeling
 is one of: hostile, wary, neutral, friendly, loyal. Leave it empty when no one's feelings changed.
 Never include the hero or their companions.
+In faction_standing do the same for groups (a city watch, a guild, a village, a cult) whose regard
+for the hero clearly changed: "Group: feeling - short reason". Usually leave it empty.
 """
 
 

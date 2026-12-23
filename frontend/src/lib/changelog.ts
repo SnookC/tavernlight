@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.54.0",
+    title: "Groups remember you",
+    items: [
+      "The GM now keeps track of how groups feel about you, not just single people: the city watch, a thieves' guild, a village, a cult. Every member shares the group's feeling, so trouble with one guard follows you to the next.",
+      "The Journal has a new Groups list showing each group, how it regards you and why."
+    ]
+  },
+  {
     version: "0.53.0",
     title: "Grapple",
     items: [

@@ -126,6 +126,7 @@ export type CampaignDetail = {
   deeds?: Deed[];
   dice_log?: DiceLog;
   foes_at_large?: string[];
+  factions?: Faction[];
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   foes_faced?: FoeFaced[];
@@ -140,6 +141,12 @@ export type PlotPull = "loose" | "normal" | "firm";
 export type TravelMapData = {
   places: { name: string; visits: number; current: boolean }[];
   routes: [number, number][];
+};
+
+export type Faction = {
+  name: string;
+  attitude: string;
+  notes: string[];
 };
 
 export type NpcFeeling = {
