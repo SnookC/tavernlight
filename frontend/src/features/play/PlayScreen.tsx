@@ -38,6 +38,7 @@ import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
+import { SubclassChoice, pathName, type PathCatalog } from "./SubclassChoice";
 import { magicArmor } from "../../lib/inventory";
 import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
@@ -62,6 +63,8 @@ export function PlayScreen({
   onDownloadSheet,
   onLoadHealing,
   onHeal,
+  onLoadSubclasses,
+  onChooseSubclass,
   onSetAvoid,
   onSetNotes,
   onSearchStory,
@@ -95,6 +98,8 @@ export function PlayScreen({
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
   onLoadHealing?: () => Promise<HealOption[]>;
   onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
+  onLoadSubclasses?: () => Promise<PathCatalog>;
+  onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
@@ -259,7 +264,8 @@ export function PlayScreen({
       {utilityDrawer === "party" && <Drawer title="Party" eyebrow="Character Sheets" onClose={onCloseUtilityDrawer}>
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
-          onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"} />
+          onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
+          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -624,11 +630,23 @@ function AbilityIncrease({ character, onSpend }: {
   );
 }
 
+/** Loads the list of paths once, for names on the Party sheet and the level 3 choice. */
+function PathCatalogLoader({ load, onLoaded }: { load?: () => Promise<PathCatalog>; onLoaded: (paths: PathCatalog) => void }) {
+  useEffect(() => {
+    let live = true;
+    load?.().then((paths) => { if (live) onLoaded(paths); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [load, onLoaded]);
+  return null;
+}
+
 function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass }: {
+  onLoadSubclasses?: () => Promise<PathCatalog>;
+  onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   characters: Character[];
   fallen: FallenHero[];
   onLoadHealing?: () => Promise<HealOption[]>;
@@ -637,12 +655,14 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadShee
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
 }) {
+  const [paths, setPaths] = useState<PathCatalog>({});
   return (
     <section className="rail-panel">
       <div className="rail-title">
         <Shield size={16} aria-hidden="true" />
         <span>Party</span>
       </div>
+      <PathCatalogLoader load={onLoadSubclasses} onLoaded={setPaths} />
       {onLoadHealing && onHeal && !inFight && <PatchUp heroes={characters} load={onLoadHealing} onHeal={onHeal} />}
       <div className="party">
         {characters.length === 0 && <p className="hint">No heroes joined this campaign.</p>}
@@ -651,8 +671,15 @@ function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadShee
             <Shield size={18} aria-hidden="true" />
             <h2><ClassIcon characterClass={character.character_class} size={18} /> {character.name}</h2>
             <p>
-              Level {character.level} {character.ancestry} {character.character_class} · {character.role}
+              Level {character.level} {character.ancestry} {character.character_class}
+              {pathName(paths, character.character_class, character.resources_json) &&
+                ` (${pathName(paths, character.character_class, character.resources_json)})`} · {character.role}
             </p>
+            {character.role === "protagonist" && character.level >= 3 && onChooseSubclass && paths[character.character_class] &&
+              !pathName(paths, character.character_class, character.resources_json) && (
+              <SubclassChoice name={character.name} options={paths[character.character_class]!}
+                onChoose={(key) => onChooseSubclass(character.id, key)} />
+            )}
             <small title={heroAc(character) > character.armor_class ? `${character.armor_class} + ${heroAc(character) - character.armor_class} from magic items` : undefined}>
               HP {character.current_hp}/{character.max_hp} · AC {heroAc(character)}
             </small>

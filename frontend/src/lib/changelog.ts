@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.25.0",
+    title: "Subclasses",
+    items: [
+      "At level 3 every hero takes a path. Each class has two to choose from, and each path has its own feature. Pick yours on the Party sheet. Companions choose their own.",
+      "Fighter: Champion or Battle Master. Rogue: Assassin or Thief. Wizard: Evocation or Abjuration. Cleric: Life or War. Paladin: Devotion or Vengeance. Ranger: Hunter or Gloom Stalker. Barbarian: Berserker or Bear Totem. Bard: Lore or Valor. Druid: Moon or Land. Monk: Open Hand or Shadow. Sorcerer: Draconic or Wild Magic. Warlock: Fiend or Archfey.",
+      "The GM knows your path, and your downloaded sheet shows it.",
+      "Fixed: a long rest no longer throws away an ability increase you hadn't spent yet, and HP lost to a wight's drain now comes back after a long rest as it should."
+    ]
+  },
+  {
     version: "0.24.9",
     title: "Bigger beasts for druids",
     items: ["Wild Shape grows with the druid: a wolf at first (11 HP, 2d4+2), a black bear from level 4 (19 HP, 2d6+2) and a brown bear from level 8 (34 HP, 2d6+4)."]

@@ -1,4 +1,4 @@
-"""Champion fighters crit on 19-20 from level 3; barbarians can attack recklessly from level 2."""
+"""Barbarians can attack recklessly from level 2 (Champion crits live with the subclasses)."""
 
 from __future__ import annotations
 
@@ -9,17 +9,10 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Combatant, DiceRoll
 from dndllm26.game.combat import (
     apply_combat_roll,
-    crit_range,
     encounter_detail,
     prepare_combat_action,
 )
 from tests.game.test_barbarian_paladin import _fight
-
-
-def test_champions_crit_on_a_nineteen_from_level_three() -> None:
-    assert crit_range("Fighter", 3) == 19
-    assert crit_range("Fighter", 2) == 20
-    assert crit_range("Rogue", 9) == 20
 
 
 def _attack(session, encounter, action_id, natural, key):
@@ -51,13 +44,6 @@ def _attack(session, encounter, action_id, natural, key):
     session.add(roll)
     session.flush()
     return pending, apply_combat_roll(session, pending.id, roll)
-
-
-def test_a_level_three_fighter_crits_on_nineteen(engine) -> None:
-    with Session(engine) as session:
-        encounter, _me = _fight(session, "Fighter", level=3)
-        _pending, events = _attack(session, encounter, "weapon_attack", 19, "c19")
-        assert "Critical hit!" in events
 
 
 def test_a_barbarian_can_attack_recklessly(engine) -> None:

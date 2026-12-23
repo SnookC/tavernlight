@@ -2286,3 +2286,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* After-fight summary under the outcome banner */
 .encounter-outcome:has(.fight-summary) { flex-wrap: wrap; }
 .fight-summary { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 0 25px; padding: 0; flex-basis: 100%; font-size: 0.9rem; color: var(--text); opacity: 0.85; }
+
+/* Level 3 path picker on the Party sheet */
+.path-choice { border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; }
+.path-choice legend { padding: 0 4px; font-weight: 600; color: var(--gold); }
+.path-choice label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.path-choice label input { margin-top: 4px; }
+.path-choice small { display: block; opacity: 0.8; }
+.path-choice .secondary { justify-self: start; min-height: 34px; }

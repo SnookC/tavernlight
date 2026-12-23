@@ -15,6 +15,7 @@ from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources, 
 from dndllm26.game.combat import active_encounter, potions_in_pack
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
+from dndllm26.game.subclasses import heal_bonus, subclass_of
 
 SPELLS = ("cure_wounds", "healing_word")
 METHODS = ("potion", *SPELLS, "lay_on_hands")
@@ -121,6 +122,8 @@ def field_heal(
             apply_inventory_changes(json.loads(healer.inventory_json or "[]"), [], [name])
         )
         amount = roll_formula("2d4+2", random_source=dice).total
+        if subclass_of(healer.resources_json) == "thief":
+            amount = 10  # Fast Hands: the most a potion can give
         label = "drinks a healing potion"
     else:
         definition = COMBAT_ACTIONS[method]
@@ -132,6 +135,7 @@ def field_heal(
             resources["class_uses"][method] -= 1
         healer.resources_json = json.dumps(resources)
         amount = roll_formula(str(definition["effect"]), random_source=dice).total
+        amount += heal_bonus(subclass_of(healer.resources_json), method)
         if method == "lay_on_hands":
             amount += healer.level
         label = f"uses {definition['label']}" + (

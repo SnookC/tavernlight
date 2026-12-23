@@ -24,6 +24,8 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Heroes:** all twelve Player's Handbook classes and nine ancestries, each with its signature
   moves (Rage, Divine Smite, Flurry of Blows, Eldritch Blast, Turn Undead, Uncanny Dodge and more)
   and the features that come at level 5.
+- **Paths:** at level 3 every hero takes one of two subclasses for their class (Champion or
+  Battle Master, Assassin or Thief, Evocation or Abjuration and so on), each with a real feature.
 - **Growth:** milestones level the party to 10, with ability increases you choose at levels 4
   and 8, 4th- and 5th-level spells, level-up notes that say what's new, and tougher monsters as
   you grow.

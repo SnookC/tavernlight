@@ -1,0 +1,40 @@
+import { useState } from "react";
+
+export interface PathOption { key: string; name: string; summary: string }
+export type PathCatalog = Record<string, PathOption[]>;
+
+/** The name of the path stored on a hero's sheet ("" when none chosen yet). */
+export function pathName(catalog: PathCatalog, characterClass: string, resourcesJson: string): string {
+  try {
+    const key = (JSON.parse(resourcesJson || "{}") as { subclass?: string }).subclass;
+    return catalog[characterClass]?.find((option) => option.key === key)?.name ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** At level 3 the player picks one of two paths for their hero. */
+export function SubclassChoice({ name, options, onChoose }: {
+  name: string;
+  options: PathOption[];
+  onChoose: (key: string) => Promise<void>;
+}) {
+  const [picked, setPicked] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <fieldset className="path-choice">
+      <legend>Choose {name}'s path</legend>
+      {options.map((option) => (
+        <label key={option.key}>
+          <input type="radio" name={`path-${name}`} value={option.key} checked={picked === option.key}
+            onChange={() => setPicked(option.key)} />
+          <span><strong>{option.name}</strong> <small>{option.summary}</small></span>
+        </label>
+      ))}
+      <button type="button" className="secondary" disabled={!picked || busy}
+        onClick={async () => { setBusy(true); try { await onChoose(picked); } finally { setBusy(false); } }}>
+        Follow this path
+      </button>
+    </fieldset>
+  );
+}

@@ -26,6 +26,11 @@ from dndllm26.game.catalog import (
     spell_slots,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.subclasses import (
+    SUBCLASS_LEVEL,
+    SUPERIORITY_DICE,
+    assign_companion_subclasses,
+)
 
 LEVEL_THRESHOLDS = {1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16}
 ABILITY_INCREASE_LEVELS = frozenset({4, 8})
@@ -126,6 +131,7 @@ SHORT_REST_USES = (
     "flurry_of_blows",
     "turn_undead",
     "wild_shape",
+    "fey_presence",
 )
 # Conditions that wear off within the hour a short rest takes.
 SHORT_REST_ENDS = ("poisoned", "frightened", "charmed", "prone")
@@ -193,6 +199,12 @@ def rest_party(
                     "hit_dice": character.level,
                 }
             )
+            # What a night's sleep doesn't take away: the hero's path and unspent increases.
+            for kept in ("subclass", "ability_increase_pending"):
+                if resources.get(kept):
+                    refreshed[kept] = resources[kept]
+            if refreshed.get("subclass") == "battle_master":
+                refreshed.setdefault("class_uses", {})["superiority"] = SUPERIORITY_DICE
             resources = refreshed
             character.conditions_json = "[]"
             events.append(f"{character.name} completes a long rest.")
@@ -209,6 +221,28 @@ def rest_party(
                     if resources["class_uses"][action_id] < uses:
                         recharged.append(str(COMBAT_ACTIONS[action_id]["label"]))
                     resources["class_uses"][action_id] = uses
+            if resources.get("subclass") == "battle_master":
+                uses = resources.setdefault("class_uses", {})
+                if int(uses.get("superiority", 0)) < SUPERIORITY_DICE:
+                    recharged.append("superiority dice")
+                uses["superiority"] = SUPERIORITY_DICE
+            if resources.get("subclass") == "land" and not resources.get("natural_recovery_used"):
+                budget = (character.level + 1) // 2
+                full = spell_slots(character.character_class, character.level)
+                regained = 0
+                for level in sorted(full, key=int):
+                    while (
+                        resources["spell_slots"].get(level, 0) < full[level]
+                        and int(level) <= budget
+                    ):
+                        resources["spell_slots"][level] = resources["spell_slots"].get(level, 0) + 1
+                        budget -= int(level)
+                        regained += 1
+                if regained:
+                    resources["natural_recovery_used"] = True
+                    recharged.append(
+                        f"{regained} spell slot{'s' if regained > 1 else ''} (Natural Recovery)"
+                    )
             if character.character_class == "Warlock":
                 full = spell_slots("Warlock", character.level)
                 if resources.get("spell_slots") != full:
@@ -315,6 +349,10 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 for key, total in after.items()
             }
         resources = normalise_resources(character.character_class, character.level, stored)
+        if resources.get("subclass") == "draconic" and character.level > previous_level:
+            gained_levels = character.level - previous_level
+            character.max_hp += gained_levels
+            character.current_hp += gained_levels
         if points:
             resources["ability_increase_pending"] = (
                 int(resources.get("ability_increase_pending", 0)) + points
@@ -324,12 +362,19 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
         session.add(character)
         if character.level > previous_level:
             news = new_at_level(character.character_class, previous_level, character.level)
+            if (
+                character.role == "protagonist"
+                and previous_level < SUBCLASS_LEVEL <= character.level
+                and not resources.get("subclass")
+            ):
+                news = f"{news} Choose your path on the Party sheet.".strip()
             announcements.append(
                 f"{character.name} reaches level {character.level} "
                 f"(+{character.max_hp - previous_hp} max HP)."
                 + (f" {news}" if news else "")
                 + (" Choose an ability increase on the Party sheet." if points else "")
             )
+    announcements.extend(assign_companion_subclasses(session, campaign.id or 0))
     return announcements
 
 

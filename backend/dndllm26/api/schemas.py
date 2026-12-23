@@ -140,6 +140,10 @@ class CombatAction(BaseModel):
 AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
 
 
+class SubclassRequest(BaseModel):
+    subclass: str = Field(min_length=1, max_length=40)
+
+
 class AbilityIncreaseRequest(BaseModel):
     abilities: list[AbilityName] = Field(min_length=2, max_length=2)
 

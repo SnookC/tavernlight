@@ -118,4 +118,10 @@ def feature_summary(character: Character) -> str:
             continue
         uses = resources.get("class_uses", {}).get(action)
         features.append(f"{entry['label']}" + (f" ({uses} left)" if uses is not None else ""))
+    from dndllm26.game.subclasses import SUBCLASSES, subclass_of
+
+    path = subclass_of(resources)
+    paths = SUBCLASSES.get(character.character_class, {})
+    if path in paths:
+        features.insert(0, f"{paths[path]['name']} ({paths[path]['summary']})")
     return f"class features {', '.join(features)}" if features else ""

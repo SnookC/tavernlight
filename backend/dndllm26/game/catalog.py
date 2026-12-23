@@ -520,6 +520,14 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "min_level": 1,
     },
     "cunning_action": {"label": "Cunning Action", "kind": "move", "target": "none", "min_level": 2},
+    "fey_presence": {
+        "label": "Fey Presence",
+        "kind": "condition",
+        "target": "enemies",
+        "condition": "hindered",
+        "uses": 1,
+        "min_level": 3,
+    },
     "cunning_hide": {
         "label": "Hide (Cunning Action)",
         "kind": "hide",
@@ -808,7 +816,10 @@ def normalise_resources(character_class: str, level: int, stored: dict[str, Any]
         key: max(0, min(int(slots.get(key, value)), value)) for key, value in maximum_slots.items()
     }
     resources.setdefault("class_uses", {})
-    for action_id in CLASSES[character_class]["actions"]:
+    from dndllm26.game.subclasses import SUBCLASS_ACTIONS
+
+    extra = SUBCLASS_ACTIONS.get(str(resources.get("subclass") or ""), ())
+    for action_id in (*CLASSES[character_class]["actions"], *extra):
         uses = COMBAT_ACTIONS.get(action_id, {}).get("uses")
         if uses:
             resources["class_uses"].setdefault(action_id, uses)

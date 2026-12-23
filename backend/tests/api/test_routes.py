@@ -353,3 +353,17 @@ def test_the_party_can_patch_up_between_fights(settings) -> None:
             ).status_code
             == 422
         )
+
+
+def test_paths_are_listed_and_can_be_chosen(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        paths = client.get("/api/subclasses").json()
+        assert [p["key"] for p in paths["Fighter"]] == ["champion", "battle_master"]
+        campaign = _create_campaign(client)
+        hero = client.get(f"/api/campaigns/{campaign['id']}").json()["characters"][0]
+        early = client.post(
+            f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/subclass",
+            json={"subclass": paths[hero["character_class"]][0]["key"]},
+        )
+        assert early.status_code == 409  # level 1 is too soon

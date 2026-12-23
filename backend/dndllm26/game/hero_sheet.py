@@ -10,6 +10,7 @@ from dndllm26.db.models import Character
 from dndllm26.game.catalog import ability_modifier, proficiency_bonus
 from dndllm26.game.magic_items import item_bonuses
 from dndllm26.game.spellcasting import spell_summary
+from dndllm26.game.subclasses import subclass_name, subclass_of
 
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 
@@ -28,6 +29,11 @@ def sheet_markdown(session: Session, character: Character) -> str:
         "",
         f"{character.ancestry} {character.character_class}, level {character.level}",
         "",
+        *(
+            [f"- Path: {subclass_name(subclass_of(character.resources_json))}"]
+            if subclass_of(character.resources_json)
+            else []
+        ),
         f"- HP: {character.current_hp}/{character.max_hp}",
         f"- AC: {character.armor_class}"
         if not magic_ac

@@ -18,6 +18,7 @@ from dndllm26.api.schemas import (
     NotesRequest,
     PlotPullRequest,
     HealRequest,
+    SubclassRequest,
     RestRequest,
     StoryHitOut,
     SuccessorIn,
@@ -46,6 +47,7 @@ from dndllm26.game.campaigns import (
     list_campaigns,
 )
 from dndllm26.game.field_healing import field_heal, heal_options
+from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
 from dndllm26.game.table_rules import set_avoided_topics, set_player_notes
@@ -341,6 +343,18 @@ def ability_increase(
     """Spend a level 4 ability increase: +2 to one ability or +1 to two."""
     character = spend_ability_increase(session, campaign_id, character_id, list(payload.abilities))
     return {"character_id": character.id, "level": character.level}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/subclass")
+def subclass(
+    campaign_id: int,
+    character_id: int,
+    payload: SubclassRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Choose the hero's path at level 3."""
+    character = choose_subclass(session, campaign_id, character_id, payload.subclass)
+    return {"character_id": character.id, "subclass": payload.subclass}
 
 
 @router.patch("/{campaign_id}/notes")

@@ -1,4 +1,5 @@
 import type { HealOption } from "../features/play/PatchUp";
+import type { PathCatalog } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type {
   PlotPull,
@@ -445,6 +446,18 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const loadSubclasses = useCallback(async (): Promise<PathCatalog> => getJson<PathCatalog>("/subclasses"), []);
+
+  const chooseSubclass = useCallback(async (characterId: number, subclass: string) => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/characters/${characterId}/subclass`, { subclass });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const loadHealing = useCallback(async (): Promise<HealOption[]> => {
     if (!campaignId) return [];
     return getJson<HealOption[]>(`/campaigns/${campaignId}/healing`);
@@ -530,6 +543,8 @@ export function useCampaignPlay(
     searchStory,
     loadHealing,
     heal,
+    loadSubclasses,
+    chooseSubclass,
     retry,
     cancel,
     loadOlderTurns,
