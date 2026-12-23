@@ -422,3 +422,10 @@ def test_a_monster_named_in_the_action_beats_a_model_guess_of_bandit() -> None:
     # Several foes from the model stay as they are.
     crowd = assess_combat("I attack the troll.", model_enemy_keys=["troll", "goblin"])
     assert crowd.enemy_keys == ("troll", "goblin")
+
+
+def test_a_lone_hero_gets_away_rather_than_leading_a_party(engine) -> None:
+    from dndllm26.game.combat import flee_line
+
+    assert flee_line("Mira", alone=True) == "Mira gets away safely."
+    assert flee_line("Mira", alone=False) == "Mira leads the party to safety."

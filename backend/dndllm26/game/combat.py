@@ -1445,7 +1445,12 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         _demand_surrender(session, encounter, actor, events, roll.outcome == "success")
     elif action_id == "flee" and roll.outcome == "success":
         encounter.status = "fled"
-        events.append(f"{actor.name} leads the party to safety.")
+        allies = [
+            item
+            for item in _combatants(session, encounter.id)
+            if item.side == "party" and item.id != actor.id
+        ]
+        events.append(flee_line(actor.name, alone=not allies))
         _clear_encounter_conditions(session, encounter)
     elif action_id == "flee":
         events.append(f"{actor.name} cannot find a safe route out.")
@@ -4010,7 +4015,10 @@ def _finish_victory(session: Session, encounter: Encounter, events: list[str]) -
     from dndllm26.game import loot
 
     encounter.status = "victory"
-    events.append("The party wins the encounter.")
+    heroes = [item for item in _combatants(session, encounter.id) if item.side == "party"]
+    events.append(
+        f"{heroes[0].name} wins the fight." if len(heroes) == 1 else "The party wins the encounter."
+    )
     fallen = [
         enemy_key(item)
         for item in _combatants(session, encounter.id)
@@ -4691,3 +4699,7 @@ def cunning_strike(
         actor.lane = "back"
         session.add(actor)
         events.append(f"{actor.name} slips back out of reach, to the back lane.")
+
+
+def flee_line(name: str, *, alone: bool) -> str:
+    return f"{name} gets away safely." if alone else f"{name} leads the party to safety."

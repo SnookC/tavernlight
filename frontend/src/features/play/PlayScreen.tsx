@@ -1488,7 +1488,7 @@ export function EncounterOutcome({ encounter }: { encounter: Encounter }) {
   const labels: Record<string, string> = {
     victory: "Victory — the way forward is open.",
     defeat: "Defeat — the fight is lost.",
-    fled: "Escaped — the party broke away from danger."
+    fled: "Escaped — you got clear of the danger."
   };
   return <section className={`encounter-outcome ${encounter.status}`}>
     <Shield size={17} /><strong>{labels[encounter.status] ?? "The encounter has ended."}</strong>

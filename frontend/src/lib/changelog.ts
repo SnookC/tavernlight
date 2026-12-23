@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.5",
+    title: "Words for a lone hero",
+    items: [
+      "Playing alone, the fight lines no longer talk about a party: you \"win the fight\" and \"get away safely\", and the escape banner reads \"Escaped — you got clear of the danger.\""
+    ]
+  },
+  {
     version: "0.96.4",
     title: "The top of the road",
     items: [
