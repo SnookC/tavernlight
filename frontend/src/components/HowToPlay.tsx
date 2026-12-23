@@ -64,6 +64,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
       "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
+      "Bows and crossbows belong in the back line: archers start there, and shooting from the front line with a foe in your face is at disadvantage.",
       "Stepping back from the front line to the back gives a foe in the front line a parting swing at you. A rogue's Cunning Action and Misty Step slip away without it.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
       "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too.",

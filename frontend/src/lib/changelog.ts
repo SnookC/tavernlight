@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.48.0",
+    title: "Archers in the back line",
+    items: [
+      "A hero whose chosen weapon is a bow, crossbow, sling or darts now starts fights in the back line.",
+      "Shooting while you stand in the front line with a foe there in your face is at disadvantage, as in the rules. Step back first (Cunning Action does it without a parting swing) or switch to a melee weapon."
+    ]
+  },
+  {
     version: "0.47.1",
     title: "No wasted buffs",
     items: ["Rage, Mage Armor, Shield and other effects you put on yourself are no longer offered again while they're already on you, so you can't waste a use or a slot by accident."]

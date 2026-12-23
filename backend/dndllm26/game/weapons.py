@@ -31,6 +31,9 @@ WEAPON_DICE: dict[str, str] = {
     "greataxe": "1d12", "greatsword": "2d6", "maul": "2d6",
 }  # fmt: skip
 BARE_HANDS = "1d4"
+RANGED = frozenset(
+    {"shortbow", "longbow", "light crossbow", "heavy crossbow", "hand crossbow", "sling", "dart"}
+)
 _PLUS = re.compile(r"^\+[1-3]\s+")
 
 
@@ -44,6 +47,11 @@ def main_weapon(character: Character) -> tuple[str, str]:
         if name in WEAPON_DICE:
             return name, WEAPON_DICE[name]
     return "", BARE_HANDS
+
+
+def is_ranged(character: Character) -> bool:
+    """True when the weapon the hero fights with shoots or is thrown from afar."""
+    return main_weapon(character)[0] in RANGED
 
 
 def martial_arts_die(level: int) -> str:

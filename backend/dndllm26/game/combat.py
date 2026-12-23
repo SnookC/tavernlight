@@ -56,7 +56,7 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.weapons import hero_damage, martial_arts_die
+from dndllm26.game.weapons import hero_damage, is_ranged, martial_arts_die
 from dndllm26.game.skills import skill_bonus
 from dndllm26.game.upcast import UPCAST, merge_dice, upcast_formula
 from dndllm26.game.saves import aura_bonus, dex_save_profile
@@ -734,6 +734,7 @@ def start_encounter(
                 lane="front"
                 if character.character_class
                 in {"Fighter", "Rogue", "Ranger", "Barbarian", "Paladin", "Monk"}
+                and not is_ranged(character)
                 else "back",
                 initiative=rng.randint(1, 20)
                 + ability_modifier(character.dexterity)
@@ -1096,6 +1097,17 @@ def prepare_combat_action(
         session.add(actor)
     if action_id == "reckless_attack":
         context["helped_by"] = "Reckless"  # advantage now, but foes get +2 until your next turn
+    if (
+        action_id in {"weapon_attack", "sneak_attack"}
+        and is_ranged(character)
+        and actor.lane == "front"
+        and "wild_shape" not in _conditions(actor)
+        and any(
+            item["side"] == "enemy" and item["lane"] == "front" and not item["defeated"]
+            for item in detail["combatants"]
+        )
+    ):
+        context["hindered_by"] = "Shooting in melee"
     path = subclass_of(actor.resources_json)
     if definition.get("kind") == "attack" and "helped_by" not in context:
         if path == "vengeance" and target and target.current_hp * 2 < target.max_hp:
