@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.2",
+    title: "Divine Spark",
+    items: [
+      "Clerics from level 2 can spend Channel Divinity on Divine Spark: heal an ally 1d8 + 3 from anywhere in the fight. It shares its uses with Turn Undead, so a cleric facing no undead still gets something from their Channel Divinity."
+    ]
+  },
+  {
     version: "0.90.1",
     title: "No pointless dice",
     items: [

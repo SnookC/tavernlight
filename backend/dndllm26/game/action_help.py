@@ -97,12 +97,14 @@ def describe_action(key: str) -> str:
         effect = effect.rstrip(".") + f" (from level {entry['min_level']})."
     from dndllm26.game.catalog import USES_BY_LEVEL
 
-    grows = key in USES_BY_LEVEL or key == "flurry_of_blows"
+    grows = key in USES_BY_LEVEL or key == "flurry_of_blows" or bool(entry.get("uses_pool"))
     from dndllm26.game.catalog import uses_at
 
-    first = uses_at(key, 1) or 0
+    pool = str(entry.get("uses_pool") or key)
+    first = uses_at(pool, int(entry.get("min_level") or 1)) or 0
+    shared = f" (shared with {COMBAT_ACTIONS[pool]['label']})" if entry.get("uses_pool") else ""
     uses = (
-        f" {first} use{'s' if first > 1 else ''} per rest"
+        f" {first} use{'s' if first > 1 else ''} per rest{shared}"
         + (", more as you level." if grows else ".")
         if entry.get("uses")
         else ""

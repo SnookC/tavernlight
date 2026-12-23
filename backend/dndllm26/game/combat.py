@@ -623,10 +623,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 )
                 if spell_level and slot is None:
                     continue
-                if (
-                    definition.get("uses")
-                    and resources.get("class_uses", {}).get(action_id, 0) <= 0
-                ):
+                pool = str(definition.get("uses_pool") or action_id)
+                if definition.get("uses") and resources.get("class_uses", {}).get(pool, 0) <= 0:
                     continue
                 target_type = str(definition.get("target", "none"))
                 resource_label = None
@@ -654,7 +652,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     )
                 elif definition.get("uses"):
                     resource_label = (
-                        f"{resources.get('class_uses', {}).get(action_id, 0)} uses remaining"
+                        f"{resources.get('class_uses', {}).get(pool, 0)} uses remaining"
                     )
                 elif definition.get("item"):
                     resource_label = (
@@ -1204,11 +1202,12 @@ def prepare_combat_action(
         resources["spell_slots"][slot] -= 1
         upcast = int(slot) - int(spell_level)
     if definition.get("uses"):
-        remaining = resources.get("class_uses", {}).get(action_id, 0)
+        pool = str(definition.get("uses_pool") or action_id)
+        remaining = resources.get("class_uses", {}).get(pool, 0)
         if remaining <= 0:
             raise ValidationError("That class feature has no uses remaining.")
         if action_id != "lay_on_hands":  # a pool: what is spent depends on the healing given
-            resources["class_uses"][action_id] = remaining - 1
+            resources["class_uses"][pool] = remaining - 1
     if definition.get("item"):
         name, count = potions_in_pack(character, greater=action_id == "drink_greater_potion")
         if not count:

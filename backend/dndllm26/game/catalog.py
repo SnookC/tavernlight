@@ -55,6 +55,7 @@ CLASSES: dict[str, dict[str, Any]] = {
             "weapon_attack",
             "sacred_flame",
             "turn_undead",
+            "divine_spark",
             "cure_wounds",
             "healing_word",
             "guiding_bolt",
@@ -829,6 +830,17 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "min_level": 2,
         "uses": 1,
     },
+    "divine_spark": {
+        "label": "Divine Spark",
+        "kind": "heal",
+        "target": "ally",
+        "effect": "1d8+3",
+        "min_level": 2,
+        "uses": 1,
+        "uses_pool": "turn_undead",  # one of the cleric's Channel Divinity uses
+        "range": "any",
+        "blurb": "Channel Divinity: heal an ally 1d8 + 3",
+    },
     "action_surge": {
         "label": "Action Surge",
         "kind": "condition",
@@ -1224,6 +1236,8 @@ def uses_at(action_id: str, level: int, charisma: int | None = None) -> int | No
         return LAY_ON_HANDS_PER_LEVEL * level  # a pool of hit points, not a count of uses
     if action_id == "flurry_of_blows":
         return max(2, level)  # paid from Focus Points, one per monk level
+    if COMBAT_ACTIONS.get(action_id, {}).get("uses_pool"):
+        return None  # draws on another feature's uses
     steps = USES_BY_LEVEL.get(action_id)
     if steps:
         return max(uses for start, uses in steps if level >= start)
