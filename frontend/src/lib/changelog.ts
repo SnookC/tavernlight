@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.80.2",
+    title: "Name ideas",
+    items: [
+      "Making a hero? Suggest a name, under the name box, offers one that fits the ancestry you picked (a dwarf gets a dwarvish name). Press it again for another."
+    ]
+  },
+  {
     version: "0.80.1",
     title: "World ideas",
     items: [

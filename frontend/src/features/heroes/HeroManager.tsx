@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import type { Hero, HeroPayload } from "../../types";
 import { AbilityScores, type Scores } from "./AbilityScores";
+import { suggestName } from "../../lib/heroNames";
 
 const EMPTY_HERO: HeroPayload = {
   name: "",
@@ -184,6 +185,8 @@ export function HeroManager({
             onChange={(event) => setDraft({ ...draft, name: event.target.value })}
           />
         </label>
+        <button type="button" className="link-button name-suggest"
+          onClick={() => setDraft({ ...draft, name: suggestName(draft.ancestry, draft.name) })}>Suggest a name</button>
         <div className="hero-form-grid">
           <label>
             <span>Ancestry</span>

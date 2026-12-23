@@ -26,3 +26,13 @@ test("a background adds two skills and is sent with the hero", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Add Hero/ }));
   expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ background: "criminal" }));
 });
+
+test("suggest a name that fits the ancestry", async () => {
+  const { HERO_NAMES } = await import("../../lib/heroNames");
+  render(<HeroManager heroes={[]} onCreate={vi.fn()} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Create hero" }));
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /^Ancestry/ }), "Dwarf");
+  await userEvent.click(screen.getByRole("button", { name: "Suggest a name" }));
+  const name = (screen.getByRole("textbox", { name: /^Hero name/ }) as HTMLInputElement).value;
+  expect(HERO_NAMES.Dwarf).toContain(name);
+});
