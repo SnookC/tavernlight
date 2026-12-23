@@ -224,3 +224,31 @@ def test_a_long_rest_brings_back_breath_and_relentless(engine) -> None:
         session.refresh(hero)
         kept = json.loads(hero.resources_json)
     assert "breath_weapon_used" not in kept and "relentless_used" not in kept
+
+
+def test_a_damage_roll_reads_as_a_total_in_the_story(engine) -> None:
+    from dndllm26.db.models import Turn
+    from dndllm26.game.combat import prepare_combat_action
+    from dndllm26.game.play import prepare_roll_resolution
+
+    with Session(engine) as session:
+        encounter, _me = _dragonborn_fight(session)
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).one()
+        pending, _ = prepare_combat_action(
+            session, campaign_id=encounter.campaign_id, encounter_id=encounter.id,
+            idempotency_key="breath-story", action_id="breath_weapon", target_id=foe.id,
+            destination_lane=None,
+        )  # fmt: skip
+        prepare_roll_resolution(
+            session, campaign_id=encounter.campaign_id, pending_roll_id=pending.id,
+            idempotency_key="breath-story-roll", random_source=Rolls(6),
+        )  # fmt: skip
+        line = session.exec(
+            select(Turn.content).where(Turn.speaker == "Roll").order_by(Turn.id.desc())
+        ).first()
+    assert line.startswith("Combat (Breath Weapon): 1d10 -> [6] = 6")
+    assert "DC" not in line

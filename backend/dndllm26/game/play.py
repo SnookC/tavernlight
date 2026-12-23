@@ -1084,9 +1084,13 @@ def prepare_roll_resolution(
                 speaker="Roll",
                 content=(
                     f"{pending.ability}{f' ({pending.skill})' if pending.skill else ''}: "
-                    f"{dice.formula} -> {dice.rolls}{modifier} = {dice.total} "
-                    f"vs DC {pending.dc}: {outcome}"
-                    f"{roll_note}"
+                    f"{dice.formula} -> {dice.rolls}{modifier} = {dice.total}"
+                    + (
+                        ""  # damage or healing dice: nothing to beat
+                        if pending.dc is not None and pending.dc <= 1 and "d20" not in dice.formula
+                        else f" vs DC {pending.dc}: {outcome}"
+                    )
+                    + f"{roll_note}"
                 ),
             )
             session.add(roll_turn)

@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.86.2",
+    title: "Damage rolls read as totals",
+    items: [
+      "Damage and healing dice (Magic Missile, Burning Hands, Second Wind, a Breath Weapon) used to show as \"vs DC 1: success\" and a big \"Success\" on the roll card. Now they read as what they are: \"Rolled 11\", with the dice that made it."
+    ]
+  },
+  {
     version: "0.86.1",
     title: "Dragonborn breathe",
     items: [

@@ -31,3 +31,10 @@ test("an inspired roll keeps the higher die even when it still fails", () => {
   const crit = roll("2d20kh1+3", [20, 2], { total: 23, outcome: "success" });
   expect(rollHeadline(crit).title).toBe("Natural 20!");
 });
+
+test("a damage or healing roll with no DC reads as a total, not a success", () => {
+  const blast = roll("2d10", [4, 7], { modifier: 0, total: 11, dc: null });
+  expect(rollHeadline(blast)).toEqual({ title: "Rolled 11", tone: "success", math: "(4, 7) = 11" });
+  const oldSave = roll("1d10", [8], { modifier: 0, total: 8, dc: 1 });  // saved before the fix
+  expect(rollHeadline(oldSave).math).toBe("(8) = 8");
+});

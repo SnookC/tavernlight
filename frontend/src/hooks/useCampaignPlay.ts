@@ -28,6 +28,9 @@ function formatRollResult(result: RollResult): string {
       : result.modifier < 0
         ? ` - ${Math.abs(result.modifier)}`
         : "";
+  if (!/d20/i.test(result.formula) && (result.dc === null || result.dc <= 1)) {
+    return `${result.rolls.join(" + ")}${modifier} = ${result.total}`;  // damage or healing
+  }
   const dc = result.dc === null ? "" : ` vs DC ${result.dc}`;
   return `${result.rolls.join(" + ")}${modifier} = ${result.total}${dc}: ${result.outcome}`;
 }

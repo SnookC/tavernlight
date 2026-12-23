@@ -23,6 +23,10 @@ export function rollHeadline(roll: RollResult): RollHeadline {
     : roll.rolls[0];
   const modifier = roll.modifier > 0 ? ` + ${roll.modifier}` : roll.modifier < 0 ? ` − ${Math.abs(roll.modifier)}` : "";
   const dice = roll.rolls.length > 1 ? `(${roll.rolls.join(", ")})` : `${roll.rolls[0] ?? ""}`;
+  if (!d20 && (roll.dc === null || roll.dc <= 1)) {
+    // Damage or healing dice: there's nothing to beat, only a total.
+    return { title: `Rolled ${roll.total}`, tone: "success", math: `(${roll.rolls.join(", ")})${modifier} = ${roll.total}` };
+  }
   const versus = roll.dc === null ? "" : ` vs DC ${roll.dc}`;
   const math = modifier ? `${dice}${modifier} = ${roll.total}${versus}` : `Rolled ${roll.total}${versus}`;
   if (d20 && kept === 20) return { title: "Natural 20!", tone: "critical", math };
