@@ -2455,3 +2455,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .market-note:empty { display: none; }
 .market-note { color: #a6e3a1; }
 .market-warning { color: #fab387; }
+
+.fight-tips { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; margin: 0 0 10px;
+  padding: 10px 12px; border: 1px solid rgba(249, 226, 175, 0.3); border-radius: 10px; background: rgba(249, 226, 175, 0.06); color: var(--text); }
+.fight-tips svg { color: #f9e2af; margin-top: 3px; }
+.fight-tips ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 3px; font-size: 0.9rem; }
+@media (max-width: 600px) { .fight-tips { grid-template-columns: auto 1fr; } .fight-tips button { grid-column: 1 / -1; } }

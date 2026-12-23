@@ -30,3 +30,10 @@ def test_a_natural_twenty_counts_with_or_without_inspiration() -> None:
     assert natural_d20("1d20+5", [20]) == 20
     assert natural_d20("2d20kh1+5", [3, 20]) == 20
     assert natural_d20("2d6", [6, 6]) == 0
+
+
+def test_the_strongest_mid_level_foes_cost_what_their_challenge_says() -> None:
+    from dndllm26.game.combat import ENEMY_COSTS
+
+    assert ENEMY_COSTS["vampire_spawn"] == ENEMY_COSTS["troll"]  # both CR 5 and both regenerate
+    assert ENEMY_COSTS["ogre"] < ENEMY_COSTS["ettin"] < ENEMY_COSTS["troll"]

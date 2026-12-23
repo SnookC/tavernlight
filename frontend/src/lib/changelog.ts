@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.91.0",
+    title: "First-fight tips",
+    items: [
+      "Your first couple of fights show four plain tips above the fight panel: how to pick an action and a target, what a bonus action is, why archers and casters like the back lane, and that number keys press the buttons. \"Got it\" puts them away for good.",
+      "Vampire spawn and ettins now count as the threats they are when the game decides whether a fight is too much for your party: a vampire spawn as much as a troll. Small parties meet them a little later."
+    ]
+  },
+  {
     version: "0.90.9",
     title: "Advantage rolls read right",
     items: ["With advantage or disadvantage, the Last roll line added both dice together (\"9 + 16 + 7 = 23\"). It now shows the pair and keeps the one that counts: \"(9, 16) + 7 = 23\"."]

@@ -70,6 +70,7 @@ function readFacts(raw: string | undefined): string[] {
 }
 import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
 import { MarketDialog, type MarketView } from "./MarketDialog";
+import { FightTips } from "./FightTips";
 
 export type MarketHandlers = {
   load: () => Promise<MarketView>;
@@ -339,12 +340,13 @@ export function PlayScreen({
               onOpenHeroes={successor.onOpenHeroes}
               revive={onLoadRevive && onRevive ? { load: onLoadRevive, onRevive } : undefined} />
           )}
-          {openingReady && !detail.needs_successor && (activeEncounter ? (
+          {openingReady && !detail.needs_successor && (activeEncounter ? (<>
+            <FightTips fightsWon={detail.tally?.fights_won ?? 0} />
             <EncounterPanel encounter={activeEncounter}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
               onAct={onSubmitCombatAction} />
-          ) : (
+          </>) : (
             <QuickActions choices={state.choices} selectedAction={state.action}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />

@@ -4432,9 +4432,9 @@ ENEMY_COSTS = {  # how much of the party's level budget each foe takes
     "mimic": 4,
     "minotaur": 6,
     "werewolf": 5,
-    "vampire_spawn": 6,
+    "vampire_spawn": 9,  # CR 5 with regeneration and life drain, like a troll
     "bandit_captain": 4,
-    "ettin": 6,
+    "ettin": 8,  # CR 4: two heads, two attacks
     "mage": 4,
     "priest": 2,
 }
