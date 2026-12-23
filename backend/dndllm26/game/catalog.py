@@ -767,6 +767,13 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "damage": "1d8",
         "range": "any",
     },
+    "breath_weapon": {
+        "label": "Breath Weapon",
+        "kind": "area_damage",
+        "target": "enemy",
+        "damage": "1d10",
+        "range": "any",
+    },
     "thunderwave": {
         "label": "Thunderwave",
         "kind": "area_damage",

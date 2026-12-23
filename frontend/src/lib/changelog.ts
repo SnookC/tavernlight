@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.86.1",
+    title: "Dragonborn breathe",
+    items: [
+      "A dragonborn hero has a Breath Weapon in fights: roll 1d10 (2d10 from level 5, 3d10 from 11) and every foe takes it. It's usable as many times as your proficiency bonus (2 at first), and a long rest brings it back. The button shows how many uses are left."
+    ]
+  },
+  {
     version: "0.86.0",
     title: "Ancestries matter",
     items: [

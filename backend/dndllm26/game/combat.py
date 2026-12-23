@@ -483,6 +483,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "demand_surrender",
                     "surrender",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
+                    *(["breath_weapon"] if breath_uses_left(character) > 0 else []),
                     "flee",
                     *CLASSES[character.character_class]["actions"],
                     *SUBCLASS_ACTIONS.get(subclass_of(character.resources_json) or "", ()),
@@ -643,6 +644,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             for key, left in resources.get("spell_slots", {}).items()
                             if int(key) >= int(spell_level) and int(left) > 0
                         )
+                elif action_id == "breath_weapon":
+                    left = breath_uses_left(character)
+                    resource_label = f"{left} use{'s' if left != 1 else ''} left"
+                    definition = {**definition, "damage": breath_dice(character.level)}
                 elif action_id == "lay_on_hands":
                     resource_label = (
                         f"{resources.get('class_uses', {}).get(action_id, 0)} HP in the pool"
@@ -1119,6 +1124,13 @@ def prepare_combat_action(
         action_id = wand_spell
         scroll_spell = wand_spell  # fired from an item: no slot, no bonus-action rules
     definition = COMBAT_ACTIONS[action_id]
+    if action_id == "breath_weapon":
+        if breath_uses_left(character) <= 0:
+            raise ValidationError("Your breath is spent until a long rest.")
+        definition = {**definition, "damage": breath_dice(character.level)}
+        spent = json.loads(character.resources_json or "{}")
+        spent[BREATH_FLAG] = int(spent.get(BREATH_FLAG, 0)) + 1
+        character.resources_json = json.dumps(spent)
     target = session.get(Combatant, target_id) if target_id else None
     if action_id in {"shove", "grapple"} and actor.lane != "front":
         raise ConflictError("You need to be in the front line to lay hands on a foe.")
@@ -4457,3 +4469,19 @@ def _fitting_targets(action_id: str, combatants: Sequence[Combatant]) -> list[in
     standing = [item for item in combatants if item.side == "enemy" and not item.defeated]
     good = [item.id or 0 for item in standing if test(item)]
     return None if len(good) == len(standing) and good else good
+
+
+BREATH_FLAG = "breath_weapon_used"
+
+
+def breath_dice(level: int) -> str:
+    """A dragonborn's Breath Weapon: 1d10, 2d10 from level 5, 3d10 from 11."""
+    return f"{1 + (level >= 5) + (level >= 11)}d10"
+
+
+def breath_uses_left(character: Character) -> int:
+    """Dragonborn breathe as many times as their proficiency bonus between long rests."""
+    if (character.ancestry or "").casefold() != "dragonborn":
+        return 0
+    used = int(json.loads(character.resources_json or "{}").get(BREATH_FLAG, 0))
+    return max(0, proficiency_bonus(character.level) - used)

@@ -147,3 +147,80 @@ def test_the_party_panel_lists_ancestry_traits_and_a_spent_relentless() -> None:
     assert any(f.startswith("Relentless Endurance") for f in feature_list(orc))
     orc.resources_json = json.dumps({"relentless_used": True})
     assert any("used until a long rest" in f for f in feature_list(orc))
+
+
+def _dragonborn_fight(session: Session, level: int = 1):
+    from tests.game.test_barbarian_paladin import _fight
+
+    encounter, me = _fight(session, "Fighter", level=level)
+    me.ancestry = "Dragonborn"
+    session.add(me)
+    session.commit()
+    return encounter, me
+
+
+def test_a_dragonborn_breathes_on_every_foe_a_few_times_a_long_rest(engine) -> None:
+    from dndllm26.game.combat import encounter_detail
+    from tests.game.test_bonus_actions import _act
+
+    with Session(engine) as session:
+        encounter, me = _dragonborn_fight(session)
+        actions = {
+            a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
+        }
+        assert actions["breath_weapon"]["resource"] == "2 uses left"
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).one()
+        foe.max_hp = foe.current_hp = 50
+        session.add(foe)
+        session.commit()
+        events = _act(session, encounter, "breath_weapon", "breathe-1", target_id=foe.id, total=7)
+        assert any("Breath Weapon" in e for e in events), events
+        session.refresh(foe)
+        assert foe.current_hp == 43
+        assert json.loads(session.get(Character, me.id).resources_json)["breath_weapon_used"] == 1
+
+
+def test_breath_grows_with_level_and_runs_out(engine) -> None:
+    from dndllm26.game.combat import breath_dice, encounter_detail
+
+    assert breath_dice(1) == "1d10" and breath_dice(5) == "2d10" and breath_dice(11) == "3d10"
+    with Session(engine) as session:
+        encounter, me = _dragonborn_fight(session)
+        me.resources_json = json.dumps({**json.loads(me.resources_json), "breath_weapon_used": 2})
+        session.add(me)
+        session.commit()
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "breath_weapon" not in ids
+
+
+def test_other_ancestries_have_no_breath(engine) -> None:
+    from dndllm26.game.combat import encounter_detail
+    from tests.game.test_barbarian_paladin import _fight
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+        assert "breath_weapon" not in ids
+
+
+def test_a_long_rest_brings_back_breath_and_relentless(engine) -> None:
+    from dndllm26.game.clock import advance_clock
+    from dndllm26.game.progression import rest_party
+    from tests.game.test_careers import Calm
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, "Dragonborn")
+        hero.resources_json = json.dumps(
+            {**json.loads(hero.resources_json), "breath_weapon_used": 2, "relentless_used": True}
+        )
+        session.add(hero)
+        session.commit()
+        advance_clock(session, cid, "night")
+        rest_party(session, cid, "long", 0, dice=Calm())
+        session.refresh(hero)
+        kept = json.loads(hero.resources_json)
+    assert "breath_weapon_used" not in kept and "relentless_used" not in kept

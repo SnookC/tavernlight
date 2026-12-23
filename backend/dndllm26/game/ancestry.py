@@ -4,6 +4,7 @@
 - Half-Orc, Relentless Endurance: dropping to 0 HP leaves them on 1 instead, once a long rest.
 - Tiefling, Hellish Resistance: half damage from fire.
 - Dwarf, Dwarven Resilience: half damage from poison.
+- Dragonborn, Breath Weapon: a fight action (see combat.breath_dice and breath_uses_left).
 """
 
 from __future__ import annotations
@@ -24,6 +25,10 @@ TRAITS: dict[str, tuple[str, ...]] = {
     "half-orc": ("Relentless Endurance (drop to 1 HP instead of 0, once a long rest)",),
     "tiefling": ("Hellish Resistance (half damage from fire)",),
     "dwarf": ("Dwarven Resilience (half damage from poison)",),
+    "dragonborn": (
+        "Breath Weapon (1d10 at every foe, 2d10 from level 5, 3d10 from 11; "
+        "as many times as your proficiency bonus between long rests)",
+    ),
 }
 RELENTLESS_FLAG = "relentless_used"
 
