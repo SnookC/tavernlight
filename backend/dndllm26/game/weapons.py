@@ -11,6 +11,9 @@ from __future__ import annotations
 import json
 import re
 
+from sqlmodel import Session
+
+from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import ability_modifier, attack_ability
 from dndllm26.game.inventory import parse_entry
@@ -68,3 +71,33 @@ def hero_damage(character: Character, bonus: int = 0) -> str:
         )
     total = max(0, modifier) + bonus
     return f"{dice}+{total}" if total > 0 else dice
+
+
+def wield(session: Session, campaign_id: int, character_id: int, item: str) -> Character:
+    """Fight with this weapon from now on: move it to the front of the pack."""
+    from dndllm26.game.combat import active_encounter
+
+    character = session.get(Character, character_id)
+    if character is None or character.campaign_id != campaign_id:
+        raise NotFoundError("That hero is not in this party.")
+    if active_encounter(session, campaign_id):
+        raise ConflictError("Change weapons between fights.")
+    pack = list(json.loads(character.inventory_json or "[]"))
+    wanted = item.casefold().strip()
+    index = next(
+        (
+            position
+            for position, entry in enumerate(pack)
+            if (parsed := parse_entry(entry)) and parsed[0] == wanted
+        ),
+        None,
+    )
+    if index is None:
+        raise ValidationError(f"{character.name} isn't carrying that.")
+    if _PLUS.sub("", wanted) not in WEAPON_DICE:
+        raise ValidationError("That isn't a weapon.")
+    pack.insert(0, pack.pop(index))
+    character.inventory_json = json.dumps(pack)
+    session.add(character)
+    session.commit()
+    return character

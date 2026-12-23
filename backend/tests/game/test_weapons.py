@@ -45,3 +45,43 @@ def test_monks_use_their_martial_arts_die_when_it_is_bigger() -> None:
     assert hero_damage(_hero("Monk", ["shortsword"], dexterity=16)) == "1d6+3"
     assert hero_damage(_hero("Monk", ["dart (10)"], level=5, dexterity=16)) == "1d8+3"
     assert hero_damage(_hero("Monk", [], level=11, dexterity=16)) == "1d10+3"
+
+
+def test_wielding_a_weapon_moves_it_to_the_front_of_the_pack(engine) -> None:
+    import pytest
+    from sqlmodel import Session, select
+
+    from dndllm26.core.errors import ConflictError, ValidationError
+    from dndllm26.game.combat import start_encounter
+    from dndllm26.game.weapons import wield
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["longsword", "rope", "+1 dagger", "12 gp"])
+        session.add(hero)
+        session.commit()
+        wield(session, cid, hero.id, "+1 dagger")
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json)[0] == "+1 dagger"
+        assert main_weapon(hero) == ("dagger", "1d4")
+        with pytest.raises(ValidationError):
+            wield(session, cid, hero.id, "rope")  # not a weapon
+        with pytest.raises(ValidationError):
+            wield(session, cid, hero.id, "greataxe")  # not carried
+        start_encounter(session, cid, ["bandit"])
+        session.commit()
+        with pytest.raises(ConflictError):
+            wield(session, cid, hero.id, "longsword")
+
+
+def test_the_app_knows_the_same_weapons() -> None:
+    from pathlib import Path
+
+    from dndllm26.game.weapons import WEAPON_DICE
+
+    source = Path(__file__).parents[3] / "frontend" / "src" / "lib" / "weapons.ts"
+    text = source.read_text(encoding="utf-8")
+    for name in WEAPON_DICE:
+        assert f'"{name}"' in text, name

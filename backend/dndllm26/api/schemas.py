@@ -191,6 +191,10 @@ class RollResolveRequest(BaseModel):
     manual_rolls: list[int] | None = Field(default=None, max_length=10)
 
 
+class WieldRequest(BaseModel):
+    item: str = Field(min_length=1, max_length=120)
+
+
 class HealRequest(BaseModel):
     healer_id: int
     method: Literal[

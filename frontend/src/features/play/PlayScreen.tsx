@@ -37,6 +37,7 @@ import { StorySearch } from "./StorySearch";
 import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
+import { WeaponPicker } from "./WeaponPicker";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
@@ -71,6 +72,7 @@ export function PlayScreen({
   onTakeFeat,
   onLoadStyles,
   onChooseStyle,
+  onWield,
   onLoadRevive,
   onRevive,
   onChooseSubclass,
@@ -112,6 +114,7 @@ export function PlayScreen({
   onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
+  onWield?: (characterId: number, item: string) => Promise<void>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
@@ -283,7 +286,7 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} />
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <div className="journal-stack">
@@ -700,13 +703,14 @@ function heroAc(character: Character): number {
   return character.armor_class + magicArmor(readStringList(character.inventory_json));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield }: {
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onLoadFeats?: () => Promise<PathOption[]>;
   onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
+  onWield?: (characterId: number, item: string) => Promise<void>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   characters: Character[];
@@ -774,6 +778,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               <SkillsList character={character} />
             </details>
             <details><summary>Inventory & resources</summary>
+              {onWield && <WeaponPicker name={character.name} entries={readStringList(character.inventory_json)}
+                inFight={Boolean(inFight)} onWield={(item) => onWield(character.id, item)} />}
               <InventoryGrid entries={readStringList(character.inventory_json)} />
               <SheetResources json={character.resources_json} />
             </details>

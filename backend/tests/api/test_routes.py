@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -389,3 +391,19 @@ def test_feats_are_listed_and_need_a_waiting_increase(settings) -> None:
             f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/feat", json={"feat": "tough"}
         )
         assert refused.status_code == 409
+
+
+def test_a_hero_can_wield_another_weapon_between_fights(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        detail = client.get(f"/api/campaigns/{campaign['id']}").json()
+        hero = detail["characters"][0]
+        pack = json.loads(hero["inventory_json"])
+        weapon = next((item for item in pack if item in {"dagger", "longsword", "rapier", "shortbow"}), None)
+        assert weapon, pack
+        path = f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/wield"
+        assert client.post(path, json={"item": weapon}).status_code == 200
+        after = client.get(f"/api/campaigns/{campaign['id']}").json()["characters"][0]
+        assert json.loads(after["inventory_json"])[0] == weapon
+        assert client.post(path, json={"item": "moonbeam"}).status_code == 422

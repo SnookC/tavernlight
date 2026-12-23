@@ -462,6 +462,7 @@ export function useCampaignPlay(
   }, [campaignId, refreshDetail]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
+  const wield = useCallback((characterId: number, item: string) => characterChoice(characterId, "wield", { item }), [characterChoice]);
 
   const chooseSubclass = useCallback(async (characterId: number, subclass: string) => {
     if (!campaignId) return;
@@ -579,6 +580,7 @@ export function useCampaignPlay(
     takeFeat,
     loadStyles,
     chooseStyle,
+    wield,
     retry,
     cancel,
     loadOlderTurns,

@@ -21,6 +21,7 @@ from dndllm26.api.schemas import (
     SubclassRequest,
     FeatRequest,
     StyleRequest,
+    WieldRequest,
     ReviveRequest,
     RestRequest,
     StoryHitOut,
@@ -52,6 +53,7 @@ from dndllm26.game.campaigns import (
 from dndllm26.game.field_healing import field_heal, heal_options
 from dndllm26.game.feats import take_feat
 from dndllm26.game.fighting_styles import choose_style
+from dndllm26.game.weapons import wield
 from dndllm26.game.revivify import revivify, revivify_options
 from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
@@ -384,6 +386,18 @@ def fighting_style(
 ) -> dict[str, object]:
     character = choose_style(session, campaign_id, character_id, payload.style)
     return {"character_id": character.id, "style": payload.style}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/wield")
+def wield_weapon(
+    campaign_id: int,
+    character_id: int,
+    payload: WieldRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Fight with this weapon from now on (it moves to the front of the pack)."""
+    character = wield(session, campaign_id, character_id, payload.item)
+    return {"character_id": character.id, "item": payload.item}
 
 
 @router.get("/{campaign_id}/revivify")

@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.33.1",
+    title: "Pick your weapon",
+    items: ["Carrying more than one weapon? Choose the one you fight with from Fights with, under Inventory & resources on the Party tab. Your damage and weapon mastery follow it. You can switch between fights."]
+  },
+  {
     version: "0.33.0",
     title: "Weapons hit like weapons",
     items: [
