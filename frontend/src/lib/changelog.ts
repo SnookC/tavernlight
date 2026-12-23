@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.42.1",
+    title: "Companion rogues find openings",
+    items: ["Rogue companions now add their Sneak Attack dice when they have an opening, for example when you stand in the front line beside the foe they're attacking."]
+  },
+  {
     version: "0.42.0",
     title: "Sneak Attack done right",
     items: [

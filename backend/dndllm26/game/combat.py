@@ -1657,6 +1657,14 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 if "raging" in _conditions(actor):
                     damage += 2
                 damage += paladin_smite(_character_class(session, actor), actor, target, events)
+                if _character_class(session, actor) == "Rogue" and sneak_attack_ready(
+                    actor, target, combatants
+                ):
+                    sneak = roll_formula(
+                        f"{1 + (_character_level(session, actor) - 1) // 2}d6"
+                    ).total
+                    damage += sneak
+                    events.append(f"{actor.name} finds an opening: +{sneak} (Sneak Attack).")
                 damage += companion_path_bonus(
                     actor,
                     _character_class(session, actor),
