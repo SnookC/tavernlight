@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.70.0",
+    title: "Tell the GM what you'd like",
+    items: [
+      "The Journal has two new boxes. More of this, please: tell the GM what you enjoy (puzzles, haunted places, banter with companions) and it offers more of it when it fits.",
+      "My hero's own goal: the GM now and then lets a hint, a rumour or a chance toward it turn up, without ever handing it over for free."
+    ]
+  },
+  {
     version: "0.69.3",
     title: "Tidier lane picker",
     items: ["The Destination picker for changing lane now sits under its own button, instead of looking like part of the button beside it."]

@@ -54,6 +54,8 @@ class WorldSnapshot:
     weather: str = ""
     trouble: bool = False
     avoid: str = ""
+    wanted_more: str = ""
+    hero_goal: str = ""
 
 
 @dataclass(frozen=True, slots=True)

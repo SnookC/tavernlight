@@ -39,7 +39,7 @@ from dndllm26.game.dice_log import dice_log
 from dndllm26.game.skills import skill_sheet
 from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
-from dndllm26.game.table_rules import avoided_topics, player_notes
+from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, wanted_more
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
@@ -316,6 +316,8 @@ def build_campaign_context(
             fallen_foes=tuple(fallen_foes(session, campaign_id)),
             weather=weather_for(campaign_id, current_time(session, campaign_id)[0]),
             avoid=avoided_topics(session, campaign_id),
+            wanted_more=wanted_more(session, campaign_id),
+            hero_goal=hero_goal(session, campaign_id),
             trouble=trouble_pending(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
@@ -656,6 +658,8 @@ def campaign_detail(
         "foes_faced": foes_faced(session, campaign_id),
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),
+        "wanted_more": wanted_more(session, campaign_id),
+        "hero_goal": hero_goal(session, campaign_id),
         "notes": player_notes(session, campaign_id),
         "clock": {
             **dict(zip(("day", "time"), current_time(session, campaign_id), strict=True)),

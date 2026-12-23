@@ -137,6 +137,8 @@ export type CampaignDetail = {
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };
   avoid?: string;
+  wanted_more?: string;
+  hero_goal?: string;
   notes?: string;
 };
 

@@ -105,6 +105,8 @@ export function PlayScreen({
   onRevive,
   onChooseSubclass,
   onSetAvoid,
+  onSetWantedMore,
+  onSetHeroGoal,
   onSetNotes,
   onAskGm,
   onEditFacts,
@@ -156,6 +158,8 @@ export function PlayScreen({
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
+  onSetWantedMore?: (text: string) => Promise<void>;
+  onSetHeroGoal?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onAskGm?: (question: string) => Promise<void>;
   onEditFacts?: (change: { add?: string; remove?: string; pin?: string; unpin?: string }) => Promise<void>;
@@ -341,6 +345,8 @@ export function PlayScreen({
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
+          <WishesPanel more={detail.wanted_more ?? ""} goal={detail.hero_goal ?? ""}
+            onSaveMore={onSetWantedMore} onSaveGoal={onSetHeroGoal} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />
@@ -905,6 +911,37 @@ function NotesPanel({ value, onSave }: { value: string; onSave?: (text: string) 
           placeholder="Clues, names, plans… only you see these." onChange={(event) => setText(event.target.value)} />
       </label>
       <button type="button" disabled={text === value} onClick={() => void onSave(text)}>Save notes</button>
+    </section>
+  );
+}
+
+/** Session zero, kept up to date: more of what the player enjoys, and the hero's own goal. */
+function WishesPanel({ more, goal, onSaveMore, onSaveGoal }: {
+  more: string;
+  goal: string;
+  onSaveMore?: (text: string) => Promise<void>;
+  onSaveGoal?: (text: string) => Promise<void>;
+}) {
+  const [moreText, setMoreText] = useState(more);
+  const [goalText, setGoalText] = useState(goal);
+  useEffect(() => setMoreText(more), [more]);
+  useEffect(() => setGoalText(goal), [goal]);
+  if (!onSaveMore || !onSaveGoal) return null;
+  return (
+    <section className="rail-panel avoid-panel wishes-panel">
+      <label>
+        <span>More of this, please</span>
+        <input aria-label="More of this, please" value={moreText} maxLength={300}
+          placeholder="e.g. puzzles, haunted places, banter with companions" onChange={(event) => setMoreText(event.target.value)} />
+      </label>
+      <button type="button" disabled={moreText === more} aria-label="Save more of this" onClick={() => void onSaveMore(moreText)}>Save</button>
+      <label>
+        <span>My hero's own goal</span>
+        <input aria-label="My hero's own goal" value={goalText} maxLength={300}
+          placeholder="e.g. Find my missing brother" onChange={(event) => setGoalText(event.target.value)} />
+      </label>
+      <small>The GM offers more of what you enjoy when it fits, and now and then lets a hint toward your goal turn up.</small>
+      <button type="button" disabled={goalText === goal} onClick={() => void onSaveGoal(goalText)}>Save goal</button>
     </section>
   );
 }

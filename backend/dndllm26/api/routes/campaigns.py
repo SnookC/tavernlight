@@ -507,6 +507,30 @@ def campaign_notes(
     return {"notes": set_player_notes(session, campaign_id, payload.text)}
 
 
+@router.patch("/{campaign_id}/wanted-more")
+def wanted_more_route(
+    campaign_id: int, payload: AvoidRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """What the player would like more of in their game."""
+    from dndllm26.game.table_rules import set_wanted_more
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"wanted_more": set_wanted_more(session, campaign_id, payload.text)}
+
+
+@router.patch("/{campaign_id}/hero-goal")
+def hero_goal_route(
+    campaign_id: int, payload: AvoidRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """The hero's own goal, which the GM weaves in now and then."""
+    from dndllm26.game.table_rules import set_hero_goal
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"hero_goal": set_hero_goal(session, campaign_id, payload.text)}
+
+
 @router.patch("/{campaign_id}/avoid")
 def avoid_topics(
     campaign_id: int, payload: AvoidRequest, session: Session = Depends(get_session)

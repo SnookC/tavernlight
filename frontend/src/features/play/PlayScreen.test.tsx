@@ -431,6 +431,18 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(within(groups).getByText("you fled from a guard")).toBeInTheDocument();
   });
 
+  test("the player can ask for more of what they enjoy and set their hero's goal", () => {
+    const onSetWantedMore = vi.fn(async () => undefined);
+    const onSetHeroGoal = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", detail, { onSetWantedMore, onSetHeroGoal });
+    fireEvent.change(screen.getByLabelText("More of this, please"), { target: { value: "puzzles" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save more of this" }));
+    expect(onSetWantedMore).toHaveBeenCalledWith("puzzles");
+    fireEvent.change(screen.getByLabelText("My hero's own goal"), { target: { value: "Find Tam" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save goal" }));
+    expect(onSetHeroGoal).toHaveBeenCalledWith("Find Tam");
+  });
+
   test("the latest scene can be told again", () => {
     const onRetell = vi.fn(async () => undefined);
     const answered = { ...detail, turns: [

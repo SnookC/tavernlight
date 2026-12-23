@@ -546,6 +546,26 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const setWantedMore = useCallback(async (text: string) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/wanted-more`, { text });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
+  const setHeroGoal = useCallback(async (text: string) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/hero-goal`, { text });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const searchStory = useCallback(async (query: string): Promise<StoryHit[]> => {
     if (!campaignId) return [];
     return getJson<StoryHit[]>(`/campaigns/${campaignId}/search?q=${encodeURIComponent(query)}`);
@@ -685,6 +705,8 @@ export function useCampaignPlay(
     forgetPerson,
     retell,
     setOrders,
+    setWantedMore,
+    setHeroGoal,
     uploadPortrait,
     removePortrait,
     chooseSuccessor,

@@ -502,7 +502,7 @@ Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world.camp_companion)}
-{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
+{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 {_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
@@ -859,6 +859,18 @@ def _weather_line(weather: str) -> str:
         f"Weather today: {weather} (use it only when outdoors; ignore it underground, indoors or "
         "wherever it would not fit).\n"
     )
+
+
+def _wishes_line(more: str, goal: str) -> str:
+    lines = ""
+    if more:
+        lines += f"The player would like more of: {more}. Offer it when it fits the story.\n"
+    if goal:
+        lines += (
+            f"The hero's personal goal: {goal} Now and then, let a hint, a rumour or a chance "
+            "toward it surface; never hand it over for free.\n"
+        )
+    return lines
 
 
 def _avoid_rule(avoid: str) -> str:

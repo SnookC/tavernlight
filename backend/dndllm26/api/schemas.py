@@ -426,6 +426,8 @@ class CampaignDetailOut(BaseModel):
     table_talk: list[dict[str, str]] = []
     pinned_facts: list[str] = []
     portraits: dict[str, int] = {}
+    wanted_more: str = ""
+    hero_goal: str = ""
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
