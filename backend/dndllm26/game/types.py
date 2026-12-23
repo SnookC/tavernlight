@@ -57,6 +57,7 @@ class WorldSnapshot:
     wanted_more: str = ""
     hero_goal: str = ""
     rumours: tuple[str, ...] = ()
+    retell_note: str = ""
 
 
 @dataclass(frozen=True, slots=True)

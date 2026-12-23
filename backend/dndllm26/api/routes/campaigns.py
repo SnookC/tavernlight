@@ -24,6 +24,7 @@ from dndllm26.api.schemas import (
     WieldRequest,
     OrdersRequest,
     GiveRequest,
+    RetellRequest,
     DropRequest,
     ReviveRequest,
     RestRequest,
@@ -691,14 +692,21 @@ def new_opening(campaign_id: int, session: Session = Depends(get_session)) -> di
 
 
 @router.post("/{campaign_id}/retell")
-def retell_scene(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, str]:
+def retell_scene(
+    campaign_id: int,
+    payload: RetellRequest | None = None,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
     """Undo the telling of the last scene (when only the telling changed); returns the move to
-    send again."""
-    from dndllm26.game.retell import retell_last
+    send again. An optional note says what to do differently this time."""
+    from dndllm26.game.retell import add_retell_note, retell_last
 
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
-    return retell_last(session, campaign_id)
+    result = retell_last(session, campaign_id)
+    if payload is not None and payload.note:
+        add_retell_note(session, campaign_id, payload.note)
+    return result
 
 
 @router.delete("/{campaign_id}/ask")

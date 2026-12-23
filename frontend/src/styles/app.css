@@ -2419,3 +2419,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .delete-confirm { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--muted); }
 .delete-confirm input { padding: 6px 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
 .name-suggest { justify-self: start; margin-top: -4px; }
+.retell-note { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.retell-note label { display: grid; gap: 4px; flex: 1 1 260px; font-size: 13px; color: var(--muted); }
+.retell-note input { padding: 6px 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
+.retell-note-toggle { font-size: 13px; }

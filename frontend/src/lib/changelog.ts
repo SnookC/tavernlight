@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.81.0",
+    title: "Tell it differently",
+    items: [
+      "Tell it again can now take a note: press With a note, say what you'd like done differently (\"Mara should be friendlier\", \"less gore\", \"more about the vault\"), and the GM retells the scene with it in mind. The note counts for that one scene, and the rules, the dice and established facts still stand."
+    ]
+  },
+  {
     version: "0.80.2",
     title: "Name ideas",
     items: [

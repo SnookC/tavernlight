@@ -319,6 +319,7 @@ def build_campaign_context(
             wanted_more=wanted_more(session, campaign_id),
             hero_goal=hero_goal(session, campaign_id),
             rumours=tuple(_rumours(session, campaign_id)),
+            retell_note=_retell_note(session, campaign_id),
             trouble=trouble_pending(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
@@ -718,3 +719,9 @@ def _rumours(session: Session, campaign_id: int) -> list[str]:
     from dndllm26.game.rumours import current_rumours
 
     return current_rumours(session, campaign_id)
+
+
+def _retell_note(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.retell import retell_note
+
+    return retell_note(session, campaign_id)

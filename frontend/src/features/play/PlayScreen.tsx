@@ -184,7 +184,7 @@ export function PlayScreen({
   onCompleteQuest?: (questId: number) => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
   onForgetPerson?: (name: string) => Promise<void>;
-  onRetell?: () => Promise<void>;
+  onRetell?: (note?: string) => Promise<void>;
   onTakeBack?: () => Promise<void>;
   onNewOpening?: () => Promise<void>;
   onCreateCampaign: () => void;
@@ -562,13 +562,15 @@ function SceneViewport({
   phase: PlayState["phase"];
   streaming: boolean;
   turns: Turn[];
-  onRetell?: () => Promise<void>;
+  onRetell?: (note?: string) => Promise<void>;
   onTakeBack?: () => Promise<void>;
   onNewOpening?: () => Promise<void>;
 }) {
   const onlyOpening = Boolean(onNewOpening) && !streaming && turns.some((turn) => turn.speaker === "DM")
     && !turns.some((turn) => turn.speaker === "Player");
   const [retelling, setRetelling] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const [note, setNote] = useState("");
   const lastTurn = turns[turns.length - 1];
   // Only a scene that answered a move of yours (not the opening, not a roll) can be told again.
   const answeredMove = !streaming && lastTurn?.speaker === "DM" && turns[turns.length - 2]?.speaker === "Player";
@@ -599,6 +601,8 @@ function SceneViewport({
           onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
           {retelling ? "Retelling..." : "Tell it again"}
         </button>}
+        {canRetell && phase === "ready" && !noting && <button type="button" className="link-button retell-note-toggle"
+          disabled={retelling} onClick={() => setNoting(true)}>With a note</button>}
         {onTakeBack && answeredMove && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
           title="Didn't mean that? Undo your last move and get it back in the box to change. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
           onClick={async () => { setRetelling(true); try { await onTakeBack(); } finally { setRetelling(false); } }}>
@@ -610,6 +614,13 @@ function SceneViewport({
           {retelling ? "Starting over..." : "Try another opening"}
         </button>}
       </div>
+      {canRetell && phase === "ready" && noting && <div className="retell-note">
+        <label><span>What should the GM do differently?</span>
+          <input value={note} maxLength={300} placeholder="e.g. Mara should be friendlier; less gore" onChange={(event) => setNote(event.target.value)} /></label>
+        <button type="button" className="secondary" onClick={() => { setNoting(false); setNote(""); }}>Cancel</button>
+        <button type="button" disabled={retelling || !note.trim()}
+          onClick={async () => { setRetelling(true); try { await onRetell?.(note.trim()); } finally { setRetelling(false); setNoting(false); setNote(""); } }}>Retell with this note</button>
+      </div>}
       <div className="scene-content" ref={contentRef}>
         {recap}
         {featured ? (

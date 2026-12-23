@@ -189,3 +189,36 @@ def retell_last(session: Session, campaign_id: int) -> dict[str, str]:
         session.delete(request)
     session.commit()
     return {"action": action}
+
+
+NOTE_EVENT = "retell_note"
+MAX_NOTE = 300
+
+
+def add_retell_note(session: Session, campaign_id: int, note: str) -> None:
+    """What the player would like done differently in the retold scene (that scene only)."""
+    from dndllm26.game.campaigns import add_event
+
+    note = " ".join(note.split())[:MAX_NOTE]
+    if note:
+        add_event(session, campaign_id, NOTE_EVENT, {"text": note})
+        session.commit()
+
+
+def retell_note(session: Session, campaign_id: int) -> str:
+    """The note for the scene being told now: given after the last scene, so it counts once."""
+    last_scene = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "dm_response")
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    payload = session.exec(
+        select(GameEvent.payload_json)
+        .where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type == NOTE_EVENT,
+            GameEvent.id > (last_scene or 0),
+        )
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    return str(json.loads(payload).get("text", "")) if payload else ""

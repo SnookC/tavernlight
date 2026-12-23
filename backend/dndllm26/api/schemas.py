@@ -192,6 +192,10 @@ class RollResolveRequest(BaseModel):
     manual_rolls: list[int] | None = Field(default=None, max_length=10)
 
 
+class RetellRequest(BaseModel):
+    note: str = Field(default="", max_length=300)
+
+
 class DropRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
     amount: int = Field(default=1, ge=1, le=100000)

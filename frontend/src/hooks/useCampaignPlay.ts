@@ -642,11 +642,11 @@ export function useCampaignPlay(
     }
   }, [campaignId, mutationPending, onOperationSettled, refreshDetail]);
 
-  const retell = useCallback(async () => {
+  const retell = useCallback(async (note?: string) => {
     if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
     let action = "";
     try {
-      action = (await postJson<{ action: string }>(`/campaigns/${campaignId}/retell`)).action;
+      action = (await postJson<{ action: string }>(`/campaigns/${campaignId}/retell`, note ? { note } : undefined)).action;
       await refreshDetail(campaignId);
     } catch (error: unknown) {
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });

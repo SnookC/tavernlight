@@ -491,6 +491,19 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onRetell).toHaveBeenCalled();
   });
 
+  test("the latest scene can be told again with a note for the GM", () => {
+    const onRetell = vi.fn(async () => undefined);
+    const answered = { ...detail, turns: [
+      { id: 1, campaign_id: 1, speaker: "Player" as const, content: "I knock.", created_at: "2026-08-21T00:00:00Z" },
+      { id: 2, campaign_id: 1, speaker: "DM" as const, content: "The gate creaks.", created_at: "2026-08-21T00:00:00Z" }
+    ] };
+    renderScreen(null, false, {}, null, answered, { onRetell });
+    fireEvent.click(screen.getByRole("button", { name: "With a note" }));
+    fireEvent.change(screen.getByLabelText("What should the GM do differently?"), { target: { value: "Less gore" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retell with this note" }));
+    expect(onRetell).toHaveBeenCalledWith("Less gore");
+  });
+
   test("the latest move can be taken back", () => {
     const onTakeBack = vi.fn(async () => undefined);
     const answered = { ...detail, turns: [

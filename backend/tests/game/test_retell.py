@@ -112,3 +112,21 @@ def test_retell_route(settings) -> None:
             _turn(session, cid, "route-0001")
         response = client.post(f"/api/campaigns/{cid}/retell")
     assert response.status_code == 200 and response.json() == {"action": "Act."}
+
+
+def test_a_note_for_the_retelling_reaches_the_gm_once(engine) -> None:
+    from dndllm26.game.campaigns import add_event, build_campaign_context
+    from dndllm26.game.prompts import build_dm_prompt
+    from dndllm26.game.retell import add_retell_note
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        add_retell_note(session, cid, "  Make Mara friendlier, and less gore.  ")
+        context = build_campaign_context(session, cid, turn_limit=4)
+        _system, user = build_dm_prompt(context, "I knock.", [])
+        assert "Make Mara friendlier, and less gore." in user
+        add_event(session, cid, "dm_response", {"text": "Mara smiles."})  # the retold scene
+        session.commit()
+        later = build_campaign_context(session, cid, turn_limit=4)
+    assert later.world.retell_note == ""
