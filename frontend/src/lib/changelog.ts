@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.92.0",
+    title: "Cunning Strike for rogues",
+    items: [
+      "Rogues from level 5 get two new fight buttons beside Sneak Attack. Cunning Strike: Trip gives up 1d6 of the sneak damage, and the foe must make a Dexterity save or fall prone (huge foes can't be tripped). Cunning Strike: Withdraw gives up 1d6 too, and after the hit you slip back to the back lane without a parting swing.",
+      "Both need the same opening as a Sneak Attack: advantage, or another hero in the front line beside the foe."
+    ]
+  },
+  {
     version: "0.91.1",
     title: "Tips beside the buttons",
     items: ["The first-fight tips now sit inside the fight panel, right above the action buttons they talk about."]

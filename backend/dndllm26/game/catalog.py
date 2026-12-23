@@ -39,6 +39,8 @@ CLASSES: dict[str, dict[str, Any]] = {
         "actions": [
             "weapon_attack",
             "sneak_attack",
+            "cunning_trip",
+            "cunning_withdraw",
             "cunning_action",
             "cunning_hide",
             "steady_aim",
@@ -855,6 +857,22 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "enemy",
         "damage": "2d6",
         "min_level": 1,
+    },
+    "cunning_trip": {
+        "label": "Cunning Strike: Trip",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d6",
+        "min_level": 5,
+        "blurb": "Sneak Attack with 1d6 less; the foe makes a Dex save or falls prone",
+    },
+    "cunning_withdraw": {
+        "label": "Cunning Strike: Withdraw",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d6",
+        "min_level": 5,
+        "blurb": "Sneak Attack with 1d6 less, then slip back to the back lane with no parting swing",
     },
     "cunning_action": {"label": "Cunning Action", "kind": "move", "target": "none", "min_level": 2},
     "fey_presence": {

@@ -179,6 +179,16 @@ def describe_action(key: str) -> str:
             "levels). Only when you have advantage (hidden, a Vex set-up, a foe that's down or "
             "held) or another hero stands in the front line beside the foe."
         )
+    if key in {"cunning_trip", "cunning_withdraw"}:
+        trade = (
+            "the foe makes a Dexterity save or falls prone (not huge foes)"
+            if key == "cunning_trip"
+            else "you slip back to the back lane afterwards, with no parting swing"
+        )
+        return (
+            "A Sneak Attack that trades 1d6 of the sneak damage for a trick: "
+            f"{trade}. Needs the same opening as a Sneak Attack."
+        )
     scaling += _NOTES.get(key, "")
     return f"{prefix}{effect}{uses}{scaling}"
 

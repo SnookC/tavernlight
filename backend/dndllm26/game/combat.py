@@ -249,8 +249,9 @@ def attack_damage_formula(action_id: str, base: str, level: int) -> str:
     """Damage dice as the 5e rules scale them: cantrips double at level 5, sneak attack grows."""
     from dndllm26.game.spellcasting import CANTRIPS
 
-    if action_id == "sneak_attack":
-        return merge_dice(base, f"{1 + (level - 1) // 2}d6")
+    if action_id in SNEAK_ATTACKS:
+        dice = 1 + (level - 1) // 2 - (action_id != "sneak_attack")  # Cunning Strike costs 1d6
+        return merge_dice(base, f"{dice}d6")
     if action_id in CANTRIPS and level >= 5:
         count, _d, rest = base.partition("d")
         return f"{int(count or 1) * 2}d{rest}"
@@ -554,7 +555,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     if item.side == "enemy" and not item.defeated
                 ):
                     continue
-                if action_id == "sneak_attack" and not any(
+                if action_id in SNEAK_ATTACKS and not any(
                     sneak_attack_ready(protagonist, item, combatants)
                     for item in combatants
                     if item.side == "enemy" and not item.defeated
@@ -676,9 +677,9 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             else {
                                 **definition,
                                 "damage": f"{_weapon_formula(protagonist)} + "
-                                f"{1 + (character.level - 1) // 2}d6 sneak",
+                                f"{1 + (character.level - 1) // 2 - (action_id != 'sneak_attack')}d6 sneak",
                             }
-                            if action_id == "sneak_attack"
+                            if action_id in SNEAK_ATTACKS
                             else {
                                 **definition,
                                 "damage": flurry_formula(
@@ -1176,7 +1177,7 @@ def prepare_combat_action(
             raise ValidationError(f"{target.name} is far too big to grab hold of.")
         if action_id == "grapple" and "grappled" in _conditions(target):
             raise ValidationError(f"{target.name} is already held.")
-        if action_id == "sneak_attack" and not sneak_attack_ready(
+        if action_id in SNEAK_ATTACKS and not sneak_attack_ready(
             actor, target, _combatants(session, encounter_id)
         ):
             raise ValidationError(
@@ -1269,7 +1270,7 @@ def prepare_combat_action(
     if action_id == "reckless_attack":
         context["helped_by"] = "Reckless"  # advantage now, but foes get +2 until your next turn
     if (
-        action_id in {"weapon_attack", "sneak_attack"}
+        (action_id == "weapon_attack" or action_id in SNEAK_ATTACKS)
         and is_ranged(character)
         and actor.lane == "front"
         and "wild_shape" not in _conditions(actor)
@@ -1648,7 +1649,13 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             session.add(recipient)
         events.append(f"{actor.name} uses {definition['label']} for {blast_total} damage.")
     elif target:
-        weapon_id = "weapon_attack" if action_id == "reckless_attack" else action_id
+        weapon_id = (
+            "weapon_attack"
+            if action_id == "reckless_attack"
+            else "sneak_attack"
+            if action_id in SNEAK_ATTACKS
+            else action_id
+        )
         if action_id == "reckless_attack":
             _add_condition(actor, "reckless")
         if roll.outcome == "success":
@@ -1769,6 +1776,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                         events.append(f"Dark One's Blessing: {actor.name} regains {regained} HP.")
             if definition.get("condition") and not target.defeated:
                 _add_condition(target, str(definition["condition"]))
+            cunning_strike(session, action_id, actor, target, events)
             _weapon_mastery(session, encounter, actor, target, weapon_id, events, hit=True)
         else:
             events.append(f"{actor.name} misses {target.name}.")
@@ -2284,7 +2292,8 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
-VEX_ATTACKS = frozenset({"weapon_attack", "reckless_attack", "sneak_attack"})
+SNEAK_ATTACKS = frozenset({"sneak_attack", "cunning_trip", "cunning_withdraw"})
+VEX_ATTACKS = frozenset({"weapon_attack", "reckless_attack", *SNEAK_ATTACKS})
 
 # Bonus actions (as in the 2024 rules): using one leaves the hero their action this turn.
 BONUS_ACTIONS = frozenset(
@@ -3082,7 +3091,7 @@ def attack_edge(
         good = "Reckless"
     bad = (
         "Shooting in melee"
-        if action_id in {"weapon_attack", "sneak_attack"}
+        if (action_id == "weapon_attack" or action_id in SNEAK_ATTACKS)
         and is_ranged(character)
         and hero.lane == "front"
         and any(
@@ -4574,3 +4583,30 @@ def _divine_spark(
         f"{actor.name} channels a Divine Spark and restores {healed} HP to {target.name}."
     )
     return True
+
+
+def _cunning_save(session: Session, actor: Combatant, target: Combatant) -> bool:
+    """The foe's Dexterity save against the rogue's Cunning Strike (DC 8 + Dex + proficiency)."""
+    from dndllm26.game.bosses import foe_save_bonus
+
+    level = _character_level(session, actor)
+    dc = 8 + actor.dexterity_modifier + proficiency_bonus(level)
+    return roll_formula("1d20").total + foe_save_bonus(target) >= dc
+
+
+def cunning_strike(
+    session: Session, action_id: str, actor: Combatant, target: Combatant, events: list[str]
+) -> None:
+    """What the rogue bought with the 1d6 of Sneak Attack they gave up."""
+    if action_id == "cunning_trip" and not target.defeated:
+        if shove_dc(target) is None:
+            events.append(f"{target.name} is far too big to trip.")
+        elif _cunning_save(session, actor, target):
+            events.append(f"{target.name} keeps its feet.")
+        else:
+            _add_condition(target, "prone")
+            events.append(f"{actor.name} trips {target.name}: it falls prone.")
+    if action_id == "cunning_withdraw" and actor.lane == "front":
+        actor.lane = "back"
+        session.add(actor)
+        events.append(f"{actor.name} slips back out of reach, to the back lane.")
