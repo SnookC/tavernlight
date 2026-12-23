@@ -30,7 +30,7 @@ export function CreateCampaignDialog({ draft, heroes, lore, protagonistId, compa
     <div className="modal-head"><div><span className="eyebrow">New adventure · Step {step} of 3</span>
       <h2 ref={heading} tabIndex={-1} id="create-campaign-title">{step === 1 ? "Shape your world" : step === 2 ? "Choose your party" : "Review your adventure"}</h2></div>
       <button type="button" className="icon-button" onClick={onCancel} disabled={creating} aria-label="Close campaign setup"><X size={17} /></button></div>
-    <div className="step-progress" aria-label={`Step ${step} of 3`}><span className={step >= 1 ? "active" : ""} /><span className={step >= 2 ? "active" : ""} /><span className={step >= 3 ? "active" : ""} /></div>
+    <div className="step-progress" role="img" aria-label={`Step ${step} of 3`}><span className={step >= 1 ? "active" : ""} /><span className={step >= 2 ? "active" : ""} /><span className={step >= 3 ? "active" : ""} /></div>
 
     {step === 1 && <div className="wizard-page"><p className="step-intro">Give your Dungeon Master a strong starting point. You can keep the example or make it entirely yours.
       {" "}<button type="button" className="link-button" onClick={() => {
