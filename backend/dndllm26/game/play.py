@@ -172,15 +172,20 @@ def _group_check(
         return hero_outcome, ""
     passes = int(hero_outcome == "success")
     parts = []
+    from dndllm26.game.armor import stealth_hindrance
+
     for companion in companions:
         bonus = skill_bonus(companion, "Stealth")
         natural = roll_formula("1d20", random_source=dice).total
+        noisy = stealth_hindrance(companion, "Stealth")
+        if noisy:
+            natural = min(natural, roll_formula("1d20", random_source=dice).total)
         total = natural + bonus
         passed = total >= pending.dc
         passes += passed
         parts.append(
             f"{companion.name} {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} "
-            f"({'passes' if passed else 'fails'})"
+            f"({'passes' if passed else 'fails'}{f', {noisy}' if noisy else ''})"
         )
     size = len(companions) + 1
     outcome = "success" if passes * 2 >= size else "failure"

@@ -82,3 +82,29 @@ def test_other_checks_are_the_heros_alone(engine) -> None:
             .content
         )
         assert "Group check" not in note and result.dice_roll.outcome == "success"
+
+
+def test_a_companion_in_chain_mail_rolls_twice_and_keeps_the_lower(engine) -> None:
+    import json
+
+    with Session(engine) as session:
+        campaign_id, friend = _party(session)
+        friend.character_class = "Fighter"
+        friend.inventory_json = json.dumps(["chain mail"])
+        session.add(friend)
+        session.commit()
+        pending = _sneak(session, campaign_id, "9")
+        # hero 20 passes; companion rolls 19 then 1 and must keep the 1
+        prepare_roll_resolution(
+            session,
+            campaign_id=campaign_id,
+            pending_roll_id=pending.id,
+            idempotency_key="r-9",
+            random_source=Dice(20, 19, 1),
+        )
+        note = (
+            session.exec(select(Turn).where(Turn.speaker == "Roll").order_by(Turn.id.desc()))
+            .first()
+            .content
+        )
+    assert "chain mail is noisy" in note and f"{friend.name} 1 " in note

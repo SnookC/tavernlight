@@ -53,7 +53,8 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   this, please" list it leans into, your hero's own goal for it to weave in, and private notes
   the GM never sees. A "How to play" guide sits behind the **?** button.
 - **When the AI gets it wrong:** "Tell it again" retells the last scene (unless dice were
-  rolled or anything mechanical changed); "What the GM remembers" lets you strike a wrong fact,
+  rolled or anything mechanical changed), optionally with a note on what to do differently;
+  "Take back my move" undoes your last move so you can change it; "What the GM remembers" lets you strike a wrong fact,
   add a reminder or pin up to five facts so they're never forgotten; "Ask the GM" answers
   out-of-character questions without moving the story; and stray names can be taken off the
   People list.
@@ -63,13 +64,20 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Between adventures:** downtime in town for working, brewing potions, carousing or research;
   companions you can order to hold their magic; portraits for your heroes (shown in the vault
   too); and wondrous items like boots of elvenkind and a wand of magic missiles.
-- **Every option at the table:** Grapple, Shove, Help, Hide, Study, Disengage and off-hand
-  attacks for everyone; Steady Aim, Reliable Talent, Patient Defense, Step of the Wind and
+- **Every option at the table:** Grapple, Shove, Help, Hide, Study, Disengage, off-hand
+  attacks, Surrender and Demand Surrender (captives the GM remembers) for everyone; Steady Aim, Reliable Talent, Patient Defense, Step of the Wind and
   other class features as you level.
 - **Your story, kept safe:** search the whole story from the Journal, see the adventure in
   numbers, earn deeds the world remembers (Dragonslayer, Against the Odds and more), check every roll in the dice log, download it as a readable book or a hero's sheet, choose a comfortable text size,
   and get a daily backup of your save that Settings can restore.
 - **Companions with a life:** after a long rest, a companion may open up by the campfire.
+- **Gear that matters:** AC comes from the armour you carry (and clanking armour hurts
+  Stealth), your weapon decides Strength or Dexterity, versatile weapons hit harder in two
+  hands, and out in the wild a long rest eats a ration each (forage once a day for more).
+  Hand things to each other or leave junk behind.
+- **Leads and wrap-ups:** listen for rumours to find something to chase, head back to any
+  place on the map or seek out anyone you've met in one click, and "Call it a night" to see
+  what happened this session, back up, and have the GM open with a recap next time.
 - **Atmosphere:** optional ambient sound that follows the scene: rain, thunder, wind, a
   crackling hearth, crickets at night and drips in caves.
 

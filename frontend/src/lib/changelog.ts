@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.83.3",
+    title: "Quiet, everyone",
+    items: [
+      "When the party sneaks together, a companion in noisy armour rolls with disadvantage too, and the group check says so (\"chain mail is noisy\").",
+      "The README now lists tonight's additions."
+    ]
+  },
+  {
     version: "0.83.2",
     title: "Clanking armour",
     items: [
