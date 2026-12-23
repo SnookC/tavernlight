@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.97.0",
+    title: "Changing weapons",
+    items: [
+      "Typing a move like \"I draw my dagger\" or \"I switch to my bow\" shows a note with an Open the Party sheet button. Fights use the weapon picked there, so change it there and your attacks follow. This joins the rest, Market and Forage notes: when what you type needs a game rule, the button for it appears above the box."
+    ]
+  },
+  {
     version: "0.96.9",
     title: "Forage when you ask to",
     items: [

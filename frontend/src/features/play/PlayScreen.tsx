@@ -45,7 +45,7 @@ import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
-import { ForageNudge, MarketNudge, RestNudge } from "./RestNudge";
+import { ForageNudge, MarketNudge, RestNudge, WieldNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
 import { Portrait } from "./Portrait";
@@ -360,7 +360,8 @@ export function PlayScreen({
             <EncounterOutcome encounter={detail.encounter} />
           )}
           {openingReady && !detail.needs_successor && !activeEncounter && (
-            <>{onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (
+            <><WieldNudge move={state.action} onOpen={onOpenParty} />
+            {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (
               <ForageNudge move={state.action} onForage={async () => { await onForage(); onSetAction(""); }} />
             )}
             {market && !detail.in_the_wild && !state.streaming && !state.pendingRoll && (

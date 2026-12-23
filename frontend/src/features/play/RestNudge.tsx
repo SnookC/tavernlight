@@ -1,4 +1,4 @@
-import { BedDouble, Hourglass, Leaf, Store } from "lucide-react";
+import { BedDouble, Hourglass, Leaf, Store, Swords } from "lucide-react";
 import { useState } from "react";
 
 const REST = /\b(?:short|long) rest\b|\b(?:take|have|get) (?:a |some )?(?:short |long |quick )?rest\b|\b(?:i|we) (?:sit and )?rest\b|\bmake camp\b|\bcamp for the night\b|\bsleep (?:for|until|through)\b|\bcatch (?:my|our) breath\b/i;
@@ -78,6 +78,26 @@ export function ForageNudge({ move, disabled = false, onForage }: {
       <button type="button" className="secondary" disabled={disabled || busy}
         onClick={() => { setBusy(true); void onForage().finally(() => setBusy(false)); }}>
         <Leaf size={14} aria-hidden="true" />Forage (Survival check)
+      </button>
+    </div>
+  );
+}
+
+const WIELD = /\b(?:equip|wield|unsheathe|swap to|switch to|draw) (?:my |the |a |an |his |her )?(?:\w+ )?(?:sword|shortsword|longsword|greatsword|rapier|scimitar|dagger|daggers|axe|greataxe|handaxe|mace|maul|hammer|warhammer|club|quarterstaff|staff|spear|glaive|halberd|pike|whip|bow|shortbow|longbow|crossbow|sling|shield|weapon|blade)s?\b/i;
+
+/** True when a typed move changes weapons, which the Party sheet's weapon picker does. */
+export function wantsWield(move: string): boolean {
+  return WIELD.test(move);
+}
+
+/** Changing weapons typed as a move: the fights use the weapon picked on the Party sheet. */
+export function WieldNudge({ move, onOpen }: { move: string; onOpen: () => void }) {
+  if (!wantsWield(move)) return null;
+  return (
+    <div className="rest-nudge" role="note">
+      <span>Fights use the weapon picked on the Party sheet. Change it there so your attacks follow.</span>
+      <button type="button" className="secondary" onClick={onOpen}>
+        <Swords size={14} aria-hidden="true" />Open the Party sheet
       </button>
     </div>
   );

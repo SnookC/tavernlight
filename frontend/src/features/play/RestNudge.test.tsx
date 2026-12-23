@@ -51,3 +51,15 @@ test("looking for food in the wild points to Forage", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Forage (Survival check)" }));
   expect(onForage).toHaveBeenCalledOnce();
 });
+
+test("changing weapons points to the Party sheet", async () => {
+  const { wantsWield, WieldNudge } = await import("./RestNudge");
+  expect(wantsWield("I draw my dagger")).toBe(true);
+  expect(wantsWield("I equip the longsword")).toBe(true);
+  expect(wantsWield("I switch to my bow")).toBe(true);
+  expect(wantsWield("I draw a map of the tunnels")).toBe(false);
+  const onOpen = vi.fn();
+  render(<WieldNudge move="I wield my axe" onOpen={onOpen} />);
+  await userEvent.click(screen.getByRole("button", { name: "Open the Party sheet" }));
+  expect(onOpen).toHaveBeenCalledOnce();
+});
