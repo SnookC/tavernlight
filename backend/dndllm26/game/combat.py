@@ -396,6 +396,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
         return None
     if encounter.status == "active":
         refresh_hero_damage(session, encounter.id)
+        settled: list[str] = []
+        if _no_foes_standing(session, encounter):  # e.g. left open by older versions
+            _finish_victory(session, encounter, settled)
+            session.add(Turn(campaign_id=campaign_id, speaker="Roll", content=" ".join(settled)))
+            _record_combat_events(session, campaign_id, encounter.id, settled)
+            session.commit()
     recent_events: list[str] = []
     event_rows = session.exec(
         select(GameEvent)
@@ -488,6 +494,13 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 if action_id == "surrender" and not _all_people(combatants):
+                    continue
+                if action_id == "grapple" and not any(
+                    item.side == "enemy"
+                    and not item.defeated
+                    and "grappled" not in _conditions(item)
+                    for item in combatants
+                ):
                     continue
                 if action_id == "demand_surrender" and not _can_demand(combatants):
                     continue
@@ -1737,6 +1750,9 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         and not _resources_of(actor).get("bonus_used")
         and actor.current_hp > 0
     )
+    if encounter.status == "active" and _no_foes_standing(session, encounter):
+        # A bonus action or surge can drop the last foe: the fight ends there, not a turn later.
+        _finish_victory(session, encounter, events)
     held = _resources_of(actor)
     if action_id == "action_surge" and encounter.status == "active":
         # One more action on top of this turn's action: neither costs the turn.
@@ -4054,6 +4070,12 @@ def morale_line(names: list[str], *, surrender: bool) -> str:
         )
     return (
         f"{who} throw down their weapons and surrender." if surrender else f"{who} break and flee."
+    )
+
+
+def _no_foes_standing(session: Session, encounter: Encounter) -> bool:
+    return not any(
+        item.side == "enemy" and not item.defeated for item in _combatants(session, encounter.id)
     )
 
 

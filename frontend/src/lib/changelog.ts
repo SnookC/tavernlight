@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.84.2",
+    title: "Fixes from a class-by-class playtest",
+    items: [
+      "Fixed: knocking out the last foe with a bonus action (a monk's Flurry of Blows, a Spiritual Weapon, an off-hand swing...) left the fight open with no one to hit. The fight now ends right there, and any fight already stuck like that closes when you open it.",
+      "Grapple is no longer offered when every foe is already held."
+    ]
+  },
+  {
     version: "0.84.1",
     title: "Mira's armour",
     items: [

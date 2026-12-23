@@ -105,3 +105,80 @@ def test_rage_is_not_offered_while_already_raging(engine) -> None:
         _act(session, encounter, "rage", "rage-once")
         detail = encounter_detail(session, encounter.campaign_id)
         assert "rage" not in {a["id"] for a in detail["legal_actions"]}
+
+
+def test_dropping_the_last_foe_with_a_bonus_action_wins_the_fight(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.db.models import Encounter
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Monk", level=2)
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).one()
+        foe.current_hp = 1  # one blow from the flurry ends it
+        session.add(foe)
+        session.commit()
+        _act(session, encounter, "flurry_of_blows", "flurry-end", target_id=foe.id, total=30)
+        session.refresh(foe)
+        status = session.get(Encounter, encounter.id).status
+    assert foe.defeated
+    assert status == "victory"  # not left 'active' with no one to hit
+
+
+def test_grapple_is_not_offered_when_every_foe_is_already_held(engine) -> None:
+    from sqlmodel import select
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).one()
+        foe.conditions_json = json.dumps(["grappled"])
+        session.add(foe)
+        session.commit()
+        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
+    assert "grapple" not in ids
+
+
+def test_a_fight_left_open_with_no_foes_standing_is_closed_when_shown(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.db.models import Encounter
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).one()
+        foe.defeated, foe.current_hp = True, 0  # as older versions could leave it
+        session.add(foe)
+        session.commit()
+        encounter_detail(session, encounter.campaign_id)
+        assert session.get(Encounter, encounter.id).status == "victory"
+
+
+def test_a_hero_making_death_saves_is_not_hurried_to_defeat_by_looking(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.db.models import Encounter
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        me = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "party"
+            )
+        ).one()
+        me.current_hp = 0
+        session.add(me)
+        session.commit()
+        encounter_detail(session, encounter.campaign_id)
+        assert session.get(Encounter, encounter.id).status == "active"

@@ -42,7 +42,7 @@ def test_the_potion_action_appears_only_with_a_potion_in_the_pack(engine) -> Non
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
             )
         ).one()
-        me.current_hp -= 3
+        me.current_hp = max(1, me.current_hp)  # hurt but standing (at 0 the fight would be lost)
         session.add(me)
         session.commit()
         detail = encounter_detail(session, encounter.campaign_id)
