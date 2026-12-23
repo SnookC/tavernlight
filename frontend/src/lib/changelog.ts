@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.3",
+    title: "Bring a torch",
+    items: ["Darkness now matters in fights. Underground, or outdoors at night, if nobody in the party carries a torch, lantern or candle, heroes without darkvision fight half-blind (−2 to hit). Elves, dwarves, gnomes, half-orcs, half-elves and tieflings see fine."]
+  },
+  {
     version: "0.27.2",
     title: "How dangerous is this fight?",
     items: ["The fight header now says how the foes measure up against your party: Easy, Fair, Hard or Deadly. A Deadly fight is a good moment to think about running."]

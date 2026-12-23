@@ -1,0 +1,33 @@
+"""Darkness in fights: underground, or outdoors at night, you need darkvision or a light."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+
+UNDERGROUND = re.compile(
+    r"\b(cave|caves|cavern|mine|mines|dungeon|crypt|tomb|catacombs?|sewers?|tunnels?|underdark|"
+    r"cellar|barrow|vault|depths)\b",
+    re.I,
+)
+INDOORS = re.compile(
+    r"\b(inn|tavern|alehouse|hall|lodge|cottage|house|home|cabin|keep|manor|temple|shrine|chapel|"
+    r"church|library|shop|store|tower|castle|palace|abbey|monastery|guild|room|chamber)\b",
+    re.I,
+)
+LIGHT = re.compile(r"\b(torch|torches|lantern|candle|candles|lamp|everburning)\b", re.I)
+DARKVISION = frozenset({"elf", "dwarf", "half-elf", "half-orc", "gnome", "tiefling", "drow"})
+
+
+def is_dark(location: str, time_of_day: str) -> bool:
+    if UNDERGROUND.search(location or ""):
+        return True
+    return time_of_day == "night" and not INDOORS.search(location or "")
+
+
+def party_has_light(packs: Iterable[Iterable[str]]) -> bool:
+    return any(LIGHT.search(str(item)) for pack in packs for item in pack)
+
+
+def sees_in_dark(ancestry: str) -> bool:
+    return ancestry.casefold() in DARKVISION

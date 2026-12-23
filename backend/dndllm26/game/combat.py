@@ -60,6 +60,7 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
     "blessed",
+    "in_darkness",
     "reckless",
     "hidden",
     "paralyzed",
@@ -625,6 +626,7 @@ def start_encounter(
             )
         )
     off_guard = _party_snuck_up(session, campaign_id)
+    _mark_darkness(session, campaign_id, encounter)
     for index, key in enumerate(keys, start=1):
         enemy = ENEMIES[key]
         session.add(
@@ -1619,6 +1621,38 @@ def counterspell(session: Session, party: list[Combatant], events: list[str]) ->
     return False
 
 
+def _mark_darkness(session: Session, campaign_id: int, encounter: Encounter) -> None:
+    """Underground, or outdoors at night, with no light: heroes without darkvision fight half-blind."""
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.darkness import is_dark, party_has_light, sees_in_dark
+
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    _day, time_of_day = current_time(session, campaign_id)
+    if not is_dark(state.current_location if state else "", time_of_day):
+        return
+    session.flush()
+    party = [item for item in _combatants(session, encounter.id) if item.side == "party"]
+    characters = [session.get(Character, item.character_id) for item in party if item.character_id]
+    if party_has_light(json.loads(c.inventory_json or "[]") for c in characters if c):
+        return
+    blind = []
+    for item in party:
+        character = session.get(Character, item.character_id) if item.character_id else None
+        if character and not sees_in_dark(character.ancestry):
+            _add_condition(item, "in_darkness")
+            session.add(item)
+            blind.append(item.name)
+    if blind:
+        _record_combat_events(
+            session,
+            campaign_id,
+            encounter.id,
+            [
+                f"It's dark and no one carries a light: {', '.join(blind)} fight half-blind (-2 to hit)."
+            ],
+        )
+
+
 def _party_snuck_up(session: Session, campaign_id: int) -> bool:
     """True if the last roll in the campaign was a successful Stealth check: the foes are surprised."""
     last = session.exec(
@@ -1760,7 +1794,7 @@ def _remove_condition(combatant: Combatant, condition: str) -> None:
 
 # Conditions (also those picked up outside fights) cost 2, however many apply.
 HINDERED_ATTACK = frozenset(
-    {"restrained", "poisoned", "frightened", "blinded", "prone", "exhausted"}
+    {"restrained", "poisoned", "frightened", "blinded", "prone", "exhausted", "in_darkness"}
 )
 EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paralyzed"})
 

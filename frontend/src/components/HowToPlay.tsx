@@ -52,6 +52,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Healer companions patch up anyone who drops below half health, while their spell slots last.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
+      "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight half-blind (−2 to hit).",
       "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard and lose their first turn.",
       "A Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball with Counterspell, spending a 3rd-level slot.",
       "From level 2 a Rogue can Hide (a Stealth roll against 13). While hidden, foes go for someone else and your next attack has advantage.",
