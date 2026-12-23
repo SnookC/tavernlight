@@ -341,8 +341,7 @@ export function PlayScreen({
               revive={onLoadRevive && onRevive ? { load: onLoadRevive, onRevive } : undefined} />
           )}
           {openingReady && !detail.needs_successor && (activeEncounter ? (<>
-            <FightTips fightsWon={detail.tally?.fights_won ?? 0} />
-            <EncounterPanel encounter={activeEncounter}
+            <EncounterPanel encounter={activeEncounter} fightsWon={detail.tally?.fights_won ?? 0}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
               onAct={onSubmitCombatAction} />
@@ -1319,8 +1318,9 @@ function QuickActions({
   );
 }
 
-export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
+export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fightsWon }: {
   encounter: Encounter;
+  fightsWon?: number;
   disabled: boolean;
   classes?: Record<number, string>;
   onAct: (encounterId: number, actionId: string, targetId: number | null,
@@ -1419,6 +1419,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
           )}
         </div>
       )}
+      {fightsWon !== undefined && <FightTips fightsWon={fightsWon} />}
       <div className="combat-actions">
         {encounter.legal_actions.map((action, index) => {
           const isMovement = movementActions.has(action.id);

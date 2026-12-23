@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.91.1",
+    title: "Tips beside the buttons",
+    items: ["The first-fight tips now sit inside the fight panel, right above the action buttons they talk about."]
+  },
+  {
     version: "0.91.0",
     title: "First-fight tips",
     items: [
