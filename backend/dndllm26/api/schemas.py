@@ -438,6 +438,8 @@ class CampaignDetailOut(BaseModel):
     foes_at_large: list[str] = []
     factions: list[dict[str, Any]] = []
     safe_place: bool = False
+    in_the_wild: bool = False
+    rations: int = 0
     table_talk: list[dict[str, str]] = []
     pinned_facts: list[str] = []
     portraits: dict[str, int] = {}

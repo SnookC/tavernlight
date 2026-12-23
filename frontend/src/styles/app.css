@@ -2425,3 +2425,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .retell-note input { padding: 6px 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
 .retell-note-toggle { font-size: 13px; }
 .scene-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.ration-note { flex: 1 0 100%; color: var(--muted); font-size: 12px; }
+.ration-note.empty { color: var(--gold); }

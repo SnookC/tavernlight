@@ -1213,6 +1213,11 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
             onClick={() => setPlanningDowntime(true)}>
             {mutationPending === "downtime" ? "Passing the days..." : "Downtime"}
           </button>}
+          {detail.in_the_wild && <small className={`ration-note${(detail.rations ?? 0) === 0 ? " empty" : ""}`}>
+            {(detail.rations ?? 0) > 0
+              ? `Out here, a long rest eats a ration each. Your party carries ${detail.rations}.`
+              : "Out here, a long rest eats a ration each, and your party has none: whoever goes hungry wakes with only half their hit points."}
+          </small>}
         </div>
       )}
       {planningDowntime && onDowntime && <DowntimeDialog onClose={() => setPlanningDowntime(false)}

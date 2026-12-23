@@ -237,15 +237,15 @@ export default function App() {
           <Menu size={18} aria-hidden="true" /><span>{activeCampaign?.title ?? "Campaigns"}</span>
         </button>
         <div className="top-actions" aria-label="Application tools">
-          <button type="button" onClick={() => setDrawer("heroes")}><UserRound size={17} /><span>Heroes</span></button>
-          <button type="button" onClick={() => setDrawer("lore")}><BookOpen size={17} /><span>Lore</span></button>
-          <button type="button" onClick={() => setDrawer("runtime")} className={`runtime-button ${health?.status ?? "loading"}`}>
+          <button type="button" title="Heroes" onClick={() => setDrawer("heroes")}><UserRound size={17} /><span>Heroes</span></button>
+          <button type="button" title="Lore" onClick={() => setDrawer("lore")}><BookOpen size={17} /><span>Lore</span></button>
+          <button type="button" title={runtimeLabel(health)} onClick={() => setDrawer("runtime")} className={`runtime-button ${health?.status ?? "loading"}`}>
             <BrainCircuit size={17} /><span>{runtimeLabel(health)}</span>
           </button>
           <VoiceButton voice={voice} onNotice={setNotice} />
           <DesktopControls onNotice={setNotice} />
-          <button type="button" className="icon-button" onClick={() => setDrawer("help")} aria-label="How to play"><CircleHelp size={17} /></button>
-          <button type="button" className="icon-button settings-button" onClick={() => setDrawer("settings")} aria-label="Application settings"><Settings size={17} /></button>
+          <button type="button" className="icon-button" onClick={() => setDrawer("help")} aria-label="How to play" title="How to play"><CircleHelp size={17} /></button>
+          <button type="button" className="icon-button settings-button" onClick={() => setDrawer("settings")} aria-label="Application settings" title="Settings"><Settings size={17} /></button>
         </div>
       </header>
 

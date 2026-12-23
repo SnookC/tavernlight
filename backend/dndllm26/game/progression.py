@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import json
 
 from sqlmodel import Session, select
@@ -92,6 +94,77 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
 
 
 WATCH_DC = 13
+_RATION = re.compile(r"\brations?\b")
+# Out where no one sells a meal. Streets, markets and gates are not on it: food can be bought there.
+WILD_PLACES = (
+    "forest", "wood", "woods", "wild", "wilds", "wilderness", "road", "trail", "path", "pass",
+    "mountain", "mountains", "hill", "hills", "peak", "cliff", "moor", "heath", "swamp", "marsh",
+    "bog", "fen", "mire", "cave", "cavern", "tunnel", "mine", "ruin", "ruins", "dungeon", "crypt",
+    "tomb", "barrow", "desert", "dunes", "plain", "plains", "steppe", "tundra", "glacier", "camp",
+    "campsite", "clearing", "river", "lake", "shore", "coast", "island", "jungle", "valley",
+    "canyon", "gorge", "badlands", "wasteland", "grove", "glade", "thicket", "bridge", "ford",
+)  # fmt: skip
+
+
+def in_the_wild(session: Session, campaign_id: int) -> bool:
+    from dndllm26.db.models import WorldState
+
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    place = (state.current_location if state else "").casefold()
+    return not _safe_to_rest(session, campaign_id) and any(
+        re.search(rf"\b{word}\b", place) for word in WILD_PLACES
+    )
+
+
+def _rations_in(character: Character) -> list[tuple[str, int]]:
+    from dndllm26.game.inventory import parse_entry
+
+    found = []
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(str(entry))
+        if parsed and _RATION.search(parsed[0]):
+            found.append(parsed)
+    return found
+
+
+def party_rations(session: Session, campaign_id: int) -> int:
+    """Days of food the whole party carries."""
+    characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
+    return sum(count for character in characters for _name, count in _rations_in(character))
+
+
+def _feed_party(characters: list[Character]) -> tuple[set[str], list[str]]:
+    """Each hero eats one ration, from their own pack first, then a friend's. Returns who went
+    hungry and what to tell the player."""
+    from dndllm26.game.inventory import apply_inventory_changes
+
+    hungry: set[str] = set()
+    eaten = 0
+    for eater in characters:
+        donor = next(
+            (c for c in [eater, *characters] if _rations_in(c)),
+            None,
+        )
+        if donor is None:
+            hungry.add(eater.name)
+            continue
+        name, _count = _rations_in(donor)[0]
+        donor.inventory_json = json.dumps(
+            apply_inventory_changes(json.loads(donor.inventory_json or "[]"), [], [f"1 {name}"])
+        )
+        eaten += 1
+    left = sum(count for character in characters for _name, count in _rations_in(character))
+    lines = []
+    if eaten == 1 and len(characters) == 1:
+        lines.append(f"{characters[0].name} eats a ration ({left} left).")
+    elif eaten:
+        lines.append(f"The party eats {eaten} rations ({left} left).")
+    for name in sorted(hungry):
+        lines.append(
+            f"{name} has nothing to eat and wakes with only half their hit points back. "
+            "Buy rations before the next night in the wild."
+        )
+    return hungry, lines
 
 
 def _perception(character: Character) -> int:
@@ -202,6 +275,10 @@ def rest_party(
             return [note]
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     events: list[str] = []
+    hungry: set[str] = set()
+    if kind == "long" and not downtime and in_the_wild(session, campaign_id):
+        hungry, meal = _feed_party(list(characters))
+        events.extend(meal)
     bard_singer = next(
         (
             c.name
@@ -216,7 +293,11 @@ def rest_party(
         )
         if kind == "long":
             character.max_hp += int(resources.pop("drained", 0) or 0)
-            character.current_hp = character.max_hp
+            character.current_hp = (
+                max(character.current_hp, character.max_hp // 2)
+                if character.name in hungry
+                else character.max_hp
+            )
             refreshed = normalise_resources(character.character_class, character.level, {})
             refreshed.update(
                 {

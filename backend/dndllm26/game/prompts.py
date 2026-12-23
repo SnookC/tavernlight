@@ -39,6 +39,8 @@ TRUE_GM_RULES = (
     " Hidden things (an ambush, a trap, a secret door) are noticed without a roll when a party"
     " member's passive Perception meets the DC you would set to spot them; otherwise they stay"
     " hidden until someone searches."
+    " Food matters in the wild: each long rest there eats a ration per hero (the game counts"
+    " them), so markets and inns sell rations and meals."
 )
 DC_SCALE_TEXT = (
     "Set the DC honestly from the task's difficulty, never from what would help the player: "

@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.82.0",
+    title: "Rations",
+    items: [
+      "Food now matters in the wild. A long rest in a forest, on the road, in a cave or a ruin eats a ration per hero, from their own pack or a friend's. Anyone who goes hungry still rests but wakes with only half their hit points. In towns, inns, temples, markets and city streets, food can be bought, so nothing is counted there.",
+      "The Journal tells you, under the rest buttons, when you're out in the wild and how many rations the party carries. New heroes start with three days of rations; they cost 5 sp a day in shops.",
+      "In a smaller window, the icon buttons at the top show their names when you hover over them."
+    ]
+  },
+  {
     version: "0.81.4",
     title: "Screen reader fixes, part two",
     items: ["In a smaller window, the top buttons (Heroes, Lore, Vault...) show only icons; they now still have their names for screen readers and voice control."]

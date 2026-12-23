@@ -128,6 +128,8 @@ export type CampaignDetail = {
   foes_at_large?: string[];
   factions?: Faction[];
   safe_place?: boolean;
+  in_the_wild?: boolean;
+  rations?: number;
   table_talk?: TableTalk[];
   pinned_facts?: string[];
   portraits?: Record<string, number>;

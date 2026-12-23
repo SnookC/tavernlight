@@ -129,6 +129,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "What the GM remembers: strike out a wrong fact, add a reminder, or pin up to five facts so they're never forgotten. You can also take a stray name off the People list.",
       "Ask the GM: out-of-character questions about what your hero would know or how a rule works. The story doesn't move.",
       "More of this, please and My hero's own goal tell the GM what you enjoy and what your hero is after.",
+      "Out in the wild, a long rest eats a ration per hero. Go hungry and you wake with only half your hit points. Towns and inns feed you; rations cost 5 sp a day.",
       "Settings → Backups: Back up now keeps a copy of your save, say before a risky choice.",
       "Settings → Current adventure: rename, archive (hide it) or delete a campaign. Deleting asks you to type its name and backs up your save first."
     ]

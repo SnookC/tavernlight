@@ -235,7 +235,7 @@ export function HeroManager({
           <span>Starting inventory · separate items with commas</span>
           <input
             placeholder={CLASS_KITS[draft.character_class]
-              ? `Leave empty for the ${draft.character_class} kit: ${CLASS_KITS[draft.character_class]!.join(", ")}`
+              ? `Leave empty for the ${draft.character_class} kit: ${CLASS_KITS[draft.character_class]!.join(", ")}, rations (3)`
               : undefined}
             value={draft.inventory.join(", ")}
             onChange={(event) =>

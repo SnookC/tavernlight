@@ -57,6 +57,9 @@ def test_a_rest_in_the_wild_can_be_broken(engine) -> None:
 def test_most_rests_in_the_wild_go_fine(engine) -> None:
     with Session(engine) as session:
         campaign_id, hero = _camp(session, "Wolf-haunted forest")
+        hero.inventory_json = '["rations (2)"]'  # out here, a full night's recovery takes food
+        session.add(hero)
+        session.commit()
         rest_party(session, campaign_id, "long", 0, dice=Die(4))
         session.refresh(hero)
         assert hero.current_hp == hero.max_hp

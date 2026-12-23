@@ -906,3 +906,11 @@ test("following a rumour fills in the next move", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Follow: Smugglers use the old lighthouse." }));
   expect(onSetAction).toHaveBeenCalledWith("I look into the rumour: Smugglers use the old lighthouse.");
 });
+
+test("out in the wild, the Journal says a long rest eats a ration each", () => {
+  renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: true, rations: 2 } as CampaignDetail);
+  expect(screen.getByText("Out here, a long rest eats a ration each. Your party carries 2.")).toBeInTheDocument();
+  cleanup();
+  renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: false, rations: 0 } as CampaignDetail);
+  expect(screen.queryByText(/eats a ration/)).toBeNull();
+});
