@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.90.9",
+    title: "Advantage rolls read right",
+    items: ["With advantage or disadvantage, the Last roll line added both dice together (\"9 + 16 + 7 = 23\"). It now shows the pair and keeps the one that counts: \"(9, 16) + 7 = 23\"."]
+  },
+  {
     version: "0.90.8",
     title: "Readable pickers",
     items: ["A few dropdowns (like who a companion heals in Patch up) were grey with pale text and hard to read. Every dropdown now matches the rest of the app."]

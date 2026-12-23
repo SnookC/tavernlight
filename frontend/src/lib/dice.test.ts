@@ -46,3 +46,10 @@ test("rolls that can't fail are automatic", async () => {
   expect(isAutomaticRoll({ formula: "1d10", dc: 1, ability: "Combat" })).toBe(false);  // healing dice matter
   expect(isAutomaticRoll({ formula: "1d20", dc: 1, ability: "Dexterity" })).toBe(false);
 });
+
+test("the one-line roll summary keeps only the die that counts", async () => {
+  const { rollSummary } = await import("./dice");
+  expect(rollSummary(roll("2d20kh1+7", [9, 16], { modifier: 7, total: 23, dc: 12 }))).toBe("(9, 16) + 7 = 23 vs DC 12: success");
+  expect(rollSummary(roll("1d20+3", [14], { total: 17, dc: 15 }))).toBe("14 + 3 = 17 vs DC 15: success");
+  expect(rollSummary(roll("2d6", [3, 4], { modifier: 0, total: 7, dc: null }))).toBe("3 + 4 = 7");
+});

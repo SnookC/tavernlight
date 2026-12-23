@@ -39,3 +39,15 @@ export function isAutomaticRoll(roll: { formula: string; dc: number | null; abil
   return (roll.ability === undefined || roll.ability === "Combat") && /^1d20$/i.test(roll.formula.trim())
     && roll.dc !== null && roll.dc <= 1;
 }
+
+/** One line for the story and the header: "(9, 16) + 7 = 23 vs DC 12: success". */
+export function rollSummary(result: RollResult): string {
+  const modifier = result.modifier > 0 ? ` + ${result.modifier}` : result.modifier < 0 ? ` - ${Math.abs(result.modifier)}` : "";
+  const kept = /kh1|kl1/i.test(result.formula);
+  const dice = kept ? `(${result.rolls.join(", ")})` : result.rolls.join(" + ");
+  if (!/d20/i.test(result.formula) && (result.dc === null || result.dc <= 1)) {
+    return `${dice}${modifier} = ${result.total}`;  // damage or healing
+  }
+  const dc = result.dc === null ? "" : ` vs DC ${result.dc}`;
+  return `${dice}${modifier} = ${result.total}${dc}: ${result.outcome}`;
+}
