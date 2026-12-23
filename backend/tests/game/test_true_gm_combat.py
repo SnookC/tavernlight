@@ -258,7 +258,7 @@ def test_bandits_leave_the_party_for_dead_and_death_saves_decide(engine, monkeyp
         session.commit()
         assert len(dead) == 2 and party(session, campaign_id) == []
         causes = {f.cause for f in session.exec(select(FallenHero))}
-        assert causes == {"Robbed and left for dead by bandits."}
+        assert causes == {"Robbed and left for dead by a bandit."}
         assert needs_successor(session, campaign_id)
 
 
@@ -269,7 +269,7 @@ def test_wolves_kill_the_fallen(engine, monkeypatch) -> None:
         events: list[str] = []
         assert len(apply_defeat(session, encounter, events)) == 2
         session.commit()
-        assert {f.cause for f in session.exec(select(FallenHero))} == {"Killed by wolves."}
+        assert {f.cause for f in session.exec(select(FallenHero))} == {"Killed by a wolf."}
 
 
 def test_easy_style_keeps_rescue(engine) -> None:
@@ -282,3 +282,14 @@ def test_easy_style_keeps_rescue(engine) -> None:
         state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).one()
         assert state.current_location == "A place of recovery"
         assert len(party(session, campaign_id)) == 2
+
+
+def test_a_lone_killer_is_named_as_one(engine, monkeypatch) -> None:
+    script(monkeypatch, [], default=20)
+    with Session(engine) as session:
+        _campaign_id, encounter = fight(session, enemies=("wolf",), hero_hp=0, ally_hp=0)
+        events: list[str] = []
+        apply_defeat(session, encounter, events)
+        session.commit()
+        assert {f.cause for f in session.exec(select(FallenHero))} == {"Killed by a wolf."}
+        assert "The wolf finishes off the fallen." in events

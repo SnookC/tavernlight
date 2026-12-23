@@ -328,12 +328,10 @@ def _monster_target(text: str) -> tuple[str, bool]:
             continue
         word = match.group(0)
         plural = word.endswith("s") and not word.endswith("ss")
-        if word.endswith("ves"):
-            word = word[:-3] + "f"
-        elif word.endswith("ies"):
-            word = word[:-3] + "y"
-        elif plural:
-            word = word[:-1]
+        if plural:
+            # wolves -> wolf, harpies -> harpy, zombies -> zombie: keep a form the list knows.
+            forms = [word[:-3] + "f", word[:-3] + "y", word[:-1]]
+            word = next((form for form in forms if re.fullmatch(rf"(?:{words})", form)), word[:-1])
         return word.title(), plural
     return "", False
 

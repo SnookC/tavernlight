@@ -153,14 +153,20 @@ def apply_defeat(session: Session, encounter: Encounter, events: list[str]) -> l
     )
     key = _deadliest(enemy_key(item) for item in combatants if item.side == "enemy")
     fate = FATE_BY_ENEMY[key]
-    foes = PLURAL[key]
+    from dndllm26.game.combat import ENEMIES
+
+    lone = sum(1 for item in combatants if item.side == "enemy" and enemy_key(item) == key) == 1
+    foes = str(ENEMIES.get(key, {}).get("name", key)).lower() if lone else PLURAL[key]
+    some = (f"an {foes}" if foes[0] in "aeiou" else f"a {foes}") if lone else foes
+    band = PLURAL[key]  # captors take you back to the rest of their kind
     encounter.status = "defeat"
     _clear_encounter_conditions(session, encounter)
     events.append(
         {
-            "killed": f"The {foes} finish off the fallen.",
-            "captured": f"The {foes} drag the fallen away as captives.",
-            "robbed": f"The {foes} strip the fallen of everything and leave them for dead.",
+            "killed": f"The {foes} {'finishes' if lone else 'finish'} off the fallen.",
+            "captured": f"The {foes} {'drags' if lone else 'drag'} the fallen away as captives.",
+            "robbed": f"The {foes} {'strips' if lone else 'strip'} the fallen of everything and "
+            f"{'leaves' if lone else 'leave'} them for dead.",
         }[fate]
     )
     dead: list[int] = []
@@ -172,9 +178,9 @@ def apply_defeat(session: Session, encounter: Encounter, events: list[str]) -> l
             continue
         if fate == "killed" or not survives_death_saves(combatant):
             cause = {
-                "killed": f"Killed by {foes}.",
-                "captured": f"Died of wounds as a captive of the {foes}.",
-                "robbed": f"Robbed and left for dead by {foes}.",
+                "killed": f"Killed by {some}.",
+                "captured": f"Died of wounds as a captive of the {band}.",
+                "robbed": f"Robbed and left for dead by {some}.",
             }[fate]
             dead.append(character.id or 0)
             combatant.defeated = True
@@ -195,12 +201,12 @@ def apply_defeat(session: Session, encounter: Encounter, events: list[str]) -> l
     ).first()
     if state and fate != "killed":
         if fate == "captured":
-            state.current_location = f"Captive of the {foes}"
-            state.active_objective = f"Escape the {foes}."
+            state.current_location = f"Captive of the {band}"
+            state.active_objective = f"Escape the {band}."
         else:
-            state.active_objective = f"Recover from the ambush and track down the {foes}."
+            state.active_objective = f"Recover from the ambush and track down the {band}."
         facts = list(json.loads(state.facts_json))
-        facts.append(events[-1] if fate == "captured" else f"The {foes} took everything we had.")
+        facts.append(events[-1] if fate == "captured" else f"The {band} took everything we had.")
         state.facts_json = json.dumps(facts[-20:])
         session.add(state)
     session.add(encounter)

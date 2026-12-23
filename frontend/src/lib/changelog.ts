@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.85.4",
+    title: "Zombies, not zombys",
+    items: [
+      "\"We fight the zombies\" named the foes Zomby 1 and Zomby 2. Monster names now come out right (Zombie, Harpy, Wolf) for every creature in the bestiary.",
+      "A hero killed by a single foe is \"Killed by a young dragon\", not \"by young dragons\", and the fight log says the dragon finishes off the fallen. Captors are still named as a band (\"captive of the goblins\"), since that's who you'll have to escape."
+    ]
+  },
+  {
     version: "0.85.3",
     title: "New heroes start with their true AC",
     items: [

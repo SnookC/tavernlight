@@ -394,6 +394,10 @@ def test_fighting_a_named_monster_starts_a_fight_with_that_monster() -> None:
         assert result.starts, action
         assert result.enemy_keys == (key,), action
         assert result.display_names == (name,), action
+    zombies = assess_combat("We fight the zombies.", scene, known_npcs=npcs)
+    assert zombies.display_names == ("Zombie 1", "Zombie 2")
+    harpies = assess_combat("I attack the harpies.", scene, known_npcs=npcs)
+    assert harpies.display_names == ("Harpy 1", "Harpy 2")
     wolves = assess_combat("We fight the wolves.", scene, known_npcs=npcs)
     assert wolves.starts and wolves.enemy_keys == ("wolf", "wolf")
     # The model's template is kept, but a bystander in the scene never becomes the foe's name.
