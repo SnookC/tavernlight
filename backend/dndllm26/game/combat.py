@@ -57,6 +57,7 @@ from dndllm26.game.subclasses import (
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.weapons import hero_damage
+from dndllm26.game.saves import aura_bonus, dex_save_profile
 from dndllm26.game.masteries import (
     mastery_note,
     mastery_on_hit,
@@ -641,6 +642,7 @@ def start_encounter(
     assign_companion_styles(session, campaign_id)
     if assign_companion_subclasses(session, campaign_id):
         session.flush()
+    aura = aura_bonus(characters)
     for character in characters:
         primary = attack_ability(character.character_class)
         magic = item_bonuses(json.loads(character.inventory_json or "[]"))
@@ -650,6 +652,7 @@ def start_encounter(
         ward = ward_hp(path, character.level, ability_modifier(character.intelligence))
         if ward:
             fight_resources["ward_hp"] = ward
+        fight_resources["dex_save"] = dex_save_profile(character, aura=aura)
         if primary not in {"strength", "dexterity"}:
             magic["attack"] = magic["damage"] = 0
         session.add(
@@ -1722,7 +1725,14 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
-FIGHT_FLAGS = ("concentrating", "tides_used", "ward_hp", "storm", "area_spell_used")
+FIGHT_FLAGS = (
+    "concentrating",
+    "tides_used",
+    "ward_hp",
+    "storm",
+    "area_spell_used",
+    "dex_save",
+)
 CARRIED_IN_FIGHT = frozenset({*FIGHT_FLAGS, "wild_hp", "wild_beast", "wild_bite"})
 
 
@@ -2319,7 +2329,10 @@ def _con_save(session: Session, combatant: Combatant) -> int:
         character.resources_json
     ):
         bonus += proficiency_bonus(character.level)
-    return bonus
+    party = session.exec(
+        select(Character).where(Character.campaign_id == character.campaign_id)
+    ).all()
+    return bonus + aura_bonus(party)
 
 
 def begin_concentration(
@@ -2519,18 +2532,31 @@ def dragon_breath(
         targets = [item for item in targets if item.lane == "front"] or targets
     if not targets:
         return False
-    saves = {
-        item.id or index: roll_formula("1d20", random_source=dice).total + item.dexterity_modifier
-        >= dc
+    profiles = {
+        item.id or index: _resources_of(item).get("dex_save")
+        or {"bonus": item.dexterity_modifier, "evasion": False, "advantage": False}
         for index, item in enumerate(targets)
     }
+    saves = {}
+    for index, item in enumerate(targets):
+        profile = profiles[item.id or index]
+        natural = roll_formula("1d20", random_source=dice).total
+        if profile.get("advantage"):
+            natural = max(natural, roll_formula("1d20", random_source=dice).total)
+        saves[item.id or index] = natural + int(profile.get("bonus", 0)) >= dc
     damage = roll_formula(damage_dice, random_source=dice).total
     parts = []
     for index, item in enumerate(targets):
         saved = saves[item.id or index]
-        taken = damage // 2 if saved else damage
+        evasion = bool(profiles[item.id or index].get("evasion"))
+        if evasion:
+            taken = 0 if saved else damage // 2
+            note = " (dodged it all, Evasion)" if saved else " (half, Evasion)"
+        else:
+            taken = damage // 2 if saved else damage
+            note = " (dodged half)" if saved else ""
         item.current_hp = max(0, item.current_hp - taken)
-        parts.append(f"{item.name} {taken}{' (dodged half)' if saved else ''}")
+        parts.append(f"{item.name} {taken}{note}")
         if lingers and not saved and item.current_hp > 0:
             _add_condition(item, lingers)
     resources["breath_used"] = True

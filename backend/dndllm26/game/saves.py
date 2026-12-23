@@ -1,0 +1,61 @@
+"""Saving throws the way the rules have them, for the saves Tavernlight rolls.
+
+- Dexterity saves add proficiency for classes trained in them (rogue, ranger, monk, bard).
+- Evasion (rogue and monk, level 7): a made Dex save takes no damage, a failed one half.
+- Danger Sense (barbarian, level 2): Dex saves roll twice and keep the better.
+- Aura of Protection (a conscious paladin of level 6 or more): the whole party adds the
+  paladin's Charisma bonus (at least +1) to its saves.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from dndllm26.db.models import Character
+from dndllm26.game.catalog import CLASSES, ability_modifier, proficiency_bonus
+
+EVASION_CLASSES = frozenset({"Rogue", "Monk"})
+EVASION_LEVEL = 7
+AURA_LEVEL = 6
+DANGER_SENSE_LEVEL = 2
+
+
+def aura_bonus(party: Iterable[Character]) -> int:
+    """The best Aura of Protection in the party, or 0."""
+    return max(
+        (
+            max(1, ability_modifier(int(member.charisma)))
+            for member in party
+            if member.character_class == "Paladin"
+            and member.level >= AURA_LEVEL
+            and member.current_hp > 0
+        ),
+        default=0,
+    )
+
+
+def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
+    trained = "dexterity" in CLASSES.get(character.character_class, {}).get("saves", [])
+    bonus = ability_modifier(int(character.dexterity)) + aura
+    if trained:
+        bonus += proficiency_bonus(character.level)
+    return {
+        "bonus": bonus,
+        "evasion": character.character_class in EVASION_CLASSES
+        and character.level >= EVASION_LEVEL,
+        "advantage": character.character_class == "Barbarian"
+        and character.level >= DANGER_SENSE_LEVEL,
+    }
+
+
+def passive_save_features(character: Character) -> list[str]:
+    """Always-on save features, named for the GM and the hero sheet."""
+    found = []
+    if character.character_class == "Barbarian" and character.level >= DANGER_SENSE_LEVEL:
+        found.append("Danger Sense (advantage on Dex saves)")
+    if character.character_class in EVASION_CLASSES and character.level >= EVASION_LEVEL:
+        found.append("Evasion (no damage on a made Dex save, half on a failed one)")
+    if character.character_class == "Paladin" and character.level >= AURA_LEVEL:
+        bonus = max(1, ability_modifier(int(character.charisma)))
+        found.append(f"Aura of Protection (+{bonus} to the party's saves)")
+    return found

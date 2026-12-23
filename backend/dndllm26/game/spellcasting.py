@@ -134,9 +134,11 @@ def feature_summary(character: Character) -> str:
     from dndllm26.game.backgrounds import BACKGROUNDS, background_of
 
     from dndllm26.game.masteries import mastery_note
+    from dndllm26.game.saves import passive_save_features
 
     if note := mastery_note(character):
         features.append(note)
+    features.extend(passive_save_features(character))
     past = background_of(resources)
     if past:
         features.append(f"background {BACKGROUNDS[past]['name']}")

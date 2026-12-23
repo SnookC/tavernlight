@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.36.0",
+    title: "Saving throws done right",
+    items: [
+      "Dexterity saves against breath weapons and fireballs now add proficiency for rogues, rangers, monks and bards, as in the rules.",
+      "Rogues and monks get Evasion at level 7: no damage on a made Dex save and only half on a failed one. Barbarians get Danger Sense from level 2: they roll Dex saves twice and keep the better.",
+      "Paladins of level 6 or more give the whole party Aura of Protection, adding their Charisma bonus to every save while they're conscious."
+    ]
+  },
+  {
     version: "0.35.1",
     title: "A cleaner dice log",
     items: ["The Dice log no longer lists the meaningless d20 behind moves that can't fail, like dodging or changing lane, and those rolls no longer count toward natural 20s, natural 1s or the d20 average. Healing rolls show just how much they healed."]
