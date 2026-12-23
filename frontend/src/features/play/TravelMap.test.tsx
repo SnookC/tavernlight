@@ -45,3 +45,13 @@ test("one place is not a map yet", () => {
   const { container } = render(<TravelMap map={{ places: [{ name: "Lantern Gate", visits: 1, current: true }], routes: [] }} />);
   expect(container).toBeEmptyDOMElement();
 });
+
+test("head back to a place you've been: it becomes your next move", async () => {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  const { vi } = await import("vitest");
+  const onTravel = vi.fn();
+  render(<TravelMap map={journey} onTravel={onTravel} />);
+  expect(screen.queryByRole("button", { name: "Market" })).toBeNull(); // you're already there
+  await userEvent.click(screen.getByRole("button", { name: "Old Mill" }));
+  expect(onTravel).toHaveBeenCalledWith("I head to Old Mill.");
+});

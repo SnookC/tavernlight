@@ -11,7 +11,7 @@ const anchor = (x: number) => (x < WIDTH / 3 ? "start" : x > (WIDTH * 2) / 3 ? "
 const labelX = (x: number) => (x < WIDTH / 3 ? x - 10 : x > (WIDTH * 2) / 3 ? x + 10 : x);
 
 /** The places you've been and the roads between them, with you marked in gold. */
-export function TravelMap({ map }: { map: TravelMapData | undefined }) {
+export function TravelMap({ map, onTravel }: { map: TravelMapData | undefined; onTravel?: (move: string) => void }) {
   const places = map?.places ?? [];
   const routes = map?.routes ?? [];
   const points = useMemo(() => layoutMap(places.length, routes, WIDTH, HEIGHT), [places.length, routes]);
@@ -40,6 +40,12 @@ export function TravelMap({ map }: { map: TravelMapData | undefined }) {
           );
         })}
       </svg>
+      {onTravel && <div className="map-travel">
+        <span>Head to</span>
+        {places.filter((place) => !place.current).map((place) => (
+          <button key={place.name} type="button" className="chip-button" onClick={() => onTravel(`I head to ${place.name}.`)}>{place.name}</button>
+        ))}
+      </div>}
     </section>
   );
 }

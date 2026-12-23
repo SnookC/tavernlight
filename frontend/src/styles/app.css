@@ -2414,3 +2414,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .rumours-panel .panel-help { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
 .give-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
 .give-form .danger { border-color: var(--red, #e06c75); color: var(--red, #e06c75); }
+.map-travel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.map-travel > span { color: var(--muted); font-size: 12px; margin-right: 2px; }

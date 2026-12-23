@@ -390,7 +390,8 @@ export function PlayScreen({
           <div id="journal-foes" className="journal-anchor" />
           <FoesPanel foes={detail.foes_faced} atLarge={detail.foes_at_large} />
           <div id="journal-map" className="journal-anchor" />
-          <TravelMap map={detail.map} />
+          <TravelMap map={detail.map} onTravel={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
+            : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           <div id="journal-log" className="journal-anchor" />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}
