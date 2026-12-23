@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.75.1",
+    title: "A plainer Journal",
+    items: [
+      "Progress reads \"1 milestone to level 2 (0 earned)\" instead of \"Milestones: 0 · level 2 at 1\".",
+      "The Timeline names who spoke in plain words (You, Game Master, Dice, Rules), and Story so far no longer lists the same entry twice in a row."
+    ]
+  },
+  {
     version: "0.75.0",
     title: "Take back my move",
     items: [

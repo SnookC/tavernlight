@@ -141,3 +141,16 @@ def test_the_worker_never_competes_with_a_game_being_played(engine) -> None:
         _play(session, busy, 2, minutes_ago=0)
     worker = ChronicleWorker(engine, Writer())  # type: ignore[arg-type]
     assert asyncio.run(worker.run_once()) is False
+
+
+def test_an_entry_that_only_repeats_the_one_before_is_not_shown_twice(engine) -> None:
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.chronicle import chronicle_entries
+    from tests.game.party import make_party
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        for text in ("You reach the gate.", "You reach the gate.", "Mara lets you in."):
+            add_event(session, cid, "chronicle_entry", {"text": text})
+        session.commit()
+        assert chronicle_entries(session, cid) == ["You reach the gate.", "Mara lets you in."]

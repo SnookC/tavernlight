@@ -618,6 +618,13 @@ function SceneViewport({
   );
 }
 
+function timelineName(speaker: string): string {
+  if (speaker === "DM") return "Game Master";
+  if (speaker === "Roll") return "Dice";
+  if (speaker === "System") return "Rules";
+  return speaker === "Player" ? "You" : speaker;
+}
+
 function speakerName(speaker: string): string {
   if (speaker === "DM") return "The Game Master";
   if (speaker === "Player") return "You";
@@ -1449,7 +1456,7 @@ function AdventureLog({
           >
             <span>
               {turn.speaker === "DM" && <CheckCircle2 size={15} aria-hidden="true" />}
-              {turn.speaker}
+              {timelineName(turn.speaker)}
             </span>
             <p>{expandedId === turn.id ? turn.content : summariseTurn(turn.content)}</p>
           </button>
@@ -1461,7 +1468,7 @@ function AdventureLog({
             onClick={() => setExpandedId(expandedId === "draft" ? null : "draft")}
             aria-expanded={expandedId === "draft"}
           >
-            <span>DM · generating</span>
+            <span>Game Master · writing</span>
             <p>{draft}</p>
           </button>
         )}

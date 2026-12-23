@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { milestoneLabel } from "./milestones";
 
-test("progress counts toward the next level all the way to ten", () => {
-  expect(milestoneLabel(0)).toBe("Milestones: 0 · level 2 at 1");
-  expect(milestoneLabel(6)).toBe("Milestones: 6 · level 6 at 8");
-  expect(milestoneLabel(15)).toBe("Milestones: 15 · level 10 at 16");
-  expect(milestoneLabel(16)).toBe("Milestones: 16 · top level reached");
+test("progress counts toward the next level all the way to ten, in plain words", () => {
+  expect(milestoneLabel(0)).toBe("1 milestone to level 2 (0 earned)");
+  expect(milestoneLabel(6)).toBe("2 milestones to level 6 (6 earned)");
+  expect(milestoneLabel(15)).toBe("1 milestone to level 10 (15 earned)");
+  expect(milestoneLabel(16)).toBe("Top level reached (16 milestones)");
 });

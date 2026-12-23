@@ -72,14 +72,16 @@ promises, debts, enemies and open mysteries. No dice, numbers or game mechanics.
 
 
 def chronicle_entries(session: Session, campaign_id: int) -> list[str]:
-    return [
-        str(json.loads(payload).get("text", ""))
-        for payload in session.exec(
-            select(GameEvent.payload_json)
-            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "chronicle_entry")
-            .order_by(GameEvent.id)  # type: ignore[arg-type]
-        ).all()
-    ]
+    entries: list[str] = []
+    for payload in session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "chronicle_entry")
+        .order_by(GameEvent.id)  # type: ignore[arg-type]
+    ).all():
+        text = str(json.loads(payload).get("text", ""))
+        if text and (not entries or entries[-1].casefold() != text.casefold()):
+            entries.append(text)  # a model that repeats itself shouldn't fill the story twice
+    return entries
 
 
 async def write_chronicle(session: Session, models: ModelService, campaign_id: int) -> bool:

@@ -392,7 +392,7 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getByText("Rescue Sildar")).toBeInTheDocument();
     expect(screen.getByText("Find Cragmaw Castle")).toBeInTheDocument();
     expect(screen.getByText("Completed: Open the Gate")).toBeInTheDocument();
-    expect(screen.getByText("Milestones: 1 · level 3 at 2")).toBeInTheDocument();
+    expect(screen.getByText("1 milestone to level 3 (1 earned)")).toBeInTheDocument();
   });
 
   test("the Journal lists the people you've met and how they feel about you", () => {
@@ -859,4 +859,15 @@ test("calling it a night shows tonight's tally", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Call it a night/ }));
   expect(onCallItANight).toHaveBeenCalled();
   expect(await screen.findByRole("heading", { name: "Tonight at the table" })).toBeInTheDocument();
+});
+
+test("the timeline names who spoke in plain words", () => {
+  const answered = { ...detail, turns: [
+    { id: 1, campaign_id: 1, speaker: "Player" as const, content: "I knock.", created_at: "2026-08-21T00:00:00Z" },
+    { id: 2, campaign_id: 1, speaker: "DM" as const, content: "The gate creaks.", created_at: "2026-08-21T00:00:00Z" }
+  ] };
+  renderScreen(null, false, {}, "journal", answered);
+  const log = screen.getByRole("button", { name: /You I knock\./ });
+  expect(log).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Game Master The gate creaks\./ })).toBeInTheDocument();
 });
