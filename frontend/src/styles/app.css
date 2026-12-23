@@ -2345,3 +2345,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .foes-at-large { margin: 8px 0; padding: 8px 10px; border: 1px solid #e07a6a55; border-radius: 8px; }
 .foes-at-large strong { color: #e07a6a; font-size: 13px; }
 .foes-at-large ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+
+.action-edge { color: #e07a6a; font-weight: 650; }
+.action-edge[data-good="yes"] { color: var(--teal); }

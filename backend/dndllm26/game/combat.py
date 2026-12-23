@@ -588,6 +588,15 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         "resource": resource_label,
                         **({"slot_levels": slot_levels} if len(slot_levels) > 1 else {}),
                         **({"bonus": True} if action_id in BONUS_ACTIONS else {}),
+                        **(
+                            {"edge": edge}
+                            if (
+                                edge := attack_edge(
+                                    action_id, definition, character, protagonist, combatants
+                                )
+                            )
+                            else {}
+                        ),
                     }
                 )
     summary = None
@@ -2646,6 +2655,42 @@ def companion_potion(session: Session, actor: Combatant, events: list[str]) -> b
         f"(+{healed} HP)."
     )
     return True
+
+
+def attack_edge(
+    action_id: str,
+    definition: dict,
+    character: Character,
+    hero: Combatant,
+    everyone: Sequence[Combatant],
+) -> str:
+    """What will tilt this attack before it's rolled: 'Advantage: Vex', 'Disadvantage: ...'."""
+    if definition.get("kind") != "attack":
+        return ""
+    good = ""
+    if "hidden" in _conditions(hero):
+        good = "Hiding"
+    elif action_id in VEX_ATTACKS and "vexing" in _conditions(hero):
+        good = "Vex"
+    elif action_id == "reckless_attack":
+        good = "Reckless"
+    bad = (
+        "Shooting in melee"
+        if action_id in {"weapon_attack", "sneak_attack"}
+        and is_ranged(character)
+        and hero.lane == "front"
+        and any(
+            item.side == "enemy" and item.lane == "front" and not item.defeated for item in everyone
+        )
+        else ""
+    )
+    if good and bad:
+        return "Advantage and disadvantage cancel out"
+    if good:
+        return f"Advantage: {good}"
+    if bad:
+        return f"Disadvantage: {bad}"
+    return ""
 
 
 def attacks_for(actor: Combatant) -> int:

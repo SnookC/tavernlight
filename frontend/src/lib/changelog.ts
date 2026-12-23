@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.50.2",
+    title: "Know your odds",
+    items: ["Attack buttons now say beforehand if the roll will have advantage (hiding, Vex, Reckless) or disadvantage (shooting with a foe in your face), or that the two cancel out."]
+  },
+  {
     version: "0.50.1",
     title: "Companions drink their potions",
     items: ["A companion down to a quarter of their HP now drinks a healing potion from their own pack (the greater kind first) as a bonus action, and still fights that turn."]

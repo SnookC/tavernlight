@@ -1131,6 +1131,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {} }: {
                 action.slot_levels && action.slot_levels.length > 1 ? (slotChoice[action.id] ?? null) : null)}>
               <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
               <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
+              {action.edge && <small className="action-edge" data-good={action.edge.startsWith("Advantage:") ? "yes" : undefined}>{action.edge}</small>}
               {targetName && <small className="action-target">Target: {targetName}</small>}
             </button>
           </div>;

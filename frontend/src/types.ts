@@ -363,6 +363,8 @@ export type CombatActionOption = {
   description: string;
   resource: string | null;
   slot_levels?: number[];
+  bonus?: boolean;
+  edge?: string;
 };
 
 export type Encounter = {

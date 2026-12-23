@@ -75,3 +75,13 @@ test("a spell can be cast with a higher slot", () => {
   fireEvent.click(screen.getByRole("button", { name: /Magic Missile/ }));
   expect(onAct).toHaveBeenCalledWith(3, "magic_missile", 11, null, 3);
 });
+
+test("an attack shows what will tilt its roll", () => {
+  const tilted: Encounter = {
+    ...encounter,
+    legal_actions: [{ id: "weapon_attack", label: "Weapon Attack", requires_target: true, target_type: "enemy",
+      description: "Attack", resource: null, edge: "Disadvantage: Shooting in melee" }]
+  };
+  render(<EncounterPanel encounter={tilted} disabled={false} onAct={vi.fn(async () => undefined)} />);
+  expect(screen.getByText("Disadvantage: Shooting in melee")).toBeInTheDocument();
+});
