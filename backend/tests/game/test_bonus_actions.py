@@ -97,3 +97,11 @@ def test_action_surge_gives_two_more_actions_this_turn(engine) -> None:
         detail = encounter_detail(session, encounter.campaign_id)
         if detail and detail["status"] == "active":
             assert detail["round_number"] == round_before + 1
+
+
+def test_rage_is_not_offered_while_already_raging(engine) -> None:
+    with Session(engine) as session:
+        encounter, me = _fight(session, "Barbarian", level=1)
+        _act(session, encounter, "rage", "rage-once")
+        detail = encounter_detail(session, encounter.campaign_id)
+        assert "rage" not in {a["id"] for a in detail["legal_actions"]}

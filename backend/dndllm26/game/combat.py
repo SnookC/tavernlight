@@ -492,6 +492,13 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     and protagonist.current_hp >= protagonist.max_hp
                 ):
                     continue
+                if (
+                    definition.get("kind") == "condition"
+                    and definition.get("target") == "self"
+                    and str(definition.get("condition")) in _conditions(protagonist)
+                    and action_id != "dodge"
+                ):
+                    continue  # already raging, shielded, in beast form...
                 if action_id == "turn_undead" and not any(
                     item.side == "enemy" and not item.defeated and enemy_key(item) in UNDEAD
                     for item in combatants

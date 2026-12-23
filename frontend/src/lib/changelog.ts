@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.47.1",
+    title: "No wasted buffs",
+    items: ["Rage, Mage Armor, Shield and other effects you put on yourself are no longer offered again while they're already on you, so you can't waste a use or a slot by accident."]
+  },
+  {
     version: "0.47.0",
     title: "Shove",
     items: ["Everyone can now Shove in a fight: an Athletics check to knock a foe prone. Until it climbs back up on its turn, everyone hits it more easily and a rogue gets a Sneak Attack opening. Giants, trolls, dragons and other huge foes are too big to shove."]
