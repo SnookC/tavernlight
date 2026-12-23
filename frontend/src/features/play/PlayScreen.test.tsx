@@ -443,6 +443,15 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onSetHeroGoal).toHaveBeenCalledWith("Find Tam");
   });
 
+  test("the Journal has quick jumps to its sections", () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    renderScreen(null, false, {}, "journal", detail);
+    const jumps = screen.getByRole("navigation", { name: "Journal sections" });
+    fireEvent.click(within(jumps).getByRole("button", { name: "Foes" }));
+    expect(scrolled).toHaveBeenCalled();
+  });
+
   test("the latest scene can be told again", () => {
     const onRetell = vi.fn(async () => undefined);
     const answered = { ...detail, turns: [

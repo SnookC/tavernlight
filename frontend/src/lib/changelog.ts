@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.70.4",
+    title: "Find your way around the Journal",
+    items: ["The Journal has grown, so there's now a row of quick jumps at the top (World, Your table, Story, Foes, Map, Log) that stays in view as you scroll."]
+  },
+  {
     version: "0.70.3",
     title: "Back up now",
     items: ["Settings → Backups has a new Back up now button: keep a copy of your save whenever you like, say before a risky choice. The last ten you make are kept, alongside the daily copies."]

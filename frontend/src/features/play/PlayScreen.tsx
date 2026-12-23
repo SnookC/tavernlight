@@ -338,23 +338,30 @@ export function PlayScreen({
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
+        <JournalJumps />
         <div className="journal-stack">
+          <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson} />
+          <div id="journal-table" className="journal-anchor" />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
           <WishesPanel more={detail.wanted_more ?? ""} goal={detail.hero_goal ?? ""}
             onSaveMore={onSetWantedMore} onSaveGoal={onSetHeroGoal} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
+          <div id="journal-story" className="journal-anchor" />
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />
           <TallyPanel tally={detail.tally} />
           <DeedsPanel deeds={detail.deeds} />
           <DiceLogPanel log={detail.dice_log} />
+          <div id="journal-foes" className="journal-anchor" />
           <FoesPanel foes={detail.foes_faced} atLarge={detail.foes_at_large} />
+          <div id="journal-map" className="journal-anchor" />
           <TravelMap map={detail.map} />
+          <div id="journal-log" className="journal-anchor" />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}
             onLoadOlder={onLoadOlderTurns} />
@@ -912,6 +919,23 @@ function NotesPanel({ value, onSave }: { value: string; onSave?: (text: string) 
       </label>
       <button type="button" disabled={text === value} onClick={() => void onSave(text)}>Save notes</button>
     </section>
+  );
+}
+
+const JOURNAL_SECTIONS: [string, string][] = [
+  ["journal-world", "World"], ["journal-table", "Your table"], ["journal-story", "Story"],
+  ["journal-foes", "Foes"], ["journal-map", "Map"], ["journal-log", "Log"]
+];
+
+/** Quick jumps down the long Journal. */
+function JournalJumps() {
+  return (
+    <nav className="journal-jumps" aria-label="Journal sections">
+      {JOURNAL_SECTIONS.map(([id, label]) => (
+        <button key={id} type="button" className="chip-button"
+          onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{label}</button>
+      ))}
+    </nav>
   );
 }
 

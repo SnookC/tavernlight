@@ -2383,3 +2383,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .hero-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: center top; border: 1px solid var(--line); }
 .portrait-actions { display: flex; gap: 12px; }
 .portrait-actions .link-button { display: inline-flex; align-items: center; gap: 4px; }
+.journal-jumps { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 10px; background: var(--mantle); }
+.chip-button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--mantle); color: var(--text); font-size: 12px; cursor: pointer; }
+.chip-button:hover { border-color: var(--gold); }
+.journal-anchor { scroll-margin-top: 56px; height: 0; margin-bottom: -12px; }
