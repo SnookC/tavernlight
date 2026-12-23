@@ -871,3 +871,11 @@ test("the timeline names who spoke in plain words", () => {
   expect(log).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Game Master The gate creaks\./ })).toBeInTheDocument();
 });
+
+test("following a rumour fills in the next move", async () => {
+  const onSetAction = vi.fn();
+  renderScreen(null, false, {}, "journal", { ...detail, rumours: ["Smugglers use the old lighthouse."] },
+    { onListenRumours: vi.fn(async () => undefined), onSetAction });
+  await userEvent.click(screen.getByRole("button", { name: "Follow: Smugglers use the old lighthouse." }));
+  expect(onSetAction).toHaveBeenCalledWith("I look into the rumour: Smugglers use the old lighthouse.");
+});

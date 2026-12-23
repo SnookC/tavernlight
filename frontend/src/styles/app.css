@@ -2406,3 +2406,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .night-section h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .night-section ul { margin: 0; padding-left: 18px; }
 .night-section p { margin: 0; }
+.party details > summary { padding: 5px 0; font-size: 14px; }
+.party details[open] > summary { margin-bottom: 4px; }
+.rumour-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.rumour-list li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }
+.rumour-list li .link-button { justify-self: start; }
+.rumours-panel .panel-help { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }

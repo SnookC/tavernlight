@@ -671,6 +671,20 @@ async def ask_the_gm(
     return {"answer": await ask_gm(session, resources.models, campaign_id, payload.question)}
 
 
+@router.post("/{campaign_id}/rumours")
+async def listen_for_rumours(
+    campaign_id: int,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, list[str]]:
+    """Three leads the hero could chase, heard where they stand. The story doesn't move."""
+    from dndllm26.game.rumours import hear_rumours
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"rumours": await hear_rumours(session, resources.models, campaign_id)}
+
+
 @router.post("/{campaign_id}/recap")
 async def session_recap(
     campaign_id: int,

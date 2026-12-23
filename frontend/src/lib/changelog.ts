@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.76.0",
+    title: "Rumours",
+    items: [
+      "Need a lead? Listen for rumours in the Journal: the GM offers three things you could chase around where you are (a paying job, a danger or mystery, something tied to your story), now and then one hinting at your hero's own goal. Follow this puts it in your next move, ready to change. Rumours can be wrong, and the GM keeps them in mind.",
+      "The Party sheet calls your character \"your hero\" and its sections are easier to click."
+    ]
+  },
+  {
     version: "0.75.1",
     title: "A plainer Journal",
     items: [

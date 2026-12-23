@@ -606,6 +606,16 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const listenRumours = useCallback(async () => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/rumours`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const setNotes = useCallback(async (text: string) => {
     if (!campaignId) return;
     try {
@@ -758,6 +768,7 @@ export function useCampaignPlay(
     give,
     callItANight,
     takeBack,
+    listenRumours,
     setWantedMore,
     setHeroGoal,
     uploadPortrait,

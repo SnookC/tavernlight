@@ -434,6 +434,7 @@ class CampaignDetailOut(BaseModel):
     portraits: dict[str, int] = {}
     wanted_more: str = ""
     hero_goal: str = ""
+    rumours: list[str] = []
     features: dict[str, list[str]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

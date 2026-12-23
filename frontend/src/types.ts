@@ -139,6 +139,7 @@ export type CampaignDetail = {
   avoid?: string;
   wanted_more?: string;
   hero_goal?: string;
+  rumours?: string[];
   notes?: string;
 };
 

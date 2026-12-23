@@ -318,6 +318,7 @@ def build_campaign_context(
             avoid=avoided_topics(session, campaign_id),
             wanted_more=wanted_more(session, campaign_id),
             hero_goal=hero_goal(session, campaign_id),
+            rumours=tuple(_rumours(session, campaign_id)),
             trouble=trouble_pending(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
@@ -660,6 +661,7 @@ def campaign_detail(
         "avoid": avoided_topics(session, campaign_id),
         "wanted_more": wanted_more(session, campaign_id),
         "hero_goal": hero_goal(session, campaign_id),
+        "rumours": _rumours(session, campaign_id),
         "notes": player_notes(session, campaign_id),
         "clock": {
             **dict(zip(("day", "time"), current_time(session, campaign_id), strict=True)),
@@ -710,3 +712,9 @@ def campaign_detail(
             "limit": turn_limit,
         },
     }
+
+
+def _rumours(session: Session, campaign_id: int) -> list[str]:
+    from dndllm26.game.rumours import current_rumours
+
+    return current_rumours(session, campaign_id)

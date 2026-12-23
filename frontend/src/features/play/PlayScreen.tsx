@@ -27,6 +27,7 @@ import { revealedView } from "./reveal";
 import { InventoryGrid } from "../../components/InventoryGrid";
 import { GiveForm } from "./GiveForm";
 import { NightDialog, type NightTally } from "./NightDialog";
+import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
@@ -104,6 +105,7 @@ export function PlayScreen({
   onSetOrders,
   onGive,
   onCallItANight,
+  onListenRumours,
   onUploadPortrait,
   onRemovePortrait,
   onLoadRevive,
@@ -162,6 +164,7 @@ export function PlayScreen({
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
   onCallItANight?: () => Promise<NightTally | undefined>;
+  onListenRumours?: () => Promise<void>;
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
@@ -366,6 +369,9 @@ export function PlayScreen({
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson} />
+          {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+            onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           <div id="journal-table" className="journal-anchor" />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} onClear={onClearAsked} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
@@ -842,7 +848,6 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
-  onCallItANight?: () => Promise<NightTally | undefined>;
   features?: Record<string, string[]>;
   skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
@@ -887,7 +892,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             <p>
               Level {character.level} {character.ancestry} {character.character_class}
               {pathName(paths, character.character_class, character.resources_json) &&
-                ` (${pathName(paths, character.character_class, character.resources_json)})`} · {character.role}
+                ` (${pathName(paths, character.character_class, character.resources_json)})`} · {character.role === "protagonist" ? "your hero" : character.role}
             </p>
             {character.role === "protagonist" && character.level >= 3 && onChooseSubclass && paths[character.character_class] &&
               !pathName(paths, character.character_class, character.resources_json) && (
