@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.27.5",
+    title: "Smarter companions",
+    items: ["Companions now fight like their class. Barbarians rage (and hit harder), hurt fighters catch a Second Wind, clerics and paladins open a fight with Bless, paladins smite big foes, and wizards, sorcerers, druids and clerics hit a crowd of three or more with their biggest area spell, once per fight."]
+  },
+  {
     version: "0.27.4",
     title: "Weather in fights and the whole fight log",
     items: [

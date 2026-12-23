@@ -1,0 +1,122 @@
+"""Companions fight like their class: barbarians rage, fighters catch their breath, clerics bless,
+paladins smite big foes, and casters open on a crowd with their biggest area spell."""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character, Combatant
+from dndllm26.game.catalog import normalise_resources
+from dndllm26.game.combat import companion_tactics, paladin_smite, start_encounter
+from tests.game.party import make_party
+
+
+class Fours:
+    def randint(self, _low: int, high: int) -> int:
+        return min(4, high)
+
+
+def _party_with(session, klass: str, level: int, foes=("bandit",)):
+    campaign_id = make_party(session, companions=1)
+    ally = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role != "protagonist"
+        )
+    ).one()
+    ally.character_class, ally.level = klass, level
+    ally.max_hp = ally.current_hp = 40
+    ally.resources_json = json.dumps(normalise_resources(klass, level, {}))
+    for member in session.exec(select(Character).where(Character.campaign_id == campaign_id)).all():
+        member.level = level
+        session.add(member)
+    session.add(ally)
+    session.commit()
+    encounter = start_encounter(session, campaign_id, list(foes))
+    session.commit()
+    fighters = session.exec(select(Combatant).where(Combatant.encounter_id == encounter.id)).all()
+    me = next(c for c in fighters if c.character_id == ally.id)
+    return encounter, me, fighters
+
+
+def test_a_barbarian_companion_rages_and_still_attacks(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Barbarian", 3)
+        events: list[str] = []
+        used_turn = companion_tactics(session, encounter, me, fighters, events)
+        assert used_turn is False  # raging is a bonus action: the attack still comes
+        assert "raging" in json.loads(me.conditions_json)
+        assert json.loads(me.resources_json)["class_uses"]["rage"] == 1
+        assert any("rage" in e.casefold() for e in events)
+
+
+def test_a_hurt_fighter_companion_catches_a_second_wind(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Fighter", 3)
+        me.current_hp = 10
+        events: list[str] = []
+        assert companion_tactics(session, encounter, me, fighters, events) is False
+        assert me.current_hp > 10
+        assert any("Second Wind" in e for e in events)
+
+
+def test_a_cleric_companion_blesses_the_party_in_round_one(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(session, "Cleric", 3)
+        events: list[str] = []
+        assert companion_tactics(session, encounter, me, fighters, events) is True
+        party = [c for c in fighters if c.side == "party"]
+        assert all("blessed" in json.loads(c.conditions_json) for c in party)
+        assert json.loads(me.resources_json)["concentrating"]["label"] == "Bless"
+        # Not again while it holds.
+        assert companion_tactics(session, encounter, me, fighters, []) is False
+
+
+def test_a_wizard_companion_opens_on_a_crowd_with_fireball(engine) -> None:
+    with Session(engine) as session:
+        encounter, me, fighters = _party_with(
+            session, "Wizard", 5, foes=("goblin", "goblin", "goblin")
+        )
+        events: list[str] = []
+        assert companion_tactics(session, encounter, me, fighters, events) is True
+        assert any("Fireball" in e for e in events)
+        assert json.loads(me.resources_json)["spell_slots"]["3"] == 1
+        # Once a fight is enough.
+        assert companion_tactics(session, encounter, me, fighters, []) is False
+
+
+def test_paladins_smite_only_big_foes() -> None:
+    paladin = Combatant(
+        encounter_id=1,
+        name="Sir Bram",
+        side="party",
+        initiative=1,
+        max_hp=40,
+        current_hp=40,
+        armor_class=18,
+        resources_json=json.dumps({"spell_slots": {"1": 2}}),
+    )
+    ogre = Combatant(
+        encounter_id=1,
+        name="Ogre",
+        side="enemy",
+        initiative=1,
+        max_hp=59,
+        current_hp=59,
+        armor_class=11,
+    )
+    rat = Combatant(
+        encounter_id=1,
+        name="Rat",
+        side="enemy",
+        initiative=1,
+        max_hp=7,
+        current_hp=7,
+        armor_class=12,
+    )
+    events: list[str] = []
+    assert paladin_smite("Paladin", paladin, ogre, events, dice=Fours()) == 8  # 2d8 at all 4s
+    assert json.loads(paladin.resources_json)["spell_slots"]["1"] == 1
+    assert paladin_smite("Paladin", paladin, rat, [], dice=Fours()) == 0
+    assert paladin_smite("Fighter", paladin, ogre, [], dice=Fours()) == 0

@@ -1376,6 +1376,10 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             continue
         if actor.side == "party" and companion_heals(session, actor, party, events):
             continue
+        if actor.side == "party" and companion_tactics(
+            session, encounter, actor, combatants, events
+        ):
+            continue
         if (
             actor.side == "enemy"
             and enemy_key(actor) == "mage"
@@ -1427,6 +1431,9 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 target, roll_formula(actor.damage_formula).total + minotaur_charge(actor, events)
             )
             if actor.side == "party" and target.side == "enemy":
+                if "raging" in _conditions(actor):
+                    damage += 2
+                damage += paladin_smite(_character_class(session, actor), actor, target, events)
                 damage += companion_path_bonus(
                     actor,
                     _character_class(session, actor),
@@ -1600,7 +1607,7 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
-FIGHT_FLAGS = ("concentrating", "tides_used", "ward_hp", "storm")
+FIGHT_FLAGS = ("concentrating", "tides_used", "ward_hp", "storm", "area_spell_used")
 CARRIED_IN_FIGHT = frozenset({*FIGHT_FLAGS, "wild_hp", "wild_beast", "wild_bite"})
 
 
@@ -1715,6 +1722,128 @@ def _party_snuck_up(session: Session, campaign_id: int) -> bool:
         )
     ).all()
     return len(moves_since) <= 1  # the sneak, then at most the move that starts the fight
+
+
+AREA_PRIORITY = (
+    "cone_of_cold",
+    "ice_storm",
+    "fireball",
+    "lightning_bolt",
+    "spirit_guardians",
+    "call_lightning",
+    "shatter",
+    "spike_growth",
+    "burning_hands",
+    "thunderwave",
+)
+SMITE_WORTHY_HP = 40
+
+
+def companion_tactics(
+    session: Session,
+    encounter: Encounter,
+    actor: Combatant,
+    combatants: list[Combatant],
+    events: list[str],
+) -> bool:
+    """A companion's class moves. True if it spent its turn on one (no attack follows)."""
+    character = session.get(Character, actor.character_id) if actor.character_id else None
+    if character is None or character.role == "protagonist" or actor.current_hp <= 0:
+        return False
+    klass = character.character_class
+    resources = normalise_resources(klass, character.level, _resources_of(actor))
+    uses = resources.setdefault("class_uses", {})
+    party = [item for item in combatants if item.side == "party" and not item.defeated]
+    foes = [item for item in combatants if item.side == "enemy" and not item.defeated]
+
+    def save() -> None:
+        actor.resources_json = character.resources_json = json.dumps(resources)
+        session.add(actor)
+        session.add(character)
+
+    # Bonus actions first: they don't use up the attack.
+    if klass == "Barbarian" and "raging" not in _conditions(actor) and int(uses.get("rage", 0)) > 0:
+        uses["rage"] = int(uses["rage"]) - 1
+        _add_condition(actor, "raging")
+        save()
+        events.append(f"{actor.name} flies into a rage.")
+    if (
+        klass == "Fighter"
+        and actor.current_hp * 2 < actor.max_hp
+        and int(uses.get("second_wind", 0)) > 0
+    ):
+        uses["second_wind"] = int(uses["second_wind"]) - 1
+        healed = min(actor.max_hp - actor.current_hp, roll_formula(f"1d10+{character.level}").total)
+        actor.current_hp += healed
+        save()
+        events.append(f"{actor.name} catches a Second Wind and recovers {healed} HP.")
+    # Actions: bless the party at the start, or blast a crowd once.
+    if (
+        klass in {"Cleric", "Paladin"}
+        and encounter.round_number <= 1
+        and len(party) >= 2
+        and "bless" in CLASSES[klass]["actions"]
+        and not resources.get("concentrating")
+    ):
+        slot = slot_for(resources.get("spell_slots", {}), "1")
+        if slot:
+            resources["spell_slots"][slot] -= 1
+            for member in party:
+                _add_condition(member, "blessed")
+                session.add(member)
+            save()
+            begin_concentration(actor, "Bless", "blessed", party, combatants, events)
+            resources = _resources_of(actor)
+            character.resources_json = actor.resources_json
+            events.append(f"{actor.name} casts Bless over the party.")
+            return True
+    if len(foes) >= 3 and not resources.get("area_spell_used"):
+        for spell in AREA_PRIORITY:
+            definition = COMBAT_ACTIONS.get(spell, {})
+            if spell not in CLASSES[klass]["actions"]:
+                continue
+            if int(definition.get("min_level") or 1) > character.level:
+                continue
+            slot = slot_for(resources.get("spell_slots", {}), str(definition.get("spell_level", 1)))
+            if not slot:
+                continue
+            resources["spell_slots"][slot] -= 1
+            resources["area_spell_used"] = True
+            damage = max(1, roll_formula(str(definition["damage"])).total)
+            for foe in foes if definition.get("kind") == "area_damage" else foes[:1]:
+                foe.current_hp = max(0, foe.current_hp - damage)
+                foe.defeated = foe.current_hp == 0
+                _remove_condition(foe, "sleeping")
+                if spell in FIRE_ACTIONS and not foe.defeated:
+                    _add_condition(foe, "burned")
+                session.add(foe)
+            save()
+            events.append(f"{actor.name} casts {definition['label']} for {damage} damage.")
+            _settle_if_decided(session, encounter, events)
+            return True
+    return False
+
+
+def paladin_smite(
+    character_class: str,
+    actor: Combatant,
+    target: Combatant,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> int:
+    """A paladin companion spends a slot on Divine Smite, but only against a big foe."""
+    if character_class != "Paladin" or target.max_hp < SMITE_WORTHY_HP:
+        return 0
+    resources = _resources_of(actor)
+    slot = slot_for(resources.get("spell_slots", {}), "1")
+    if not slot:
+        return 0
+    resources["spell_slots"][slot] -= 1
+    actor.resources_json = json.dumps(resources)
+    extra = roll_formula("2d8", random_source=dice).total
+    events.append(f"{actor.name} smites with holy light for {extra} more.")
+    return extra
 
 
 def companion_path_bonus(
