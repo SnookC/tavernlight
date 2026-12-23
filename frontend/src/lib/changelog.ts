@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.86.0",
+    title: "Ancestries matter",
+    items: [
+      "Halflings are Lucky: a natural 1 on your d20, in a check or an attack, is rolled again and the new roll stands. The roll result in the story says so.",
+      "Half-orcs have Relentless Endurance: the first time a blow drops one to 0 HP they stay up with 1 instead, once until a long rest. Companions too.",
+      "Tieflings take half damage from fire (dragon fire, hell hounds, a mage's fireball) and dwarves from poison (a green dragon's breath).",
+      "Ancestry traits show on the Party sheet and in the downloaded character sheet.",
+      "Grapple now names only the foes that aren't already held, like Hold Person and Shove."
+    ]
+  },
+  {
     version: "0.85.4",
     title: "Zombies, not zombys",
     items: [

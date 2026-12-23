@@ -40,6 +40,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.help_action import helper_in
+from dndllm26.game.ancestry import kept_d20, lucky
 from dndllm26.game.road import check_note, is_travel, trouble_check
 from dndllm26.game.campaigns import (
     add_event,
@@ -1003,6 +1004,24 @@ def prepare_roll_resolution(
                 natural = kept
             else:
                 natural = dice.rolls[0] if dice.rolls else 0
+            hero = session.exec(
+                select(Character).where(
+                    Character.campaign_id == campaign_id, Character.role == "protagonist"
+                )
+            ).first()
+            rerolled, lucky_note = lucky(
+                hero.ancestry if hero else "", dice.formula, list(dice.rolls), random_source
+            )
+            if lucky_note:
+                was = natural
+                natural = kept_d20(dice.formula, rerolled)
+                dice = RollResult(
+                    formula=dice.formula,
+                    rolls=rerolled,
+                    modifier=dice.modifier,
+                    total=dice.total - was + natural,
+                )
+                roll_note += f" ({lucky_note})"
             if (
                 pending.purpose != "combat_action"
                 and dice.rolls

@@ -55,6 +55,7 @@ from dndllm26.game.subclasses import (
     ward_hp,
     wild_shape_hp,
 )
+from dndllm26.game.ancestry import relentless_endurance
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.weapons import (
     hero_damage,
@@ -971,6 +972,7 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             target.current_hp = max(0, target.current_hp - damage)
             events.append(hit_line(actor.name, target.name, damage))
+            relentless_endurance(session, target, events)
             session.add(target)
             if target.character_id:
                 character = session.get(Character, target.character_id)
@@ -1955,6 +1957,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     events.append(f"{item.name}'s bear spirit takes half of it.")
                 if lost:
                     concentration_check(item, lost, _con_save(session, item), combatants, events)
+            for item in party:
+                relentless_endurance(session, item, events)
             for item in combatants:
                 session.add(item)
             for item in party:
@@ -2109,6 +2113,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                         f"{target.name} knocks the missile aside, taking {deflected} less (Deflect Missiles)."
                     )
                 if target.side == "party":
+                    relentless_endurance(session, target, events)
                     concentration_check(
                         target, damage, _con_save(session, target), combatants, events
                     )
@@ -3585,6 +3590,17 @@ BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
 }
 
 
+BLAST_ELEMENT = {
+    "young_dragon": "fire",
+    "young_white_dragon": "cold",
+    "young_blue_dragon": "lightning",
+    "young_green_dragon": "poison",
+    "young_black_dragon": "acid",
+    "mage": "fire",
+    "hell_hound": "fire",
+}
+
+
 def dragon_breath(
     actor: Combatant,
     party: list[Combatant],
@@ -3644,6 +3660,10 @@ def dragon_breath(
         else:
             taken = damage // 2 if saved else damage
             note = " (dodged half)" if saved else ""
+        element = BLAST_ELEMENT.get(enemy_key(actor))
+        if element and element in (profiles[item.id or index].get("resist") or []) and taken:
+            taken //= 2
+            note += f" (resists {element})"
         item.current_hp = max(0, item.current_hp - taken)
         parts.append(f"{item.name} {taken}{note}")
         if lingers and not saved and item.current_hp > 0:
@@ -4203,6 +4223,7 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
                 elif target.current_hp == 0:
                     target.death_successes = target.death_failures = 0
                 events.append(hit_line(actor.name, target.name, damage))
+                relentless_endurance(session, target, events)
                 character = (
                     session.get(Character, target.character_id) if target.character_id else None
                 )
@@ -4428,6 +4449,7 @@ def _fitting_targets(action_id: str, combatants: Sequence[Combatant]) -> list[in
     fits: dict[str, Callable[[Combatant], bool]] = {
         "hold_person": lambda foe: enemy_key(foe) in _PEOPLE,
         "shove": lambda foe: shove_dc(foe) is not None,
+        "grapple": lambda foe: shove_dc(foe) is not None and "grappled" not in _conditions(foe),
     }
     test = fits.get(action_id)
     if test is None:

@@ -182,3 +182,25 @@ def test_a_hero_making_death_saves_is_not_hurried_to_defeat_by_looking(engine) -
         session.commit()
         encounter_detail(session, encounter.campaign_id)
         assert session.get(Encounter, encounter.id).status == "active"
+
+
+def test_grapple_names_only_the_foes_not_already_held(engine) -> None:
+    from sqlmodel import select
+
+    with Session(engine) as session:
+        encounter, _me = _fight(session, "Fighter", level=1)
+        foe = session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        ).one()
+        foe.conditions_json = json.dumps(["grappled"])
+        loose = Combatant(encounter_id=encounter.id, name="Bandit 2", side="enemy", initiative=1,
+                          max_hp=11, current_hp=11, armor_class=12, lane="front",
+                          resources_json=json.dumps({"enemy_key": "bandit"}))  # fmt: skip
+        session.add_all([foe, loose])
+        session.commit()
+        actions = {
+            a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
+        }
+    assert actions["grapple"]["only_targets"] == [loose.id]

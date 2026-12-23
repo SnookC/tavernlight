@@ -1,0 +1,82 @@
+"""What an ancestry brings to the table, beyond scores, speed and darkvision.
+
+- Halfling, Lucky: a natural 1 on the hero's d20 is rolled again, and the new roll stands.
+- Half-Orc, Relentless Endurance: dropping to 0 HP leaves them on 1 instead, once a long rest.
+- Tiefling, Hellish Resistance: half damage from fire.
+- Dwarf, Dwarven Resilience: half damage from poison.
+"""
+
+from __future__ import annotations
+
+import json
+
+from sqlmodel import Session
+
+from dndllm26.db.models import Character, Combatant
+from dndllm26.game.dice import RandomSource, roll_formula
+
+RESISTANCES: dict[str, frozenset[str]] = {
+    "tiefling": frozenset({"fire"}),
+    "dwarf": frozenset({"poison"}),
+}
+TRAITS: dict[str, tuple[str, ...]] = {
+    "halfling": ("Lucky (a natural 1 on your d20 is rolled again)",),
+    "half-orc": ("Relentless Endurance (drop to 1 HP instead of 0, once a long rest)",),
+    "tiefling": ("Hellish Resistance (half damage from fire)",),
+    "dwarf": ("Dwarven Resilience (half damage from poison)",),
+}
+RELENTLESS_FLAG = "relentless_used"
+
+
+def ancestry_traits(ancestry: str) -> list[str]:
+    return list(TRAITS.get((ancestry or "").casefold(), ()))
+
+
+def resistances(ancestry: str) -> set[str]:
+    return set(RESISTANCES.get((ancestry or "").casefold(), frozenset()))
+
+
+def kept_d20(formula: str, rolls: list[int]) -> int:
+    """The d20 that counts: the higher with advantage, the lower with disadvantage."""
+    if formula.startswith("2d20kh1"):
+        return max(rolls)
+    if formula.startswith("2d20kl1"):
+        return min(rolls)
+    return rolls[0]
+
+
+def lucky(
+    ancestry: str, formula: str, rolls: list[int], source: RandomSource | None
+) -> tuple[list[int], str]:
+    """A halfling's d20 roll with any kept 1 rolled again. Returns the rolls and a note."""
+    if (ancestry or "").casefold() != "halfling" or not rolls:
+        return rolls, ""
+    if not formula.startswith(("1d20", "2d20kh1", "2d20kl1")):
+        return rolls, ""
+    if kept_d20(formula, rolls) != 1:
+        return rolls, ""
+    again = roll_formula("1d20", random_source=source).rolls[0]
+    changed = list(rolls)
+    changed[changed.index(1)] = again
+    return changed, "Lucky: the 1 is rolled again"
+
+
+def relentless_endurance(session: Session, target: Combatant, events: list[str]) -> None:
+    """A half-orc knocked to 0 HP stays up on 1, once until a long rest."""
+    if target.side != "party" or target.current_hp > 0 or not target.character_id:
+        return
+    character = session.get(Character, target.character_id)
+    if character is None or (character.ancestry or "").casefold() != "half-orc":
+        return
+    resources = json.loads(character.resources_json or "{}")
+    if resources.get(RELENTLESS_FLAG):
+        return
+    resources[RELENTLESS_FLAG] = True
+    character.resources_json = json.dumps(resources)
+    held = json.loads(target.resources_json or "{}")
+    held[RELENTLESS_FLAG] = True
+    target.resources_json = json.dumps(held)
+    target.current_hp = 1
+    session.add(character)
+    session.add(target)
+    events.append(f"{target.name} refuses to fall and stays up with 1 HP (Relentless Endurance).")

@@ -145,6 +145,12 @@ def feature_list(character: Character) -> list[str]:
     if note := mastery_note(character):
         features.append(note)
     features.extend(passive_save_features(character))
+    from dndllm26.game.ancestry import RELENTLESS_FLAG, ancestry_traits
+
+    for trait in ancestry_traits(character.ancestry):
+        if trait.startswith("Relentless") and resources.get(RELENTLESS_FLAG):
+            trait = "Relentless Endurance (used until a long rest)"
+        features.append(trait)
     from dndllm26.game.skills import expertise_skills
 
     if expert := expertise_skills(character):

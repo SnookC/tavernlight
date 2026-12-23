@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from dndllm26.db.models import Character
+from dndllm26.game.ancestry import resistances
 from dndllm26.game.catalog import CLASSES, ability_modifier, proficiency_bonus
 
 EVASION_CLASSES = frozenset({"Rogue", "Monk"})
@@ -47,6 +48,7 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         "advantage": character.character_class == "Barbarian"
         and character.level >= DANGER_SENSE_LEVEL,
         "reroll": character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL,
+        **({"resist": sorted(resist)} if (resist := resistances(character.ancestry)) else {}),
     }
 
 
