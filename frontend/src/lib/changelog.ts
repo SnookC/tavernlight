@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.62.0",
+    title: "What the GM remembers",
+    items: [
+      "The Journal now shows the facts the GM keeps in mind every turn. Local models sometimes record something wrong: click the ✕ next to a fact to strike it out.",
+      "You can also add a reminder (\"The iron door needs a brass key\") and the GM will treat it as established from your next move on."
+    ]
+  },
+  {
     version: "0.61.1",
     title: "More level features",
     items: [

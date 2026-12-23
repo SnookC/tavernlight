@@ -532,6 +532,16 @@ export function useCampaignPlay(
     return getJson<StoryHit[]>(`/campaigns/${campaignId}/search?q=${encodeURIComponent(query)}`);
   }, [campaignId]);
 
+  const editFacts = useCallback(async (change: { add?: string; remove?: string }) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/facts`, change);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const askGm = useCallback(async (question: string) => {
     if (!campaignId) return;
     try {
@@ -614,6 +624,7 @@ export function useCampaignPlay(
     rest,
     downtime,
     askGm,
+    editFacts,
     completeQuest,
     chooseSuccessor,
     generateOpening

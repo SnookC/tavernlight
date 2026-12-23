@@ -2360,3 +2360,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .table-talk { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: 260px; overflow-y: auto; }
 .table-talk li { padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 .table-talk p { margin: 4px 0 0; color: var(--subtle); }
+
+.gm-memory-panel { display: grid; gap: 8px; }
+.gm-memory-panel small, .gm-memory-panel .muted { color: var(--muted); margin: 0; }
+.gm-memory-panel ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: 240px; overflow-y: auto; }
+.gm-memory-panel li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.gm-memory-panel input { padding: 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); }

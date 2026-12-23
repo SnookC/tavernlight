@@ -41,6 +41,16 @@ import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
 import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
+import { GmMemoryPanel } from "./GmMemoryPanel";
+
+function readFacts(raw: string | undefined): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
 import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
@@ -83,6 +93,7 @@ export function PlayScreen({
   onSetAvoid,
   onSetNotes,
   onAskGm,
+  onEditFacts,
   onSearchStory,
   holdDialogs = false,
   onCreateCampaign,
@@ -127,6 +138,7 @@ export function PlayScreen({
   onSetAvoid?: (text: string) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onAskGm?: (question: string) => Promise<void>;
+  onEditFacts?: (change: { add?: string; remove?: string }) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
   holdDialogs?: boolean;
   onCompleteQuest?: (questId: number) => Promise<void>;
@@ -302,6 +314,7 @@ export function PlayScreen({
             onRest={onRest} onDowntime={onDowntime} onSetPlotPull={onSetPlotPull} />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
+          <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} onEdit={onEditFacts} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />

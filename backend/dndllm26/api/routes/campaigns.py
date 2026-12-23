@@ -26,6 +26,7 @@ from dndllm26.api.schemas import (
     RestRequest,
     DowntimeRequest,
     AskRequest,
+    FactsEdit,
     StoryHitOut,
     SuccessorIn,
 )
@@ -452,6 +453,18 @@ def plot_pull(
 ) -> dict[str, str]:
     """How firmly the GM steers back toward the adventure's plot."""
     return {"pull": set_adventure_pull(session, campaign_id, payload.pull)}
+
+
+@router.patch("/{campaign_id}/facts")
+def edit_gm_facts(
+    campaign_id: int, payload: FactsEdit, session: Session = Depends(get_session)
+) -> dict[str, list[str]]:
+    """Strike out a fact the GM got wrong, or remind it of one."""
+    from dndllm26.game.gm_memory import edit_facts
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"facts": edit_facts(session, campaign_id, add=payload.add, remove=payload.remove)}
 
 
 @router.post("/{campaign_id}/ask")

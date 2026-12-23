@@ -210,6 +210,11 @@ class HealRequest(BaseModel):
     target_id: int
 
 
+class FactsEdit(BaseModel):
+    add: str = Field(default="", max_length=160)
+    remove: str = Field(default="", max_length=200)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=400)
 
