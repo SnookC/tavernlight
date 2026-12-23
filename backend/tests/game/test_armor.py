@@ -171,3 +171,13 @@ def test_an_empty_handed_monk_fights_with_martial_arts_on_the_sheet() -> None:
                      character_class="Monk", level=5, speed=30, max_hp=10, current_hp=10,
                      armor_class=10, inventory_json="[]")  # fmt: skip
     assert _weapon_line(monk).startswith("unarmed strike (Martial Arts)")
+
+
+def test_a_new_hero_sheet_shows_the_armour_class_their_kit_and_scores_give() -> None:
+    from dndllm26.game.catalog import build_hero_sheet
+
+    assert build_hero_sheet("Human", "Fighter")["armor_class"] == 18  # chain mail and shield
+    elf = build_hero_sheet("Elf", "Wizard")
+    assert elf["armor_class"] == 10 + (elf["dexterity"] - 10) // 2
+    orc = build_hero_sheet("Half-Orc", "Monk")
+    assert orc["armor_class"] == 10 + (orc["dexterity"] - 10) // 2 + (orc["wisdom"] - 10) // 2

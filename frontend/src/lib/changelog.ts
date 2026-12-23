@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.85.3",
+    title: "New heroes start with their true AC",
+    items: [
+      "A new hero's AC was a fixed number per class, so it ignored their ancestry's Dexterity and, for fighters, the chain mail and shield in their kit (16 instead of 18). It's now worked out from the kit and scores, the same way it is in play. Every class and ancestry pair was checked."
+    ]
+  },
+  {
     version: "0.85.2",
     title: "Spells that can't land aren't offered",
     items: [

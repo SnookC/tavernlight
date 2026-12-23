@@ -1267,7 +1267,7 @@ def build_hero_sheet(
         **final,
         "level": 1,
         "max_hp": max(1, hp),
-        "armor_class": class_data["ac"],
+        "armor_class": _kit_armor_class(character_class, final, class_data),
         "speed": ancestry_data["speed"],
         "skills": list(class_data["skills"]),
         "saves": list(class_data["saves"]),
@@ -1294,3 +1294,19 @@ def build_hero_sheet(
             },
         ),
     }
+
+
+def _kit_armor_class(character_class: str, scores: dict[str, int], class_data: dict) -> int:
+    """The AC the starting kit and these scores give, worked out the way the table does."""
+    import json
+
+    from dndllm26.db.models import Character
+    from dndllm26.game.armor import armor_class_for
+
+    body = Character(
+        campaign_id=0, name="", role="protagonist", ancestry="", level=1,
+        character_class=character_class, speed=30, max_hp=1, current_hp=1,
+        armor_class=int(class_data["ac"]), inventory_json=json.dumps(list(class_data["equipment"])),
+        **scores,
+    )  # fmt: skip
+    return armor_class_for(body)
