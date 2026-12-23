@@ -504,8 +504,8 @@ function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight, on
       </div>
       <div className="campaign-header-actions">
         <span>{detail.campaign.tone}</span>
-        <button type="button" className="secondary" onClick={onOpenParty}><Users size={16} /> Party</button>
-        <button type="button" className="secondary" onClick={onOpenJournal}><BookOpen size={16} /> Journal</button>
+        <button type="button" className="secondary in-bottom-nav" onClick={onOpenParty}><Users size={16} /> Party</button>
+        <button type="button" className="secondary in-bottom-nav" onClick={onOpenJournal}><BookOpen size={16} /> Journal</button>
         {onOpenMarket && <button type="button" className="secondary" onClick={onOpenMarket}
           title="Buy and sell gear at book prices"><Store size={16} /> Market</button>}
         {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}

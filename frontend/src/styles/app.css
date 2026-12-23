@@ -1751,7 +1751,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .workspace > .campaign-rail { display: none; }
   .play { min-height: calc(100dvh - 124px); padding: 11px; }
   .campaign-header { gap: 8px; }.campaign-header h1 { font-size: 23px; }.campaign-header-actions > span { display: none; }
-  .campaign-header-actions { display: none; }
+  .campaign-header-actions { justify-content: flex-start; }
+  .campaign-header-actions .in-bottom-nav { display: none; } /* Party and Journal sit in the bottom bar */
   .scene-column { overflow: visible; }.scene-viewport { min-height: 52dvh; }.scene-header { padding: 13px; }.scene-content { padding: 17px; font-size: calc(17px * var(--story-scale, 1)); }
   .quick-actions { grid-template-columns: 1fr; max-height: none; }.action-bar { position: sticky; bottom: 70px; z-index: 12; padding-top: 7px; background: linear-gradient(transparent, var(--crust) 22%); }
   .composer-meta span:first-child { display: none; }
@@ -1767,7 +1768,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 @media (max-width: 440px) {
   .dialog-surface { max-height: 96dvh; padding: 15px; border-radius: 13px; }
   .app-drawer { width: 100vw; }
-  .campaign-header-actions { flex-wrap: nowrap; }
+  .campaign-header-actions { flex-wrap: wrap; }
   .ability-grid { grid-template-columns: repeat(3, 1fr); }
   .modal-actions { grid-template-columns: 1fr; }.modal-actions .primary, .modal-actions .secondary, .modal-actions .danger-button { width: 100%; }
   .composer-meta { justify-content: flex-end; }
