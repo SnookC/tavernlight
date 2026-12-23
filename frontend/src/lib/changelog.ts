@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.84.3",
+    title: "Class kits by default",
+    items: ["A hero made without any starting items always gets their class kit (a barbarian's greataxe, a fighter's sword and shield), never a stray torch and dagger."]
+  },
+  {
     version: "0.84.2",
     title: "Fixes from a class-by-class playtest",
     items: [
