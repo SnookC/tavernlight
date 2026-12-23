@@ -21,7 +21,9 @@ def test_spells_and_actions_explain_themselves() -> None:
         == "3rd-level spell (from level 5). Damage every enemy at any range: 8d6."
     )
     assert describe_action("second_wind") == "Heal yourself: 1d10 HP. 1 use per rest."
-    assert describe_action("cunning_action") == "Move to the other lane (from level 2)."
+    assert describe_action("cunning_action") == (
+        "Move to the other lane (from level 2). Slips away without drawing a parting swing."
+    )
     assert describe_action("vicious_mockery") == (
         "Cantrip. Attack an enemy at any range: 1d4 damage, and the target is hindered "
         "(worse at attacking). Two damage dice from level 5."

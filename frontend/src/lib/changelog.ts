@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.37.0",
+    title: "Parting swings",
+    items: ["Opportunity attacks: if you step back from the front line to the back while a foe stands in the front line, it gets a parting swing at you. A rogue's Cunning Action and Misty Step get you out cleanly, and a foe that's asleep, stunned, held or knocked down can't swing."]
+  },
+  {
     version: "0.36.2",
     title: "Companions know their weapons",
     items: ["Martial companions now use their weapon's mastery when they hit too, so a companion fighter with a longsword leaves foes reeling and a barbarian's greataxe cleaves into the next foe."]

@@ -1141,7 +1141,24 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         else:
             events.append(f"{actor.name} can't find anywhere to hide.")
     elif kind == "move":
-        actor.lane = str(context.get("destination_lane") or actor.lane)
+        destination = str(context.get("destination_lane") or actor.lane)
+        if action_id == "move_lane" and actor.lane == "front" and destination == "back":
+            everyone = _combatants(session, encounter.id)
+            before = actor.current_hp
+            if opportunity_attack(actor, everyone, events):
+                if actor.current_hp < before:
+                    concentration_check(
+                        actor,
+                        before - actor.current_hp,
+                        _con_save(session, actor),
+                        everyone,
+                        events,
+                    )
+                if actor.character_id and (mover := session.get(Character, actor.character_id)):
+                    mover.current_hp = actor.current_hp
+                    session.add(mover)
+                session.add_all(everyone)
+        actor.lane = destination
         events.append(f"{actor.name} moves to the {actor.lane} lane.")
     elif kind == "heal" and (target or definition.get("target") == "party"):
         healing_total = roll.total + (
@@ -2849,6 +2866,49 @@ def _weapon_mastery(
         mastery_on_miss(mastery, target, modifier, events)
     session.add(actor)
     session.add_all(foes)
+
+
+OPPORTUNITY_BLOCKERS = frozenset(
+    {"sleeping", "stunned", "paralyzed", "surprised", "restrained", "prone"}
+)
+
+
+def opportunity_attack(
+    mover: Combatant,
+    everyone: Sequence[Combatant],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> Combatant | None:
+    """A hero stepping back out of the front line gives one front-line foe a parting swing.
+
+    Cunning Action and Misty Step slip away without it. Returns the foe that swung, if any.
+    """
+    foe = next(
+        (
+            item
+            for item in everyone
+            if item.side == "enemy"
+            and not item.defeated
+            and item.current_hp > 0
+            and item.lane == "front"
+            and not OPPORTUNITY_BLOCKERS.intersection(_conditions(item))
+        ),
+        None,
+    )
+    if foe is None:
+        return None
+    attack = roll_formula(f"1d20{foe.attack_bonus:+d}", random_source=dice).total
+    if attack < _effective_defense(mover):
+        events.append(f"{foe.name} takes a parting swing at {mover.name} and misses.")
+        return foe
+    damage = _after_resistance(mover, roll_formula(foe.damage_formula, random_source=dice).total)
+    damage = ward_absorb(mover, damage, events)
+    mover.current_hp = max(0, mover.current_hp - damage)
+    if mover.current_hp == 0:
+        mover.death_successes = mover.death_failures = 0
+    events.append(f"{foe.name} takes a parting swing at {mover.name} for {damage} damage.")
+    return foe
 
 
 def _award_fight_deeds(session: Session, encounter: Encounter, events: list[str]) -> None:
