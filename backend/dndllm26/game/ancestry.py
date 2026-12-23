@@ -28,12 +28,19 @@ TRAITS: dict[str, tuple[str, ...]] = {
         "Lucky (a natural 1 on your d20 is rolled again)",
         "Brave (advantage on saving throws against fear)",
     ),
-    "half-orc": ("Relentless Endurance (drop to 1 HP instead of 0, once a long rest)",),
+    "half-orc": (
+        "Relentless Endurance (drop to 1 HP instead of 0, once a long rest)",
+        "Menacing (trained in Intimidation)",
+    ),
     "tiefling": ("Hellish Resistance (half damage from fire)",),
     "dwarf": (
         "Dwarven Resilience (half damage from poison, advantage on saving throws against it)",
+        "Dwarven Toughness (one more hit point every level)",
     ),
-    "elf": ("Fey Ancestry (advantage on saving throws against being charmed)",),
+    "elf": (
+        "Fey Ancestry (advantage on saving throws against being charmed)",
+        "Keen Senses (trained in Perception)",
+    ),
     "half-elf": ("Fey Ancestry (advantage on saving throws against being charmed)",),
     "gnome": ("Gnome Cunning (advantage on Intelligence, Wisdom and Charisma saving throws)",),
     "dragonborn": (

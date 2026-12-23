@@ -19,6 +19,14 @@ ANCESTRIES: dict[str, dict[str, Any]] = {
     "Dragonborn": {"bonuses": {"strength": 2, "charisma": 1}, "speed": 30},
 }
 
+# Keen Senses (elves) and Menacing (half-orcs): a skill they are always trained in.
+ANCESTRY_SKILLS: dict[str, tuple[str, ...]] = {
+    "Elf": ("Perception",),
+    "Half-Orc": ("Intimidation",),
+}
+# Dwarven Toughness: one more hit point at every level.
+ANCESTRY_HP_PER_LEVEL: dict[str, int] = {"Dwarf": 1}
+
 CLASSES: dict[str, dict[str, Any]] = {
     "Fighter": {
         "array": (15, 14, 14, 10, 12, 8),
@@ -1438,15 +1446,20 @@ def build_hero_sheet(
         )
         for ability in ABILITIES
     }
-    hp = class_data["hit_die"] + ability_modifier(final["constitution"])
+    hp = (
+        class_data["hit_die"]
+        + ability_modifier(final["constitution"])
+        + ANCESTRY_HP_PER_LEVEL.get(ancestry, 0)
+    )
     primary = attack_ability(character_class)
+    skills = list(dict.fromkeys([*class_data["skills"], *ANCESTRY_SKILLS.get(ancestry, ())]))
     return {
         **final,
         "level": 1,
         "max_hp": max(1, hp),
         "armor_class": _kit_armor_class(character_class, final, class_data),
         "speed": ancestry_data["speed"],
-        "skills": list(class_data["skills"]),
+        "skills": skills,
         "saves": list(class_data["saves"]),
         "inventory": [*class_data["equipment"], "rations (3)", starting_coins(character_class)],
         "spells": [

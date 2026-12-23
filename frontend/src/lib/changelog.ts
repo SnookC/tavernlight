@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.1",
+    title: "More from your ancestry",
+    items: [
+      "New elves are trained in Perception (Keen Senses), and new half-orcs in Intimidation (Menacing).",
+      "Dwarves gain one more hit point every level (Dwarven Toughness). New dwarves start with it, and every dwarf gets it from their next level-up.",
+      "The Party sheet names these traits under the ancestry."
+    ]
+  },
+  {
     version: "0.96.0",
     title: "New ideas",
     items: [

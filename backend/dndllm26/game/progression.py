@@ -28,6 +28,7 @@ from dndllm26.game.catalog import (
     normalise_resources,
     spell_slots,
     uses_at,
+    ANCESTRY_HP_PER_LEVEL,
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.fighting_styles import assign_companion_styles
@@ -466,7 +467,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
                 1,
                 (int(CLASSES[character.character_class]["hit_die"]) // 2 + 1)
                 + ability_modifier(character.constitution),
-            )
+            ) + ANCESTRY_HP_PER_LEVEL.get(character.ancestry, 0)
             character.max_hp += gain
             character.current_hp += gain
             if character.level in ability_increase_levels(character.character_class):
