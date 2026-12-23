@@ -2469,3 +2469,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .fight-tips svg { color: #f9e2af; margin-top: 3px; }
 .fight-tips ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 3px; font-size: 0.9rem; }
 @media (max-width: 600px) { .fight-tips { grid-template-columns: auto 1fr; } .fight-tips button { grid-column: 1 / -1; } }
+
+.rest-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--teal); border-radius: 6px; background: rgba(148, 226, 213, 0.07); color: var(--text); font-size: 0.92rem; }
+.rest-nudge span { flex: 1 1 260px; }
+.rest-nudge button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 0.85rem; }

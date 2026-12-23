@@ -45,6 +45,7 @@ import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { WeaponPicker } from "./WeaponPicker";
+import { RestNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
 import { Portrait } from "./Portrait";
@@ -357,6 +358,10 @@ export function PlayScreen({
           ))}
           {openingReady && !detail.needs_successor && !activeEncounter && detail.encounter && (
             <EncounterOutcome encounter={detail.encounter} />
+          )}
+          {openingReady && !detail.needs_successor && !activeEncounter && (
+            <RestNudge move={state.action} onRest={async (kind, dice) => { await onRest(kind, dice); onSetAction(""); }}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(mutationPending)} />
           )}
           {openingReady && !detail.needs_successor && !activeEncounter && (
             <ActionComposer

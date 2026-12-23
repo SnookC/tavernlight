@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.96.6",
+    title: "Rest when you ask to",
+    items: [
+      "Typing \"I take a short rest\" or \"we make camp\" only told the story: no hit points came back. Now, as you type a move like that, a note appears above the box with Short rest and Long rest buttons that apply the real rest rules (hit points, spell slots, abilities)."
+    ]
+  },
+  {
     version: "0.96.5",
     title: "Words for a lone hero",
     items: [
