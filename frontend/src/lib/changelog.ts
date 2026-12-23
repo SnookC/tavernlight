@@ -3,6 +3,11 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.94.1",
+    title: "Scrolls only where they work",
+    items: ["A scroll or wand of Hold Person used to be offered against a troll and then refused. It's now offered only when a foe it can hold is standing, and it names the foes it works on, like the spell does."]
+  },
+  {
     version: "0.94.0",
     title: "Levels 11 to 20",
     items: [

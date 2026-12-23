@@ -114,3 +114,28 @@ def test_hold_person_names_only_the_people_it_can_hold(engine) -> None:
         bandit = next(f for f in fighters if f.side == "enemy" and "Bandit" in f.name)
         assert actions["hold_person"]["only_targets"] == [bandit.id]
         assert "only_targets" not in actions["fire_bolt"]
+
+
+def test_a_scroll_of_hold_person_follows_the_same_rule(engine) -> None:
+    """A ranger's scroll of Hold Person was offered against a troll and then refused."""
+    from dndllm26.game.combat import encounter_detail
+
+    with Session(engine) as session:
+        first, me = _fight(session, "Ranger", level=9)
+        me.inventory_json = json.dumps([*json.loads(me.inventory_json), "scroll of hold person"])
+        session.add(me)
+        first.status = "victory"
+        session.add(first)
+        session.commit()
+        encounter = start_encounter(session, first.campaign_id, ["troll"])
+        for fighter in session.exec(
+            select(Combatant).where(Combatant.encounter_id == encounter.id)
+        ).all():
+            fighter.initiative = 99 if fighter.side == "party" else 1
+            session.add(fighter)
+        encounter.turn_index = 0
+        session.add(encounter)
+        session.commit()
+        ids = [a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]]
+        assert "weapon_attack" in ids
+        assert not any(key.endswith("hold_person") for key in ids), ids

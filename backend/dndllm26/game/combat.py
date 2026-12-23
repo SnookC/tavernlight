@@ -567,6 +567,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 zap = wand_action(action_id)
+                if zap and _fitting_targets(zap, combatants) == []:
+                    continue
                 if zap:
                     wand_name, charges = wands_in_pack(character)[zap]
                     spell_def = COMBAT_ACTIONS[zap]
@@ -580,10 +582,17 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             "description": "Fires the spell without a spell slot, using one "
                             "charge. A long rest recharges it. " + _action_description(spell_def),
                             "resource": f"{charges} charge{'s' if charges != 1 else ''}",
+                            **(
+                                {"only_targets": fits}
+                                if (fits := _fitting_targets(zap, combatants)) is not None
+                                else {}
+                            ),
                         }
                     )
                     continue
                 read = scroll_action(action_id)
+                if read and _fitting_targets(read, combatants) == []:
+                    continue  # nobody here the scroll's spell can work on
                 if read:
                     spell_def = COMBAT_ACTIONS[read]
                     target_type = str(spell_def.get("target", "none"))
@@ -596,6 +605,11 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             "description": "Casts it once without a spell slot; the scroll "
                             "crumbles. " + _action_description(spell_def),
                             "resource": f"{scrolls_in_pack(character)[read][1]} in your pack",
+                            **(
+                                {"only_targets": fits}
+                                if (fits := _fitting_targets(read, combatants)) is not None
+                                else {}
+                            ),
                         }
                     )
                     continue
