@@ -440,6 +440,8 @@ def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:
 
 def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
     """Mark a quest complete and award its milestone once. Does not commit."""
+    from dndllm26.game.deeds import award_deeds
+
     quest.status = "complete"
     quest.updated_at = now_utc()
     session.add(quest)
@@ -454,6 +456,7 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
                 content=f"Quest completed: {quest.title}.",
             )
         )
+    award_deeds(session, campaign.id or 0)
 
 
 def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:

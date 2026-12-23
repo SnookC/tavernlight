@@ -2318,3 +2318,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .whole-fight { margin-top: 6px; }
 .whole-fight ol { max-height: 260px; overflow: auto; margin: 6px 0 0; padding-left: 22px; font-size: 0.85rem; opacity: 0.85; }
+
+.deeds-panel .deeds-count { color: var(--muted); font-size: 12px; margin-left: auto; }
+.deeds-panel ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.deeds-panel li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--gold-deep); color: var(--gold); font-weight: 650; font-size: 13px; }
+.deeds-panel details { margin-top: 10px; }
+.deeds-panel summary { cursor: pointer; color: var(--teal); }
+.deeds-panel .deeds-left { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.deeds-panel .deeds-left li { display: block; border: 0; padding: 0; color: var(--muted); font-weight: 400; border-radius: 0; }
+.deeds-panel .deeds-left strong { color: var(--text); }

@@ -2660,10 +2660,26 @@ def _finish_victory(session: Session, encounter: Encounter, events: list[str]) -
         and not json.loads(item.resources_json or "{}").get("fled")
     ]
     loot.collect_loot(session, encounter.campaign_id, fallen, events)
+    _award_fight_deeds(session, encounter, events)
     _clear_encounter_conditions(session, encounter)
     if style.is_true():
         _wake_downed_party(session, encounter, events)
     session.add(encounter)
+
+
+def _award_fight_deeds(session: Session, encounter: Encounter, events: list[str]) -> None:
+    from dndllm26.game.deeds import award_deeds, deed_line
+
+    foes = [enemy_key(item) for item in _combatants(session, encounter.id) if item.side == "enemy"]
+    levels = [
+        character.level
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == encounter.campaign_id)
+        ).all()
+    ]
+    deadly = fight_danger(foes, levels) == "Deadly"
+    for deed in award_deeds(session, encounter.campaign_id, deadly_win=deadly, announce=False):
+        events.append(deed_line(deed))
 
 
 def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> list[int]:

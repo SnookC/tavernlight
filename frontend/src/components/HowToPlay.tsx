@@ -91,7 +91,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Where you are and when, your quests, the people you've met and how they feel, the Story so far and a map of your travels.",
       "Keep out of my game: list anything you don't want in your story, and the GM will leave it out.",
-      "My notes: a private notepad for clues and plans. The GM never sees it."
+      "My notes: a private notepad for clues and plans. The GM never sees it.",
+      "Deeds: renown the party earns, like Dragonslayer or Against the Odds. Once earned, a deed is yours for good, and people in the world may have heard of it."
     ]
   }
 ];

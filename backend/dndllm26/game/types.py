@@ -39,6 +39,7 @@ class WorldSnapshot:
     recent_choices: tuple[str, ...] = ()
     recent_actions: tuple[str, ...] = ()
     active_quests: tuple[str, ...] = ()
+    renown: str = ""
     npc_feelings: tuple[str, ...] = ()
     places_visited: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()

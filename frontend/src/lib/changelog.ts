@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.29.0",
+    title: "Deeds and renown",
+    items: [
+      "The Journal now has Deeds: 13 pieces of renown to earn, like First Blood, Dragonslayer, Giant-Killer, Bane of the Dead, Against the Odds (win a Deadly fight), Fortune's Favourite and Back from the Dead.",
+      "A deed is announced the moment you earn it and is yours for good. Deeds you earned before this update count too, from your next win or finished quest.",
+      "The GM knows your renown, so now and then people who've heard of your deeds may treat you differently."
+    ]
+  },
+  {
     version: "0.28.0",
     title: "Bosses fight back",
     items: [

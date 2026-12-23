@@ -1,0 +1,214 @@
+"""Deeds: lasting renown the party earns.
+
+Deeds are worked out from what has happened (fights won, foes slain, dice, coin, quests), and
+each one is recorded once, as a "deed_earned" event, the moment it is first earned, so it can
+never be lost later. The Journal lists them, and the GM is told the party's renown so the world
+can react to it.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from sqlalchemy import func
+from sqlmodel import Session, col, select
+
+from dndllm26.db.models import Combatant, Encounter, GameEvent, Quest, Turn
+from dndllm26.game.tally import campaign_tally
+
+UNDEAD = frozenset({"zombie", "skeleton", "ghoul", "wight", "vampire_spawn"})
+GIANTS = frozenset({"hill_giant", "ettin"})
+EVENT = "deed_earned"
+
+
+@dataclass(frozen=True)
+class Stats:
+    fights_won: int
+    foes: Counter
+    natural_20s: int
+    gold_found: int
+    quests_done: int
+    revived: int
+    deadly_win: bool
+
+    @property
+    def foes_total(self) -> int:
+        return sum(self.foes.values())
+
+    def slain(self, keys: Callable[[str], bool]) -> int:
+        return sum(count for key, count in self.foes.items() if keys(key))
+
+
+@dataclass(frozen=True)
+class Deed:
+    id: str
+    title: str
+    how: str
+    test: Callable[[Stats], bool]
+
+
+DEEDS: tuple[Deed, ...] = (
+    Deed("first_blood", "First Blood", "Win your first fight.", lambda s: s.fights_won >= 1),
+    Deed("veteran", "Veteran", "Win 10 fights.", lambda s: s.fights_won >= 10),
+    Deed("warlord", "Warlord", "Win 30 fights.", lambda s: s.fights_won >= 30),
+    Deed("monster_hunter", "Monster Hunter", "Defeat 25 foes.", lambda s: s.foes_total >= 25),
+    Deed(
+        "dragonslayer",
+        "Dragonslayer",
+        "Slay a dragon.",
+        lambda s: s.slain(lambda key: key.endswith("dragon")) >= 1,
+    ),
+    Deed(
+        "giant_killer",
+        "Giant-Killer",
+        "Bring down a giant or an ettin.",
+        lambda s: s.slain(lambda key: key in GIANTS) >= 1,
+    ),
+    Deed(
+        "troll_burner",
+        "Troll-Burner",
+        "Kill a troll.",
+        lambda s: s.slain(lambda key: key == "troll") >= 1,
+    ),
+    Deed(
+        "undead_bane",
+        "Bane of the Dead",
+        "Put down 10 undead.",
+        lambda s: s.slain(lambda key: key in UNDEAD) >= 10,
+    ),
+    Deed(
+        "against_the_odds",
+        "Against the Odds",
+        "Win a fight rated Deadly.",
+        lambda s: s.deadly_win,
+    ),
+    Deed(
+        "fortunes_favourite",
+        "Fortune's Favourite",
+        "Roll 5 natural 20s.",
+        lambda s: s.natural_20s >= 5,
+    ),
+    Deed(
+        "treasure_seeker",
+        "Treasure Seeker",
+        "Find 500 gp of coin.",
+        lambda s: s.gold_found >= 500,
+    ),
+    Deed("word_kept", "Word Kept", "Complete 3 quests.", lambda s: s.quests_done >= 3),
+    Deed(
+        "back_from_the_dead",
+        "Back from the Dead",
+        "Bring a fallen hero back to life.",
+        lambda s: s.revived >= 1,
+    ),
+)
+BY_ID = {deed.id: deed for deed in DEEDS}
+
+
+def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
+    tally = campaign_tally(session, campaign_id)
+    won = [
+        item.id
+        for item in session.exec(
+            select(Encounter).where(
+                Encounter.campaign_id == campaign_id, Encounter.status == "victory"
+            )
+        ).all()
+    ]
+    foes: Counter = Counter()
+    if won:
+        for foe in session.exec(
+            select(Combatant).where(
+                col(Combatant.encounter_id).in_(won),
+                Combatant.side == "enemy",
+                Combatant.defeated == True,  # noqa: E712 - SQL comparison
+            )
+        ).all():
+            resources = json.loads(foe.resources_json or "{}")
+            if not resources.get("fled"):
+                foes[str(resources.get("enemy_key") or "")] += 1
+
+    def count(statement) -> int:
+        return int(session.exec(statement).one())
+
+    return Stats(
+        fights_won=tally["fights_won"],
+        foes=foes,
+        natural_20s=tally["natural_20s"],
+        gold_found=tally["gold_found"],
+        quests_done=count(
+            select(func.count())
+            .select_from(Quest)
+            .where(Quest.campaign_id == campaign_id, Quest.status == "complete")
+        ),
+        revived=count(
+            select(func.count())
+            .select_from(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "revived")
+        ),
+        deadly_win=deadly_win,
+    )
+
+
+def earned_ids(session: Session, campaign_id: int) -> list[str]:
+    """Deeds already earned, oldest first."""
+    rows = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == EVENT)
+        .order_by(col(GameEvent.id))
+    ).all()
+    ids: list[str] = []
+    for payload in rows:
+        deed = str(json.loads(payload or "{}").get("deed") or "")
+        if deed in BY_ID and deed not in ids:
+            ids.append(deed)
+    return ids
+
+
+def award_deeds(
+    session: Session, campaign_id: int, *, deadly_win: bool = False, announce: bool = True
+) -> list[Deed]:
+    """Record any deed newly earned. Returns the new ones. No commit.
+
+    With announce, each new deed is also noted in the story log; a fight passes False and puts
+    the news in its own results instead, so it reads in order.
+    """
+    session.flush()
+    have = set(earned_ids(session, campaign_id))
+    stats = _stats(session, campaign_id, deadly_win)
+    new = [deed for deed in DEEDS if deed.id not in have and deed.test(stats)]
+    for deed in new:
+        session.add(
+            GameEvent(
+                campaign_id=campaign_id,
+                event_type=EVENT,
+                payload_json=json.dumps({"deed": deed.id}),
+            )
+        )
+        if announce:
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=deed_line(deed)))
+    return new
+
+
+def deed_line(deed: Deed) -> str:
+    return f"Deed earned: {deed.title}. {deed.how}"
+
+
+def campaign_deeds(session: Session, campaign_id: int) -> list[dict[str, object]]:
+    """Every deed, earned ones first (in the order earned), for the Journal."""
+    have = earned_ids(session, campaign_id)
+    rows = [{"id": d, "title": BY_ID[d].title, "how": BY_ID[d].how, "earned": True} for d in have]
+    rows += [
+        {"id": deed.id, "title": deed.title, "how": deed.how, "earned": False}
+        for deed in DEEDS
+        if deed.id not in have
+    ]
+    return rows
+
+
+def renown(session: Session, campaign_id: int) -> str:
+    """A line for the GM: what the party is known for, or empty."""
+    return ", ".join(BY_ID[deed].title for deed in earned_ids(session, campaign_id))

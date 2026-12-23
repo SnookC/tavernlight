@@ -36,6 +36,7 @@ import { ChroniclePanel } from "./ChroniclePanel";
 import { StorySearch } from "./StorySearch";
 import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
+import { DeedsPanel } from "./DeedsPanel";
 import { FoesPanel } from "./FoesPanel";
 import { PatchUp, type HealOption } from "./PatchUp";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
@@ -294,6 +295,7 @@ export function PlayScreen({
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />
           <TallyPanel tally={detail.tally} />
+          <DeedsPanel deeds={detail.deeds} />
           <FoesPanel foes={detail.foes_faced} />
           <TravelMap map={detail.map} />
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}

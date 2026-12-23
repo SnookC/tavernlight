@@ -123,6 +123,7 @@ export type CampaignDetail = {
   map?: TravelMapData;
   chronicle?: string[];
   tally?: Tally;
+  deeds?: Deed[];
   foes_faced?: FoeFaced[];
   adventure?: { book: string; pull: PlotPull } | null;
   clock?: { day: number; time: string; weather?: string };
@@ -410,6 +411,13 @@ export interface StoryHit {
   turn_number: number;
   speaker: string;
   snippet: string;
+}
+
+export interface Deed {
+  id: string;
+  title: string;
+  how: string;
+  earned: boolean;
 }
 
 export interface Tally {

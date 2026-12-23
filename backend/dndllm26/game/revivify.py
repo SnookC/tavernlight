@@ -10,7 +10,7 @@ import json
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
-from dndllm26.db.models import Character, FallenHero, Turn
+from dndllm26.db.models import Character, FallenHero, GameEvent, Turn
 from dndllm26.game.catalog import normalise_resources, slot_for
 from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes, parse_entry
 
@@ -167,5 +167,9 @@ def revivify(session: Session, campaign_id: int, fallen_id: int, caster_id: int)
         f"{dead.name} returns to life with 1 HP (Revivify)."
     )
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=message))
+    session.add(GameEvent(campaign_id=campaign_id, event_type="revived", payload_json="{}"))
+    from dndllm26.game.deeds import award_deeds
+
+    award_deeds(session, campaign_id)
     session.commit()
     return message

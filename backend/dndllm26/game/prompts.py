@@ -493,7 +493,7 @@ Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day else ""}
 {_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
-Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
+{_renown_line(context.world.renown)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
@@ -750,6 +750,16 @@ _NEW_DAY = (
     "goals, news or rumours spread, or a consequence of earlier events arrives. Keep it brief and "
     "true to what came before."
 )
+
+
+def _renown_line(renown: str) -> str:
+    """What the party is known for, so people who have heard of them can react."""
+    if not renown:
+        return ""
+    return (
+        f"The party's renown (deeds people may have heard of): {renown}. Let it colour how "
+        "strangers treat them now and then, but don't bring it up every scene.\n"
+    )
 
 
 def _weather_line(weather: str) -> str:

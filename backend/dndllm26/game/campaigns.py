@@ -31,6 +31,7 @@ from dndllm26.db.models import (
 from dndllm26.game.spellcasting import feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
+from dndllm26.game.deeds import campaign_deeds, renown
 from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
 from dndllm26.game.table_rules import avoided_topics, player_notes
@@ -288,6 +289,7 @@ def build_campaign_context(
             npcs=tuple(json.loads(state.npcs_json)),
             recent_choices=recent_suggestions(session, campaign_id),
             recent_actions=tuple(turn.content for turn in turns if turn.speaker == "Player")[-5:],
+            renown=renown(session, campaign_id),
             active_quests=tuple(
                 quest.title
                 for quest in session.exec(
@@ -582,6 +584,7 @@ def campaign_detail(
         "map": travel_map(session, campaign_id),
         "chronicle": _chronicle(session, campaign_id),
         "tally": campaign_tally(session, campaign_id),
+        "deeds": campaign_deeds(session, campaign_id),
         "foes_faced": foes_faced(session, campaign_id),
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),
