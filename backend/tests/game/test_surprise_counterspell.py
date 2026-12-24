@@ -49,7 +49,11 @@ def _foes(session, encounter):
     ]
 
 
-def test_a_successful_sneak_catches_foes_off_guard(engine) -> None:
+def test_a_successful_sneak_catches_foes_off_guard(engine, monkeypatch) -> None:
+    from dndllm26.game import combat
+    from tests.game.test_ambush import Rolls
+
+    monkeypatch.setattr(combat, "FIGHT_DICE", Rolls(20, 1, 1))  # the hero acts first
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
         _roll(session, campaign_id, "Stealth", "success")

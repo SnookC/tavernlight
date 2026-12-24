@@ -56,7 +56,7 @@ from dndllm26.game.subclasses import (
     wild_shape_hp,
 )
 from dndllm26.game.ancestry import relentless_endurance
-from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.dice import RandomSource, RollResult, roll_formula
 from dndllm26.game.exhaustion import exhaustion_penalty
 from dndllm26.game.weapons import (
     hero_damage,
@@ -972,6 +972,8 @@ def start_encounter(
     session.flush()
     if not off_guard:
         ambush = _ambush(session, campaign_id, encounter, rng)
+        if ambush:
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=ambush))
         if ambush and opening_events is not None:
             opening_events.append(ambush)
     encounter.turn_index = 0
@@ -995,6 +997,8 @@ def _ambushed(session: Session, campaign_id: int) -> bool:
     ).all()
     moves = 0
     for speaker, content in rows:
+        if speaker == "System" and content.startswith(("Ambush!", "The foes try an ambush")):
+            return False  # this trouble has already sprung
         if speaker == "System" and content.startswith(NOTE_PREFIX):
             return "Trouble finds" in content and moves <= 1
         moves += speaker == "Player"
@@ -1073,14 +1077,13 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
         target = (
             min(enemies, key=lambda item: item.current_hp, default=None)
             if actor.side == "party"
-            else next(
-                (item for item in party if item.current_hp > 0 and item.lane == "front"),
-                next((item for item in party if item.current_hp > 0), None),
-            )
+            else enemy_target(actor, party)
         )
         if not target:
             continue
-        attack = roll_formula(f"1d20{actor.attack_bonus:+d}")
+        attack = unseen_attack(actor, target, roll_formula(f"1d20{actor.attack_bonus:+d}"))
+        _remove_condition(actor, "hidden")
+        _remove_condition(actor, "surprised")
         if attack.total >= _effective_defense(target):
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
             killed = massive_damage_kills(target, damage)
@@ -2107,11 +2110,12 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             continue
         if actor.side == "party" and not legendary:
             companion_potion(session, actor, events)  # a bonus action: the turn goes on
-        if actor.side == "party" and companion_heals(session, actor, party, events):
-            continue
-        if actor.side == "party" and companion_tactics(
-            session, encounter, actor, combatants, events
+        if actor.side == "party" and (
+            companion_heals(session, actor, party, events)
+            or companion_tactics(session, encounter, actor, combatants, events)
         ):
+            _remove_condition(actor, "hidden")  # casting gives you away
+            session.add(actor)
             continue
         if (
             actor.side == "enemy"
@@ -2163,6 +2167,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             else 1
         )
         for strike in range(strikes):
+            if strike:
+                _remove_condition(actor, "hidden")  # the first swing gives you away
             if strike and (target.defeated or target.current_hp <= 0):
                 standing = [
                     item
@@ -2184,6 +2190,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             attack = roll_formula(
                 f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) - reeling:+d}"
             )
+            attack = unseen_attack(actor, target, attack)
             if actor.side == "party" and "distracted" in _conditions(target):
                 kept = helped_attack_roll(actor, target, events, first=attack.rolls[0])
                 attack = type(attack)(
@@ -2340,6 +2347,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 )
             ):
                 events.append(f"{actor.name} misses {target.name}.")
+        _remove_condition(actor, "hidden")
         if not legendary:
             _remove_condition(actor, "restrained")
         session.add(actor)
@@ -2760,7 +2768,8 @@ def companion_tactics(
             save()
             label = definition["label"]
             if definition.get("kind") == "attack" and (
-                roll_formula(f"1d20{actor.attack_bonus:+d}").total < _effective_defense(target)
+                unseen_attack(actor, target, roll_formula(f"1d20{actor.attack_bonus:+d}")).total
+                < _effective_defense(target)
             ):
                 events.append(f"{actor.name} casts {label} at {target.name}, but it misses.")
                 return True
@@ -3066,6 +3075,18 @@ def hero_initiative(character: Character, rng) -> int:
         + ability_modifier(character.dexterity)
         + (5 if "alert" in feats_of(character.resources_json) else 0)
     )
+
+
+def unseen_attack(
+    actor: Combatant, target: Combatant, attack: RollResult, *, dice: RandomSource | None = None
+) -> RollResult:
+    """Advantage when the attacker is hidden, disadvantage when the target is; both cancel."""
+    hidden, aiming_blind = "hidden" in _conditions(actor), "hidden" in _conditions(target)
+    if hidden == aiming_blind or not attack.rolls:
+        return attack
+    second = roll_formula("1d20", random_source=dice).total
+    kept = max(attack.rolls[0], second) if hidden else min(attack.rolls[0], second)
+    return RollResult(attack.formula, [kept], attack.modifier, kept + attack.modifier)
 
 
 def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
