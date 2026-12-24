@@ -1495,6 +1495,8 @@ def prepare_roll_resolution(
             inspiration_spent = (
                 not helped and d20 and use_inspiration and spend_inspiration(session, campaign_id)
             )
+            # A trick or a word in a fight is an ability check like any other.
+            in_fight = pending.purpose == "combat_action" and not roll_context.get("stunt")
             advantage = helped or bool(inspiration_spent)
             disadvantage = d20 and bool(roll_context.get("hindered_by"))
             notes = ["foreseen: Portent"] if foreseen else []
@@ -1547,7 +1549,7 @@ def prepare_roll_resolution(
                 )
                 roll_note += f" ({lucky_note})"
             if (
-                pending.purpose != "combat_action"
+                not in_fight
                 and dice.rolls
                 and natural < 10
                 and reliable_talent(
@@ -1569,7 +1571,7 @@ def prepare_roll_resolution(
                 )
                 natural = 10
             if (
-                pending.purpose != "combat_action"
+                not in_fight
                 and hero is not None
                 and natural
                 < (least := least_on(session, campaign_id, hero, pending.skill or pending.ability))
@@ -1582,9 +1584,7 @@ def prepare_roll_resolution(
                 dice = _lifted(dice, extra)
                 roll_note += f" ({what}: +{extra})"
             # A natural 20 or 1 decides attack rolls only, never a check or a save (2024 rules).
-            attack = pending.purpose == "combat_action" and (
-                (pending.skill or "").casefold() not in FIGHT_CHECKS
-            )
+            attack = in_fight and ((pending.skill or "").casefold() not in FIGHT_CHECKS)
             spark_die = roll_context.get("inspiration_die")
             if (
                 spark_die
@@ -1595,7 +1595,7 @@ def prepare_roll_resolution(
                 dice = _lifted(dice, spark)
                 roll_note += f" (Bardic Inspiration: +{spark})"
                 pending.context_json = json.dumps({**roll_context, "inspiration_used": True})
-            if pending.purpose != "combat_action" and hero is not None:
+            if not in_fight and hero is not None:
                 lift = psi_knack(hero, pending.skill, dice.total, pending.dc)
                 if lift:
                     session.add(hero)
@@ -1624,7 +1624,7 @@ def prepare_roll_resolution(
                 elif natural == 1:
                     outcome = "failure"
             automatic = (
-                pending.purpose == "combat_action"
+                in_fight
                 and pending.dc is not None
                 and pending.dc <= 1
                 and dice.formula.startswith("1d20")

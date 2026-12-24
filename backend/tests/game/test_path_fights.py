@@ -834,7 +834,7 @@ def test_every_path_gets_through_a_round_with_every_move_it_has(engine, klass, p
                     key for key in options
                     if key not in tried and key not in {
                         "flee", "surrender", "move_lane", "study", "cunning_action",
-                        "step_of_the_wind",
+                        "step_of_the_wind", "improvise",
                     }
                 ]  # fmt: skip
                 if not fresh:

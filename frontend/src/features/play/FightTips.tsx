@@ -18,6 +18,7 @@ export function FightTips({ fightsWon }: { fightsWon: number }) {
       <Lightbulb size={16} aria-hidden="true" />
       <ul>
         <li>Pick an action below. Click a foe first to choose who it hits.</li>
+        <li>Or write what you do under Try anything: a trick, a trap, an offer.</li>
         <li>Buttons marked as a bonus action leave you your main action too.</li>
         <li>Bows and spells are safest from the back lane; leaving the front draws a parting swing unless you Disengage.</li>
         <li>Number keys 1 to 9 press the action buttons. Things look grim? Attempt to Flee.</li>

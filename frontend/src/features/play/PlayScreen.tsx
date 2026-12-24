@@ -207,7 +207,7 @@ export function PlayScreen({
   onSetAction: (value: string) => void;
   onSubmitAction: (content: string) => Promise<void>;
   onSubmitCombatAction: (encounterId: number, actionId: string, targetId: number | null,
-    destinationLane?: "front" | "back" | null, slotLevel?: number | null, also?: string | null) => Promise<void>;
+    destinationLane?: "front" | "back" | null, slotLevel?: number | null, also?: string | null, words?: string) => Promise<void>;
   onResolvePendingRoll: (useInspiration?: boolean, manualRolls?: number[], portent?: number) => Promise<void>;
   onGenerateOpening: () => Promise<void>;
   onRetry: () => Promise<void>;
@@ -1512,7 +1512,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
   portraits?: Record<number, string>;
   scene?: BattleScene;
   onAct: (encounterId: number, actionId: string, targetId: number | null,
-    destinationLane?: "front" | "back" | null, slotLevel?: number | null, also?: string | null) => Promise<void>;
+    destinationLane?: "front" | "back" | null, slotLevel?: number | null, also?: string | null, words?: string) => Promise<void>;
 }) {
   const [targetId, setTargetId] = useState<number | null>(
     encounter.combatants.find((combatant) => combatant.side === "enemy" && !combatant.defeated)?.id ?? null

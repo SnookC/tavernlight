@@ -44,6 +44,7 @@ from dndllm26.game.prompts import (
     build_combat_transition_retry_messages,
     build_lore_query,
     build_roll_resolution_prompt,
+    how_it_ended,
     before_the_first_blow,
     combat_transition_violations,
     build_fight_beat_prompt,
@@ -509,7 +510,7 @@ async def resolve_roll_stream(
                     lore,
                     narrative_combat_events,
                     resources.narration_style,
-                    fight=str(updated_encounter["status"]) if updated_encounter else "",
+                    fight=how_it_ended(updated_encounter, combat_events),
                     wields=wields,
                 )
             yield emitter.emit("phase", {"status": "dm_streaming"})

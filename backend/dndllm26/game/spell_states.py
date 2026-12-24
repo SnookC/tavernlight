@@ -33,6 +33,7 @@ IDLE = {
     "swayed": "{foe} sees no reason to fight.",
     "sheep": "{foe} crops the grass.",
     "fleeing": "{foe} cowers as far away as it can get.",
+    "busy": "{foe} has its hands full and loses its turn.",
     "stunned_long": "{foe} stands stunned and loses its turn.",
     "banished": "",
 }
@@ -240,7 +241,7 @@ def idle_turn(foe: Combatant, events: list[str]) -> bool:
         return False
     if IDLE[idle]:
         events.append(IDLE[idle].format(foe=foe.name))
-    if idle in {"commanded", "retching"}:
+    if idle in {"commanded", "retching", "busy"}:
         drop_state(foe, idle)
     return True
 

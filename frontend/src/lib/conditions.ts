@@ -100,6 +100,7 @@ const EFFECTS: Record<string, string> = {
   sluggish: "Slowed: −2 AC and one attack a turn, until it saves.",
   stoneskin: "Half damage from weapons, claws and fangs.",
   stunned_long: "Stunned: it loses its turns, and attacks against it have advantage, until it saves.",
+  busy: "Has its hands full: loses its next turn.",
   swayed: "Has stopped fighting, until something hurts it.",
   swift: "Two more weapon attacks each turn.",
   unseen: "Invisible even while fighting: advantage on your attacks, disadvantage against you.",

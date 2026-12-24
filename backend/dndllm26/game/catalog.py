@@ -666,6 +666,12 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "none",
         "blurb": "Stealth: your next attack strikes from hiding",
     },
+    "improvise": {
+        "label": "Try Anything",
+        "kind": "improvise",
+        "target": "none",
+        "blurb": "In your own words: a trick, a trap, an offer. The GM picks the check",
+    },
     "demand_surrender": {
         "label": "Demand Surrender",
         "kind": "intimidate",

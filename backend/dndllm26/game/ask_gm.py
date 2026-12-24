@@ -41,7 +41,9 @@ RULES = (
     "heroes add their proficiency to the saves their class is trained in; gnomes have advantage "
     "on Intelligence, Wisdom and Charisma saves, dwarves against poison, elves against being "
     "charmed and halflings against fear. "
-    "Fight actions that can't fail (Dodge, Rage, Bless) need no roll."
+    "Fight actions that can't fail (Dodge, Rage, Bless) need no roll. In a fight, the Try anything line "
+    "takes the player's own words: a trick with whatever is at hand, or talking the foes out of it (the "
+    "Influence action: DC 15 or more, at disadvantage unless they get a good offer or are losing)."
 )
 
 

@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.23.0",
+    title: "Try anything",
+    items: [
+      "In a fight you can now do whatever you think of. Write it down: throw sand in its eyes, kick the table over, cut the chandelier loose. The GM picks the check, you roll, and it blinds, trips, catches, scares or hurts them, or gives you cover.",
+      "Talk your way out of a fight: \"Take 40 gold and walk away.\" By the 2024 rules that's DC 15 or more, at disadvantage, unless you make a good offer or are winning. They listen once.",
+      "Meat for the wolves, coin for the hired blade: what you give away leaves your pack only if it works."
+    ]
+  },
+  {
     version: "1.22.1",
     title: "When you say so",
     items: [

@@ -39,6 +39,28 @@ class QuestTruthOutput(BaseModel):
     done: str
 
 
+class StuntOutput(BaseModel):
+    """What the player's own idea amounts to in a fight: a word, a trick, a blow, or too much."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    does: Literal["talk", "trick", "attack", "run", "impossible"] = "trick"
+    at: str = ""
+    skill: Literal[tuple(_SKILL_CHOICES[2:])] = "Acrobatics"
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
+    effect: Literal[
+        "hurt", "prone", "blinded", "restrained", "frightened", "busy", "opening", "cover", "none"
+    ] = "opening"
+    offers: bool = False
+    gives: str = ""
+
+    @field_validator("skill", mode="before")
+    @classmethod
+    def one_skill(cls, value: object) -> str:
+        said = str(value or "").split(",")[0].split("(")[0].strip().casefold()
+        return next((one for one in _SKILL_CHOICES[2:] if one.casefold() == said), "Acrobatics")
+
+
 class ComeTrueOutput(BaseModel):
     """A second look at whether a job is done: what's left first, and only then yes or no."""
 

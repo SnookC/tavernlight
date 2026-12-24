@@ -1453,6 +1453,9 @@ true_now: true when nothing is left to do.
 
 
 FIGHT_OVER = {
+    "talked": "The fight is over because the foes have been talked out of it. Tell how they take it: what "
+    "they do with their weapons or claws, a word from one of them if they can speak, and where they go "
+    "or stand now. They keep to it. No more blows.",
     "victory": "The fight is over and the hero's side has won. Tell the moment after it: what is left, "
     "what can be seen and heard now that it's quiet. No more blows.",
     "fled": "The fight is over: the hero got away. Tell where they stop for breath, out of reach of "
@@ -1461,6 +1464,14 @@ FIGHT_OVER = {
     "(robbed, held, or left for dead) and tell how the hero comes round: where, in what state, and "
     "what is different now. Whoever beat them is done with them: nobody attacks any more.",
 }
+
+
+def how_it_ended(encounter: Mapping[str, Any] | None, events: Sequence[str]) -> str:
+    if not encounter:
+        return ""
+    if encounter["status"] == "victory" and any("nobody else gets hurt" in one for one in events):
+        return "talked"
+    return str(encounter["status"])
 
 
 def _how_it_went(won: bool) -> str:

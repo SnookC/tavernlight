@@ -242,6 +242,8 @@ from dndllm26.game.spell_effects import (
     strike_again,
 )
 from dndllm26.game.spell_lists import CANTRIPS_KNOWN, arcana, reactions_off, spells_of
+from dndllm26.game.stunts import IMPROVISE, Stunt, carry_out
+from dndllm26.game.stunts import edges as stunt_edges
 from dndllm26.game.spell_states import add_state as _add_condition
 from dndllm26.game.spell_states import (
     CASTERS,
@@ -846,6 +848,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     "study",
                     "disengage",
                     "hide",
+                    "improvise",
                     "demand_surrender",
                     "surrender",
                     *(["offhand_attack"] if offhand_weapon(character) else []),
@@ -1672,12 +1675,15 @@ def prepare_combat_action(
     destination_lane: str | None,
     slot_level: int | None = None,
     also: str | None = None,
+    stunt: Stunt | None = None,
+    words: str = "",
 ) -> tuple[PendingRoll, bool]:
     playable_campaign(session, campaign_id)
     canonical_payload = json.dumps(
         {
             "action_id": action_id,
             **({"also": also} if also else {}),
+            **({"words": words} if words else {}),
             **({"slot_level": slot_level} if slot_level else {}),
             "destination_lane": destination_lane,
             "encounter_id": encounter_id,
@@ -1708,7 +1714,11 @@ def prepare_combat_action(
     if protagonist_id != detail["current_combatant_id"]:
         raise ConflictError("It is not the protagonist's turn.")
     legal = {str(item["id"]) for item in detail["legal_actions"]}
-    if action_id not in legal:
+    if stunt is not None and stunt.does in {"attack", "run"}:
+        # "I stab it" is a blow, whatever box it was typed in.
+        action_id = "weapon_attack" if stunt.does == "attack" else "flee"
+        target_id, stunt = stunt.target_id if stunt.does == "attack" else None, None
+    if action_id not in legal or (action_id == IMPROVISE and stunt is None):
         raise ValidationError("That action is not currently available.")
     actor = session.get(Combatant, protagonist_id)
     if not actor or not actor.character_id:
@@ -1934,6 +1944,13 @@ def prepare_combat_action(
     context.update(from_item)
     if also:
         context["also"] = also
+    if stunt is not None:
+        context["stunt"] = stunt.as_context()
+        helped, hindered = stunt_edges(session, encounter_id, stunt)
+        shaken = [one.title() for one in ("poisoned", "frightened") if one in _conditions(actor)]
+        context["helped_by"], context["hindered_by"] = (
+            helped, ", ".join([*([hindered] if hindered else []), *shaken])
+        )  # fmt: skip
     if action_id in MOVES and slot_level:
         context["slot_level"] = slot_level
     if "quickened" in _conditions(actor) and action_id in SPELLS:
@@ -2003,8 +2020,10 @@ def prepare_combat_action(
     pending = PendingRoll(
         campaign_id=campaign_id,
         action_request_id=request.id,
-        action_text=action_id.replace("_", " "),
-        formula=f"1d20{skill_bonus(character, 'Stealth'):+d}"
+        action_text=stunt.words if stunt else action_id.replace("_", " "),
+        formula=f"1d20{skill_bonus(character, stunt.skill):+d}"
+        if stunt
+        else f"1d20{skill_bonus(character, 'Stealth'):+d}"
         if definition.get("kind") == "hide"
         else f"1d20{skill_bonus(character, 'Athletics'):+d}"
         if definition.get("kind") in {"shove", "grapple"}
@@ -2023,10 +2042,12 @@ def prepare_combat_action(
         else move_dice(action_id, character, actor, _combatants(session, encounter_id)) or "1d20"
         if definition.get("kind") == "path"
         else _action_roll_formula(actor, definition),
-        ability="Combat",
-        skill=action_id.replace("_", " ").title(),
+        ability=stunt.ability.title() if stunt else "Combat",
+        skill=stunt.skill if stunt else action_id.replace("_", " ").title(),
         dc=(
-            _effective_defense(target)
+            stunt.dc
+            if stunt
+            else _effective_defense(target)
             if target and definition.get("kind") == "attack"
             else 10
             if definition.get("kind") in {"check", "death_save"}
@@ -2040,7 +2061,7 @@ def prepare_combat_action(
             if definition.get("kind") == "intimidate"
             else 1
         ),
-        reason=f"Resolve {action_id.replace('_', ' ')}.",
+        reason=stunt.words[:200] if stunt else f"Resolve {action_id.replace('_', ' ')}.",
         narration="The outcome is ready for your roll.",
         purpose="combat_action",
         context_json=json.dumps(context),
@@ -2150,6 +2171,13 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         if hero is not None:
             chosen = int(context.get("slot_level") or 0)
             path_act(scene, actor, hero, action_id, target, chosen or roll.total)
+    elif kind == IMPROVISE:
+        if carry_out(
+            session, encounter, actor, context["stunt"], roll.outcome == "success", events
+        ):
+            _finish_victory(session, encounter, events, talked=True)
+        else:
+            _settle_if_decided(session, encounter, events)
     elif action_id == "surrender":
         _yield(session, encounter, actor, events)
     elif kind == "intimidate":
@@ -5962,7 +5990,9 @@ def _wake_downed_party(session: Session, encounter: Encounter, events: list[str]
         events.append(f"{combatant.name} comes to with 1 HP.")
 
 
-def _finish_victory(session: Session, encounter: Encounter, events: list[str]) -> None:
+def _finish_victory(
+    session: Session, encounter: Encounter, events: list[str], *, talked: bool = False
+) -> None:
     from dndllm26.game import loot
 
     encounter.status = "victory"
@@ -5971,7 +6001,11 @@ def _finish_victory(session: Session, encounter: Encounter, events: list[str]) -
         if item.side == "party" and not is_creature(item)
     ]  # fmt: skip
     events.append(
-        f"{heroes[0].name} wins the fight." if len(heroes) == 1 else "The party wins the encounter."
+        "The fight is over, and nobody else gets hurt."
+        if talked
+        else f"{heroes[0].name} wins the fight."
+        if len(heroes) == 1
+        else "The party wins the encounter."
     )
     fallen = [
         enemy_key(item)

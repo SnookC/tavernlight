@@ -39,7 +39,7 @@ def foes_at_large(session: Session, campaign_id: int) -> list[str]:
         away: list[str] = []
         for foe in foes:
             resources = json.loads(foe.resources_json or "{}")
-            fled = bool(resources.get("fled"))
+            fled = bool(resources.get("fled")) and not resources.get("talked_down")
             left_standing = encounter.status == "fled" and not foe.defeated
             if (fled or left_standing) and foe.name not in beaten_later:
                 away.append(foe.name)

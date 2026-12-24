@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { CombatActionOption, Encounter } from "../../types";
+import { TryAnything } from "./TryAnything";
 
 const MOVES = new Set(["move_lane", "cunning_action", "step_of_the_wind"]);
 const SPELL_TAB = "tavernlight.spellTab";
 type Lane = "front" | "back";
-type Act = (encounterId: number, actionId: string, targetId: number | null, destinationLane?: Lane | null, slotLevel?: number | null, also?: string | null) => Promise<void>;
+type Act = (encounterId: number, actionId: string, targetId: number | null, destinationLane?: Lane | null, slotLevel?: number | null, also?: string | null, words?: string) => Promise<void>;
 
 function readTab(): string {
   try { return localStorage.getItem(SPELL_TAB) ?? "all"; } catch { return "all"; }
@@ -47,8 +48,9 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
   };
   const spells = encounter.legal_actions.filter((action) => action.group === "spells");
   const moves = encounter.legal_actions.filter((action) => action.group === "path");
-  const tactics = encounter.legal_actions.filter((action) => action.group === "tactics");
-  const others = encounter.legal_actions.filter((action) => !action.group);
+  const tactics = encounter.legal_actions.filter((action) => action.group === "tactics" && action.id !== "improvise");
+  const others = encounter.legal_actions.filter((action) => !action.group && action.id !== "improvise");
+  const anything = encounter.legal_actions.some((action) => action.id === "improvise");
   const going = spells.filter((action) => action.id.startsWith("again_"));
   const fresh = spells.filter((action) => !action.id.startsWith("again_"));
   const levels = [...new Set(fresh.map((action) => action.spell_level ?? 0))].sort((a, b) => a - b);
@@ -123,6 +125,8 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
   const tacticsPart = named("tactics", "Anyone can", tactics);
   return (
     <div className="combat-actions">
+      {anything && <TryAnything encounter={encounter} disabled={disabled} targetId={targetId}
+        onTry={(id, target, words) => onAct(id, "improvise", target, null, null, null, words)} />}
       {casterFirst ? [spellPart, pathPart, otherPart, tacticsPart] : [otherPart, pathPart, spellPart, tacticsPart]}
       {encounter.legal_actions.length === 0 && waiting && <span className="hint">The party is resolving its turn.</span>}
     </div>

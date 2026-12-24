@@ -157,6 +157,7 @@ class CombatAction(BaseModel):
     destination_lane: Literal["front", "back"] | None = None
     slot_level: int | None = Field(default=None, ge=1, le=9)
     also: str | None = Field(default=None, max_length=40)
+    words: str = Field(default="", max_length=300)  # "improvise": what the player tries
 
 
 AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
