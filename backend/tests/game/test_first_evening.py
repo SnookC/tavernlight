@@ -149,7 +149,7 @@ def test_ordinary_moves_arent_claims(engine) -> None:
 def test_none_means_none(engine) -> None:
     found = _decide(engine, "I tell him these are magic buttons",
                     requires_roll=True, ability="Charisma", skill="Deception", dc=20)  # fmt: skip
-    assert (found.ability, found.skill, found.dc) == ("Charisma", "Deception", 20)
+    assert (found.ability, found.skill, found.dc) == ("Charisma", "Deception", 15)
     found = _decide(engine, "I heave", requires_roll=True, ability="Strength", skill="none")
     assert found.skill is None
 
@@ -589,3 +589,98 @@ def test_foes_are_only_asked_about_when_it_could_come_to_blows(engine) -> None:
     assert len(full) - len(short) > 1500
     assert "encounter_names" in _not_asked(context, blows=False)
     assert "encounter_names" not in _not_asked(context)
+
+
+def test_after_a_fight_the_hero_stays_put() -> None:
+    told = (
+        "Grin sinks against the wall and mutters about an old well. The rain drums on the roof. You "
+        "leave Grin behind, his breath growing shallow, and you hurry out of the mill."
+    )
+    assert leave_to_player(told, "sneak attack").endswith("The rain drums on the roof.")
+
+
+@pytest.mark.parametrize(
+    ("skill", "action", "dc"),
+    [
+        ("Persuasion", "I ask Harrow to come with me.", 15),
+        ("Intimidation", "I threaten Jorin.", 15),
+        ("Stealth", "I creep past the guard.", 15),
+        ("Medicine", "I tie a cloth around Grin's wound so he doesn't die.", 10),
+        ("Medicine", "I try to work out what poisoned the well.", 20),
+        ("Sleight of Hand", "I wriggle out of the manacles.", 20),
+        ("Sleight of Hand", "I pick the lock on the chest.", 15),
+        ("Sleight of Hand", "I palm the coin.", 20),
+        ("Athletics", "I climb the tower.", 20),
+    ],
+)
+def test_the_rules_have_their_own_numbers(skill, action, dc) -> None:
+    from dndllm26.game.rules import book_dc
+
+    decision = RollDecisionOutput(requires_roll=True, ability="Wisdom", skill=skill, dc=20)
+    assert book_dc(decision, action) == dc
+
+
+def test_a_check_is_for_what_the_player_does(engine) -> None:
+    sneaks = {"requires_roll": True, "ability": "Dexterity", "skill": "Stealth", "dc": 15}
+    stone = "Rats! I hold my lantern high and look for a loose stone in the well wall."
+    found = _decide(engine, stone, **sneaks)
+    assert (found.ability, found.skill) == ("Intelligence", "Investigation")
+    found = _decide(engine, "I listen at the grate.", **sneaks)
+    assert (found.ability, found.skill) == ("Wisdom", "Perception")
+    for move in ("I creep along the wall and look for a way in.", "I slip past the rats."):
+        assert _decide(engine, move, **sneaks).skill == "Stealth"
+
+
+def test_a_search_without_a_check_finds_something(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+
+    with Session(engine) as session:
+        context = build_campaign_context(session, make_party(session, companions=0), turn_limit=5)
+    move = "I search the walls again, very carefully, stone by stone."
+    assert "they find something now" in build_dm_prompt(context, move, [])[1]
+    assert "they find something now" not in build_dm_prompt(context, "I wave.", [])[1]
+    failed = build_dm_prompt(context, move, [], outcome_events=("It fails.",))[1]
+    assert "they find something now" not in failed
+
+
+def test_a_reward_told_twice_is_paid_once(engine) -> None:
+    from tests.game.test_offers import _scene
+
+    with Session(engine) as session:
+        cid = _ready_party(session)
+        hero = session.exec(
+            select(Character).where(Character.campaign_id == cid, Character.role == "protagonist")
+        ).one()
+        hero.inventory_json = json.dumps(["85 gp"])
+        session.add(hero)
+        session.commit()
+        chest = "Aldrin hands you a small chest with 50 gold pieces, the city's reward."
+        _scene(session, cid, "one", "Is there a reward?", chest, items_gained=("50 gold pieces",))
+        _scene(session, cid, "two", "Thank you! I walk back to the bazaar.",
+               "He hands you the chest with 50 gold pieces, and you go.",
+               items_gained=("50 gold pieces",))  # fmt: skip
+        session.refresh(hero)
+        assert "135 gp" in json.loads(hero.inventory_json)
+        _scene(session, cid, "three", "I look around.", "The bazaar is busy.")
+        _scene(session, cid, "four", "I sell him the map.", "He counts out 50 gold pieces.",
+               items_gained=("50 gold pieces",))  # fmt: skip
+        session.refresh(hero)
+        assert "185 gp" in json.loads(hero.inventory_json)
+
+
+def test_lines_from_the_last_scene_are_not_told_again() -> None:
+    from dndllm26.game.text import without_echoes
+
+    before = [
+        'Marlon spots you and calls out, "Cora! Looking for a bargain?" His stall is brimming with '
+        "goods, and he seems eager to make a deal."
+    ]
+    now = (
+        "You make your way back to your Counting House and lock the goods away. Exhausted, you go to "
+        "bed. “Cora! Looking for a bargain?” His stall is brimming with goods, and he seems eager to "
+        "make a deal."
+    )
+    kept = without_echoes(now, before)
+    assert kept.endswith("you go to bed.") and "bargain" not in kept
+    assert without_echoes(now, []) == now
+    assert without_echoes("He nods. The rain falls.", ["He nods. The rain falls."]) != ""

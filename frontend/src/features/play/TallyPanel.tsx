@@ -1,5 +1,6 @@
 import { BarChart3 } from "lucide-react";
 import type { Tally } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 const ROWS: { key: keyof Tally; label: string; unit?: string }[] = [
   { key: "moves", label: "Moves made" },
@@ -17,7 +18,7 @@ export function TallyPanel({ tally }: { tally?: Tally }) {
   if (!tally || tally.moves === 0) return null;
   return (
     <section className="rail-panel tally-panel">
-      <div className="panel-title"><BarChart3 size={16} aria-hidden="true" /><strong>Adventure so far</strong></div>
+      <PanelTitle id="tally" icon={<BarChart3 size={16} aria-hidden="true" />}>Adventure so far</PanelTitle>
       <dl>
         {ROWS.filter((row) => tally[row.key] !== undefined).map((row) => (
           <div key={row.key}>

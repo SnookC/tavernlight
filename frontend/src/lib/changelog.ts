@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.18.0",
+    title: "A tidier Journal",
+    items: [
+      "Click a heading in the Journal to fold that panel away; it stays folded until you open it. The dice log, the timeline and what the GM remembers start out folded, and the buttons at the top open what they jump to.",
+      "Checks that have a number in the 2024 rules use it: swaying somebody is DC 15, hiding is DC 15, keeping the dying alive is DC 10, a lock or a rope 15, manacles 20.",
+      "A check is for what you do. Looking for a loose stone is Investigation, even after a noisy climb.",
+      "Search with care, with nothing against you, and you find something: what was said to be there, or the traces of whoever took it.",
+      "A reward the story tells of twice is paid once, and lines from the last scene are no longer told again.",
+      "One town has one set of prices, whatever the story calls its stalls and squares."
+    ]
+  },
+  {
     version: "1.17.0",
     title: "Fortunes",
     items: [

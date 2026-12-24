@@ -8,7 +8,7 @@ from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game import style
 from dndllm26.game.coins import is_tall_tale, says_they_get
 from dndllm26.game.checks import recent_failed_checks, record_failed_check
-from dndllm26.game.prompts import build_roll_decision_messages
+from dndllm26.game.prompts import SEARCHES, build_roll_decision_messages
 from dndllm26.game.schemas import (
     RollDecisionOutput,
     fallback_roll_decision,
@@ -44,6 +44,57 @@ def _apply_true_gm(decision: RollDecisionOutput, context: CampaignContext) -> Ro
     if decision.requires_roll:
         update["dc"] = snap_dc(decision.dc)
     return decision.model_copy(update=update)
+
+
+_QUIETLY = re.compile(
+    r"\b(?:sneak\w*|hid(?:e|es|ing)|quiet\w*|silent\w*|unseen|unnoticed|unheard|creep\w*|crept|slip\w*|"
+    r"tiptoe\w*|shadows?|stealth\w*|past|softly|without (?:a sound|being)|noiseless\w*|crawl\w*|follow\w*|"
+    r"tail\w*|shadowing|careful\w*|secret\w*|steal\w*|before (?:he|she|they|it|anyone) (?:see|hear|notice)\w*)\b",
+    re.I,
+)  # fmt: skip
+_WATCHES = re.compile(
+    r"\b(?:listen\w*|watch\w*|spot\w*|look (?:around|out|at|up|down)|peer\w*)\b", re.I
+)
+
+
+def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
+    """The check is for what the player does, not for what went wrong a moment ago: somebody who
+    looks for a loose stone isn't sneaking, however noisy the climb was."""
+    if (decision.skill or "").casefold() != "stealth" or _QUIETLY.search(action):
+        return {}
+    if SEARCHES.search(action):
+        return {"ability": "Intelligence", "skill": "Investigation",
+                "reason": "You look closely, in a place that keeps its secrets."}  # fmt: skip
+    if _WATCHES.search(action):
+        return {"ability": "Wisdom", "skill": "Perception",
+                "reason": "You keep your eyes and ears open."}  # fmt: skip
+    return {}
+
+
+_INFLUENCE = {"deception", "intimidation", "performance", "persuasion", "animal handling"}
+_DYING = re.compile(
+    r"\b(?:stabili[sz]\w*|bleed\w*|bandag\w*|wounds?|dying|tourniquet|staunch\w*|stem|keep (?:him|her|them) "
+    r"alive|(?:doesn['’]t|won['’]t|not) die)\b", re.I,
+)  # fmt: skip
+_BONDS = re.compile(r"\b(?:manacles|shackles|irons|handcuffs|cuffs)\b", re.I)
+
+
+_LOCKS_AND_ROPES = re.compile(r"\b(?:locks?|padlock|ropes?|tied|bonds|knots?)\b", re.I)
+
+
+def book_dc(decision: RollDecisionOutput, action: str) -> int:
+    """Some checks have their number in the 2024 rules, whatever the referee thinks of them:
+    swaying somebody is 15, hiding is 15, stopping the dying from dying is 10, a lock or a rope 15, manacles 20."""
+    skill = (decision.skill or "").casefold()
+    if skill in _INFLUENCE or skill == "stealth":
+        return 15
+    if skill == "medicine" and _DYING.search(action):
+        return 10
+    if skill in {"sleight of hand", "acrobatics"} and _BONDS.search(action):
+        return 20
+    if skill in {"sleight of hand", "acrobatics"} and _LOCKS_AND_ROPES.search(action):
+        return 15
+    return decision.dc
 
 
 _ROLL_LINE = re.compile(
@@ -236,7 +287,11 @@ async def decide_roll(
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _just_casting(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and (tried := what_was_tried(normalised, action)):
+        normalised = normalised.model_copy(update=tried)
     if style.is_true():
+        if normalised.requires_roll:
+            normalised = normalised.model_copy(update={"dc": book_dc(normalised, action)})
         normalised = _apply_true_gm(normalised, context)
     else:
         normalised = normalised.model_copy(update={"repeat_of_failed": False})

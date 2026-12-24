@@ -1,5 +1,6 @@
 import { Award } from "lucide-react";
 import type { Deed } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 /** Renown the party has earned, and the deeds still out there. */
 export function DeedsPanel({ deeds }: { deeds?: Deed[] }) {
@@ -8,11 +9,7 @@ export function DeedsPanel({ deeds }: { deeds?: Deed[] }) {
   const left = deeds.filter((deed) => !deed.earned);
   return (
     <section className="rail-panel deeds-panel">
-      <div className="panel-title">
-        <Award size={16} aria-hidden="true" />
-        <strong>Deeds</strong>
-        <span className="deeds-count">{earned.length} of {deeds.length}</span>
-      </div>
+      <PanelTitle id="deeds" icon={<Award size={16} aria-hidden="true" />}>Deeds, {earned.length} of {deeds.length}</PanelTitle>
       {earned.length ? (
         <ul aria-label="Deeds earned">
           {earned.map((deed) => (

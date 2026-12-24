@@ -2,6 +2,7 @@ import { Map as MapIcon } from "lucide-react";
 import { useMemo } from "react";
 import { layoutMap } from "../../lib/mapLayout";
 import type { TravelMapData } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 const WIDTH = 400;
 const HEIGHT = 260;
@@ -20,10 +21,7 @@ export function TravelMap({ map, onTravel }: { map: TravelMapData | undefined; o
   const label = `Map of places you've visited.${here ? ` You are at ${here.name}.` : ""}`;
   return (
     <section className="rail-panel">
-      <div className="rail-title">
-        <MapIcon size={16} aria-hidden="true" />
-        <span>Map</span>
-      </div>
+      <PanelTitle id="map" icon={<MapIcon size={16} aria-hidden="true" />}>Map</PanelTitle>
       <svg className="travel-map" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
         {routes.map(([a, b]) => {
           const from = points[a];

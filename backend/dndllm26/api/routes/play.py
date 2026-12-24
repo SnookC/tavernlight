@@ -41,12 +41,13 @@ from dndllm26.game.prompts import (
     combat_transition_violations,
     build_fight_beat_prompt,
     ground_combat_narration,
+    last_scenes,
     turn_goes_on,
     safe_combat_transition,
     safe_second_person_narration,
 )
 from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
-from dndllm26.game.text import leave_to_player, trim_dm_text
+from dndllm26.game.text import leave_to_player, trim_dm_text, without_echoes
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
 
@@ -272,6 +273,7 @@ async def stream_action(
                 corrected = await validate_transition(dm_text) if combat.starts else dm_text
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
+                corrected = without_echoes(corrected, last_scenes(preparation.context))
                 if corrected != dm_text:
                     dm_text = corrected
                     yield emitter.emit("narration_replace", {"content": dm_text})
@@ -496,6 +498,7 @@ async def resolve_roll_stream(
                 raise ModelResponseError("The narrator returned no playable text.")
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
+            corrected = without_echoes(corrected, last_scenes(preparation.context))
             identity_changed = corrected != dm_text
             dm_text = corrected
             if combat_events:

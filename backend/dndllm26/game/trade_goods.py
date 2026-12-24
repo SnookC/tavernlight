@@ -98,9 +98,9 @@ def town_of(session: Session, campaign_id: int, name: str) -> str:
 
     been = [str(one["name"]) for one in travel_map(session, campaign_id)["places"]]  # type: ignore[call-overload]
     known = [one for one in been if trades_goods(one) and _which(one)]
-    mine = _which(name)
+    mine = _which(name) or (_which(known[-1]) if known else frozenset())
     if not mine:
-        return place_key(known[-1] if known else name)
+        return place_key(name)
     same = (one for one in known if _which(one) <= mine or mine <= _which(one))
     return place_key(next(same, name))
 

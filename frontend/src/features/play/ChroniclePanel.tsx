@@ -1,5 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { useState } from "react";
+import { PanelTitle } from "../../components/PanelTitle";
 
 const RECENT = 5;
 
@@ -10,10 +11,7 @@ export function ChroniclePanel({ entries }: { entries: string[] | undefined }) {
   const shown = all ? entries : entries.slice(-RECENT);
   return (
     <section className="rail-panel">
-      <div className="rail-title">
-        <BookOpen size={16} aria-hidden="true" />
-        <span>Story so far</span>
-      </div>
+      <PanelTitle id="story" icon={<BookOpen size={16} aria-hidden="true" />}>Story so far</PanelTitle>
       <ol className="chronicle" aria-label="Story so far" start={entries.length - shown.length + 1}>
         {shown.map((entry, index) => <li key={index}>{entry}</li>)}
       </ol>

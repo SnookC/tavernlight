@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Brain, Pin, PinOff, X } from "lucide-react";
+import { PanelTitle } from "../../components/PanelTitle";
 
 /** The facts the GM keeps between turns. Local models sometimes get one wrong: strike it out,
  * or remind the GM of something it should know. */
@@ -24,7 +25,7 @@ export function GmMemoryPanel({ facts, pinned = [], onEdit }: {
   };
   return (
     <section className="rail-panel gm-memory-panel">
-      <div className="panel-title"><Brain size={16} aria-hidden="true" /><strong>What the GM remembers</strong></div>
+      <PanelTitle id="memory" folded icon={<Brain size={16} aria-hidden="true" />}>What the GM remembers</PanelTitle>
       <small>The facts the GM keeps in mind every turn. Strike out anything it got wrong, and pin up to five that must never be forgotten.</small>
       {facts.length === 0
         ? <p className="muted">Nothing yet. Facts build up as you play.</p>

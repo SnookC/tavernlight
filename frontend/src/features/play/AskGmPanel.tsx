@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MessageCircleQuestion } from "lucide-react";
 import type { TableTalk } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 /** Out-of-character questions for the GM: the story, the clock and the dice don't move. */
 export function AskGmPanel({ talk, onAsk, onClear }: {
@@ -24,7 +25,7 @@ export function AskGmPanel({ talk, onAsk, onClear }: {
   };
   return (
     <section className="rail-panel ask-gm-panel">
-      <div className="panel-title"><MessageCircleQuestion size={16} aria-hidden="true" /><strong>Ask the GM</strong></div>
+      <PanelTitle id="ask" icon={<MessageCircleQuestion size={16} aria-hidden="true" />}>Ask the GM</PanelTitle>
       <small>Out of character: what your hero would know, or how a rule works. The story won't move on.</small>
       {(talk ?? []).length > 0 && <ul className="table-talk" aria-label="Questions you've asked the GM">
         {(talk ?? []).map((entry, index) => (

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import Any
 
 MAX_DM_CHARS = 3_000
@@ -93,7 +94,9 @@ _DECIDES = re.compile(
 _GOES_OFF = re.compile(
     r"\byou (?:\w+ly )?(?:slip|sneak|creep|steal|melt|back|hurry|walk|head|run|turn|retreat|withdraw|"
     r"make your way|leave|return)\b(?: \w+){0,2}? (?:away|off|back|home|unnoticed|unseen|the way you came)\b"
-    r"|\byou (?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30} and (?:return|head|go|walk|make)\b",
+    r"|\byou (?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30} and (?:return|head|go|walk|make)\b"
+    r"|\byou (?:\w+ly )?leave [\w' ]{1,30} behind\b"
+    r"|\byou (?:\w+ly )?(?:hurry|walk|head|run|slip|step|stride|rush|dash|push) out\b",
     re.I,
 )  # fmt: skip
 _WANTS_OFF = re.compile(
@@ -195,6 +198,36 @@ def leave_to_player(text: str, action: str) -> str:
     if _GOES_OFF.search(last) and not re.search(r"[\"“]", last) and not _wants_off(action):
         told = told[: -len(last)].strip()
     return told if len(told) >= max(40, len(text) // 4) else text
+
+
+def _bare(sentence: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
+
+
+def without_echoes(text: str, told: Iterable[str]) -> str:
+    """A small model sometimes copies whole lines of its last scenes into the next. They have been
+    told: leave them out, and what a copied line of speech was said with."""
+    before = " | ".join(_bare(scene) for scene in told)
+    if not before:
+        return text
+
+    def fresh_part(paragraph: str) -> str:
+        lines = _SENTENCE.split(paragraph)
+        said = [bool(_bare(one)) and _bare(one) in before for one in lines]
+        copied = [
+            was and len(_bare(one).split()) >= 4 for one, was in zip(lines, said, strict=True)
+        ]
+        # "Cora!" is no copy by itself, but it is when the line after it was one.
+        near = [any(copied[max(0, n - 1) : n + 2]) for n in range(len(lines))]
+        return " ".join(
+            one
+            for one, was, copy, by in zip(lines, said, copied, near, strict=True)
+            if not (copy or (was and by))
+        )
+
+    kept = [fresh_part(paragraph) for paragraph in text.split("\n")]
+    fresh = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return fresh if len(fresh) >= max(40, len(text) // 3) else text
 
 
 def clean_choice_value(value: Any) -> str:

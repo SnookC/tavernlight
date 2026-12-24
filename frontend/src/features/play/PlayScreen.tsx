@@ -19,7 +19,10 @@ import {
   Moon,
   Store,
   Users,
-  X
+  X,
+  NotebookPen,
+  Heart,
+  Ban
 } from "lucide-react";
 import { rollInWords } from "./odds";
 import { BattleMap, type BattleScene } from "./BattleMap";
@@ -113,6 +116,7 @@ import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { conditionName, describeCondition, exhaustionLevel, readConditions } from "../../lib/conditions";
+import { PanelTitle, unfold } from "../../components/PanelTitle";
 
 /** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
 
@@ -1173,8 +1177,8 @@ function NotesPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   if (!onSave) return null;
   return (
     <section className="rail-panel notes-panel">
+      <PanelTitle id="notes" icon={<NotebookPen size={16} aria-hidden="true" />}>My notes</PanelTitle>
       <label>
-        <span>My notes</span>
         <textarea aria-label="My notes" value={text} maxLength={10000} rows={5}
           placeholder="Clues, names, plans… only you see these." onChange={(event) => setText(event.target.value)} />
       </label>
@@ -1188,13 +1192,22 @@ const JOURNAL_SECTIONS: [string, string][] = [
   ["journal-foes", "Foes"], ["journal-map", "Map"], ["journal-log", "Log"]
 ];
 
+/** The panel each jump lands on, so that it isn't folded when you get there. */
+const FIRST_PANEL: Record<string, string> = {
+  "journal-world": "world", "journal-table": "ask", "journal-story": "story", "journal-foes": "foes",
+  "journal-map": "map", "journal-log": "timeline"
+};
+
 /** Quick jumps down the long Journal. */
 function JournalJumps({ hidden = [] }: { hidden?: string[] }) {
   return (
     <nav className="journal-jumps" aria-label="Journal sections">
       {JOURNAL_SECTIONS.filter(([id]) => !hidden.includes(id)).map(([id, label]) => (
         <button key={id} type="button" className="chip-button"
-          onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{label}</button>
+          onClick={() => {
+            unfold(FIRST_PANEL[id] ?? "");
+            document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}>{label}</button>
       ))}
     </nav>
   );
@@ -1214,6 +1227,7 @@ function WishesPanel({ more, goal, onSaveMore, onSaveGoal }: {
   if (!onSaveMore || !onSaveGoal) return null;
   return (
     <section className="rail-panel avoid-panel wishes-panel">
+      <PanelTitle id="wishes" icon={<Heart size={16} aria-hidden="true" />}>Your wishes</PanelTitle>
       <label>
         <span>More of this, please</span>
         <input aria-label="More of this, please" value={moreText} maxLength={300}
@@ -1238,6 +1252,7 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   if (!onSave) return null;
   return (
     <section className="rail-panel avoid-panel">
+      <PanelTitle id="avoid" icon={<Ban size={16} aria-hidden="true" />}>Keep out</PanelTitle>
       <label>
         <span>Keep out of my game</span>
         <input aria-label="Keep out of my game" value={text} maxLength={500}
@@ -1274,10 +1289,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
   const [shopping, setShopping] = useState(false);
   return (
     <section className="rail-panel">
-      <div className="rail-title">
-        <MapPin size={16} aria-hidden="true" />
-        <span>World</span>
-      </div>
+      <PanelTitle id="world" icon={<MapPin size={16} aria-hidden="true" />}>World</PanelTitle>
       <dl className="world-grid">
         <dt>Location</dt>
         <dd>{detail.world_state.current_location}</dd>
@@ -1649,10 +1661,7 @@ function AdventureLog({
   const [expandedId, setExpandedId] = useState<number | "draft" | null>(null);
   return (
     <section className="rail-panel timeline-panel">
-      <div className="rail-title">
-        <ScrollText size={16} aria-hidden="true" />
-        <span>Timeline</span>
-      </div>
+      <PanelTitle id="timeline" folded icon={<ScrollText size={16} aria-hidden="true" />}>Timeline</PanelTitle>
       <div className="log">
         {hasMore && (
           <button type="button" className="load-older" disabled={loading}

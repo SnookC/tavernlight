@@ -1,6 +1,7 @@
 import { Gem } from "lucide-react";
 import { useState } from "react";
 import type { Fortune, RichPerson } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 const gold = (amount: number) => `${amount.toLocaleString("en-US")} gp`;
 const CHANCES: Record<string, string> = {
@@ -39,7 +40,7 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
   const rung = (one: RichPerson) => <li key={one.name}><span>{one.name.charAt(0).toUpperCase() + one.name.slice(1)}<small>{one.who}</small></span><b>{gold(one.worth)}</b></li>;
   return (
     <section className="rail-panel fortune-panel">
-      <div className="rail-title"><Gem size={16} aria-hidden="true" /><span>Fortune</span></div>
+      <PanelTitle id="fortune" icon={<Gem size={16} aria-hidden="true" />}>Fortune</PanelTitle>
       <ol className="fortune-ladder" aria-label="The rich, and you">
         {[...fortune.above].reverse().map(rung)}
         <li className="you"><span>You<small>{fortune.rank === 1 ? "The richest in history" : `Number ${fortune.rank} on the list`}</small></span><b>{gold(fortune.worth)}</b></li>

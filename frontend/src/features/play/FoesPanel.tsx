@@ -1,12 +1,13 @@
 import { Skull } from "lucide-react";
 import type { FoeFaced } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 /** The party's own monster notes: what they've fought and what beating it twice taught them. */
 export function FoesPanel({ foes, atLarge = [] }: { foes?: FoeFaced[]; atLarge?: string[] }) {
   if ((!foes || foes.length === 0) && atLarge.length === 0) return null;
   return (
     <section className="rail-panel foes-panel">
-      <div className="panel-title"><Skull size={16} aria-hidden="true" /><strong>Foes faced</strong></div>
+      <PanelTitle id="foes" icon={<Skull size={16} aria-hidden="true" />}>Foes faced</PanelTitle>
       {atLarge.length > 0 && <div className="foes-at-large">
         <strong>Still at large</strong>
         <ul aria-label="Foes still at large">{atLarge.map((line) => <li key={line}>{line}</li>)}</ul>

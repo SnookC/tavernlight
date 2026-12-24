@@ -1,6 +1,7 @@
 import { Coins } from "lucide-react";
 import { useState } from "react";
 import type { JobsView } from "../../types";
+import { PanelTitle } from "../../components/PanelTitle";
 
 /** Work for hire, in town: who wants what done, what it pays, and the jobs in hand. */
 export function JobsPanel({ jobs, disabled = false, onTake, onHaggle, onMove }: {
@@ -22,7 +23,7 @@ export function JobsPanel({ jobs, disabled = false, onTake, onHaggle, onMove }: 
   };
   return (
     <section className="rail-panel jobs-panel">
-      <div className="rail-title"><Coins size={16} aria-hidden="true" /><span>Work</span></div>
+      <PanelTitle id="work" icon={<Coins size={16} aria-hidden="true" />}>Work</PanelTitle>
       {jobs.taken.length > 0 && <ul className="job-list" aria-label="Jobs you've taken">
         {jobs.taken.map((job) => <li key={job.title} className="taken">
           <strong>{job.title}</strong>

@@ -960,6 +960,15 @@ textarea:disabled {
   font-weight: 800;
 }
 
+.rail-panel .rail-title > button.rail-fold { display: flex; align-items: center; justify-self: stretch; gap: 8px; width: 100%; min-height: 32px; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.rail-fold span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rail-panel .rail-title > button.rail-fold:hover, .rail-panel .rail-title > button.rail-fold:focus-visible { color: var(--text); }
+.rail-chevron { flex: none; transition: transform 0.15s ease; }
+.rail-fold[aria-expanded="false"] .rail-chevron { transform: rotate(-90deg); }
+.rail-title[data-folded] { margin-bottom: 0; }
+.rail-panel:has(> .rail-title[data-folded]) > :not(.rail-title) { display: none; }
+@media (prefers-reduced-motion: reduce) { .rail-chevron { transition: none; } }
+
 .world-grid {
   display: grid;
   gap: 6px;

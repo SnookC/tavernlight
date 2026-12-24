@@ -2,6 +2,7 @@ import { Castle } from "lucide-react";
 import { useState } from "react";
 import type { BastionCard } from "../../types";
 import { BastionDialog, type BastionHandlers } from "./BastionDialog";
+import { PanelTitle } from "../../components/PanelTitle";
 
 /** The hero's own place, in the Journal: how things stand there, and the way in. */
 export function BastionPanel({ card, handlers, disabled = false, onGoHome }: {
@@ -15,7 +16,7 @@ export function BastionPanel({ card, handlers, disabled = false, onGoHome }: {
   const working = card.working ?? 0, idle = card.idle ?? 0;
   return (
     <section className="rail-panel bastion-panel">
-      <div className="rail-title"><Castle size={16} aria-hidden="true" /><span>{card.can_found ? "A place of your own" : card.name}</span></div>
+      <PanelTitle id="bastion" icon={<Castle size={16} aria-hidden="true" />}>{card.can_found ? "A place of your own" : card.name}</PanelTitle>
       {card.can_found ? <p className="panel-help">You've made enough of a name to have a bastion: a house, an inn, a tower or whatever you like, with people who work for you.</p>
         : <>
           <p className="panel-help">

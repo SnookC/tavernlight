@@ -673,6 +673,35 @@ def earned_inspiration(reason: str, outcome: str | None) -> str:
     return "" if outcome == "failure" else reason
 
 
+_AGAIN = re.compile(r"\b(?:again|another|more|second|also|other)\b", re.I)
+
+
+def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str) -> list[str]:
+    """ "Thank you," says the sergeant in the next scene, "here are your 50 gold": the same sum told
+    twice is one reward. Unless the player asked for another."""
+    if _AGAIN.search(said):
+        return gained
+    moves = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action")
+        .order_by(GameEvent.id.desc())
+        .limit(2)
+    ).all()
+    if len(moves) < 2:
+        return gained
+    paid: set[tuple[str, int]] = set()
+    for payload in session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type == "inventory_changed",
+            GameEvent.id > moves[-1],
+        )
+    ).all():
+        coins = [_coin(str(item)) for item in json.loads(payload).get("gained", [])]
+        paid |= {(name, amount) for name, amount in filter(None, coins) if amount}
+    return [item for item in gained if not ((coin := _coin(item)) and coin in paid)]
+
+
 def _apply_inventory(
     session: Session,
     campaign_id: int,
@@ -687,6 +716,7 @@ def _apply_inventory(
     from dndllm26.game.offers import without_settled
 
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
+    gained = _not_twice(session, campaign_id, gained, world_update.said)
     gained, lost = without_settled(session, campaign_id, gained, list(world_update.items_lost))
     world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
     hero = session.exec(

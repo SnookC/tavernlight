@@ -72,9 +72,13 @@ def _context(engine, failed: tuple[str, ...] = ()):
 
 
 def test_true_style_snaps_the_referees_dc(engine) -> None:
+    decision = RollDecisionOutput(requires_roll=True, ability="Strength", skill="Athletics", dc=12)
+    result = asyncio.run(decide_roll(_Referee(decision), _context(engine), "I climb the wall."))
+    assert result.dc == 10
+    # Hiding has its own number in the book.
     decision = RollDecisionOutput(requires_roll=True, ability="Dexterity", skill="Stealth", dc=12)
     result = asyncio.run(decide_roll(_Referee(decision), _context(engine), "I sneak past."))
-    assert result.dc == 10
+    assert result.dc == 15
 
 
 def test_easy_style_keeps_the_referees_dc(engine) -> None:

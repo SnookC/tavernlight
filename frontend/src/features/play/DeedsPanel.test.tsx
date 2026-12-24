@@ -13,7 +13,7 @@ const DEEDS = [
 
 test("earned deeds show as badges and the rest say how to earn them", () => {
   render(<DeedsPanel deeds={DEEDS} />);
-  expect(screen.getByText("1 of 2")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Deeds, 1 of 2" })).toBeInTheDocument();
   const earned = screen.getByRole("list", { name: "Deeds earned" });
   expect(within(earned).getByText("Dragonslayer")).toBeInTheDocument();
   expect(within(earned).queryByText("Veteran")).not.toBeInTheDocument();
