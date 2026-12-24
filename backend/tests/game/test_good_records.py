@@ -297,3 +297,13 @@ def test_a_skill_brings_its_own_ability() -> None:
     assert ability("Dexterity", "Perception") == "Wisdom"
     assert ability("Strength", "Intimidation") == "Strength"
     assert ability("Dexterity", "Saving Throw") == "Dexterity"
+
+
+def test_a_payment_written_down_twice_is_one_payment(engine) -> None:
+    told = 'She counts 140 gold pieces onto the counter, slowly. "Tell it that it may go."'
+    update, _ = _update(engine, told, "I tell her about the fire.",
+                        hero_got=["140 gp"], hero_gave=["140 gp"])  # fmt: skip
+    assert update.items_gained == ("140 gp",) and update.items_lost == ()
+    update, _ = _update(engine, "He pockets the gold.", "I pay him 20 gold.",
+                        hero_got=["20 gp"], hero_gave=["20 gp"])  # fmt: skip
+    assert update.items_gained == () and update.items_lost == ("20 gp",)

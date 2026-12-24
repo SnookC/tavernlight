@@ -54,7 +54,8 @@ from dndllm26.game.prompts import (
     safe_second_person_narration,
 )
 from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
-from dndllm26.game.text import leave_to_player, trim_dm_text, without_echoes
+from dndllm26.game.types import CampaignContext
+from dndllm26.game.text import called_rightly, leave_to_player, trim_dm_text, without_echoes
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
 
@@ -101,6 +102,12 @@ def _mark_failure(
             interrupted=interrupted,
         )
     return code, message, detail, retryable or interrupted
+
+
+def _ancestry(context: CampaignContext) -> str:
+    """The hero's folk, for whoever calls them by it; '' when there's company of another kind."""
+    folk = {one.ancestry for one in context.characters}
+    return folk.pop() if len(folk) == 1 else ""
 
 
 @router.post("/actions/stream")
@@ -285,6 +292,7 @@ async def stream_action(
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
+                corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = without_echoes(corrected, last_scenes(preparation.context))
                 if corrected != dm_text:
                     dm_text = corrected
@@ -300,6 +308,7 @@ async def stream_action(
                 party_names=tuple(character.name for character in preparation.context.characters),
                 adventure=preparation.context.adventure,
                 party=preparation.context.characters,
+                context=preparation.context,
                 claim=decision.claims_too_much,
             )
             if combat.starts and combat.display_names:
@@ -517,6 +526,7 @@ async def resolve_roll_stream(
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
+            corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = without_echoes(corrected, last_scenes(preparation.context))
             identity_changed = corrected != written
             dm_text = corrected
@@ -544,6 +554,7 @@ async def resolve_roll_stream(
                     ),
                     adventure=preparation.context.adventure,
                     party=preparation.context.characters,
+                    context=preparation.context,
                     failed=preparation.dice_roll.outcome == "failure",
                 )
             with Session(resources.engine) as session:

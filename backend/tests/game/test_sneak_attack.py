@@ -66,6 +66,30 @@ def test_a_lone_rogue_only_sees_sneak_attack_when_it_has_an_edge(engine) -> None
     assert any("hits" in e for e in events)
 
 
+def test_a_plain_attack_is_a_sneak_attack_when_it_can_be(engine) -> None:
+    """The extra dice cost nothing, so a beginner who picks Weapon Attack gets them too."""
+    from dndllm26.game.combat import prepare_combat_action
+
+    with Session(engine) as session:
+        for edge, wanted in (((), "weapon_attack"), (("vexing",), "sneak_attack")):
+            encounter, me = _fight(session, "Rogue", level=5)
+            me.inventory_json = json.dumps(["shortsword"])
+            session.add(me)
+            session.commit()
+            detail = encounter_detail(session, encounter.campaign_id)
+            hero = session.get(Combatant, detail["protagonist_combatant_id"])
+            hero.conditions_json = json.dumps(list(edge))
+            session.add(hero)
+            session.commit()
+            foe = next(c for c in detail["combatants"] if c["side"] == "enemy")
+            pending, _ = prepare_combat_action(
+                session, campaign_id=encounter.campaign_id, encounter_id=encounter.id,
+                idempotency_key=f"k-{wanted}", action_id="weapon_attack", target_id=foe["id"],
+                destination_lane=None,
+            )  # fmt: skip
+            assert json.loads(pending.context_json)["action_id"] == wanted
+
+
 def test_mixed_dice_roll_each_group() -> None:
     from dndllm26.game.dice import roll_formula
 

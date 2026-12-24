@@ -19,8 +19,18 @@ _TRAVEL = re.compile(
 )
 
 
-def is_travel(action: str) -> bool:
-    return bool(_TRAVEL.search(action))
+_FAR = re.compile(
+    r"\b(?:road|trail|path|miles?|leagues?|hours?|days?|north|south|east|west|leave (?:town|the (?:town|city|"
+    r"village))|out of (?:town|the (?:town|city|village))|wild\w*|forest|woods?|hills?|mountains?|moors?|marsh|"
+    r"swamp|caves?|caverns?|quarry|mines?|ruins?|barrow|crypt|coast|island|valley|pastures?|fields?|farm|"
+    r"villages?|journey|travel\w*)\b", re.I,
+)  # fmt: skip
+
+
+def is_travel(action: str, *, in_town: bool = False) -> bool:
+    """Whether a move takes the party on the road. Across town, "I set out for the bathhouse" is
+    a walk down the street."""
+    return bool(_TRAVEL.search(action)) and (not in_town or bool(_FAR.search(action)))
 
 
 def trouble_check(time_of_day: str, dice: RandomSource | None = None) -> tuple[int, bool]:

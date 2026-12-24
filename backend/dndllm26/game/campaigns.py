@@ -307,7 +307,10 @@ def build_campaign_context(
             )
             for character in characters
         ),
-        turns=tuple(TurnSnapshot(speaker=turn.speaker, content=turn.content) for turn in turns),
+        turns=tuple(
+            TurnSnapshot(speaker=turn.speaker, content=turn.content, id=turn.id or 0)
+            for turn in turns
+        ),
         world=WorldSnapshot(
             current_location=state.current_location,
             active_objective=state.active_objective,

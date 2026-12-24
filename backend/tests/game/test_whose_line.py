@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from dndllm26.game.text import leave_to_player, stop_where_the_hero_speaks
+from dndllm26.game.text import (
+    called_rightly,
+    leave_to_player,
+    stop_where_the_hero_speaks,
+    without_stock_endings,
+)
 
 MOVE = "I lower my rapier. Dobbin! It's me, Cora. What are you doing in here, and what's in that notebook?"
 FIRST = (
@@ -40,3 +45,42 @@ def test_others_may_talk_on() -> None:
     assert stop_where_the_hero_speaks(own, MOVE) == own
     short = 'Dobbin nods. "Yes."\n\n"Why, Dobbin?"\n\n"Because," he says.'
     assert stop_where_the_hero_speaks(short, MOVE) == short
+
+
+def test_endings_that_say_nothing_are_left_out() -> None:
+    told = (
+        'You hold the map up to the light. "Worth fifty gold," says Dobbin, and his eyes narrow.\n\n'
+        "You and Dobbin now stand ready to delve deeper into the mystery.\n\n"
+        "The ancient map and your new ally await your next move."
+    )
+    assert without_stock_endings(told).endswith("his eyes narrow.")
+    ghost = "The ghost vanishes into the wall, leaving you with no answers and a sense of unease."
+    assert without_stock_endings(ghost) == "The ghost vanishes into the wall."
+    mill = (
+        '"I was waiting for a scholar named Elric," says Dobbin. "He didn\'t come."\n\nYou and Dobbin '
+        "now stand ready to explore the mill, the map in hand. The rain falls outside, its gentle "
+        "patter a reminder of the mystery that lies within."
+    )
+    assert without_stock_endings(mill).endswith('"He didn\'t come."')
+    ponder = "She closes the door, leaving you to ponder the strange encounter. Rain falls."
+    assert without_stock_endings(ponder) == "She closes the door. Rain falls."
+
+
+def test_other_endings_stay() -> None:
+    for told in (
+        'The captain folds his arms. "We await your answer," he says.',
+        "A long table, and at its end a chair that is far too small. Somebody has just left it.",
+        "The mystery deepens.",
+        "He is gone, leaving you the key.",
+    ):
+        assert without_stock_endings(told) == told
+
+
+def test_a_halfling_is_called_a_halfling() -> None:
+    told = (
+        '"What do you want, human?" it asks. A human, tall and thin, looks up. "Come in, Halfling."'
+    )
+    assert called_rightly(told, "Halfling") == (
+        '"What do you want, halfling?" it asks. A human, tall and thin, looks up. "Come in, Halfling."'
+    )
+    assert called_rightly(told, "") == told

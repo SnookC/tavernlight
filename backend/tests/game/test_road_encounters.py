@@ -82,3 +82,29 @@ def test_a_quiet_road_or_an_ordinary_move_changes_nothing(engine, monkeypatch) -
             t.content for t in session.exec(select(Turn).where(Turn.speaker == "System")).all()
         ]
         assert any("quiet" in note for note in notes)
+
+
+def test_across_town_is_no_journey() -> None:
+    out = "I set out for the job and climb down under the bathhouse."
+    assert is_travel(out) and not is_travel(out, in_town=True)
+    for far in ("I set out for the old quarry road.", "We leave town and ride north.",
+                "I set out for the high pasture an hour north."):  # fmt: skip
+        assert is_travel(far, in_town=True), far
+
+
+def test_nobody_sneaks_without_saying_so() -> None:
+    from dndllm26.game.rules import what_was_tried
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    check = RollDecisionOutput(
+        action_summary="",
+        requires_roll=True,
+        ability="Dexterity",
+        skill="Stealth",
+        dc=15,
+        reason="",
+    )
+    assert what_was_tried(check, "I climb down with my lantern.")["requires_roll"] is False
+    assert what_was_tried(check, "I look around the baths carefully.")["skill"] == "Perception"
+    assert what_was_tried(check, "I search the tiles carefully.")["skill"] == "Investigation"
+    assert what_was_tried(check, "I sneak past the guard.") == {}

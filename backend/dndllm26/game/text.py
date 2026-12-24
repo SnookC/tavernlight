@@ -157,6 +157,58 @@ def _goes_elsewhere(sentence: str, action: str) -> bool:
     return bool(where) and not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
 
 
+# Endings that say nothing: "the map and your ally await your next move".
+_STOCK_END = re.compile(
+    r"\bawait(?:s|ing)? (?:your|the)\b|\byour next (?:move|step|action|decision)\b|\bwhat (?:will|do) you do\b|"
+    r"\b(?:stand|stands|are|is) (?:now )?ready to (?:delve|embark|face|begin|uncover|explore|take)\b|"
+    r"\b(?:the )?(?:mystery|adventure|story|night|intrigue) (?:only )?(?:deepens|awaits|continues|unfolds|begins)\b|"
+    r"\breminder of (?:the|what|how|your)\b|\b(?:mystery|mysteries|secrets?|dangers?|challenges?) (?:that|which) "
+    r"(?:lies?|awaits?|holds?)\b|\bsecrets (?:it|they|this place|he|she) (?:holds?|keeps?|hides?)\b|"
+    r"\blies ahead\b|\bwhatever (?:comes|lies|may come)\b|\bonly time will tell\b|\bthe choice is yours\b|\bsetting the stage for\b|"
+    r"\b(?:you )?(?:can't|cannot) (?:help but|shake) (?:wonder|feel|the feeling)\b", re.I,
+)  # fmt: skip
+_LEFT_TO_WONDER = re.compile(
+    r",? (?:leaving|and leaves?) you (?:to (?:wonder|ponder|decide|question|contemplate|consider|reflect|process)|"
+    r"with (?:a sense|more questions|no answers|nothing but|an? (?:uneasy|unsettling|strange|lingering|newfound)))"
+    r"[^.!?\"“”]*(?=[.!?])", re.I,
+)  # fmt: skip
+
+
+def without_stock_endings(text: str) -> str:
+    """The scene without the sentences at its end that only say that it has ended."""
+    told = _LEFT_TO_WONDER.sub("", text)
+    while True:
+        cut = max((found.start() for found in _SENTENCE.finditer(told)), default=-1)
+        last = told[cut:].strip() if cut > 0 else ""
+        if not last or re.search(r"[\"“”]", last) or not _STOCK_END.search(last):
+            break
+        if cut < 60:
+            break
+        told = told[:cut].rstrip()
+    return told if len(told) >= min(60, max(25, len(text) // 3)) else text
+
+
+_FOLK = "human|elf|dwarf|halfling|gnome|orc|goliath|tiefling|dragonborn|aasimar|half-elf|half-orc"
+_CALLED = re.compile(
+    rf"(?P<before>,\s*(?:little |young |old )?)(?P<folk>{_FOLK})(?=[?!.,\"”])", re.I
+)
+
+
+def called_rightly(text: str, ancestry: str) -> str:
+    """ "What do you want, human?" said to a halfling."""
+    folk = ancestry.strip().casefold()
+    if not folk:
+        return text
+
+    def rightly(quote: re.Match[str]) -> str:
+        return _CALLED.sub(
+            lambda found: found.group(0) if found["folk"].casefold() in folk
+            else found["before"] + folk, quote.group(0),
+        )  # fmt: skip
+
+    return re.sub(_QUOTE, rightly, text)
+
+
 _BARE_QUOTE = re.compile(rf"^\s*{_QUOTE}\s*$")
 _YOU_THEN_SPEAK = re.compile(
     r"\byou\b[^\"“.!?]*\b(?:offer|suggest|propose|ask|reply|respond|counter|say|press on|venture|answer|"
@@ -228,7 +280,7 @@ def leave_to_player(text: str, action: str) -> str:
                 if not decided(one) and not ((number or any(kept)) and _goes_elsewhere(one, action))
             )
         )
-    told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    told = without_stock_endings(re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip())
     last = _SENTENCE.split(told)[-1]
     if _GOES_OFF.search(last) and not re.search(r"[\"“]", last) and not _wants_off(action):
         told = told[: -len(last)].strip()

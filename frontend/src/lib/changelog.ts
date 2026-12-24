@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.21.0",
+    title: "Quicker off the mark",
+    items: [
+      "Less waiting. With a model on your own PC, the game used to have it read the whole story again for each of the two or three things it does in a move. Now it reads what's new and remembers the rest.",
+      "The storyteller sees more of the last scenes than before, about seven moves of them, and it no longer costs time.",
+      "A plain attack by a rogue is a Sneak Attack whenever it can be. The extra dice never had to be asked for.",
+      "\"I put the map in my pack\" puts it there.",
+      "Scenes end when they're over: no more allies who stand ready and mysteries that await your next move.",
+      "Stealth is only rolled when you try to be quiet, and across town isn't a journey: no more trouble on the road to the bathhouse.",
+      "Selling a map or minding a shop isn't a quest, so it no longer earns a milestone.",
+      "A halfling is called a halfling, and a payment written down twice is counted once."
+    ]
+  },
+  {
     version: "1.20.0",
     title: "Every mystery has an answer",
     items: [

@@ -709,38 +709,44 @@ def _context_block(context: CampaignContext) -> str:
         for npc in context.world.npcs
         if not any(re.search(rf"\b{re.escape(alias)}\b", npc, re.I) for alias in aliases if alias)
     ]
-    party = "\n".join(
+    sheet = "\n".join(
         f"- {character.name} "
         f"({'PLAYER-CONTROLLED PROTAGONIST' if character.role == 'protagonist' else 'DM-CONTROLLED COMPANION'}): "
-        f"level {character.level} "
-        f"{character.ancestry} {character.character_class}; HP {character.current_hp}/{character.max_hp}; "
-        f"AC {character.armor_class}{f' ({character.armor_worn.lower()})' if character.armor_worn else ''}; passive Perception {_passive_perception(character)}; "
-        f"{_scores(character.abilities)}; skills {', '.join(character.skills)}; "
-        f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
-        f"{'; ' + character.spells if character.spells else ''}"
-        f"{'; magic that works for them (remember it): ' + character.magic if character.magic else ''}. "
+        f"level {character.level} {character.ancestry} {character.character_class}; "
+        f"{_scores(character.abilities)}; skills {', '.join(character.skills)}. "
         f"Backstory: {character.backstory}"
         for character in context.characters
     )
-    recent_rows: list[str] = []
-    recent_chars = 0
-    for turn in reversed(context.turns):
-        content = (
-            safe_second_person_narration(turn.content, player_character)
-            if turn.speaker == "DM" and player_character
-            else turn.content
-        )
-        row = f"{turn.speaker}: {' '.join(content.split())[:1200]}"
-        if recent_rows and recent_chars + len(row) > 7000:
-            break
-        recent_rows.append(row)
-        recent_chars += len(row)
-    recent = "\n".join(reversed(recent_rows))
+    today = "\n".join(
+        f"- {character.name}: HP {character.current_hp}/{character.max_hp}; "
+        f"AC {character.armor_class}{f' ({character.armor_worn.lower()})' if character.armor_worn else ''}; passive Perception {_passive_perception(character)}; "
+        f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
+        f"{'; ' + character.spells if character.spells else ''}"
+        f"{'; magic that works for them (remember it): ' + character.magic if character.magic else ''}"
+        for character in context.characters
+    )
+    recent = "\n".join(_recent_rows(context, player_character))
     references = ", ".join(reference.filename for reference in context.lore_documents)
+    # What stays the same comes first and what changes with every move last: a local model keeps
+    # what it has read, and only reads on from the first word that is different.
     return f"""
 Campaign: {context.title}
 Setting: {context.setting}
 Tone: {context.tone}
+Selected references: {references or "None"}
+
+Player-character identity (authoritative): The human player controls {player_label}.
+In all narration, "you" and "your" mean {player_label}. Never portray {player_label}
+as a separate NPC, independently act for them, or offer interaction with them. Older turns or
+memory that do so are mistaken and must not be repeated.
+
+Party:
+{sheet or "No party members."}
+{_adventure_block(context)}
+{_chronicle_block(context)}Recent turns:
+{recent or "No turns yet."}
+
+As things stand now:
 Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world.camp_companion)}
 {_magic_lines(context.world)}{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
@@ -751,20 +757,48 @@ Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
 Roads the hero has travelled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
 How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelings, 1500, newest_first=True)) or "no one has strong feelings yet"}
-{_factions_line(context.world.factions)}{_jobs_block(context.world.jobs)}{f"{context.world.rich_talk}{chr(10)}" if context.world.rich_talk else ""}{f"The hero's own bastion: {context.world.bastion}{chr(10)}" if context.world.bastion else ""}Selected references: {references or "None"}
-
-Player-character identity (authoritative): The human player controls {player_label}.
-In all narration, "you" and "your" mean {player_label}. Never portray {player_label}
-as a separate NPC, independently act for them, or offer interaction with them. Older turns or
-memory that do so are mistaken and must not be repeated.
-
-Party:
-{party or "No party members."}
+{_factions_line(context.world.factions)}{_jobs_block(context.world.jobs)}{f"{context.world.rich_talk}{chr(10)}" if context.world.rich_talk else ""}{f"The hero's own bastion: {context.world.bastion}{chr(10)}" if context.world.bastion else ""}The party today:
+{today or "nobody"}
 {light_line(context.characters) if context.characters else ""}
-{_chronicle_block(context)}Recent turns:
-{recent or "No turns yet."}
-{_adventure_block(context)}
 """.strip()
+
+
+TURNS_AT_ONCE = 10
+_RECENT_CHARS = 9000
+
+
+def _recent_rows(context: CampaignContext, player_character: str) -> list[str]:
+    """The last scenes, from a line that stays the first one for several moves: if the oldest
+    were dropped with every move, a local model would have to read all of them again each time."""
+    rows = [
+        f"{turn.speaker}: "
+        + " ".join(
+            (
+                safe_second_person_narration(turn.content, player_character)
+                if turn.speaker == "DM" and player_character
+                else turn.content
+            ).split()
+        )[:1200]
+        for turn in context.turns
+    ]
+    blocks = [turn.id // TURNS_AT_ONCE for turn in context.turns]
+    starts = [n for n in range(1, len(rows)) if blocks[n] != blocks[n - 1]]
+    if len(rows) < 14:
+        starts.insert(0, 0)  # a young story, told from its beginning
+    for start in starts:
+        if len(rows) - start >= 5 and sum(map(len, rows[start:])) <= _RECENT_CHARS:
+            return rows[start:]
+    kept: list[str] = []
+    for row in reversed(rows):
+        if kept and sum(map(len, kept)) + len(row) > 7000:
+            break
+        kept.append(row)
+    return kept[::-1]
+
+
+def shared_opening(context: CampaignContext) -> tuple[str, str]:
+    """What every request about one move begins with, word for word."""
+    return narration_system(), _context_block(context)
 
 
 def format_lore(rows: Sequence[dict[str, object]]) -> str:
@@ -890,7 +924,7 @@ def _asks_line(action: str) -> str:
     return (
         f'The player asks: "{asked[:240]}" Whoever is there and knows answers with something '
         "definite, such as a name, a price or a place, or says plainly why they won't. Never echo "
-        "the question back."
+        "the question back. Something the hero looks at or reads is shown: say what is on it."
     )
 
 
@@ -994,10 +1028,7 @@ def build_roll_decision_messages(
     context: CampaignContext, action: str, *, blows: bool = True
 ) -> tuple[str, str]:
     """`blows`: whether the move could start a fight; if not, nothing is said about foes."""
-    system = (
-        "You are the utility rules referee for a D&D web app. Decide whether the player's "
-        "action needs a dice check or starts combat. Return only data matching the supplied JSON schema."
-    )
+    system = narration_system()  # the same first words as the storyteller's: see shared_opening
     levels = sum(character.level for character in context.characters) or 1
     story = " ".join([action, *(turn.content for turn in context.turns[-4:])])
     foes = (
@@ -1011,6 +1042,9 @@ def build_roll_decision_messages(
     )
     user = f"""
 {_context_block(context)}
+
+This time you don't tell the story. You are the rules referee: decide whether the player's action
+needs a dice check or starts combat, and return only data matching the supplied JSON schema.
 
 Player action:
 {action}
@@ -1328,7 +1362,9 @@ def build_world_update_messages(
     adventure: AdventureSnapshot | None = None,
     leave_out: Sequence[str] = (),
     carries: Sequence[str] = (),
+    opening: tuple[str, str] | None = None,
 ) -> tuple[str, str]:
+    """With `opening`, the request starts like the storyteller's, which a local model has just read."""
     system = (
         "You keep the records of a tabletop adventure. Read what the game master told and write "
         "down what is true now. Return only data matching the supplied JSON schema. Do not "
@@ -1391,6 +1427,9 @@ What the game master then told:
 Fill in, in this order:
 {notes}
 """.strip()
+    if opening is not None:
+        role = system.replace("You keep", "This time you don't tell the story. You keep", 1)
+        return opening[0], f"{opening[1]}\n\n{role}\n\n{user}"
     return system, user
 
 

@@ -286,3 +286,13 @@ def test_a_second_quest_about_the_ghost_updates_the_first(engine) -> None:
         assert titles == ["Answer the opening call", "Investigate the ghost"]
         ghost = session.exec(select(Quest).where(Quest.title == "Investigate the ghost")).one()
         assert ghost.objective == "Get rid of it for 160 gp."
+
+
+@pytest.mark.parametrize(
+    "title", ["Sell the ancient map", "Manage Bertrand's stall", "Return to the inn"]
+)
+def test_errands_are_no_quests(engine, title: str) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _turn(session, cid, "e-1", quest_started=title, quest_objective="Do it.")
+        assert _quests(session, cid) == [("Answer the opening call", "active")]

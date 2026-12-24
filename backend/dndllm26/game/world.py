@@ -5,6 +5,7 @@ import re
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game.prompts import (
+    shared_opening,
     build_come_true_messages,
     build_world_update_messages,
     safe_second_person_narration,
@@ -19,7 +20,13 @@ from dndllm26.game.text import (
     fallback_summary,
     fresh_choices,
 )
-from dndllm26.game.types import AdventureSnapshot, CharacterSnapshot, WorldSnapshot, WorldUpdate
+from dndllm26.game.types import (
+    CampaignContext,
+    AdventureSnapshot,
+    CharacterSnapshot,
+    WorldSnapshot,
+    WorldUpdate,
+)
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
@@ -220,11 +227,36 @@ def _cant_matter(
     return tuple(dict.fromkeys(out))
 
 
-def _what_moved(extracted: WorldUpdateOutput) -> tuple[list[str], list[str]]:
-    """What the hero gained and lost. Something that went both ways stayed where it was."""
+_HERO_PAYS = re.compile(
+    r"\b(?:i|and|then) (?:\w+ )?(?:pay|give|hand|buy|offer|bet|donate|tip|bribe|lend|count out)\b",
+    re.I,
+)
+_HERO_IS_PAID = re.compile(
+    r"\b(?:hands?|gives?|pays?|counts?|slides?|pushes|tosses|passes|presses|drops?|sets?|places?|puts?|adds?)\b"
+    r"[^.!?]{0,60}\b(?:gold|silver|copper|coins?|gp|sp|purse|pouch)\b", re.I,
+)  # fmt: skip
+
+
+def _what_moved(
+    extracted: WorldUpdateOutput, action: str = "", told: str = ""
+) -> tuple[list[str], list[str]]:
+    """What the hero gained and lost. Something that went both ways stayed where it was; but the
+    same sum both ways is a payment written down twice, and the move says whose it was."""
+    from dndllm26.game.coins import _coin
+
     gained = [*extracted.items_gained, *extracted.hero_got]
     lost = [*extracted.items_lost, *extracted.hero_gave]
     both = {item.casefold() for item in gained} & {item.casefold() for item in lost}
+    sums = {item for item in both if (coin := _coin(item)) and coin[1]}
+    scene = re.sub(r"[\"“][^\"”]*[\"”]", " ", told)
+    if sums and _HERO_PAYS.search(action):
+        gained = [item for item in gained if item.casefold() not in sums]
+        both -= sums
+    elif (
+        sums and _HERO_IS_PAID.search(scene) and not re.search(r"\byou (?:pay|hand|give)\b", scene)
+    ):
+        lost = [item for item in lost if item.casefold() not in sums]
+        both -= sums
     return (
         [item for item in dict.fromkeys(gained) if item.casefold() not in both],
         [item for item in dict.fromkeys(lost) if item.casefold() not in both],
@@ -327,7 +359,9 @@ async def analyse_world_update(
     party: tuple[CharacterSnapshot, ...] = (),
     claim: bool = False,
     failed: bool = False,
+    context: CampaignContext | None = None,
 ) -> WorldUpdate:
+    """`context`: what the storyteller was told, for a model that has it in mind already."""
     parsed_choices = extract_choices(dm_text)
     fallback_choices = (
         parsed_choices
@@ -364,6 +398,9 @@ async def analyse_world_update(
         adventure=adventure,
         leave_out=leave_out,
         carries=hero.inventory if hero else (),
+        opening=shared_opening(context)
+        if context is not None and getattr(models, "shares_reading", False)
+        else None,
     )
     try:
         extracted = await models.chat_structured(
@@ -406,7 +443,7 @@ async def analyse_world_update(
     extracted = _without_filler(extracted)
     if authoritative_events:
         extracted = extracted.model_copy(update={field: [] for field in _FOUGHT_OUT})
-    gained, lost = _what_moved(extracted)
+    gained, lost = _what_moved(extracted, action, dm_text)
     started = _real_quest(extracted)
     completed = " ".join(extracted.quest_completed.split())[:160]
     if started and completed.casefold().strip(" .!") == started.casefold():

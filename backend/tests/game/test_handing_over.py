@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dndllm26.game.coins import _coin, count_coins, gave_in_words
+from dndllm26.game.coins import _coin, count_coins, gave_in_words, took_in_words
 from tests.game.test_inspiration import Dice
 
 PACK = ["note", "290 gp", "rapier", "box of cloves", "bolt of linen (2)", "lantern"]
@@ -40,3 +40,22 @@ def test_a_few_coins_are_a_few(engine) -> None:
     told = "The chest holds a few coins and a crown."
     kept, _ = count_coins(["coins"], told, 1, Dice(1, 2))
     assert kept == ["60 gp"]
+
+
+MILL = "A hidden compartment in the wall reveals a tattered, ancient map. An iron stove ticks in the corner."
+
+
+@pytest.mark.parametrize(("move", "got"), [
+    ("I put the map in my pack and we go home to sleep.", ["ancient map"]),
+    ("I take the map.", ["ancient map"]),
+    ("I take the key.", []),  # there is no key here
+    ("I take the stove.", []),
+    ("I take the map to the window and read it.", []),
+    ("I put the map back.", []),
+    ("\"I take the map,\" I say.", []),
+    ("I look at the map.", []),
+])  # fmt: skip
+def test_what_is_taken_in_words_is_taken(move: str, got: list[str]) -> None:
+    assert took_in_words(move, MILL, ["290 gp"], []) == got
+    assert took_in_words(move, MILL, ["290 gp", "ancient map"], []) == []
+    assert took_in_words(move, MILL, [], ["map of the hills"]) == []

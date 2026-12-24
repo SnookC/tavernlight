@@ -175,6 +175,55 @@ def _quiet(text: str) -> str:
     return re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
 
 
+_SMALL_THING = (
+    r"map|note|letter|key|book|notebook|journal|diary|scroll|ring|necklace|amulet|gem|jewel|ruby|emerald|"
+    r"sapphire|pearl|pouch|knife|dagger|sword|lantern|candle|rope|vial|flask|bottle|cup|goblet|mask|cloak|coat|"
+    r"hat|boots|gloves?|badge|seal|dice|cards?|flute|medallion|locket|brooch|bracelet|crown|idol|figurine|"
+    r"statuette|tablet|page|paper|parchment|ledger|feather|skull|tooth|claw|shard|crystal|stone|orb|herbs?|"
+    r"mushrooms?|flowers?|scarf|handkerchief|bell|whistle|compass|spyglass|hammer|chain|button|doll|mirror|"
+    r"comb|pipe|quill|painting|music box|horn|wand|staff|shield|helmet"
+)
+_TAKES = re.compile(
+    rf"\bi (?:\w+ly |then |also )?(?:take|pocket|pick up|pack|grab|put|keep|slip|stow|tuck|gather up) "
+    rf"(?:up )?(?:the|that|this|his|her|their) (?P<what>(?:[a-z-]+ ){{0,2}}(?:{_SMALL_THING}))\b"
+    r"(?! (?:to|back|on|down|off|away|from|out)\b)", re.I,
+)  # fmt: skip
+
+
+def took_in_words(
+    action: str, before: str, pack: Sequence[str], gained: Sequence[str]
+) -> list[str]:
+    """ "I put the map in my pack": a small thing the last scenes had in them, and that nobody has
+    counted yet, goes in the pack."""
+    aside = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    have = " ".join([*pack, *gained]).casefold()
+    out: list[str] = []
+    for found in _TAKES.finditer(aside):
+        thing = found["what"].casefold().split()[-1]
+        if re.search(rf"\b{thing}\b", have) or not re.search(rf"\b{thing}\b", before, re.I):
+            continue
+        # The story knows which map: "a tattered, ancient map".
+        known = re.findall(rf"\b([a-z-]+) {thing}\b", before)
+        plain = {
+            "the",
+            "a",
+            "an",
+            "this",
+            "that",
+            "his",
+            "her",
+            "your",
+            "of",
+            "and",
+            "my",
+            "its",
+            "with",
+        }
+        which = next((word for word in known if word not in plain), "")
+        out.append(f"{which} {thing}".strip())
+    return out
+
+
 _WILL_PAY = re.compile(
     r"(?:['’]ll|\b(?:will|would|can|could|shall)) (?:\w+ )?(?:pay|give|offer)\b|\boffer(?:s|ing)? you\b|"
     r"\bpays? (?:you )?(?:when|once|after|if)\b|\bworth\b[^.!?]* to me\b", re.I,

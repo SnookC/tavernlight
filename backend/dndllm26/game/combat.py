@@ -1748,6 +1748,16 @@ def prepare_combat_action(
             apply_inventory_changes(json.loads(character.inventory_json or "[]"), [], [flask])
         )
         session.add(character)
+    if action_id == "weapon_attack" and "sneak_attack" in legal and target_id:
+        struck = session.get(Combatant, target_id)
+        if (
+            struck
+            and struck.encounter_id == encounter_id
+            and struck.side == "enemy"
+            and not struck.defeated
+            and sneak_attack_ready(actor, struck, _combatants(session, encounter_id))
+        ):
+            action_id = "sneak_attack"  # the extra dice cost nothing, so nobody has to ask for them
     definition = COMBAT_ACTIONS[action_id]
     if action_id == "divine_spark":
         definition = {**definition, "effect": spark_dice(character)}

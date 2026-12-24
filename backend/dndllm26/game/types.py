@@ -29,6 +29,7 @@ class CharacterSnapshot:
 class TurnSnapshot:
     speaker: str
     content: str
+    id: int = 0
 
 
 @dataclass(frozen=True, slots=True)

@@ -9,7 +9,7 @@ import re
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from dndllm26.game.adventure_store import is_story_quest
 from dndllm26.game.stories import story_of
@@ -34,6 +34,7 @@ from dndllm26.game.coins import (
     _coin,
     count_coins,
     gave_in_words,
+    took_in_words,
     settle_payments,
     still_haggling,
     without_echo,
@@ -264,7 +265,7 @@ def prepare_action(
     campaign_id: int,
     idempotency_key: str,
     action: str,
-    prompt_history_limit: int = 14,
+    prompt_history_limit: int = 24,
     stale_seconds: int = 900,
 ) -> ActionPreparation:
     playable_campaign(session, campaign_id)
@@ -370,7 +371,10 @@ def prepare_action(
         )
         session.add(player_turn)
         session.flush()
-        if is_travel(action):
+        from dndllm26.game.progression import settled
+
+        travels = is_travel(action, in_town=settled(session, campaign_id))
+        if travels:
             roll, trouble = trouble_check(current_time(session, campaign_id)[1], ROAD_DIE)
             session.add(
                 Turn(campaign_id=campaign_id, speaker="System", content=check_note(roll, trouble))
@@ -392,7 +396,7 @@ def prepare_action(
                 context,
                 world=replace(
                     context.world, just_cast=told, magic_at_work=magic_lines(session, campaign_id),
-                    trouble=bool(is_travel(action) and trouble),
+                    trouble=bool(travels and trouble),
                 ),
             )  # fmt: skip
         from dndllm26.game.downtime import spend_days_in_words
@@ -712,6 +716,18 @@ def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str)
     return [item for item in gained if not ((coin := _coin(item)) and coin in paid)]
 
 
+def _last_told(session: Session, campaign_id: int) -> str:
+    """The scenes the player has just read, for what "the map" was."""
+    return " ".join(
+        session.exec(
+            select(Turn.content)
+            .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+            .order_by(col(Turn.id).desc())
+            .limit(3)
+        ).all()
+    )
+
+
 def _apply_inventory(
     session: Session,
     campaign_id: int,
@@ -741,10 +757,12 @@ def _apply_inventory(
         given_up = without_promises(world_update.items_lost, dm_text)
         pack = [str(one) for one in json.loads(hero.inventory_json)]
         offered = bool(find_offers(dm_text, world_update.said, pack, hero.level))
-        if still_haggling(gained, dm_text, on_the_table=offered):
+        haggling = still_haggling(gained, dm_text, on_the_table=offered)
+        if haggling:
             given_up = [item for item in given_up if _coin(item) is not None]
             gained = [item for item in gained if _coin(item) is None]  # it isn't paid yet
-        elif world_update.said:
+        gained += took_in_words(world_update.said, _last_told(session, campaign_id), pack, gained)
+        if world_update.said and not haggling:
             named = " ".join(given_up).casefold()
             given_up += [
                 item
@@ -980,7 +998,10 @@ def _track_quests(
             active = [quest for quest in active if quest.id != lost.id]
     title = world_update.quest_started.strip()
     if re.match(
-        r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest)\b", title, re.I
+        r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest|sleep|sell|buy|"
+        r"purchase|trade|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan)\b",
+        title,
+        re.I,
     ):
         title = ""  # that's life, and has no end to reach
     if title and (twin := next((one for one in active if _same_subject(one.title, title)), None)):
@@ -1286,7 +1307,7 @@ def prepare_roll_resolution(
     campaign_id: int,
     pending_roll_id: int,
     idempotency_key: str,
-    prompt_history_limit: int = 14,
+    prompt_history_limit: int = 24,
     stale_seconds: int = 900,
     random_source: RandomSource | None = None,
     use_inspiration: bool = False,

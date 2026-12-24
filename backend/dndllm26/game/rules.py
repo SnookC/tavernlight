@@ -51,7 +51,7 @@ def _apply_true_gm(decision: RollDecisionOutput, context: CampaignContext) -> Ro
 _QUIETLY = re.compile(
     r"\b(?:sneak\w*|hid(?:e|es|ing)|quiet\w*|silent\w*|unseen|unnoticed|unheard|creep\w*|crept|slip\w*|"
     r"tiptoe\w*|shadows?|stealth\w*|past|softly|without (?:a sound|being)|noiseless\w*|crawl\w*|follow\w*|"
-    r"tail\w*|shadowing|careful\w*|secret\w*|steal\w*|before (?:he|she|they|it|anyone) (?:see|hear|notice)\w*)\b",
+    r"tail\w*|shadowing|secret\w*|steal\w*|before (?:he|she|they|it|anyone) (?:see|hear|notice)\w*)\b",
     re.I,
 )  # fmt: skip
 _WATCHES = re.compile(
@@ -70,7 +70,7 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     if _WATCHES.search(action):
         return {"ability": "Wisdom", "skill": "Perception",
                 "reason": "You keep your eyes and ears open."}  # fmt: skip
-    return {}
+    return {"requires_roll": False, "narration": ""}  # nobody was trying to hide
 
 
 _INFLUENCE = {"deception", "intimidation", "performance", "persuasion", "animal handling"}
@@ -223,12 +223,17 @@ _GREETS = re.compile(
 LONGEST_PLAIN = 30  # words
 
 
+_SAID_AFTER_COLON = re.compile(r"(?<=:) .*$", re.S)
+
+
 def plainly_safe(action: str, context: CampaignContext) -> bool:
     """A move no referee would ask a roll for: a question to somebody, or a walk somewhere. Asking
     the model about it takes the player seconds to be told what's plain."""
+    # "I ask Skree: What do you eat down here?" What is only said is no risky deed.
+    done = _SAID_AFTER_COLON.sub("", re.sub(r"[\"“][^\"”]*[\"”]", " ", action))
     if (
         len(action.split()) > LONGEST_PLAIN
-        or _RISKY.search(action)
+        or _RISKY.search(done)
         or _WANTS_SOMETHING.search(action)
     ):
         return False

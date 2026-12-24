@@ -426,6 +426,11 @@ class ModelService:
             raise
         self._mark("narrator", "healthy", speed)
 
+    @property
+    def shares_reading(self) -> bool:
+        """One local model does everything: it needn't read again what it has just read."""
+        return self.endpoint.protocol == "ollama" and self.utility_model == self.chat_model
+
     async def chat_text(
         self,
         system: str,
@@ -480,8 +485,8 @@ class ModelService:
         """An answer in the shape of `schema`, every field of it but those in `leave_out`, which
         can't matter this time and keep their defaults."""
         raw = await self.chat_text(
-            f"{system} {ONE_LINE}",
-            user,
+            system,
+            f"{user}\n{ONE_LINE}",  # last, where it can't be missed, and the system words stay shared
             model=model,
             temperature=temperature,
             num_predict=num_predict,
