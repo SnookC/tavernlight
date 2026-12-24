@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { inventorySlots, type CoinKind, type InventorySlot } from "../lib/inventory";
+import { inventorySlots, type CoinKind, type InventorySlot, type MagicNotes } from "../lib/inventory";
 
 const TIP_WIDTH = 220;
 
@@ -14,8 +14,8 @@ function amountLine(slot: InventorySlot): string | null {
 }
 
 /** Inventory as an icon grid. Hover, focus or tap an icon to see what it is and how many you have. */
-export function InventoryGrid({ entries }: { entries: string[] }) {
-  const slots = inventorySlots(entries);
+export function InventoryGrid({ entries, magic }: { entries: string[]; magic?: { items: MagicNotes } }) {
+  const slots = inventorySlots(entries, magic?.items);
   const [open, setOpen] = useState<string | null>(null);
   // A touch tap fires a pretend hover just before the click; remember it so the click keeps the tip open.
   const openedByHover = useRef<string | null>(null);
@@ -69,7 +69,8 @@ export function InventoryGrid({ entries }: { entries: string[] }) {
               type="button"
               className="inventory-slot"
               data-coin={slot.coin}
-              aria-label={slot.coin || slot.quantity > 1 ? `${slot.label}: ${slot.quantity}` : slot.label}
+              data-rarity={slot.rarity}
+              aria-label={`${slot.coin || slot.quantity > 1 ? `${slot.label}: ${slot.quantity}` : slot.label}${slot.attuned ? ", attuned" : ""}`}
               aria-describedby={showing ? tipId : undefined}
               onMouseEnter={(event) => { openedByHover.current = slot.key; show(slot.key, event.currentTarget); }}
               onMouseLeave={() => {
@@ -93,6 +94,7 @@ export function InventoryGrid({ entries }: { entries: string[] }) {
                 aria-hidden="true"
                 style={{ WebkitMaskImage: `url(/icons/items/${slot.icon}.svg)`, maskImage: `url(/icons/items/${slot.icon}.svg)` }}
               />
+              {slot.attuned && <span className="inventory-bond" aria-hidden="true">✦</span>}
               {(slot.coin || slot.quantity > 1) && (
                 <span className="inventory-count" aria-hidden="true">
                   {slot.coin ? slot.quantity : `×${slot.quantity}`}

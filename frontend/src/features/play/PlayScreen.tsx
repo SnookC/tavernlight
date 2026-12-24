@@ -45,6 +45,7 @@ import { ClassIcon } from "../../components/ClassIcon";
 import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
+import { MagicItems, type MagicCard } from "./MagicItems";
 import { WeaponPicker } from "./WeaponPicker";
 import { ForageNudge, MarketNudge, RestNudge, WieldNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
@@ -119,6 +120,8 @@ export function PlayScreen({
   onLoadStyles,
   onChooseStyle,
   onWield,
+  onAttune,
+  onUseItem,
   onSetOrders,
   onGive,
   onDrop,
@@ -182,6 +185,8 @@ export function PlayScreen({
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
+  onAttune?: (characterId: number, item: string, on: boolean) => Promise<void>;
+  onUseItem?: (characterId: number, item: string) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
   onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
@@ -398,9 +403,9 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
           onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
-          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} />
+          onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} magic={detail.magic} />
       </Drawer>}
       {utilityDrawer === "journal" && <Drawer title="Adventure Journal" eyebrow="World & Timeline" onClose={onCloseUtilityDrawer}>
         <JournalJumps hidden={[
@@ -900,13 +905,18 @@ function needsStyle(character: Character): boolean {
   return level !== undefined && character.level >= level && !readSheet(character.resources_json).fighting_style;
 }
 
+function magicWeapons(card?: MagicCard): string[] {
+  return Object.entries(card?.items ?? {}).filter(([, item]) => item.kind === "weapon" || item.kind === "staff").map(([name]) => name);
+}
+
 function heroAc(character: Character, magicAc?: Record<string, number>): number {
   const magic = magicAc?.[String(character.id)];
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
+  magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
   untrained?: Record<string, string[]>;
   portraitUrl?: (characterId: number) => string | undefined;
@@ -924,6 +934,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
+  onAttune?: (characterId: number, item: string, on: boolean) => Promise<void>;
+  onUseItem?: (characterId: number, item: string) => Promise<void>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   characters: Character[];
@@ -985,9 +997,13 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               </ul>
             )}
             <dl className="ability-grid">
-              {[["STR", character.strength], ["DEX", character.dexterity], ["CON", character.constitution],
-                ["INT", character.intelligence], ["WIS", character.wisdom], ["CHA", character.charisma]].map(([label, value]) =>
-                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              {([["STR", "strength"], ["DEX", "dexterity"], ["CON", "constitution"],
+                ["INT", "intelligence"], ["WIS", "wisdom"], ["CHA", "charisma"]] as const).map(([label, ability]) => {
+                const raised = magic[String(character.id)]?.boosted[ability];
+                return <div key={label} data-boosted={raised !== undefined || undefined}
+                  title={raised !== undefined ? `${character[ability]} by nature, ${raised} with magic` : undefined}>
+                  <dt>{label}</dt><dd>{raised ?? character[ability]}</dd></div>;
+              })}
             </dl>
             <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} feats={feats} onTakeFeat={onTakeFeat} />
             <details><summary>Skills and saves</summary>
@@ -1006,10 +1022,13 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 <option value="hold_magic">Hold their magic (heal only the fallen)</option>
               </select>
             </label>}
+            {magic[String(character.id)] && onAttune && onUseItem && <MagicItems name={character.name} card={magic[String(character.id)]!} inFight={Boolean(inFight)}
+              onAttune={(item, on) => onAttune(character.id, item, on)} onUse={(item) => onUseItem(character.id, item)} />}
             <details><summary>Inventory & resources</summary>
               {onWield && <WeaponPicker name={character.name} entries={readStringList(character.inventory_json)} untrained={untrained[String(character.id)] ?? []}
+                magic={magicWeapons(magic[String(character.id)])}
                 inFight={Boolean(inFight)} onWield={(item) => onWield(character.id, item)} />}
-              <InventoryGrid entries={readStringList(character.inventory_json)} />
+              <InventoryGrid entries={readStringList(character.inventory_json)} magic={magic[String(character.id)]} />
               {onGive && !inFight && <GiveForm name={character.name} entries={readStringList(character.inventory_json)}
                 others={characters.filter((other) => other.id !== character.id).map((other) => ({ id: other.id, name: other.name }))}
                 onGive={(item, amount, to) => onGive(character.id, item, amount, to)}

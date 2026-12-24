@@ -35,14 +35,15 @@ def _last_rest_day(session: Session, campaign_id: int, today: int) -> int:
 
 
 def _con_save(character: Character) -> int:
-    from dndllm26.game.catalog import ability_modifier, proficiency_bonus
+    from dndllm26.game.catalog import proficiency_bonus
+    from dndllm26.game.scores import modifier
 
     trained = {str(s).casefold() for s in json.loads(character.saves_json or "[]")}
     from dndllm26.game.feats import feats_of
 
     if "resilient" in feats_of(character.resources_json):
         trained.add("constitution")
-    bonus = ability_modifier(int(character.constitution))
+    bonus = modifier(character, "constitution")
     return bonus + (proficiency_bonus(character.level) if "constitution" in trained else 0)
 
 

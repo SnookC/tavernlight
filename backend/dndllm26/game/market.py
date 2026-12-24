@@ -35,6 +35,10 @@ STOCK: tuple[tuple[str, int, str, int], ...] = (
     ("healer's kit", 500, "Supplies", 1),
     ("thieves' tools", 2500, "Supplies", 1),
     ("poisoner's kit", 5000, "Supplies", 1),
+    ("antitoxin", 5000, "Potions", 1),
+    ("vial of acid", 2500, "Supplies", 1),
+    ("alchemist's fire", 5000, "Supplies", 1),
+    ("holy water", 2500, "Supplies", 1),
     ("crowbar", 200, "Supplies", 1),
     ("arrows", 100, "Supplies", 20),
     ("crossbow bolts", 100, "Supplies", 20),
@@ -87,6 +91,13 @@ _ALIASES = {
     "potion of healing": "healing potion",
     "greater healing potion": "potion of greater healing",
     "ration": "rations",
+    "vial of antitoxin": "antitoxin",
+    "acid": "vial of acid",
+    "acid vial": "vial of acid",
+    "flask of acid": "vial of acid",
+    "flask of alchemist's fire": "alchemist's fire",
+    "flask of holy water": "holy water",
+    "vial of holy water": "holy water",
     "hempen rope": "rope",
     "rope (50 ft)": "rope",
     "lantern": "hooded lantern",
@@ -147,6 +158,46 @@ def stocked(item: str) -> tuple[str, int, str, int] | None:
     name = " ".join(item.casefold().split())
     name = _ALIASES.get(name, name)
     return _BY_KEY.get(_key(name))
+
+
+CURIOS = 4  # how many magic things a town's shops have at once
+CURIO_SHELF = "Magic"
+
+
+def curios(session: Session, campaign_id: int) -> list[tuple[str, int, str, int]]:
+    """The few magic items for sale here this week: uncommon things and useful potions, and now
+    and then something rare once the party has made a name for itself."""
+    import random
+
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.hoard import gear_for, treasure_pool
+    from dndllm26.game.treasury import value_gp
+
+    party = session.exec(
+        select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+    ).all()
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    day, _time = current_time(session, campaign_id)
+    level = max((member.level for member in party), default=1)
+    place = (state.current_location if state else "").casefold()
+    dice = random.Random(f"{campaign_id}:{place}:{day // 7}")
+    # Judged without looking in anyone's pack, so buying one doesn't reshuffle the shelf.
+    uncommon = [name for name in treasure_pool("uncommon") if name != "pearl of power"]
+    chosen = dice.sample(uncommon, CURIOS - 1)
+    fitting = [name for member in party for name in gear_for(member, "uncommon")]
+    rare = level >= 5 and dice.random() < 0.5
+    last = treasure_pool("rare") if rare else [name for name in fitting if name.startswith("+")]
+    chosen.append(dice.choice(last or uncommon))
+    return [(name, value_gp(name) * 100, CURIO_SHELF, 1) for name in dict.fromkeys(chosen)]
+
+
+def _magic_entry(name: str) -> tuple[str, int, str, int] | None:
+    """What a magic item is worth to a merchant."""
+    from dndllm26.game.treasury import identify, value_gp
+
+    item = identify(name)
+    return (item.name, value_gp(item.name) * 100, CURIO_SHELF, 1) if item else None
 
 
 def market_status(session: Session, campaign_id: int) -> tuple[bool, str]:
@@ -221,15 +272,19 @@ def _note(session: Session, campaign_id: int, text: str) -> None:
 
 
 def _refresh_armour(session: Session, campaign_id: int, name: str) -> None:
-    from dndllm26.game.armor import ARMOR, sync_armor_class
+    from dndllm26.game.armor import ARMOR, is_shield, sync_armor_class
+    from dndllm26.game.treasury import base_name, identify
 
-    if name in ARMOR or name == "shield":
+    if base_name(name) in ARMOR or is_shield(name) or identify(name):
         sync_armor_class(session, campaign_id, commit=False)
 
 
 def buy(session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1) -> str:
     """Pay for goods from the market. Returns the line written into the story."""
-    entry = stocked(item)
+    entry = stocked(item) or next(
+        (curio for curio in curios(session, campaign_id) if curio[0] == item.casefold().strip()),
+        None,
+    )
     _open(session, campaign_id, entry[0] if entry else "")
     character = _shopper(session, campaign_id, character_id)
     if entry is None:
@@ -303,10 +358,10 @@ def sell(
     """Sell goods to the market for half what they cost. Returns the line written into the story."""
     _open(session, campaign_id)
     character = _shopper(session, campaign_id, character_id)
-    entry = stocked(item)
+    entry = stocked(item) or _magic_entry(item)
     if entry is None:
         raise ValidationError(
-            "The market won't buy that here. Gems, magic and odd finds are sold through the story."
+            "The market won't buy that here. Gems and odd finds are sold through the story."
         )
     if not 1 <= quantity <= MAX_QUANTITY:
         raise ValidationError(f"Sell between 1 and {MAX_QUANTITY} at a time.")
@@ -316,7 +371,8 @@ def sell(
         (
             (parsed[0], parsed[1])
             for raw in pack
-            if (parsed := parse_entry(str(raw))) and stocked(parsed[0]) == entry
+            if (parsed := parse_entry(str(raw)))
+            and (stocked(parsed[0]) or _magic_entry(parsed[0])) == entry
         ),
         ("", 0),
     )
@@ -367,6 +423,8 @@ def sale_price(price: int, bundle: int, quantity: int) -> int:
 
 def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     """What the market sells, whether it's open, each hero's purse and what they could sell."""
+    from dndllm26.game.treasury import describe
+
     open_now, why = market_status(session, campaign_id)
     inn = _inn_open(session, campaign_id)
     roomed = room_tonight(session, campaign_id)
@@ -376,19 +434,23 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()
     heroes = []
-    from dndllm26.game.armor import worn_armor
-    from dndllm26.game.weapons import main_weapon
+    from dndllm26.game.armor import shield_in_use, worn_entry
+    from dndllm26.game.attunement import attuned
+    from dndllm26.game.weapons import main_entry
 
     for character in party:
-        in_use = {worn_armor(character), main_weapon(character)[0]}
-        if any("shield" in str(raw) for raw in json.loads(character.inventory_json or "[]")):
-            in_use.add("shield")
+        in_use = {
+            worn_entry(character),
+            main_entry(character),
+            shield_in_use(character),
+            *attuned(character),
+        }
         sellable = []
         for raw in json.loads(character.inventory_json or "[]"):
             parsed = parse_entry(str(raw))
             if not parsed or parsed[0] in COIN_VALUES:
                 continue
-            entry = stocked(parsed[0])
+            entry = stocked(parsed[0]) or _magic_entry(parsed[0])
             if entry is None:
                 continue
             _name, price, _shelf, bundle = entry
@@ -425,7 +487,8 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "available": (open_now and name not in SERVICES)
                 or (name in SERVICES and inn and not roomed),
             }
-            for name, price, shelf, bundle in STOCK
+            for name, price, shelf, bundle in (*STOCK, *curios(session, campaign_id))
         ],
+        "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)},
         "heroes": heroes,
     }

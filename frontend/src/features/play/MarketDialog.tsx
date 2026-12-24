@@ -6,6 +6,8 @@ export type MarketView = {
   open: boolean;
   reason: string | null;
   stock: { item: string; price: string; price_cp: number; shelf: string; bundle: number; available?: boolean }[];
+  /** What each magic item on the shelf does. */
+  notes?: Record<string, string>;
   heroes: {
     id: number;
     name: string;
@@ -18,7 +20,7 @@ export type MarketView = {
   }[];
 };
 
-const SHELVES = ["All", "Potions", "Supplies", "Weapons", "Armour", "Services"];
+const SHELVES = ["All", "Magic", "Potions", "Supplies", "Weapons", "Armour", "Services"];
 
 /** Buy gear at Player's Handbook prices in town, and sell it back for half. */
 export function MarketDialog({ load, onBuy, onSell, onClose }: {
@@ -93,6 +95,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
               const asking = confirming === `buy:${entry.item}`;
               return <li key={entry.item}>
                 <span>{label}
+                  {view.notes?.[entry.item] && <small className="market-magic"> {view.notes[entry.item]}</small>}
                   {untrained && !asking && <small className="market-untrained"> Not trained</small>}
                   {asking && hero && <small className="market-warning"> {hero.name} isn't trained for this: it won't help {hero.name} in a fight.</small>}</span>
                 <span className="market-price">{entry.price}</span>
@@ -109,7 +112,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
           </ul>
         </>}
         {mode === "sell" && <>
-          <p className="dialog-copy">The market pays half the shop price. Gems, magic items and odd finds are sold through the story: tell the GM who you're selling to.</p>
+          <p className="dialog-copy">The market pays half the shop price, magic items included. Gems and odd finds are sold through the story: tell the GM who you're selling to.</p>
           {hero && hero.sellable.length === 0 && <p className="dialog-copy">{hero.name} has nothing the market buys.</p>}
           <ul className="market-list" aria-label="To sell" tabIndex={0}>
             {hero?.sellable.map((entry) => {

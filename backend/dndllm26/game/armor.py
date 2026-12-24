@@ -4,13 +4,14 @@ cloak of protection) are added on top in fights, as before."""
 from __future__ import annotations
 
 import json
-import re
 
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character
-from dndllm26.game.catalog import ability_modifier
+from dndllm26.game.attunement import attuned, settle
 from dndllm26.game.inventory import parse_entry
+from dndllm26.game.scores import modifier, settle_hit_points
+from dndllm26.game.treasury import active_items, base_name, carried, identify
 
 # name: (category, base AC)
 ARMOR: dict[str, tuple[str, int]] = {
@@ -32,18 +33,13 @@ TRAINING: dict[str, set[str]] = {
     "Rogue": {"light"}, "Bard": {"light"}, "Warlock": {"light"},
     "Monk": set(), "Sorcerer": set(), "Wizard": set(),
 }  # fmt: skip
-_PLUS = re.compile(r"^\+[1-3]\s+")
-TWO_HANDED = frozenset(
-    {"greataxe", "greatsword", "maul", "glaive", "halberd", "pike", "greatclub", "lance",
-     "heavy crossbow", "light crossbow", "longbow", "shortbow"}
-)  # fmt: skip
 
 
 def _two_handed(character: Character) -> str:
-    from dndllm26.game.weapons import main_weapon
+    from dndllm26.game.weapons import TWO_HANDED_NAMES, main_weapon
 
     name = main_weapon(character)[0]
-    return name if name in TWO_HANDED else ""
+    return name if name in TWO_HANDED_NAMES else ""
 
 
 def _names(character: Character) -> list[str]:
@@ -51,33 +47,81 @@ def _names(character: Character) -> list[str]:
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(str(entry))
         if parsed:
-            names.append(_PLUS.sub("", parsed[0]).strip())
+            names.append(base_name(parsed[0]))
     return names
 
 
-def armor_class_for(character: Character) -> int:
-    training = TRAINING.get(character.character_class, set())
-    dex = ability_modifier(int(character.dexterity))
-    names = _names(character)
-    shield = (
-        "shield" in training
-        and any("shield" in name for name in names)
-        and not _two_handed(character)
-    )
-    unarmored = 10 + dex
+def is_shield(name: str) -> bool:
+    """A shield of any make, magic or not (but not a brooch of shielding)."""
+    return base_name(name).split()[-1:] == ["shield"]
+
+
+def _unarmored(character: Character) -> int:
+    """AC without armour, a barbarian's and a monk's own way included, or an archmage's robe."""
+    bare = 10 + modifier(character, "dexterity")
+    robe = max((item.robe_ac for item in active_items(character)), default=0)
+    if robe:
+        bare = robe + modifier(character, "dexterity")
     if character.character_class == "Barbarian":
-        unarmored += ability_modifier(int(character.constitution))
-    elif character.character_class == "Monk" and not any("shield" in name for name in names):
-        unarmored += ability_modifier(int(character.wisdom))
-    best = unarmored
-    for name in names:
-        kind = ARMOR.get(name)
-        if kind is None or kind[0] not in training:
+        bare = max(
+            bare, 10 + modifier(character, "dexterity") + modifier(character, "constitution")
+        )
+    elif character.character_class == "Monk" and not any(map(is_shield, _names(character))):
+        bare = max(bare, 10 + modifier(character, "dexterity") + modifier(character, "wisdom"))
+    return bare
+
+
+def _body(character: Character) -> tuple[str, str, int]:
+    """The armour that protects this hero best, magic counted: (its name in the pack, the
+    ordinary armour it is, the AC it gives before its magic). ('', '', AC) for none."""
+    training = TRAINING.get(character.character_class, set())
+    dex = modifier(character, "dexterity")
+    bound = set(attuned(character))
+    best = ("", "", _unarmored(character))
+    best_ac = best[2]
+    for name, _count in carried(character):
+        base = base_name(name)
+        kind = ARMOR.get(base)
+        if kind is None:
             continue
-        category, base = kind
-        worn = base + (dex if category == "light" else min(dex, 2) if category == "medium" else 0)
-        best = max(best, worn)
-    return best + (2 if shield else 0)
+        magic = identify(name)
+        if kind[0] not in training and not (magic and magic.trained):
+            continue
+        ac = kind[1] + (dex if kind[0] == "light" else min(dex, 2) if kind[0] == "medium" else 0)
+        plus = magic.plus if magic and (not magic.attune or name in bound) else 0
+        if ac + plus > best_ac:
+            best, best_ac = (name, base, ac), ac + plus
+    return best
+
+
+def worn_entry(character: Character) -> str:
+    """The name in the pack of the armour being worn, magic and all, or ''."""
+    return _body(character)[0]
+
+
+def shield_in_use(character: Character) -> str:
+    """The shield on the hero's arm (its name in the pack), or '' if they can't use one."""
+    training = TRAINING.get(character.character_class, set())
+    bound = set(attuned(character))
+    best, best_plus = "", -1
+    for name, _count in carried(character):
+        if not is_shield(name):
+            continue
+        magic = identify(name)
+        working = magic is not None and (not magic.attune or name in bound)
+        if "shield" not in training and not (working and magic.trained):
+            continue
+        if _two_handed(character) and not (working and magic.free_hand):
+            continue
+        plus = magic.plus if working else 0
+        if plus > best_plus:
+            best, best_plus = name, plus
+    return best
+
+
+def armor_class_for(character: Character) -> int:
+    """AC from armour, shield and agility. Magic pluses go on top (magic_items.worn_bonuses)."""
+    return _body(character)[2] + (2 if shield_in_use(character) else 0)
 
 
 SAMPLE_FIX_EVENT = "sample_armor_restored"
@@ -114,6 +158,9 @@ def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True)
     """Keep each hero's AC in step with what they carry (bought, found, given away)."""
     changed = _restore_sample_armour(session, campaign_id)
     for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
+        if settle(character) | settle_hit_points(character):
+            session.add(character)
+            changed = True
         ac = armor_class_for(character)
         if character.armor_class != ac and commit:
             from dndllm26.db.models import Turn
@@ -139,9 +186,9 @@ def worn_label(character: Character) -> str:
     training = TRAINING.get(character.character_class, set())
     names = _names(character)
     best = worn_armor(character)
-    carried = "shield" in training and any("shield" in name for name in names)
     both_hands = _two_handed(character)
-    shield = carried and not both_hands
+    shield = bool(shield_in_use(character))
+    idle = "shield" in training and any(map(is_shield, names)) and not shield
     untrained = [name for name in names if name in ARMOR and ARMOR[name][0] not in training]
     if best:
         label = best.capitalize()
@@ -153,7 +200,7 @@ def worn_label(character: Character) -> str:
         label = f"{label} and shield" if best else f"{label}, shield"
     if not best and untrained:
         label += f" (not trained for {untrained[0]})"
-    if carried and both_hands:
+    if idle and both_hands:
         label += f" (shield unused: two-handed {both_hands})"
     return label
 
@@ -165,26 +212,17 @@ NOISY = frozenset(
 
 
 def worn_armor(character: Character) -> str:
-    """The armour that gives the hero's AC, or '' when none does."""
-    training = TRAINING.get(character.character_class, set())
-    dex = ability_modifier(int(character.dexterity))
-    best, best_ac = "", 10 + dex
-    for name in _names(character):
-        kind = ARMOR.get(name)
-        if kind is None or kind[0] not in training:
-            continue
-        ac = kind[1] + (dex if kind[0] == "light" else min(dex, 2) if kind[0] == "medium" else 0)
-        if ac > best_ac:
-            best, best_ac = name, ac
-    return best
+    """The armour that gives the hero's AC (the ordinary name of it), or '' when none does."""
+    return _body(character)[1]
 
 
 def stealth_hindrance(character: Character, skill: str | None) -> str | None:
     """Heavy and some medium armour clank: disadvantage on Stealth, as in the rules."""
     if (skill or "").casefold() != "stealth":
         return None
-    worn = worn_armor(character)
-    return f"{worn} is noisy" if worn in NOISY else None
+    name, worn, _ac = _body(character)
+    magic = identify(name) if name else None
+    return f"{worn} is noisy" if worn in NOISY and not (magic and magic.quiet) else None
 
 
 def speed_for(character: Character) -> int:
@@ -192,11 +230,10 @@ def speed_for(character: Character) -> int:
     speed = int(character.speed)
     level = int(character.level)
     if character.character_class == "Monk" and level >= 2:
-        names = _names(character)
-        if not worn_armor(character) and not any("shield" in name for name in names):
+        if not worn_armor(character) and not any(map(is_shield, _names(character))):
             speed += 20 if level >= 10 else 15 if level >= 6 else 10
     if character.character_class == "Barbarian" and level >= 5:
         worn = ARMOR.get(worn_armor(character))
         if worn is None or worn[0] != "heavy":
             speed += 10
-    return speed
+    return max([speed, *(item.min_speed for item in active_items(character))])

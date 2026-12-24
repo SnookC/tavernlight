@@ -22,6 +22,7 @@ class CharacterSnapshot:
     spells: str = ""
     armor_worn: str = ""
     traits: str = ""
+    magic: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +61,7 @@ class WorldSnapshot:
     hero_goal: str = ""
     rumours: tuple[str, ...] = ()
     retell_note: str = ""
+    treasure_ideas: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

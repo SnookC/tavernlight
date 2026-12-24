@@ -38,7 +38,10 @@ def current_time(session: Session, campaign_id: int) -> tuple[int, str]:
 def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
     from dndllm26.game.campaigns import add_event
 
+    from dndllm26.game.elixirs import hours_pass
+
     add_event(session, campaign_id, "clock", {"day": day, "time": time})
+    hours_pass(session, campaign_id)
     session.flush()
 
 

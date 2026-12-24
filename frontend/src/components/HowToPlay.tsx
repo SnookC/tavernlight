@@ -39,7 +39,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A short rest spends hit dice to heal a little, lets poison, fear, charm and being knocked prone wear off, and gives back Second Wind, Action Surge, Flurry of Blows and a Warlock's pact slots.",
       "Go a whole day and night without a long rest and everyone makes a Constitution save (DC 10, 5 harder each day after) or gains a level of exhaustion. Each long rest takes one level away.",
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning. One a day: you can't sleep again until evening. In a safe place you can also take Downtime: a few days spent working, brewing healing potions, carousing or researching, ending fully rested. With companions along, one of them may open up by the campfire. They take turns.",
-      "Anywhere that isn't the wild, the Market button (beside Journal, and in the World panel) buys potions, supplies, weapons and armour at Player's Handbook prices for whichever hero you pick, and buys gear back at half price. Shops are shut at night, but the inn always has a room: 5 sp per traveller makes that night's long rest safe and lets the party take Downtime there. Gems, magic items and unusual goods are still bought and sold through the story.",
+      "Anywhere that isn't the wild, the Market button (beside Journal, and in the World panel) buys potions, supplies, weapons and armour at Player's Handbook prices for whichever hero you pick, and buys gear back at half price. Shops are shut at night, but the inn always has a room: 5 sp per traveller makes that night's long rest safe and lets the party take Downtime there. The Magic shelf holds a few enchanted things that change every week, and the market buys magic at half its worth. Gems and unusual goods are still bought and sold through the story.",
       "Hurt but no time to rest? Patch up on the Party tab: drink a potion, or let a healer spend a spell slot or Lay on Hands.",
       "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted. Whoever has the sharpest eyes keeps watch and may spot trouble in time."
     ]
@@ -61,7 +61,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Ancestry counts. Halflings are Lucky: a natural 1 on your d20 is rolled again. A half-orc knocked to 0 HP stays up on 1 instead, once a long rest (Relentless Endurance). Tieflings take half damage from fire, dwarves from poison. Dragonborn have a Breath Weapon in fights (1d10 at every foe, growing at levels 5 and 11), as many times as their proficiency bonus between long rests. Elves, dwarves, half-elves, half-orcs, gnomes and tieflings see in the dark.",
       "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard: they roll initiative with disadvantage, and you start the fight unseen, with advantage on your first attack.",
       "A Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball with Counterspell, spending a 3rd-level slot.",
-      "From level 2 a Rogue can Hide (a Stealth roll against 13). While hidden, foes go for someone else and your next attack has advantage.",
+      "From level 2 a Rogue can Hide (a Stealth roll against 15). While hidden, foes go for someone else and your next attack has advantage.",
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
       "Your Weapon Attack uses your chosen weapon: its damage (a greataxe 1d12, a dagger 1d4) plus your Strength or Dexterity bonus. Carrying more than one? Pick with Fights with under Inventory on the Party tab, between fights. A versatile weapon (longsword, spear, quarterstaff...) does more damage in two hands, when you carry no shield. Bows use your Dexterity, finesse weapons like a dagger or rapier the better of Strength and Dexterity, other melee weapons Strength.",
       "Your AC comes from the armour you carry: light armour adds your Dexterity, medium up to +2, heavy none, and a shield adds 2, if your class is trained in it. With none, it's 10 + Dexterity (barbarians add Constitution, monks Wisdom). Heavy armour, and padded, scale or half plate, is noisy: disadvantage on Stealth.",
@@ -80,10 +80,23 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Grapple grabs a foe with an Athletics check: it has to fight you and can't run, so if its side breaks it is taken captive. Use it on someone you want to question.",
       "Bows and crossbows belong in the back line: archers start there, and shooting from the front line with a foe in your face is at disadvantage.",
       "Stepping back from the front line to the back gives a foe in the front line a parting swing at you. A rogue's Cunning Action and Misty Step slip away without it.",
-      "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP.",
+      "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP (stronger ones give more). Other potions work too: giant strength, heroism, speed and the rest, each a bonus action.",
+      "Acid, alchemist's fire and holy water are thrown at one foe, who makes a Dexterity save to jump clear. Alchemist's fire keeps burning. Holy water only hurts fiends and the undead.",
       "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too.",
       "Lasting spells such as Bless, Hex, Hunter's Mark and Web need concentration. You hold one at a time, a hard hit may break it (a Constitution save), and dropping to 0 HP ends it. The fight panel shows what each hero is holding.",
       "Win and you search the fallen. People carry coin and now and then a potion of healing; beasts and the mindless dead carry nothing. Foes who ran took their purses with them."
+    ]
+  },
+  {
+    title: "Magic items",
+    points: [
+      "Great foes and hoards hold magic that suits your level: more than 130 kinds of item, and enchantments for any weapon or armour. Hover an item to see what it does; its colour shows how rare it is (green uncommon, blue rare, purple very rare, orange legendary).",
+      "Some items work only once you're attuned to them, an hour's quiet with the item. You can be attuned to three at most. Any rest fills your free places by itself, and Magic items on the Party sheet lets you choose.",
+      "Some answer only to certain heroes: a wand of fireballs needs a spellcaster, a holy avenger a paladin.",
+      "Magic weapons, armour and shields count only while you use them: the weapon you fight with, the best armour you can wear.",
+      "Wands and staffs cast from their own charges, with their own save DC. Some charges come back each long rest. Use the very last one and there's a small chance the wand crumbles.",
+      "A potion's effect lasts until your next rest or until the time of day changes.",
+      "Everyday magic (a bag of holding, an immovable rod, boots of levitation) works in the story: tell the GM how you use it."
     ]
   },
   {

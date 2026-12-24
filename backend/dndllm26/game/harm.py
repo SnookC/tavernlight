@@ -11,7 +11,7 @@ import re
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Encounter, Turn
-from dndllm26.game.catalog import ability_modifier
+from dndllm26.game.scores import modifier
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.types import WorldUpdate
 
@@ -101,7 +101,7 @@ def _dying(
     )
     if helper is not None:
         natural = _d20(dice)
-        bonus = ability_modifier(helper.wisdom)
+        bonus = modifier(helper, "wisdom")
         total = natural + bonus
         if total >= 10:
             character.current_hp = 1

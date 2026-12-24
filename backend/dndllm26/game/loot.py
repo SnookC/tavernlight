@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.magic_items import TREASURE
+from dndllm26.game.hoard import pick_treasure
 from dndllm26.game.monsters import MONSTERS, keys_where
 from dndllm26.game.scrolls import SCROLL_CARRIERS, SCROLLS, scroll_name
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
@@ -114,7 +114,12 @@ LOOT_EVENT = "loot_found"
 _SMALL_TO_LARGE = ("cp", "sp", "ep", "gp", "pp")
 
 
-def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> list[str]:
+def roll_loot(
+    enemy_keys: Iterable[str],
+    dice: RandomSource | None = None,
+    *,
+    party: Sequence[Character] = (),
+) -> list[str]:
     keys = list(enemy_keys)
     coins = dict.fromkeys(_SMALL_TO_LARGE, 0)
     for key in keys:
@@ -129,7 +134,7 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
     great = [key for key in keys if key in GREAT_FOES]
     hoard = any(key.endswith("_dragon") for key in great)
     if great and (hoard or roll_formula("1d6", random_source=dice).total == 6):
-        found.append(TREASURE[roll_formula(f"1d{len(TREASURE)}", random_source=dice).total - 1])
+        found.append(pick_treasure(party, dice))
     if great and roll_formula("1d6", random_source=dice).total >= 5:
         found.append(GREATER_POTION)
     if (great or SCROLL_CARRIERS.intersection(keys)) and roll_formula(
@@ -144,12 +149,12 @@ def collect_loot(
     session: Session, campaign_id: int, enemy_keys: list[str], events: list[str]
 ) -> list[str]:
     """Roll what the fallen carried and put it in the hero's pack (or the first companion's)."""
-    found = roll_loot(enemy_keys)
-    if not found:
-        return []
     party = session.exec(
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()
+    found = roll_loot(enemy_keys, party=party)
+    if not found:
+        return []
     keeper = next((c for c in party if c.role == "protagonist"), party[0] if party else None)
     if keeper is None:
         return []

@@ -13,7 +13,9 @@ from collections.abc import Iterable
 
 from dndllm26.db.models import Character
 from dndllm26.game.ancestry import resistances
-from dndllm26.game.catalog import CLASSES, ability_modifier, proficiency_bonus
+from dndllm26.game.catalog import CLASSES, proficiency_bonus
+from dndllm26.game.magic_items import immune, resisted, save_bonus, wears
+from dndllm26.game.scores import modifier
 
 EVASION_CLASSES = frozenset({"Rogue", "Monk"})
 EVASION_LEVEL = 7
@@ -26,7 +28,7 @@ def aura_bonus(party: Iterable[Character]) -> int:
     """The best Aura of Protection in the party, or 0."""
     return max(
         (
-            max(1, ability_modifier(int(member.charisma)))
+            max(1, modifier(member, "charisma"))
             for member in party
             if member.character_class == "Paladin"
             and member.level >= AURA_LEVEL
@@ -36,9 +38,16 @@ def aura_bonus(party: Iterable[Character]) -> int:
     )
 
 
+def _evasion_charges(character: Character) -> int:
+    from dndllm26.game.wondrous import charges_left
+
+    ring = wears(character, "evade")
+    return charges_left(character, ring) if ring else 0
+
+
 def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
     trained = "dexterity" in CLASSES.get(character.character_class, {}).get("saves", [])
-    bonus = ability_modifier(int(character.dexterity)) + aura
+    bonus = modifier(character, "dexterity") + aura + save_bonus(character)
     if trained:
         bonus += proficiency_bonus(character.level)
     from dndllm26.game.exhaustion import exhaustion_penalty
@@ -51,7 +60,14 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         "advantage": character.character_class == "Barbarian"
         and character.level >= DANGER_SENSE_LEVEL,
         "reroll": character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL,
-        **({"resist": sorted(resist)} if (resist := resistances(character.ancestry)) else {}),
+        **(
+            {"resist": sorted(resist)}
+            if (resist := resistances(character.ancestry) | resisted(character))
+            else {}
+        ),
+        **({"immune": sorted(proof)} if (proof := immune(character)) else {}),
+        **({"crit_proof": True} if wears(character, "crit_proof") else {}),
+        **({"evade": evading} if (evading := _evasion_charges(character)) else {}),
     }
 
 
@@ -73,6 +89,6 @@ def passive_save_features(character: Character) -> list[str]:
     if character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL:
         found.append("Indomitable (rerolls a failed Dex save once a fight)")
     if character.character_class == "Paladin" and character.level >= AURA_LEVEL:
-        bonus = max(1, ability_modifier(int(character.charisma)))
+        bonus = max(1, modifier(character, "charisma"))
         found.append(f"Aura of Protection (+{bonus} to the party's saves)")
     return found

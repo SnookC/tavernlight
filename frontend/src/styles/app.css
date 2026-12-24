@@ -2590,3 +2590,24 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .battle-map *, .battle-map .token { animation: none !important; transition: none !important; }
   .token-float { opacity: 1; }
 }
+
+/* Magic: rarity colours follow the usual ladder, uncommon to legendary. */
+[data-rarity="uncommon"] { --rarity: #7fd68a; }
+[data-rarity="rare"] { --rarity: #79b8f7; }
+[data-rarity="very rare"] { --rarity: #c9a0f5; }
+[data-rarity="legendary"] { --rarity: #f5a65b; }
+.inventory-slot[data-rarity] { border-color: var(--rarity, rgba(245, 216, 138, 0.3)); }
+.inventory-slot[data-rarity] .inventory-icon { background-color: var(--rarity, var(--gold)); }
+.inventory-bond { position: absolute; left: 4px; top: 1px; color: var(--rarity, var(--gold)); font-size: 0.72rem; }
+.magic-items { margin: 8px 0; }
+.magic-slots { display: flex; align-items: center; gap: 6px; margin: 8px 0; color: var(--muted); font-size: 13px; }
+.magic-list, .magic-working { list-style: none; display: grid; gap: 8px; margin: 0 0 8px; padding: 0; }
+.magic-working li { padding: 6px 9px; border-left: 3px solid var(--teal); background: rgba(127, 208, 200, 0.08); font-size: 13px; }
+.magic-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-left: 3px solid var(--rarity, var(--line)); border-radius: 0 7px 7px 0; background: rgba(17, 17, 27, 0.4); }
+.magic-list li > div { display: grid; gap: 2px; min-width: 0; }
+.magic-list strong { color: var(--rarity, var(--text)); font-size: 13.5px; }
+.magic-list small { color: var(--muted); line-height: 1.35; }
+.magic-list .magic-barred { color: var(--subtle); font-style: italic; }
+.magic-list button, .magic-list .primary, .magic-list .secondary { flex: none; width: auto; min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+.ability-grid > div[data-boosted] dd { color: var(--teal); }
+.market-magic { display: block; color: var(--muted); line-height: 1.35; }

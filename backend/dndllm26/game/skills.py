@@ -13,6 +13,8 @@ import json
 
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
+from dndllm26.game.magic_items import check_bonus
+from dndllm26.game.scores import modifier
 
 EXPERTISE_LEVELS = {"Rogue": ((1, 2), (6, 2)), "Bard": ((3, 2), (10, 2))}
 FAVOURITES = {
@@ -52,7 +54,7 @@ def passive_perception(character_class: str, level: int, wisdom: int, trained: l
 
 def ability_check_bonus(character: Character, ability: str) -> int:
     """A plain ability check (no skill): a bard's Jack of All Trades still helps."""
-    bonus = ability_modifier(int(getattr(character, ability)))
+    bonus = modifier(character, ability) + check_bonus(character)
     if character.character_class == "Bard" and character.level >= 2:
         bonus += proficiency_bonus(character.level) // 2
     return bonus
@@ -61,7 +63,7 @@ def ability_check_bonus(character: Character, ability: str) -> int:
 def skill_bonus(character: Character, skill: str, ability: str | None = None) -> int:
     """The bonus to a check with this skill (ability bonus plus training)."""
     ability_name = ability or SKILL_ABILITIES.get(skill, "wisdom")
-    bonus = ability_modifier(int(getattr(character, ability_name)))
+    bonus = modifier(character, ability_name) + check_bonus(character)
     proficiency = proficiency_bonus(character.level)
     trained = {item.casefold(): item for item in _trained(character)}
     if skill.casefold() in trained:

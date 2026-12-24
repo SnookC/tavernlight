@@ -51,7 +51,7 @@ test("sell what the market will take", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Sell" }));
   await userEvent.click(screen.getByRole("button", { name: "Sell one dagger for 1 gp" }));
   expect(onSell).toHaveBeenCalledWith(1, "dagger", 1);
-  expect(screen.getByText(/Gems, magic items/)).toBeInTheDocument();
+  expect(screen.getByText(/magic items included/)).toBeInTheDocument();
 });
 
 test("at night the inn still rents a room", async () => {

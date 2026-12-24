@@ -32,7 +32,7 @@ def test_a_healing_potion_turns_up_on_a_six_among_people_only() -> None:
 def test_a_won_fight_puts_the_coin_in_the_heros_pack_with_a_note(engine, monkeypatch) -> None:
     import dndllm26.game.loot as loot_module
 
-    monkeypatch.setattr(loot_module, "roll_loot", lambda keys, dice=None: ["12 sp"])
+    monkeypatch.setattr(loot_module, "roll_loot", lambda keys, dice=None, **_: ["12 sp"])
     with Session(engine) as session:
         encounter, foes = _fight(session, ["bandit", "bandit"])
         hero = session.exec(
@@ -56,7 +56,7 @@ def test_foes_who_ran_take_their_purses_with_them(engine, monkeypatch) -> None:
 
     seen: list[list[str]] = []
     monkeypatch.setattr(
-        loot_module, "roll_loot", lambda keys, dice=None: seen.append(list(keys)) or []
+        loot_module, "roll_loot", lambda keys, dice=None, **_: seen.append(list(keys)) or []
     )
     with Session(engine) as session:
         encounter, foes = _fight(session, ["bandit", "bandit"])
@@ -85,7 +85,7 @@ def test_the_gm_retelling_the_find_does_not_pay_out_twice(engine, monkeypatch) -
         return Update(location="", objective="", summary="", choices=(), items_gained=items_gained)
 
     monkeypatch.setattr(
-        loot_module, "roll_loot", lambda keys, dice=None: ["12 sp", "healing potion"]
+        loot_module, "roll_loot", lambda keys, dice=None, **_: ["12 sp", "healing potion"]
     )
     with Session(engine) as session:
         encounter, foes = _fight(session, ["bandit", "bandit"])

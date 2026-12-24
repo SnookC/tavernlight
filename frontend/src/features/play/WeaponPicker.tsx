@@ -2,14 +2,16 @@ import { Swords } from "lucide-react";
 import { weaponsIn } from "../../lib/weapons";
 
 /** Which weapon the hero fights with: the first in the pack. Changeable between fights. */
-export function WeaponPicker({ name, entries, inFight, onWield, untrained = [] }: {
+export function WeaponPicker({ name, entries, inFight, onWield, untrained = [], magic = [] }: {
   name: string;
   untrained?: string[];
+  /** Magic weapons with names of their own: "flame tongue rapier", "sun blade". */
+  magic?: string[];
   entries: string[];
   inFight: boolean;
   onWield: (item: string) => void | Promise<void>;
 }) {
-  const weapons = weaponsIn(entries);
+  const weapons = weaponsIn(entries, magic);
   if (weapons.length < 2) return null;
   const id = `wield-${name.replace(/[^a-z0-9]+/gi, "-")}`;
   return (

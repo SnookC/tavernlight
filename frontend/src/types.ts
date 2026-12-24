@@ -1,3 +1,5 @@
+import type { MagicCard } from "./features/play/MagicItems";
+
 export type Campaign = {
   id: number;
   title: string;
@@ -146,6 +148,7 @@ export type CampaignDetail = {
   armor?: Record<string, string>;
   untrained_weapons?: Record<string, string[]>;
   magic_ac?: Record<string, number>;
+  magic?: Record<string, MagicCard>;
   notes?: string;
 };
 

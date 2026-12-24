@@ -485,7 +485,7 @@ export function useCampaignPlay(
   const loadFeats = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/feats"), []);
   const loadStyles = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/fighting-styles"), []);
 
-  const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string | number>) => {
+  const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string | number | boolean>) => {
     if (!campaignId) return;
     try {
       await postJson(`/campaigns/${campaignId}/characters/${characterId}/${path}`, body);
@@ -528,6 +528,8 @@ export function useCampaignPlay(
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
+  const attune = useCallback((characterId: number, item: string, on: boolean) => characterChoice(characterId, "attune", { item, on }), [characterChoice]);
+  const applyItem = useCallback((characterId: number, item: string) => characterChoice(characterId, "use", { item }), [characterChoice]);
   const wield = useCallback((characterId: number, item: string) => characterChoice(characterId, "wield", { item }), [characterChoice]);
 
   const chooseSubclass = useCallback(async (characterId: number, subclass: string) => {
@@ -788,6 +790,8 @@ export function useCampaignPlay(
     loadStyles,
     chooseStyle,
     wield,
+    attune,
+    applyItem,
     retry,
     cancel,
     loadOlderTurns,

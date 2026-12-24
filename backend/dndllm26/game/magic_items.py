@@ -1,16 +1,9 @@
-"""Magic items in a hero's pack that change the numbers in a fight.
-
-Read from inventory names, so items the GM hands out work as long as they carry the usual name:
-"+1 longsword", "+2 shield", "+1 chain mail", "cloak of protection", "ring of protection",
-"bracers of defense". A weapon bonus counts once (the best weapon carried).
-"""
+"""What a hero's magic does to the numbers of a fight. The items themselves are in treasury.py."""
 
 from __future__ import annotations
 
-import re
-from collections.abc import Iterable
-
-from dndllm26.game.inventory import parse_entry
+from dndllm26.db.models import Character
+from dndllm26.game.treasury import describe, weapon_in_hand, worn_items
 
 WEAPONS = (
     "sword", "longsword", "shortsword", "greatsword", "rapier", "scimitar", "dagger", "axe",
@@ -19,131 +12,82 @@ WEAPONS = (
     "quarterstaff", "staff", "sickle", "whip", "bow", "longbow", "shortbow", "crossbow",
     "light crossbow", "heavy crossbow", "hand crossbow", "sling", "weapon",
 )  # fmt: skip
-ARMOR = (
-    "armor", "armour", "leather armor", "leather armour", "leather", "studded leather",
-    "hide", "hide armor", "chain shirt", "chain mail", "chainmail", "scale mail", "breastplate",
-    "half plate", "ring mail", "splint", "plate", "plate armor", "plate armour",
-)  # fmt: skip
-FLAT_ARMOR = {"cloak of protection": 1, "ring of protection": 1, "bracers of defense": 2}
-FLAT_ARMOR["bracers of defence"] = 2
-
-_PLUS = re.compile(r"^\+([1-3])\s+(.+)$")
-
-# What great foes may carry, one rolled at random.
-TREASURE = (
-    "+1 longsword",
-    "+1 dagger",
-    "+1 longbow",
-    "+1 shield",
-    "cloak of protection",
-    "ring of protection",
-    "+1 chain mail",
-    "bracers of defense",
-    "boots of elvenkind",
-    "cloak of elvenkind",
-    "eyes of the eagle",
-    "gloves of thievery",
-    "goggles of night",
-    "gloves of swimming and climbing",
-    "wand of magic missiles",
-)
-
-
-def _name(entry: str) -> str:
-    parsed = parse_entry(entry)
-    return parsed[0] if parsed else ""
-
-
-def _kind(name: str) -> tuple[str, int] | None:
-    if name in FLAT_ARMOR:
-        return "flat", FLAT_ARMOR[name]
-    match = _PLUS.match(name)
-    if not match:
-        return None
-    bonus, rest = int(match.group(1)), match.group(2).strip()
-    if rest in WEAPONS:
-        return "weapon", bonus
-    if rest == "shield":
-        return "shield", bonus
-    if rest in ARMOR:
-        return "armor", bonus
-    return None
-
-
-def item_bonuses(entries: Iterable[str]) -> dict[str, int]:
-    weapon = armor = shield = flat = 0
-    for entry in entries:
-        found = _kind(_name(str(entry)))
-        if found is None:
-            continue
-        kind, bonus = found
-        if kind == "weapon":
-            weapon = max(weapon, bonus)
-        elif kind == "armor":
-            armor = max(armor, bonus)
-        elif kind == "shield":
-            shield = max(shield, bonus)
-        else:
-            flat += bonus
-    return {"attack": weapon, "damage": weapon, "armor": armor + shield + flat}
+BOWS = frozenset({"longbow", "shortbow"})
 
 
 def describe_item(entry: str) -> str:
     """A short note for magic items (empty for ordinary gear)."""
+    from dndllm26.game.inventory import parse_entry
     from dndllm26.game.scrolls import describe_scroll
 
-    if note := describe_scroll(_name(entry)):
-        return note
-    from dndllm26.game.wondrous import describe_wondrous
-
-    if note := describe_wondrous(_name(entry)):
-        return note
-    found = _kind(_name(entry))
-    if found is None:
+    parsed = parse_entry(entry)
+    if not parsed:
         return ""
-    kind, bonus = found
-    if kind == "weapon":
-        return f"Magic: +{bonus} to hit and damage with weapons"
-    return f"Magic: +{bonus} AC"
+    return describe_scroll(parsed[0]) or describe(parsed[0])
 
 
-def worn_bonuses(character) -> dict[str, int]:
+def worn_bonuses(character: Character) -> dict[str, int]:
     """Magic that counts for what the hero actually uses: the weapon in hand, the armour worn,
-    the shield if a hand is free for it, and cloaks and rings. Bracers of defense only work
-    without armour or a shield."""
-    import json
-
-    from dndllm26.game.armor import TRAINING, _two_handed, worn_armor
+    the shield on their arm, and cloaks, rings and the like they are attuned to."""
+    from dndllm26.game.armor import shield_in_use, worn_armor
+    from dndllm26.game.treasury import drunk
     from dndllm26.game.weapons import main_weapon
 
-    pack = [str(entry) for entry in json.loads(character.inventory_json or "[]")]
-    weapon_name = main_weapon(character)[0]
-    worn = worn_armor(character)
-    shield_used = "shield" in TRAINING.get(character.character_class, set()) and not _two_handed(
-        character
+    weapon = weapon_in_hand(character)
+    attack = weapon.plus if weapon else 0
+    if any(item.name == "oil of sharpness" for item in drunk(character)):
+        attack = max(attack, 3)
+    damage = attack
+    armor = 0
+    bare = not worn_armor(character) and not shield_in_use(character)
+    for item in worn_items(character):
+        if item.kind in {"armor", "shield"}:
+            armor += item.plus
+        armor += item.ac + (item.bare_ac if bare else 0)
+        if item.bow_damage and main_weapon(character)[0] in BOWS:
+            damage += item.bow_damage
+    return {"attack": attack, "damage": damage, "armor": armor}
+
+
+def save_bonus(character: Character) -> int:
+    """What cloaks, rings and lucky stones add to every saving throw."""
+    return sum(item.saves for item in worn_items(character))
+
+
+def check_bonus(character: Character) -> int:
+    """What a stone of good luck adds to every ability check."""
+    return sum(item.checks for item in worn_items(character))
+
+
+def resisted(character: Character) -> set[str]:
+    return {kind for item in worn_items(character) for kind in item.resist}
+
+
+def immune(character: Character) -> set[str]:
+    return {kind for item in worn_items(character) for kind in item.immune}
+
+
+def save_edge(character: Character, against: str) -> str | None:
+    """The item that rolls a save twice against this ('spells', 'poison'), named for the log."""
+    return next(
+        (
+            item.name.capitalize()
+            for item in worn_items(character)
+            if against in item.save_advantage
+        ),
+        None,
     )
-    has_shield = any("shield" in _name(entry) for entry in pack)
-    weapon = armor = shield = flat = 0
-    weapon_seen = False
-    for entry in pack:
-        name = _name(entry)
-        found = _kind(name)
-        match = _PLUS.match(name)
-        base = match.group(2).strip() if match else name
-        if base == weapon_name and not weapon_seen and base in WEAPONS:
-            weapon_seen = True  # the first such weapon in the pack is the one in hand
-            if found and found[0] == "weapon":
-                weapon = found[1]
-            continue
-        if found is None:
-            continue
-        kind, bonus = found
-        if kind == "armor" and base == worn:
-            armor = max(armor, bonus)
-        elif kind == "shield" and shield_used:
-            shield = max(shield, bonus)
-        elif kind == "flat":
-            if name.startswith("bracers of defen") and (worn or (has_shield and shield_used)):
-                continue
-            flat += bonus
-    return {"attack": weapon, "damage": weapon, "armor": armor + shield + flat}
+
+
+def wears(character: Character, trait: str) -> str | None:
+    """The working item with this trait (crit_proof, blur, evade, steadies...), or None."""
+    return next((item.name for item in worn_items(character) if getattr(item, trait)), None)
+
+
+def spell_bonuses(character: Character) -> tuple[int, int]:
+    """(to spell attacks, to the save DC): the best of each, as they don't add up."""
+    items = worn_items(character)
+    return (
+        max((item.spell_attack for item in items), default=0),
+        max((item.spell_dc for item in items), default=0),
+    )

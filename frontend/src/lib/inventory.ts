@@ -12,7 +12,12 @@ export interface InventorySlot {
   icon: string;
   description: string;
   coin?: CoinKind;
+  rarity?: string;
+  attuned?: boolean;
 }
+
+/** What the game itself says about a magic item in the pack. */
+export type MagicNotes = Record<string, { note: string; rarity: string; attuned?: boolean }>;
 
 const COIN_ORDER: CoinKind[] = ["pp", "gp", "ep", "sp", "cp"];
 const COINS: Record<CoinKind, { label: string; description: string }> = {
@@ -33,6 +38,22 @@ const PURE_COIN = /^(?:(platinum|gold|electrum|silver|copper)(?:\s+(?:pieces?|co
 
 /** First match wins, so specific items sit above general ones. */
 const CATALOG: { match: RegExp; icon: string; description: string }[] = [
+  { match: /^vial of acid$/, icon: "acid", description: "Throw it in a fight: 2d6 acid unless the foe jumps clear (Dexterity save)." },
+  { match: /^alchemist'?s fire$/, icon: "molotov", description: "Throw it in a fight: 1d4 fire, and it burns the foe again on each of its turns (Dexterity save to dodge)." },
+  { match: /^holy water$/, icon: "holy-water", description: "Throw it at a fiend or the undead in a fight: 2d8 radiant (Dexterity save to dodge)." },
+  { match: /^antitoxin$/, icon: "standing-potion", description: "Drink it for advantage on saving throws against poison for an hour." },
+  { match: /^belt of |girdle/, icon: "belt", description: "A broad belt with a heavy buckle." },
+  { match: /bracers/, icon: "bracers", description: "Guards for the forearms." },
+  { match: /headband/, icon: "headband-knot", description: "Worn around the brow." },
+  { match: /^robe of |mantle/, icon: "robe", description: "A robe worked with symbols." },
+  { match: /ioun stone|stone of good luck|brooch|scarab/, icon: "emerald", description: "A small, strange stone." },
+  { match: /broom/, icon: "magic-broom", description: "A broom." },
+  { match: /carpet/, icon: "red-carpet", description: "A carpet." },
+  { match: /folding boat/, icon: "canoe", description: "A folding boat." },
+  { match: /eversmoking|bottle of/, icon: "bottled-shadow", description: "A stoppered bottle." },
+  { match: /periapt|medallion/, icon: "gem-pendant", description: "Worn around the neck." },
+  { match: /potion of superior healing/, icon: "standing-potion", description: "Drink it to regain 8d4 + 8 hit points." },
+  { match: /potion of supreme healing/, icon: "standing-potion", description: "Drink it to regain 10d4 + 20 hit points." },
   { match: /greater healing|potion of greater/, icon: "standing-potion", description: "Drink it to regain 4d4 + 4 hit points." },
   { match: /healing potion|potion of healing/, icon: "standing-potion", description: "Drink it to regain 2d4 + 2 hit points." },
   { match: /potion|elixir|philter/, icon: "magic-potion", description: "A magical draught. Its effect may be unknown." },
@@ -191,7 +212,7 @@ function describe(name: string): { icon: string; description: string } {
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function inventorySlots(entries: string[]): InventorySlot[] {
+export function inventorySlots(entries: string[], magic: MagicNotes = {}): InventorySlot[] {
   const coins = new Map<CoinKind, number>();
   const items = new Map<string, InventorySlot>();
   for (const entry of entries) {
@@ -206,7 +227,11 @@ export function inventorySlots(entries: string[]): InventorySlot[] {
     if (existing) {
       existing.quantity += parsed.quantity;
     } else {
-      items.set(key, { key, label: capitalise(parsed.name), quantity: parsed.quantity, ...describe(parsed.name) });
+      const known = magic[parsed.name];
+      items.set(key, {
+        key, label: capitalise(parsed.name), quantity: parsed.quantity, ...describe(parsed.name),
+        ...(known ? { description: known.note, rarity: known.rarity, attuned: known.attuned } : {})
+      });
     }
   }
   const money = COIN_ORDER.filter((coin) => (coins.get(coin) ?? 0) > 0).map((coin) => ({

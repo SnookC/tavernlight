@@ -70,4 +70,13 @@ describe("InventoryGrid", () => {
     fireEvent.scroll(window);
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
+
+  test("a magic item shows its rarity, what the game says it does, and that the hero is attuned", () => {
+    render(<InventoryGrid entries={["ring of protection"]}
+      magic={{ items: { "ring of protection": { note: "Rare, needs attunement: +1 AC.", rarity: "rare", attuned: true } } }} />);
+    const ring = screen.getByRole("button", { name: "Ring of protection, attuned" });
+    expect(ring).toHaveAttribute("data-rarity", "rare");
+    fireEvent.mouseEnter(ring);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Rare, needs attunement: +1 AC.");
+  });
 });

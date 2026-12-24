@@ -9,14 +9,15 @@ fights with whatever is at hand (1d4).
 from __future__ import annotations
 
 import json
-import re
 
 from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character
-from dndllm26.game.catalog import ability_modifier
 from dndllm26.game.inventory import parse_entry
+from dndllm26.game.scores import modifier as score_modifier
+from dndllm26.game.scores import score
+from dndllm26.game.treasury import base_name
 
 WEAPON_DICE: dict[str, str] = {
     "dagger": "1d4", "club": "1d4", "sling": "1d4", "dart": "1d4", "whip": "1d4",
@@ -31,10 +32,13 @@ WEAPON_DICE: dict[str, str] = {
     "greataxe": "1d12", "greatsword": "2d6", "maul": "2d6",
 }  # fmt: skip
 BARE_HANDS = "1d4"
+TWO_HANDED_NAMES = frozenset(
+    {"greataxe", "greatsword", "maul", "glaive", "halberd", "pike", "greatclub", "lance",
+     "heavy crossbow", "light crossbow", "longbow", "shortbow"}
+)  # fmt: skip
 RANGED = frozenset(
     {"shortbow", "longbow", "light crossbow", "heavy crossbow", "hand crossbow", "sling", "dart"}
 )
-_PLUS = re.compile(r"^(?:\+[1-3]\s+|silver(?:ed)?\s+)+")
 
 
 VERSATILE: dict[str, str] = {
@@ -51,7 +55,7 @@ def main_weapon(character: Character) -> tuple[str, str]:
         parsed = parse_entry(entry)
         if not parsed:
             continue
-        name = _PLUS.sub("", parsed[0]).strip()
+        name = base_name(parsed[0])
         if name in WEAPON_DICE:
             if name in VERSATILE and not _has_shield(pack):
                 return name, VERSATILE[name]
@@ -59,8 +63,19 @@ def main_weapon(character: Character) -> tuple[str, str]:
     return "", BARE_HANDS
 
 
+def main_entry(character: Character) -> str:
+    """The pack's own name for the weapon in hand ('+1 rapier'), or ''."""
+    for entry in json.loads(character.inventory_json or "[]"):
+        parsed = parse_entry(entry)
+        if parsed and base_name(parsed[0]) in WEAPON_DICE:
+            return parsed[0]
+    return ""
+
+
 def _has_shield(pack: list) -> bool:
-    return any((parsed := parse_entry(str(entry))) and "shield" in parsed[0] for entry in pack)
+    from dndllm26.game.armor import is_shield
+
+    return any((parsed := parse_entry(str(entry))) and is_shield(parsed[0]) for entry in pack)
 
 
 LIGHT = frozenset({"dagger", "club", "handaxe", "light hammer", "sickle", "shortsword", "scimitar"})
@@ -81,7 +96,7 @@ def offhand_weapon(character: Character) -> tuple[str, str] | None:
         parsed = parse_entry(entry)
         if not parsed:
             continue
-        name = _PLUS.sub("", parsed[0]).strip()
+        name = base_name(parsed[0])
         if name not in LIGHT:
             continue
         if name == main and not seen_main:
@@ -96,9 +111,7 @@ def offhand_formula(character: Character) -> str:
     """The off-hand weapon's dice: no ability bonus, though a penalty still counts."""
     weapon = offhand_weapon(character)
     dice = weapon[1] if weapon else BARE_HANDS
-    modifier = ability_modifier(
-        int(getattr(character, weapon_ability(character, weapon[0] if weapon else "")))
-    )
+    modifier = score_modifier(character, weapon_ability(character, weapon[0] if weapon else ""))
     from dndllm26.game.fighting_styles import style_of
 
     if modifier < 0 or (modifier and style_of(character.resources_json) == "two_weapon_fighting"):
@@ -146,7 +159,7 @@ def untrained_weapons(character: Character) -> list[str]:
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(entry)
         if parsed:
-            name = _PLUS.sub("", parsed[0]).strip()
+            name = base_name(parsed[0])
             if name in WEAPON_DICE and not proficient_with(character, name) and name not in names:
                 names.append(name)
     return names
@@ -167,7 +180,9 @@ def weapon_ability(character: Character, weapon: str | None = None) -> str:
     """Strength or Dexterity, as the weapon decides: bows use Dexterity, finesse weapons (and a
     monk's weapons and fists) the better of the two, other melee weapons Strength."""
     name = main_weapon(character)[0] if weapon is None else weapon
-    better = "dexterity" if int(character.dexterity) > int(character.strength) else "strength"
+    better = (
+        "dexterity" if score(character, "dexterity") > score(character, "strength") else "strength"
+    )
     if name in RANGED and name not in FINESSE:
         return "dexterity"
     if name in FINESSE or (
@@ -184,7 +199,7 @@ def hero_damage(character: Character, bonus: int = 0) -> str:
         art = martial_arts_die(character.level)
         if _average(art) > _average(dice):
             dice = art
-    modifier = ability_modifier(int(getattr(character, weapon_ability(character))))
+    modifier = score_modifier(character, weapon_ability(character))
     total = max(0, modifier) + bonus
     return f"{dice}+{total}" if total > 0 else dice
 
@@ -210,7 +225,7 @@ def wield(session: Session, campaign_id: int, character_id: int, item: str) -> C
     )
     if index is None:
         raise ValidationError(f"{character.name} isn't carrying that.")
-    if _PLUS.sub("", wanted) not in WEAPON_DICE:
+    if base_name(wanted) not in WEAPON_DICE:
         raise ValidationError("That isn't a weapon.")
     pack.insert(0, pack.pop(index))
     character.inventory_json = json.dumps(pack)

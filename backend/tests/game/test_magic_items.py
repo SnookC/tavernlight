@@ -9,8 +9,9 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Combatant
 from dndllm26.game.combat import start_encounter
 from dndllm26.game.loot import roll_loot
-from dndllm26.game.magic_items import describe_item, item_bonuses
+from dndllm26.game.magic_items import describe_item, worn_bonuses
 from tests.game.party import make_party, protagonist
+from tests.game.test_treasury import hero
 
 
 class Rolls:
@@ -22,21 +23,22 @@ class Rolls:
 
 
 def test_a_magic_weapon_adds_to_attack_and_damage() -> None:
-    assert item_bonuses(["+1 longsword", "rope"]) == {"attack": 1, "damage": 1, "armor": 0}
-    assert item_bonuses(["+1 dagger", "+2 longbow"])["attack"] == 2  # the best weapon only
+    assert worn_bonuses(hero("+1 longsword", "rope")) == {"attack": 1, "damage": 1, "armor": 0}
+    assert worn_bonuses(hero("+1 dagger", "+2 longbow"))["attack"] == 1  # the one in hand
 
 
 def test_protection_stacks_like_the_rules() -> None:
-    bonus = item_bonuses(
-        ["+1 chain mail", "+1 shield", "cloak of protection", "ring of protection"]
+    bonus = worn_bonuses(
+        hero("+1 chain mail", "+1 shield", "cloak of protection", "ring of protection")
     )
     assert bonus["armor"] == 4
-    assert item_bonuses(["bracers of defense"])["armor"] == 2
-    assert item_bonuses(["Cloak of Protection (1)"])["armor"] == 1
+    assert worn_bonuses(hero("bracers of defense"))["armor"] == 2
+    assert worn_bonuses(hero("bracers of defense", "chain mail"))["armor"] == 0
+    assert worn_bonuses(hero("Cloak of Protection (1)"))["armor"] == 1
 
 
 def test_ordinary_gear_does_nothing() -> None:
-    assert item_bonuses(["longsword", "shield", "cloak", "+1 ration"]) == {
+    assert worn_bonuses(hero("longsword", "shield", "cloak", "+1 ration")) == {
         "attack": 0,
         "damage": 0,
         "armor": 0,
@@ -44,8 +46,8 @@ def test_ordinary_gear_does_nothing() -> None:
 
 
 def test_items_explain_themselves() -> None:
-    assert describe_item("+1 longsword") == "Magic: +1 to hit and damage with weapons"
-    assert describe_item("cloak of protection") == "Magic: +1 AC"
+    assert describe_item("+1 longsword") == "Uncommon: +1 to hit and damage."
+    assert "+1 AC" in describe_item("cloak of protection")
     assert describe_item("rope") == ""
 
 

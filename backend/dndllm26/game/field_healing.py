@@ -14,6 +14,7 @@ from dndllm26.db.models import Campaign, Character, Turn, now_utc
 from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources, slot_for
 from dndllm26.game.combat import active_encounter, potions_in_pack
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.elixirs import HEALING
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.upcast import upcast_formula
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
@@ -21,8 +22,22 @@ from dndllm26.game.subclasses import heal_bonus, subclass_of
 
 SPELLS = ("cure_wounds", "healing_word", "heal")
 SCROLL_METHODS = tuple(f"scroll_{spell}" for spell in ("cure_wounds", "healing_word"))
-METHODS = ("potion", "greater_potion", *SPELLS, "lay_on_hands", *SCROLL_METHODS)
-POTIONS = {"potion": ("2d4+2", 10, False), "greater_potion": ("4d4+4", 20, True)}
+METHODS = (
+    "potion",
+    "greater_potion",
+    "superior_potion",
+    "supreme_potion",
+    *SPELLS,
+    "lay_on_hands",
+    *SCROLL_METHODS,
+)
+# method: (the potion, the most a Thief's Fast Hands can get out of it)
+POTIONS = {
+    "potion": ("healing potion", 10),
+    "greater_potion": ("potion of greater healing", 20),
+    "superior_potion": ("potion of superior healing", 40),
+    "supreme_potion": ("potion of supreme healing", 60),
+}
 
 
 def _party(session: Session, campaign_id: int) -> list[Character]:
@@ -44,7 +59,7 @@ def _can(character: Character, method: str) -> str | None:
     if character.current_hp <= 0:
         return None
     if method in POTIONS:
-        count = potions_in_pack(character, greater=POTIONS[method][2])[1]
+        count = potions_in_pack(character, kind=POTIONS[method][0])[1]
         return f"{count} in pack" if count else None
     if spell := scroll_action(method):
         held = scrolls_in_pack(character).get(spell)
@@ -82,12 +97,10 @@ def heal_options(session: Session, campaign_id: int) -> list[dict]:
                         "healer_id": character.id,
                         "healer": character.name,
                         "method": method,
-                        "label": "Drink Healing Potion"
-                        if method == "potion"
-                        else "Drink Greater Healing Potion"
-                        if method == "greater_potion"
-                        else f"Read Scroll of {COMBAT_ACTIONS[scroll_action(method)]['label']}"
-                        if scroll_action(method)
+                        "label": str(COMBAT_ACTIONS[f"drink_{method}"]["label"])
+                        if method in POTIONS
+                        else f"Read Scroll of {COMBAT_ACTIONS[spell]['label']}"
+                        if (spell := scroll_action(method))
                         else str(COMBAT_ACTIONS[method]["label"]),
                         "cost": cost,
                         "self_only": method in POTIONS,
@@ -134,15 +147,15 @@ def field_heal(
         raise ValidationError(f"{healer.name} can't do that right now.")
 
     if method in POTIONS:
-        formula, most, greater = POTIONS[method]
-        name, _count = potions_in_pack(healer, greater=greater)
+        brew, most = POTIONS[method]
+        name, _count = potions_in_pack(healer, kind=brew)
         healer.inventory_json = json.dumps(
             apply_inventory_changes(json.loads(healer.inventory_json or "[]"), [], [name])
         )
-        amount = roll_formula(formula, random_source=dice).total
+        amount = roll_formula(HEALING[brew], random_source=dice).total
         if subclass_of(healer.resources_json) == "thief":
             amount = most  # Fast Hands: the most a potion can give
-        label = f"drinks a {'potion of greater healing' if greater else 'healing potion'}"
+        label = f"drinks a {brew}"
     elif spell := scroll_action(method):
         definition = COMBAT_ACTIONS[spell]
         name, _count = scrolls_in_pack(healer)[spell]

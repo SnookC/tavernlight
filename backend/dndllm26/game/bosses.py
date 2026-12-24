@@ -68,7 +68,8 @@ SPELL_SAVE_ABILITY: dict[str, str] = {
     **{key: "dexterity" for key in (
         "fireball", "burning_hands", "lightning_bolt", "ice_storm", "call_lightning",
         "chain_lightning", "fire_storm", "meteor_swarm", "breath_weapon", "guardian_of_faith",
-        "sacred_flame", "web", "cunning_trip",
+        "sacred_flame", "web", "cunning_trip", "throw_acid", "throw_alchemists_fire",
+        "throw_holy_water",
     )},
     **{key: "constitution" for key in (
         "thunderwave", "shatter", "cone_of_cold", "sunbeam", "circle_of_death", "moonbeam",

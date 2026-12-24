@@ -220,6 +220,11 @@ class WieldRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
 
 
+class AttuneRequest(BaseModel):
+    item: str = Field(min_length=1, max_length=120)
+    on: bool = True
+
+
 class HealRequest(BaseModel):
     healer_id: int
     method: Literal[
@@ -456,6 +461,7 @@ class CampaignDetailOut(BaseModel):
     armor: dict[str, str] = {}
     untrained_weapons: dict[str, list[str]] = {}
     magic_ac: dict[str, int] = {}
+    magic: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
     adventure: dict[str, str] | None = None

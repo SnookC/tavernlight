@@ -22,6 +22,7 @@ from dndllm26.db.models import Character, Combatant
 from dndllm26.game.bosses import foe_save_bonus, legendary_resistance
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import parse_entry
+from dndllm26.game.treasury import base_name
 
 MASTERY_CLASSES = frozenset({"Fighter", "Barbarian", "Paladin", "Ranger", "Rogue"})
 MASTERIES: dict[str, str] = {
@@ -39,7 +40,6 @@ MASTERIES: dict[str, str] = {
     "dagger": "nick", "scimitar": "nick", "light hammer": "nick", "sickle": "nick",
 }  # fmt: skip
 FOE_SAVE = "1d20+1"
-_PLUS = re.compile(r"^\+[1-3]\s+")
 _DICE = re.compile(r"\d+d\d+")
 
 
@@ -51,7 +51,7 @@ def weapon_mastery(character: Character) -> tuple[str, str] | None:
         parsed = parse_entry(entry)
         if not parsed:
             continue
-        name = _PLUS.sub("", parsed[0]).strip()
+        name = base_name(parsed[0])
         if name in MASTERIES:
             return name, MASTERIES[name]
     return None

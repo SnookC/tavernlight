@@ -13,7 +13,7 @@ from sqlmodel import Session, col, select
 from dndllm26.core.errors import ConflictError
 from dndllm26.db.models import Character, GameEvent, Turn, WorldState
 from dndllm26.game.campaigns import add_event
-from dndllm26.game.catalog import ability_modifier
+from dndllm26.game.scores import modifier
 from dndllm26.game.clock import TIMES, advance_clock, current_time
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
@@ -66,9 +66,7 @@ def forage(session: Session, campaign_id: int, *, dice: RandomSource | None = No
     roll = roll_formula("1d20", random_source=dice).total
     total = roll + bonus
     if total >= dc:
-        found = max(
-            1, roll_formula("1d6", random_source=dice).total + ability_modifier(forager.wisdom)
-        )
+        found = max(1, roll_formula("1d6", random_source=dice).total + modifier(forager, "wisdom"))
         forager.inventory_json = json.dumps(
             apply_inventory_changes(
                 json.loads(forager.inventory_json or "[]"), [f"{found} rations"], []

@@ -49,6 +49,9 @@ from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import encounter_detail
+from dndllm26.game.hoard import fitting_treasure
+from dndllm26.game.magic_card import magic_card, magic_line
+from dndllm26.game.scores import score
 from dndllm26.game.types import (
     CampaignContext,
     CharacterSnapshot,
@@ -273,14 +276,13 @@ def build_campaign_context(
                 backstory=character.backstory,
                 role=character.role,
                 level=character.level,
-                abilities=tuple(
-                    (ability, int(getattr(character, ability))) for ability in ABILITIES
-                ),
+                abilities=tuple((ability, score(character, ability)) for ability in ABILITIES),
                 current_hp=character.current_hp,
                 max_hp=character.max_hp,
                 armor_class=character.armor_class,
                 armor_worn=_worn(character),
                 traits="; ".join(ancestry_traits(character.ancestry)),
+                magic=magic_line(character),
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),
@@ -326,6 +328,11 @@ def build_campaign_context(
             hero_goal=hero_goal(session, campaign_id),
             rumours=tuple(_rumours(session, campaign_id)),
             retell_note=_retell_note(session, campaign_id),
+            treasure_ideas=tuple(
+                fitting_treasure(
+                    characters, 4, campaign_id * 1000 + current_time(session, campaign_id)[0]
+                )
+            ),
             trouble=trouble_pending(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
@@ -663,6 +670,7 @@ def campaign_detail(
         "armor": _armor_labels(session, campaign_id),
         "untrained_weapons": _untrained(session, campaign_id),
         "magic_ac": _magic_ac(session, campaign_id),
+        "magic": {str(character.id): magic_card(character) for character in characters},
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(

@@ -3,6 +3,24 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.2.0",
+    title: "The Treasury",
+    items: [
+      "The game used to know about 15 magic items. It now knows more than 130, plus enchantments that can sit on any weapon or armour: flame tongues, frost brands, dragon and giant slayers, vorpal blades, mithral, adamantine, armour of fire resistance and so on. Each one does what it says in the fight and in your checks.",
+      "Attunement works as in the book. Some items need an hour's quiet with you before they do anything, and you can be attuned to three at most. A rest fills your free places by itself, and the new Magic items list on the Party sheet lets you choose. Items you were already using stay in use.",
+      "Potions: giant strength, heroism, speed, invisibility, resistance to each kind of damage, and healing potions up to supreme. Drink them in a fight as a bonus action, or from the Party sheet beforehand. They last until your next rest or until the time of day changes.",
+      "Wands and staffs cast from their own charges, with their own save DC: fireballs, lightning, webs, cures, cones of cold. They get some charges back each long rest, and using the very last one risks the wand.",
+      "New things to throw: acid, alchemist's fire (it keeps burning) and holy water (for fiends and the undead). The market sells all three, and antitoxin.",
+      "Hoards suit your level and your hands. A low-level rogue finds uncommon things she can use; vorpal swords wait for the high levels. When you search a chest or a crypt, the GM knows a few finds that would fit you.",
+      "The market has a small Magic shelf that changes every week and from town to town, and it now buys magic items at half their worth.",
+      "Six days with a magic manual or tome raises an ability by 2 for good.",
+      "Everyday wonders (a bag of holding, an immovable rod, boots of levitation) work in the story: the GM is told what you carry and what it does.",
+      "Hover any item to see what it does. Its colour shows how rare it is.",
+      "Fixed: a critical hit doubled your damage bonus as well as your dice. Now only the dice are doubled, as in the book. Foes already did it right.",
+      "Fixed: the help said hiding takes a roll of 13. It's 15."
+    ]
+  },
+  {
     version: "1.1.0",
     title: "The battle map",
     items: [

@@ -30,8 +30,13 @@ from dndllm26.game.catalog import (
     uses_at,
     ANCESTRY_HP_PER_LEVEL,
 )
+from dndllm26.game.attunement import settle_at_rest
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.elixirs import wear_off
 from dndllm26.game.fighting_styles import assign_companion_styles
+from dndllm26.game.magic_items import wears
+from dndllm26.game.scores import modifier
+from dndllm26.game.wondrous import regain_charges
 from dndllm26.game.subclasses import (
     SUBCLASS_LEVEL,
     SUPERIORITY_DICE,
@@ -345,8 +350,12 @@ def rest_party(
                 "fighting_style",
                 "inspiration",
                 "orders",
+                "attuned",
+                "set_aside",
+                "item_hp",
+                "wand_charges",
             ):
-                if resources.get(kept):
+                if resources.get(kept) or kept in {"attuned", "item_hp"} and kept in resources:
                     refreshed[kept] = resources[kept]
             if refreshed.get("subclass") == "battle_master":
                 refreshed.setdefault("class_uses", {})["superiority"] = SUPERIORITY_DICE
@@ -435,6 +444,25 @@ def rest_party(
                     recharged.append(
                         f"{regained} spell slot{'s' if regained > 1 else ''} (Arcane Recovery)"
                     )
+            if wears(character, "pearl") and not resources.get("pearl_used"):
+                full = spell_slots(character.character_class, character.level)
+                spent_levels = [
+                    int(level)
+                    for level in full
+                    if int(level) <= 3 and resources["spell_slots"].get(level, 0) < full[level]
+                ]
+                if spent_levels:
+                    best = str(max(spent_levels))
+                    resources["spell_slots"][best] = resources["spell_slots"].get(best, 0) + 1
+                    resources["pearl_used"] = True
+                    recharged.append(f"a level {best} spell slot (pearl of power)")
+            if wears(character, "mends") and 0 < character.current_hp < character.max_hp:
+                knit = min(
+                    character.max_hp - character.current_hp,
+                    roll_formula("6d6", random_source=dice).total,
+                )
+                character.current_hp += knit
+                events.append(f"{character.name}'s ring of regeneration heals {knit} HP.")
             if recharged:
                 events.append(f"{character.name} recovers {', '.join(recharged)}.")
             conditions = json.loads(character.conditions_json or "[]")
@@ -449,8 +477,10 @@ def rest_party(
             if spent:
                 hit_die = int(CLASSES[character.character_class]["hit_die"])
                 healing = roll_formula(
-                    f"{spent}d{hit_die}{ability_modifier(character.constitution) * spent:+d}"
+                    f"{spent}d{hit_die}{modifier(character, 'constitution') * spent:+d}"
                 ).total
+                if wears(character, "steadies"):
+                    healing *= 2  # a periapt of wound closure
                 song = song_of_rest_roll() if bard_singer else 0
                 healing += song
                 recovered = min(character.max_hp - character.current_hp, max(0, healing))
@@ -461,6 +491,12 @@ def rest_party(
                     + (f" (+{song} from {bard_singer}'s Song of Rest)." if song else ".")
                 )
         character.resources_json = json.dumps(resources)
+        worn_off = wear_off(character)
+        if worn_off and kind == "short":
+            events.append(f"{character.name}: {worn_off}")
+        if kind == "long":
+            events.extend(regain_charges(character, dice=dice))
+        events.extend(settle_at_rest(character))
         session.add(character)
     for character in [c for c in characters if c.name in hungry]:
         events.append(_go_hungry(session, character, dice))

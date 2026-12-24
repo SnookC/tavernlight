@@ -68,7 +68,7 @@ from dndllm26.game.dice import (
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.progression import award_milestone, finish_quest
 from dndllm26.game.text import is_similar_choice
-from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
+from dndllm26.game.catalog import SKILL_ABILITIES, proficiency_bonus
 from dndllm26.game.schemas import RollDecisionOutput
 from dndllm26.game.types import (
     ActionPreparation,
@@ -147,6 +147,12 @@ def recover_stale_operations(engine: Engine) -> int:
 
 ROAD_DIE: RandomSource | None = None  # tests swap in a fixed die
 # Conditions that give disadvantage on ability checks outside fights (fights use their own -2).
+# What a saving throw is against, when an item (a belt of dwarvenkind, a mantle of spell
+# resistance) helps with some and not others.
+SAVE_CAUSES = {
+    "poison": ("poison", "venom", "toxin", "toxic"),
+    "spells": ("spell", "magic", "enchant", "curse", "charm", "arcane", "hex"),
+}
 CHECK_DISADVANTAGE = frozenset({"poisoned", "frightened"})  # exhaustion: -2 a level instead
 
 
@@ -412,13 +418,16 @@ def create_pending_roll(
     trait = None
     if saving and protagonist and hasattr(protagonist, ability_name):
         from dndllm26.game.feats import feats_of
+        from dndllm26.game.magic_items import save_bonus, save_edge
         from dndllm26.game.saves import DANGER_SENSE_LEVEL, aura_bonus
+        from dndllm26.game.scores import modifier as score_modifier
 
         trained = {str(s).casefold() for s in json.loads(protagonist.saves_json or "[]")}
         if "resilient" in feats_of(protagonist.resources_json):
             trained.add("constitution")
         modifier = (
-            ability_modifier(int(getattr(protagonist, ability_name)))
+            score_modifier(protagonist, ability_name)
+            + save_bonus(protagonist)
             + (proficiency_bonus(protagonist.level) if ability_name in trained else 0)
             + aura_bonus(party)
         )
@@ -434,6 +443,17 @@ def create_pending_roll(
             and protagonist.level >= DANGER_SENSE_LEVEL
         ):
             trait = "Danger Sense"
+        if trait is None:
+            cause = f"{decision.reason} {decision.narration} {request.action_text}".casefold()
+            against = next(
+                (
+                    what
+                    for what, words in SAVE_CAUSES.items()
+                    if any(word in cause for word in words)
+                ),
+                "",
+            )
+            trait = save_edge(protagonist, against) if against else None
     if protagonist:
         from dndllm26.game.exhaustion import exhaustion_penalty
 

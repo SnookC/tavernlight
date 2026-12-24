@@ -6,7 +6,8 @@ from __future__ import annotations
 import json
 
 from dndllm26.db.models import Character
-from dndllm26.game.magic_items import TREASURE, describe_item
+from dndllm26.game.magic_items import describe_item
+from dndllm26.game.hoard import treasure_pool
 from dndllm26.game.skills import skill_bonus
 from dndllm26.game.wondrous import advantage_item, sees_in_dark_with
 
@@ -42,7 +43,7 @@ def test_the_items_explain_themselves_and_can_turn_up_as_treasure() -> None:
     assert "advantage on Stealth" in describe_item("boots of elvenkind")
     assert "+5" in describe_item("gloves of thievery")
     assert "dark" in describe_item("goggles of night")
-    assert {"boots of elvenkind", "goggles of night"} <= set(TREASURE)
+    assert {"boots of elvenkind", "goggles of night"} <= set(treasure_pool("uncommon"))
 
 
 def test_a_stealth_check_with_elven_boots_rolls_with_advantage(engine) -> None:

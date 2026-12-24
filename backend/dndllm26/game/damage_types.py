@@ -37,6 +37,9 @@ ACTION_TYPES: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(("hail_of_thorns", "spike_growth"), ("piercing",)),
     **dict.fromkeys(("circle_of_death", "finger_of_death"), ("necrotic",)),
     "flurry_of_blows": ("bludgeoning",),
+    "throw_acid": ("acid",),
+    "throw_alchemists_fire": ("fire",),
+    "throw_holy_water": ("radiant",),
 }  # fmt: skip
 _BLUNT = frozenset(
     {"club", "greatclub", "light hammer", "mace", "quarterstaff", "warhammer", "flail", "maul",

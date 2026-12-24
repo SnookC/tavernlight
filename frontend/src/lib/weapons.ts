@@ -45,6 +45,6 @@ export function itemName(entry: string): string {
 }
 
 /** The weapons in a pack, in pack order (the first is the one the hero fights with). */
-export function weaponsIn(entries: string[]): string[] {
-  return entries.map(itemName).filter((name) => WEAPONS.includes(name.replace(PLUS, "")));
+export function weaponsIn(entries: string[], magic: readonly string[] = []): string[] {
+  return entries.map(itemName).filter((name) => magic.includes(name) || WEAPONS.includes(name.replace(PLUS, "")));
 }

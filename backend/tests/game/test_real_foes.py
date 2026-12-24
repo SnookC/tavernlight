@@ -133,6 +133,14 @@ def test_attacking_several_brings_several() -> None:
     assert found.enemy_keys == ("wolf", "wolf") and found.display_names == ("Wolf 1", "Wolf 2")
 
 
+class _NoOnes:
+    def __init__(self, dice) -> None:
+        self.dice = dice
+
+    def randint(self, low: int, high: int) -> int:
+        return self.dice.randint(max(2, low), high)
+
+
 @pytest.mark.real_initiative
 def test_a_hero_knocked_down_before_their_first_turn_stands_up_for_it(engine, monkeypatch) -> None:
     from dndllm26.game import combat
@@ -140,6 +148,15 @@ def test_a_hero_knocked_down_before_their_first_turn_stands_up_for_it(engine, mo
     monkeypatch.setattr(combat, "hero_initiative", lambda *a, **k: -5)
     monkeypatch.setattr(
         combat, "trip", lambda actor, target, *a, **k: combat._add_condition(target, "prone")
+    )
+    from random import Random
+
+    real = combat.roll_formula
+    # Nobody rolls the natural 1 that misses whatever the armour.
+    monkeypatch.setattr(
+        combat,
+        "roll_formula",
+        lambda formula, *, random_source=None: real(formula, random_source=_NoOnes(Random(3))),
     )
     monkeypatch.setattr(combat, "_effective_defense", lambda _item: -20)  # every bite lands
     with Session(engine) as session:

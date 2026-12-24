@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import (
+    AttuneRequest,
     MarketRequest,
     CampaignCreate,
     CampaignDetailOut,
@@ -626,6 +627,33 @@ def wield_weapon(
     """Fight with this weapon from now on (it moves to the front of the pack)."""
     character = wield(session, campaign_id, character_id, payload.item)
     return {"character_id": character.id, "item": payload.item}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/attune")
+def attune_item(
+    campaign_id: int,
+    character_id: int,
+    payload: AttuneRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """Bond with a magic item over an hour's rest, or let one go."""
+    from dndllm26.game.attunement import attune, end_attunement
+
+    change = attune if payload.on else end_attunement
+    return {"note": change(session, campaign_id, character_id, payload.item)}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/use")
+def use_magic_item(
+    campaign_id: int,
+    character_id: int,
+    payload: WieldRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """Drink a potion or study a magic book between fights."""
+    from dndllm26.game.elixirs import use_item
+
+    return {"note": use_item(session, campaign_id, character_id, payload.item)}
 
 
 @router.get("/{campaign_id}/revivify")
