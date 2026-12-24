@@ -172,7 +172,7 @@ def test_ollama_requests_set_a_context_window_big_enough_for_the_gm_prompt():
             await service.close()
 
     asyncio.run(run())
-    assert [payload["options"]["num_ctx"] for payload in seen] == [12288, 12288]
+    assert [payload["options"]["num_ctx"] for payload in seen] == [8192, 8192]
 
 
 def test_a_near_miss_structured_reply_is_mended() -> None:

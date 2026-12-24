@@ -353,6 +353,7 @@ def carry_out(
 ) -> bool:
     """What comes of it. True when the foes have been talked out of the fight."""
     said = str(stunt["words"]).strip().strip('"“”')
+    said += "" if said[-1:] in ".!?…" else "."
     if stunt["does"] == "talk":
         return _talked(session, encounter, actor, stunt, said, won, events)
     foe = session.get(Combatant, stunt.get("target_id") or 0)

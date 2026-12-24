@@ -57,11 +57,16 @@ def test_the_model_must_answer_every_field() -> None:
     order = list(schema["properties"])
     assert order.index("location_changed") == order.index("location") + 1
     assert order.index("objective_changed") == order.index("objective") + 1
-    referee = strict_schema(RollDecisionOutput.model_json_schema())
-    order = list(referee["properties"])
+    calm, risky = strict_schema(RollDecisionOutput.model_json_schema())["anyOf"]
+    order = list(risky["properties"])
     assert order.index("claims_too_much") < order.index("at_stake") < order.index("requires_roll")
-    assert "Deception" in referee["properties"]["skill"]["enum"]
-    assert None not in referee["properties"]["skill"].values()  # the model's grammar can't read it
+    assert "Deception" in risky["properties"]["skill"]["enum"]
+    assert None not in risky["properties"]["skill"].values()  # the model's grammar can't read it
+    # Without a roll nobody waits for its details; a fight can start either way.
+    assert not {"skill", "dc", "reason"} & set(calm["properties"])
+    assert calm["properties"]["requires_roll"]["enum"] == [False]
+    assert risky["properties"]["requires_roll"]["enum"] == [True]
+    assert "encounter_enemies" in calm["required"] and "encounter_enemies" in risky["required"]
 
 
 def test_it_isnt_asked_what_cant_matter(engine) -> None:

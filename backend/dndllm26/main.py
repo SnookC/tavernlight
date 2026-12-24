@@ -52,7 +52,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         configure_logging(resolved_settings.log_level)
         engine = initialise_database(resolved_settings)
-        models = ModelService(resolved_settings)
+        models = ModelService(
+            resolved_settings,
+            remember=resolved_settings.lore_index_dir.parent / "model_window.json",
+        )
         with Session(engine) as session:
             preference = get_or_create_model_preferences(session, resolved_settings)
         models.configure_models(

@@ -9,7 +9,7 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ModelUnavailableError, ValidationError
-from dndllm26.db.models import Character, Combatant, DiceRoll, Encounter
+from dndllm26.db.models import CampaignOpening, Character, Combatant, DiceRoll, Encounter
 from dndllm26.game.combat import (
     apply_combat_roll,
     encounter_detail,
@@ -112,7 +112,7 @@ def test_a_trick_leaves_its_mark(engine, monkeypatch, effect, state, says) -> No
         assert pending.reason == SAND
         told = " ".join(_land(session, encounter, pending))
         foe = _foes(session, encounter)[0]
-        assert f"“{SAND}” It works." in told and says in told
+        assert f"“{SAND}.” It works." in told and says in told
         assert state in json.loads(foe.conditions_json) and state in holds(foe)
         assert encounter.status == "active"
 
@@ -327,3 +327,20 @@ def test_what_is_heavy_or_hot_hurts(engine, words: str, said: str, effect: str) 
         assert (
             rule(session, encounter.campaign_id, encounter.id, words, _trick(said)).effect == effect
         )
+
+
+def test_a_story_move_waits_until_the_fight_is_over(engine) -> None:
+    from dndllm26.core.errors import ConflictError
+    from dndllm26.game.play import prepare_action
+
+    with Session(engine) as session:
+        encounter = _fight(session)
+        opening = session.exec(select(CampaignOpening)).one()
+        opening.status = "complete"
+        session.add(opening)
+        session.commit()
+        with pytest.raises(ConflictError, match="Try anything"):
+            prepare_action(
+                session, campaign_id=encounter.campaign_id, idempotency_key="m",
+                action="I go shopping.",
+            )  # fmt: skip

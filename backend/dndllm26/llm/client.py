@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import logging
 import math
+from pathlib import Path
 import ssl
 from time import monotonic
 from typing import Any, TypeVar
@@ -19,6 +20,7 @@ from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.core.settings import Settings
 from dndllm26.llm.providers import Endpoint, configuration, model_id
 from dndllm26.llm.repair import lenient_validate
+from dndllm26.llm.window import Window
 
 logger = logging.getLogger(__name__)
 
@@ -100,9 +102,13 @@ def _assistant_text(protocol: str, data: dict[str, Any], *, stream: bool) -> str
     return content if isinstance(content, str) else ""
 
 
+ONLY_WHEN_TRUE = "x-only-when-true"  # {switch: fields that only matter when it is true}
+
+
 def strict_schema(schema: dict[str, Any], leave_out: Collection[str] = ()) -> dict[str, Any]:
     """The same shape with every field required. A model held to a schema may skip whatever isn't
     required, and small ones do: they'd name the new place and never say that anybody moved."""
+    only_when_true: dict[str, Any] = schema.get(ONLY_WHEN_TRUE) or {}
     properties = {
         name: {
             key: value
@@ -112,7 +118,21 @@ def strict_schema(schema: dict[str, Any], leave_out: Collection[str] = ()) -> di
         for name, shape in schema.get("properties", {}).items()
         if name not in leave_out
     }
-    return {**schema, "properties": properties, "required": list(properties)}
+    schema = {key: value for key, value in schema.items() if key != ONLY_WHEN_TRUE}
+    whole = {**schema, "properties": properties, "required": list(properties)}
+    switch, details = next(iter(only_when_true.items()), ("", ()))
+    if switch not in properties:
+        return whole
+    # Two shapes: with the switch on, everything; with it off, nobody waits for the details.
+    short = {name: shape for name, shape in properties.items() if name not in details}
+
+    def told(shapes: dict[str, Any], on: bool) -> dict[str, Any]:
+        shapes = {**shapes, switch: {**shapes[switch], "enum": [on]}}
+        return {"type": "object", "additionalProperties": False, "properties": shapes,
+                "required": list(shapes)}  # fmt: skip
+
+    rest = {key: value for key, value in schema.items() if key in {"$defs", "title"}}
+    return {**rest, "anyOf": [told(short, False), told(properties, True)]}
 
 
 def _chat_request(
@@ -128,7 +148,8 @@ def _chat_request(
     context_window: int = 12288,
 ) -> tuple[str, dict[str, Any]]:
     if schema is not None and endpoint.protocol != "ollama":
-        system += "\nReturn only one JSON object matching this schema:\n" + json.dumps(schema)
+        shown = schema.get("anyOf", [schema])[-1]  # put in words, one full shape is clearest
+        system += "\nReturn only one JSON object matching this schema:\n" + json.dumps(shown)
     user = {"role": "user", "content": prompt}
     payload: dict[str, Any] = {"model": model, "stream": stream}
     if endpoint.protocol == "anthropic":
@@ -150,6 +171,9 @@ def _chat_request(
     return "/chat/completions", payload
 
 
+SLOW_WORDS = 7  # a second: slower than people read
+
+
 def _speed_note(data: dict[str, Any]) -> str | None:
     """'Writes about 15 words a second (took 6 seconds to load).' from Ollama's last line."""
     try:
@@ -163,6 +187,11 @@ def _speed_note(data: dict[str, Any]) -> str | None:
     note = f"Writes about {words} words a second"
     if load >= 2:
         note += f" (took {round(load)} seconds to load the model first)"
+    if words < SLOW_WORDS:
+        note += (
+            ". That's slow: the graphics card may be short of memory. Closing other programs or "
+            "choosing a smaller model helps"
+        )
     return note + "."
 
 
@@ -170,7 +199,11 @@ class ModelService:
     """One transport for native Ollama, Claude and OpenAI-compatible APIs."""
 
     def __init__(
-        self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        settings: Settings,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+        remember: Path | None = None,
     ) -> None:
         config = configuration(settings)
         self.endpoint = config.chat
@@ -179,7 +212,7 @@ class ModelService:
         self.utility_model = config.utility_model
         self.embed_model = config.embed_model
         self.timeout = settings.llm_timeout_seconds or settings.ollama_timeout_seconds
-        self.context_window = settings.ollama_context_window
+        self.window = Window(settings.ollama_context_window, remember)
         self.catalog_timeout = settings.ollama_health_timeout_seconds
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -368,7 +401,7 @@ class ModelService:
             stream=True,
             temperature=temperature,
             tokens=limit,
-            context_window=self.context_window,
+            context_window=self.window.room_for(len(system) + len(prompt), limit),
         )
         emitted = False
         terminal = False
@@ -401,6 +434,7 @@ class ModelService:
                         )
                         if data.get("done") and self.endpoint.protocol == "ollama":
                             speed = _speed_note(data)
+                            self.window.learn(len(system) + len(prompt), data)
                         content = _assistant_text(self.endpoint.protocol, data, stream=True)
                         if content:
                             if not emitted:
@@ -454,11 +488,12 @@ class ModelService:
                 temperature=temperature,
                 tokens=num_predict,
                 schema=format_schema,
-                context_window=self.context_window,
+                context_window=self.window.room_for(len(system) + len(prompt), num_predict),
             )
-            content = _assistant_text(
-                self.endpoint.protocol, await self._json(self.endpoint, path, body), stream=False
-            ).strip()
+            data = await self._json(self.endpoint, path, body)
+            if self.endpoint.protocol == "ollama":
+                self.window.learn(len(system) + len(prompt), data)
+            content = _assistant_text(self.endpoint.protocol, data, stream=False).strip()
             if not content or len(content) > 65_536:
                 raise ModelResponseError("The utility model returned no usable content.")
         except (AttributeError, TypeError, IndexError) as exc:

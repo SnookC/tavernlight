@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.24.0",
+    title: "Room to spare",
+    items: [
+      "Up to three times quicker when the graphics card is busy: the model asks for less of its memory, and takes more only when a long story needs it.",
+      "Settings says so when the model writes slowly because the card is short of memory.",
+      "The GM decides faster that a move needs no dice.",
+      "Nothing you buy in your own words is free: the shop price, or an everyday one, is named and paid."
+    ]
+  },
+  {
     version: "1.23.0",
     title: "Try anything",
     items: [

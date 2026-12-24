@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.campaigns import build_campaign_context
-from dndllm26.game.paying import SOLD_LINE, not_taken, price_paid, short_of_money
+from dndllm26.game.paying import SOLD_LINE, not_taken, price_paid, price_to_name, short_of_money
 from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.rules import decide_roll
 from tests.game.test_gm_quests import _ready
@@ -89,3 +89,37 @@ def test_nobody_buys_with_money_they_havent_got(engine) -> None:
         assert short_of_money("I pay him 90 gold.", context) == ""
         assert short_of_money("Will you take 200 gold?", context) == ""
         assert short_of_money("I promise I will pay you 200 gold.", context) == ""
+
+
+@pytest.mark.parametrize(
+    ("move", "says"),
+    [
+        (
+            "I buy a fat leg of mutton from a butcher and carry it to the lair.",
+            "a chunk of meat 3 sp",
+        ),
+        ("I buy rope and a torch.", "rope costs 1 gp"),
+        ("I order an ale.", "an ale 4 cp"),
+        ("I quickly buy a healing potion.", "healing potion costs 50 gp"),
+        ("I'd like to buy flowers for her.", "everyday price"),
+        ("I buy the mill.", "everyday price"),
+        ("Do you want to buy a map?", ""),
+        ("I ask what he buys.", ""),
+        ("I buy the brewery.", ""),
+        ("I buy it for 5 silver.", ""),
+        ("If he agrees I buy it later.", ""),
+        ('"I buy hearts," I joke.', ""),
+    ],
+)
+def test_nothing_is_free(engine, move: str, says: str) -> None:
+    with Session(engine) as session:
+        context = _context(session, told="The street is busy tonight.")
+        line = price_to_name(move, context)
+        assert says in line if says else line == ""
+        if says:
+            assert line in build_dm_prompt(context, move, [])[1]
+
+
+def test_a_price_already_named_is_the_price(engine) -> None:
+    with Session(engine) as session:
+        assert price_to_name("I buy the stall.", _context(session)) == ""

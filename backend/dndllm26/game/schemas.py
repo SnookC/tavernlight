@@ -74,7 +74,15 @@ class RollDecisionOutput(BaseModel):
     """The order counts: a small model decides better when it first says what's being tried, who
     says it's so, and what could go wrong."""
 
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = ConfigDict(
+        extra="forbid", strict=True,
+        json_schema_extra={
+            "x-only-when-true": {
+                "requires_roll": ["ability", "skill", "dc", "reason", "repeat_of_failed",
+                                  "narration", "formula"]
+            }
+        },
+    )  # fmt: skip
 
     action_summary: str = ""
     claims_too_much: StrictBool = False

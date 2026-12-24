@@ -75,6 +75,39 @@ def short_of_money(action: str, context: CampaignContext) -> str:
     )
 
 
+_BUYS = re.compile(
+    r"\bi(?:'d like to |'ll | )(?:\w+ly |then |also |go and |stop to |want to |would like to |will )?"
+    r"(?:buy|purchase|order|pay for)\b(?P<what>[^.!?]{0,80})", re.I,
+)  # fmt: skip
+
+
+def price_to_name(action: str, context: CampaignContext) -> str:
+    """For the GM, when the player buys something nobody has named a price for: nothing is free."""
+    from dndllm26.game.market import STOCK, price_text
+
+    found = _BUYS.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'")))
+    if found is None or _sums(action) or context.world.just_sold or price_paid(action, context):
+        return ""
+    if re.search(
+        r"\b(?:if|might|could|later|tomorrow|shop|stall|inn|tavern|business|brewery|baths?)\b",
+        found["what"],
+        re.I,
+    ):
+        return ""  # a plan, or a place to own: those have their own prices
+    what = found["what"].casefold()
+    stocked = [
+        f"{name} costs {price_text(price)}"
+        for name, price, shelf, _bundle in STOCK
+        if shelf != "Services" and re.search(rf"\b{re.escape(name.split(' (')[0])}\b", what)
+    ]
+    if stocked:
+        return f"The hero buys: {', '.join(stocked)}. Say that price as the coins change hands."
+    return (
+        "The hero buys something. Say what it costs as the coins change hands, at an everyday price: "
+        "a loaf 2 cp, an ale 4 cp, a chunk of meat 3 sp, a good meal 8 sp, a bottle of fine wine 10 gp."
+    )
+
+
 SOLD_LINE = (
     "The hero pays exactly the price that was asked, so the sale goes through now, with no test and no "
     "new condition: the seller takes the money, hands over what was bought, and says one true and "

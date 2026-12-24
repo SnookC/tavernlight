@@ -343,6 +343,13 @@ def prepare_action(
             "Retry the interrupted campaign operation before submitting another action."
         )
 
+    from dndllm26.game.combat import active_encounter
+
+    if active_encounter(session, campaign_id) is not None:
+        raise ConflictError(
+            "You're in a fight. Pick an action, or write what you do under Try anything."
+        )
+
     context = build_campaign_context(
         session,
         campaign_id,
@@ -381,12 +388,9 @@ def prepare_action(
                 Turn(campaign_id=campaign_id, speaker="System", content=check_note(roll, trouble))
             )
             context = replace(context, world=replace(context.world, trouble=trouble))
-        from dndllm26.game.combat import active_encounter
         from dndllm26.game.story_magic import cast_in_words, magic_lines
 
-        if active_encounter(session, campaign_id) is None and (
-            told := cast_in_words(session, campaign_id, request.id, action)
-        ):
+        if told := cast_in_words(session, campaign_id, request.id, action):
             context = replace(
                 build_campaign_context(
                     session, campaign_id, turn_limit=prompt_history_limit,
