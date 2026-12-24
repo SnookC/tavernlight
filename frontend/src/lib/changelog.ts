@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.98.0",
+    title: "Foes save against spells",
+    items: [
+      "Real rules for damage spells: foes caught by Fireball, Burning Hands, Thunderwave, Shatter, Lightning Bolt, Cone of Cold, Spirit Guardians, Moonbeam, Call Lightning, a dragonborn's breath and the high-level spells now make a saving throw against the caster's spell save DC and take half damage if they make it. Before, they always took the full amount. Great foes can spend a Legendary Resistance to make the save.",
+      "Magic Missile still always hits in full, as in the book. Companions' area spells follow the same rule."
+    ]
+  },
+  {
     version: "0.97.1",
     title: "By the book",
     items: [

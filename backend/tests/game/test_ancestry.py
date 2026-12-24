@@ -159,9 +159,12 @@ def _dragonborn_fight(session: Session, level: int = 1):
     return encounter, me
 
 
-def test_a_dragonborn_breathes_on_every_foe_a_few_times_a_long_rest(engine) -> None:
+def test_a_dragonborn_breathes_on_every_foe_a_few_times_a_long_rest(engine, monkeypatch) -> None:
+    from dndllm26.game import bosses
     from dndllm26.game.combat import encounter_detail
     from tests.game.test_bonus_actions import _act
+
+    monkeypatch.setattr(bosses, "_foe_save_roll", lambda *a, **k: -99)  # the foe fails its save
 
     with Session(engine) as session:
         encounter, me = _dragonborn_fight(session)

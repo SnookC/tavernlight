@@ -114,3 +114,27 @@ def legendary_strikes(enemies: Sequence[Combatant], party: Sequence[Combatant]) 
         return 0
     heroes = [item for item in party if not item.defeated and item.current_hp > 0]
     return max(0, min(MAX_STRIKES, len(heroes) - 1))
+
+
+def _foe_save_roll(foe: Combatant, dice: RandomSource | None = None) -> int:
+    return roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe)
+
+
+def foes_saving_for_half(
+    targets: Sequence[Combatant],
+    save_dc: int,
+    label: str,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> set[int]:
+    """Foes save against a damage spell; those who make it take half. Returns their ids. A
+    great foe that fails may spend a Legendary Resistance to make it anyway."""
+    saved: set[int] = set()
+    for item in targets:
+        if item.side != "enemy" or item.id is None:
+            continue
+        if _foe_save_roll(item, dice) >= save_dc or legendary_resistance(item, events):
+            saved.add(item.id)
+            events.append(f"{item.name} weathers the worst of {label} and takes half.")
+    return saved

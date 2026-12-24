@@ -79,6 +79,7 @@ from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.wondrous import WAND_PREFIX, spend_charge, wand_action, wands_in_pack
 from dndllm26.game.bosses import (
+    foes_saving_for_half,
     DISABLED as BOSS_DISABLED,
     foe_save_bonus,
     legendary_resistance,
@@ -1670,8 +1671,19 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         if action_id == "call_lightning" and _resources_of(actor).get("storm"):
             blast_total += roll_formula("1d10").total
             events.append("The storm overhead feeds the lightning.")
+        halved = (
+            foes_saving_for_half(
+                [item for item in targets if item is not None],
+                actor.save_dc,
+                str(definition["label"]),
+                events,
+            )
+            if action_id in HALF_ON_SAVE
+            else set()
+        )
         for recipient in targets:
-            recipient.current_hp = max(0, recipient.current_hp - blast_total)
+            dealt = blast_total // 2 if recipient.id in halved else blast_total
+            recipient.current_hp = max(0, recipient.current_hp - dealt)
             _remove_condition(recipient, "sleeping")
             recipient.defeated = recipient.current_hp == 0
             if action_id in FIRE_ACTIONS and not recipient.defeated:
@@ -2325,6 +2337,15 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
+# Damage spells a foe saves against for half damage, as in the book (Magic Missile always hits).
+HALF_ON_SAVE = frozenset(
+    {
+        "breath_weapon", "thunderwave", "burning_hands", "spirit_guardians", "lightning_bolt",
+        "fireball", "shatter", "ice_storm", "cone_of_cold", "chain_lightning", "sunbeam",
+        "fire_storm", "meteor_swarm", "circle_of_death", "moonbeam", "call_lightning",
+        "guardian_of_faith", "finger_of_death",
+    }
+)  # fmt: skip
 SNEAK_ATTACKS = frozenset({"sneak_attack", "cunning_trip", "cunning_withdraw", "cunning_poison"})
 VEX_ATTACKS = frozenset({"weapon_attack", "reckless_attack", *SNEAK_ATTACKS})
 
@@ -2577,15 +2598,23 @@ def companion_tactics(
             resources["spell_slots"][slot] -= 1
             resources["area_spell_used"] = True
             damage = max(1, roll_formula(str(definition["damage"])).total)
-            for foe in foes if definition.get("kind") == "area_damage" else foes[:1]:
-                foe.current_hp = max(0, foe.current_hp - damage)
+            caught = foes if definition.get("kind") == "area_damage" else foes[:1]
+            events.append(f"{actor.name} casts {definition['label']} for {damage} damage.")
+            halved = (
+                foes_saving_for_half(caught, actor.save_dc, str(definition["label"]), events)
+                if spell in HALF_ON_SAVE
+                else set()
+            )
+            for foe in caught:
+                foe.current_hp = max(
+                    0, foe.current_hp - (damage // 2 if foe.id in halved else damage)
+                )
                 foe.defeated = foe.current_hp == 0
                 _remove_condition(foe, "sleeping")
                 if spell in FIRE_ACTIONS and not foe.defeated:
                     _add_condition(foe, "burned")
                 session.add(foe)
             save()
-            events.append(f"{actor.name} casts {definition['label']} for {damage} damage.")
             _settle_if_decided(session, encounter, events)
             return True
     big = [foe for foe in foes if foe.max_hp >= SMITE_WORTHY_HP]
