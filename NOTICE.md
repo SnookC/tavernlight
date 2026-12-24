@@ -8,8 +8,8 @@ Tavernlight is an independent fan project. It is not affiliated with, endorsed,
 sponsored or approved by Wizards of the Coast. Dungeons & Dragons and D&D are
 trademarks of Wizards of the Coast LLC.
 
-Future versions will include material from the System Reference Document 5.2.1
-("SRD 5.2.1") by Wizards of the Coast LLC, available at
+Its rules, spells and monsters include material from the System Reference Documents
+5.1 and 5.2.1 ("SRD 5.1", "SRD 5.2.1") by Wizards of the Coast LLC, available at
 https://www.dndbeyond.com/srd, licensed under the Creative Commons Attribution
 4.0 International License (https://creativecommons.org/licenses/by/4.0/legalcode).
 
