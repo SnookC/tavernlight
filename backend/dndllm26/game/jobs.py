@@ -332,10 +332,10 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
     for one in open_jobs(session, campaign_id):
         foes = f" Foes there, exactly these: {one['foes']}." if one["foes"] else ""
         lines.append(
-            f"{one['title']}: {one['who']}, {one['role']}, pays {one['pay']} gp when {one['done']}. "
+            f"{one['title']}: {one['who']}, {one['role']}, pays the hero {one['pay']} gp when {one['done']}. "
             f"Where: {one['spot']}.{foes} The secret behind it, the only one (invent no other), "
             f"which nobody tells at the start and the hero has to find out: {one['twist']} "
-            f"{one['who']} pays exactly {one['pay']} gp when it's done, and nothing before."
+            f"{one['who']} pays the hero exactly {one['pay']} gp when it's done, nothing before, and asks no money for it."
         )
     for one in owed(session, campaign_id):
         lines.append(

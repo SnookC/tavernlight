@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterable
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game.prompts import (
@@ -289,11 +290,42 @@ def _errands(current: WorldSnapshot) -> list[str]:
     for quest in current.active_quests:
         title = quest.partition(":")[0].strip(" .")
         if title and title not in worked_for and title != "Answer the opening call":
-            moves.append(f"Ask who can help with “{title}”.")
+            who = _who_could_know(title, current)
+            moves.append(
+                f"Ask {who} about “{title}”." if who else f"Ask who can help with “{title}”."
+            )
     return moves
 
 
-_JOB = re.compile(r"(?P<title>[^:]+): .*? pays [\d,]+ gp when (?P<done>.+?)\. Where:")
+def _who_could_know(title: str, current: WorldSnapshot) -> str:
+    """Somebody the hero has met who turns up in the next clue, and isn't behind it all."""
+    for riddle in current.mysteries:
+        if riddle.title != title:
+            continue
+        left = [clue for number, clue in enumerate(riddle.clues) if number not in riddle.found]
+        for person in current.npcs if left else ():
+            name = person.partition(",")[0].strip()
+            words = [word for word in name.split() if len(word) > 3 and word[0].isupper()]
+            if name != riddle.who and any(word in left[0] for word in words):
+                return name
+    return ""
+
+
+_JOB = re.compile(
+    r"(?P<title>[^:]+): (?P<who>[^,]+),.*? pays (?:the hero )?(?P<pay>[\d,]+) gp when (?P<done>.+?)\. Where:"
+)
+
+
+def _paid_for(gained: Iterable[str], current: WorldSnapshot, told: str) -> str:
+    """Whoever wanted a job done counts out just what they promised: then they think it's done."""
+    from dndllm26.game.coins import _coin
+
+    sums = {coin[1] for item in gained if (coin := _coin(item)) and coin[0] == "gp"}
+    for line in current.jobs:
+        job = _JOB.match(line)
+        if job and int(job["pay"].replace(",", "")) in sums and job["who"].split()[0] in told:
+            return job["title"]
+    return ""
 
 
 async def _really_done(
@@ -449,6 +481,7 @@ async def analyse_world_update(
     if started and completed.casefold().strip(" .!") == started.casefold():
         started = completed = ""  # opening and closing the same quest at once is an echo
     not_yet = ""
+    completed = completed or _paid_for(gained, current, dm_text)
     if completed:
         done, left = await _really_done(models, completed, current, f"{action}\n{dm_text}")
         if not done:

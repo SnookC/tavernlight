@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dndllm26.game.coins import _coin, count_coins, gave_in_words, took_in_words
+from dndllm26.game.coins import _coin, count_coins, gave_in_words, money_left, took_in_words
 from tests.game.test_inspiration import Dice
 
 PACK = ["note", "290 gp", "rapier", "box of cloves", "bolt of linen (2)", "lantern"]
@@ -59,3 +59,16 @@ def test_what_is_taken_in_words_is_taken(move: str, got: list[str]) -> None:
     assert took_in_words(move, MILL, ["290 gp"], []) == got
     assert took_in_words(move, MILL, ["290 gp", "ancient map"], []) == []
     assert took_in_words(move, MILL, [], ["map of the hills"]) == []
+
+
+@pytest.mark.parametrize(("said", "told", "goes"), [
+    ("Me, pay you? You hired ME, for 140 gold!", "She nods and hands you a small brass key.", False),
+    ("What does it cost?", "“That costs 140 gold pieces,” she says.", False),
+    ("I pay him.", "He nods.", True),
+    ("Deal!", "She smiles.", True),
+    ("I walk on.", "A boy cuts your purse and runs.", True),
+    ("I sit down to play cards.", "By midnight your silver is gone.", True),
+    ("I cross the bridge.", "You pay the toll, two silver.", True),
+])  # fmt: skip
+def test_money_only_goes_when_somebody_says_so(said: str, told: str, goes: bool) -> None:
+    assert money_left(said, told) is goes

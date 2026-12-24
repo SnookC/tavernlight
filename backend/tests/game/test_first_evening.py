@@ -395,8 +395,6 @@ def test_a_promised_wage_changes_no_purse() -> None:
     assert without_promises(["3 gp"], "You hand over 3 gold pieces for the lantern.") == ["3 gp"]
     # Seven silver can't pay five gold: that was a price.
     assert settle_payments(["5 gp"], "It costs 5 gold, he says.", "How much?", 70) == ([], "")
-    assert settle_payments(["10 gp"], "They're 10 gold, he says, and hands you the bag.", "",
-                           500, bought=True) == (["10 gp"], "all the coin you have")  # fmt: skip
     assert settle_payments(["5 gp"], "The thief snatches your 5 gold.", "", 70)[0] == ["5 gp"]
 
 

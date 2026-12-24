@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.21.1",
+    title: "Your money",
+    items: [
+      "Your coins stay in your purse unless somebody takes them or you pay. Naming a sum (\"you hired me, for 140 gold!\") could cost you everything you had.",
+      "When whoever hired you counts out your pay, the job is done, and reporting back takes no check.",
+      "The GM knows who pays whom.",
+      "How somebody feels about you counts when you speak to them, not when you only mention them.",
+      "The suggested moves name somebody who could know more about your mystery."
+    ]
+  },
+  {
     version: "1.21.0",
     title: "Quicker off the mark",
     items: [

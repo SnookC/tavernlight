@@ -34,6 +34,7 @@ from dndllm26.game.coins import (
     _coin,
     count_coins,
     gave_in_words,
+    money_left,
     took_in_words,
     settle_payments,
     still_haggling,
@@ -778,12 +779,13 @@ def _apply_inventory(
             said=world_update.said,
             recount=not _just_counted(session, campaign_id),
         )
+        if not money_left(world_update.said, dm_text):
+            given_up = [item for item in given_up if _coin(item) is None]
         lost, paid = settle_payments(
             given_up,
             dm_text,
             world_update.said,
             purse_copper(hero),
-            bought=any(_coin(item) is None for item in gained),
         )
         gained = without_takings(
             session, campaign_id, without_buildings(gained), dm_text, world_update.location

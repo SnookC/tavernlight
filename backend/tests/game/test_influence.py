@@ -38,6 +38,10 @@ def test_a_friend_is_easier_to_sway_and_an_enemy_harder(engine) -> None:
         assert edge_from_feelings(session, cid, None, ask) == ("", "")
         # Whoever is here counts, not everyone the hero mentions.
         assert edge_from_feelings(session, cid, "Persuasion", "Mister Harrow, Kael sent me")[0]
+        lie = "I tell the ghost I'm the new costume lady and that Old Man Harrow sent me"
+        assert edge_from_feelings(session, cid, "Deception", lie) == ("", "")
+        assert edge_from_feelings(session, cid, "Persuasion", "I tell him that Kael sent me")[0]
+        assert edge_from_feelings(session, cid, "Persuasion", "I ask Harrow about Kael")[0]
         # A crowd isn't Old Man Harrow, though he is standing there.
         spirit = "I climb onto the stage and call out: Ghost! How can I help you rest?"
         assert edge_from_feelings(session, cid, "Persuasion", spirit) == ("", "")
@@ -134,6 +138,9 @@ def test_talking_a_job_over_with_the_employer_is_no_check() -> None:
     ask = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion", dc=15)
     assert _with_the_employer(ask, "I tell Piet that Harrow will come if he agrees.", context)
     assert not _with_the_employer(ask, "I ask Piet to pay me half the gold now.", context)
+    done = "I go back to Piet, tell him it's done, and ask for my 10 gold."
+    assert _with_the_employer(ask, done, context)
+    assert not _with_the_employer(ask, done + " I lie about Harrow.", context)
     assert not _with_the_employer(ask, "I ask Kael to come with me.", context)
     assert not _with_the_employer(ask, "I tell Piet Harrow agreed.",
                                   replace(context, world=bare))  # fmt: skip

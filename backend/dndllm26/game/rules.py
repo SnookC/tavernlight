@@ -193,12 +193,23 @@ _AGAINST_THEM = re.compile(
 )  # fmt: skip
 
 
+# "It's done, and here is what I was promised": whether it is, the story knows.
+_REPORTS = re.compile(
+    r"\b(?:report\w*|(?:it's|it is|that's|job's|job is|all|we're|i'm|i am) (?:all )?(?:done|finished|over|settled|sorted)|"
+    r"taken care of|dealt with)\b", re.I,
+)  # fmt: skip
+_CHEATS = re.compile(
+    r"\b(?:raise|advance|more|extra|lie|lying|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|"
+    r"blackmail\w*|steal\w*|double)\b", re.I,
+)  # fmt: skip
+
+
 def _with_the_employer(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
     """Talking over a job with whoever wants it done: they're on the hero's side in this, so there
     is nothing to win from them but better pay."""
     if (decision.skill or "").casefold() not in {"persuasion", "insight", ""}:
         return False
-    if _AGAINST_THEM.search(action):
+    if _CHEATS.search(action) or (_AGAINST_THEM.search(action) and not _REPORTS.search(action)):
         return False
     employers = [job.partition(": ")[2].partition(",")[0].strip() for job in context.world.jobs]
     return any(

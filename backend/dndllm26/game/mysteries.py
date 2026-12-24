@@ -258,8 +258,12 @@ def note_clues(
         if best[1] is not None and best[0] >= 3:
             one = best[1]
             number = next(n for n in range(len(one.clues)) if n not in one.found)
-            add_event(session, campaign_id, CLUE, {"title": one.title, "clue": number})
-            lines.append(f"Clue: {one.clues[number]}")
+            for other in mysteries(session, campaign_id).values():  # its twin knows it too
+                if other.title in open_titles and one.clues[number] in other.clues:
+                    twin = {"title": other.title, "clue": other.clues.index(one.clues[number])}
+                    add_event(session, campaign_id, CLUE, twin)
+            # It needn't have to do with this room: the hero has been listening all day.
+            lines.append(f"It comes back to you. Clue: {one.clues[number]}")
             session.add(Turn(campaign_id=campaign_id, speaker="System", content=lines[0]))
     return lines
 

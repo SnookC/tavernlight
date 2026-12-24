@@ -154,10 +154,10 @@ def test_a_check_won_always_turns_something_up(engine) -> None:
             note_clues(session, cid, "You haggle.", action="I sell a fish", won="Persuasion") == []
         )
         assert note_clues(session, cid, vague, action=look, won="Investigation") == [
-            f"Clue: {CLUES[0]}"
+            f"It comes back to you. Clue: {CLUES[0]}"
         ]
         assert note_clues(session, cid, vague, action=look, won="Investigation") == [
-            f"Clue: {CLUES[1]}"
+            f"It comes back to you. Clue: {CLUES[1]}"
         ]
 
 
@@ -223,3 +223,23 @@ def test_a_mystery_is_over_when_it_is_settled(engine) -> None:
             analyse_world_update(Referee(), "The ghost bows.", world, action="I look")
         )  # type: ignore[arg-type]
         assert update.quest_completed == "" and update.quest_not_yet == "Investigate the ghost"
+
+
+def test_the_ideas_name_somebody_who_could_know(engine) -> None:
+    from dataclasses import replace
+
+    from dndllm26.game.world import _errands
+
+    with Session(engine) as session:
+        cid = _ghost(session)
+        _known(engine, cid)
+        world = build_campaign_context(session, cid, turn_limit=5).world
+        world = replace(world, npcs=("Lucan Bright, a playwright", "Marlon, a spice seller"))
+        assert "Ask who can help with “Investigate the ghost”." in _errands(world)
+        note_clues(
+            session, cid, "A stagehand saw a shadow with a lantern in the wings after midnight."
+        )
+        session.commit()
+        world = build_campaign_context(session, cid, turn_limit=5).world
+        world = replace(world, npcs=("Lucan Bright, a playwright", "Marlon, a spice seller"))
+        assert "Ask Lucan Bright about “Investigate the ghost”." in _errands(world)

@@ -286,13 +286,35 @@ _TAKEN = re.compile(
 _A_SHARE = re.compile(r"\b(?:half|share|split|cut|part|some|a few)\b", re.I)
 
 
-def settle_payments(
-    lost: Sequence[str], text: str, said: str, purse: int, *, bought: bool = False
-) -> tuple[list[str], str]:
+_I_PAY = re.compile(
+    r"\b(?:i|we|and|then)(?:'ll| will| would)? (?:\w+ly |also |gladly |just |then )?(?:pay|hand|give|count|slide|toss|spend|"
+    r"buy|purchase|offer|bribe|donate|bet|tip|lend|throw|drop|put|leave|take|accept|agree)\b|\bdeal\b|"
+    r"\bhere(?:'s| is| are)\b", re.I,
+)  # fmt: skip
+_MONEY_WORD = (
+    r"(?:gold|silver|coppers?|platinum|coins?|money|purse|pouch|payment|price|fee|toll|gp|sp|cp|pp)"
+)
+_GOES = (
+    r"(?:pay|paid|hand|give|gave|count|slid|toss|spen[dt]|cost|buy|bought|purchas|brib|donat|los[et]|steal|"
+    r"stole|snatch|rob|gone|missing|take|took|pocket|accept|collect|grab|empt|lighter|drop|throw|threw|"
+    r"part with|exchange|weigh|relieve|cut)\w*"
+)
+_MONEY_GOES = re.compile(
+    rf"\b{_GOES}\b[^.!?]{{0,60}}\b{_MONEY_WORD}\b|\b{_MONEY_WORD}\b[^.!?]{{0,60}}\b{_GOES}\b", re.I
+)
+
+
+def money_left(said: str, text: str) -> bool:
+    """Whether the move or the scene has the hero's money going anywhere. "You hired me, for 140
+    gold!" names a sum and pays nothing."""
+    return bool(_I_PAY.search(_quiet(said)) or _MONEY_GOES.search(_quiet(text)))
+
+
+def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tuple[list[str], str]:
     """What the hero paid, when nobody said how much. A model that only reads "you hand him the
     coins" empties the whole purse (`purse`, in copper); then a share is half of it, and otherwise
-    nothing goes until somebody names a sum. A price above the purse costs nothing, unless goods
-    were `bought` with it: then it's all they have. Returns the losses and what the player is told."""
+    nothing goes until somebody names a sum. A price above the purse costs nothing. Returns the
+    losses and what the player is told."""
     stated = _numbers_in(f"{text} {said}")
     told = f"{said} {text}"
     kept: list[str] = []
@@ -304,9 +326,7 @@ def settle_payments(
         elif coin[1] * COIN_VALUES[coin[0]] > purse and not (
             _TAKEN.search(text) or _ALL_OF_IT.search(told)
         ):
-            if bought and purse:  # and otherwise that was a price, or a promise
-                kept.append(item)
-                paid = "all the coin you have"
+            continue  # that was a price, or a promise: nobody pays what they haven't got
         elif coin[1] in stated:
             kept.append(item)
         elif coin[1] * COIN_VALUES[coin[0]] * 10 < purse * 9:

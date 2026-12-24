@@ -51,10 +51,25 @@ _SOMEBODY = re.compile(
 )  # fmt: skip
 
 
+_SPOKEN_TO = re.compile(
+    r"\b(?:tell|ask|beg|warn|greet|thank|convince|persuade|threaten|flatter|(?:say|talk|speak|lie|call(?: out)?|"
+    r"shout|whisper|sing) to) (?P<whom>(?:the |an? |old |young |my |his |her |their )?[\w'’-]+(?: (?!that\b|to\b|about\b|"
+    r"if\b|why\b|who\b|what\b|how\b|where\b|when\b|for\b|i\b|i'm\b|he\b|she\b|it\b|and\b|we\b|there\b)[A-Z][\w'’-]+){0,2})", re.I,
+)  # fmt: skip
+
+
 def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | None:
     """Whoever the hero is dealing with: named in the move, or else in the last scene. A crowd is
     nobody in particular."""
     known = _remembered(session, campaign_id)
+    if spoken_to := _SPOKEN_TO.search(action):
+        them = spoken_to["whom"]
+        if one := next((one for one in known if _named(one.name, them)), None):
+            return one
+        if not re.fullmatch(r"(?:him|her|them|it|everyone|you)", them.strip(), re.I):
+            return None  # "I tell the ghost that Lucan sent me": Lucan isn't the one to convince
+        scene = _last_scene(session, campaign_id)
+        return next((one for one in known if _named(one.name, scene)), None)
     if not any(_named(one.name, action) for one in known):
         if _A_CROWD.search(action):
             return None

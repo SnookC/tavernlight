@@ -282,6 +282,7 @@ class _Doubter:
 
     def __init__(self, title: str, true_now: bool, left: str = "") -> None:
         self.title, self.true_now, self.left, self.asked = title, true_now, left, 0
+        self.got: list[str] = []
 
     async def chat_structured(self, _system, user, response_model, **_kwargs):
         if response_model is ComeTrueOutput:
@@ -294,6 +295,7 @@ class _Doubter:
             summary="s",
             choices=["Dig."],
             quest_completed=self.title,
+            hero_got=self.got,
         )
 
 
@@ -316,6 +318,13 @@ def test_a_job_isnt_done_when_its_goal_is_first_in_sight(engine) -> None:
         # A quest that isn't a job is taken at its word.
         other = _Doubter("Find the lost bell", False)
         assert look(other).quest_completed == "Find the lost bell" and other.asked == 0
+        # Whoever hired you counts out the money: that says it too, if it's so.
+        paid = f"{offer['who']} nods. The miners are trapped behind the rocks."
+        silent = _Doubter("", True)
+        silent.got = [f"{offer['pay']} gp"]
+        world = build_campaign_context(session, cid, turn_limit=5).world
+        done = asyncio.run(analyse_world_update(silent, paid, world, action="It's done."))
+        assert done.quest_completed == offer["title"] and silent.asked == 1
         # And after two refusals the story's word is good enough.
         for _ in range(2):
             add_event(session, cid, "job_not_done", {"title": offer["title"]})
