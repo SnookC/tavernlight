@@ -70,6 +70,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
       "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
+      "The battle map shows your party on the left and your foes on the right, back lanes at the edges. Click a token to target it. Rings show how hurt everyone is: exactly for your party, roughly for foes.",
       "From the back lane anyone can Hide (a Stealth check) to slip out of sight; your next attack comes from hiding, which gives a rogue a Sneak Attack opening.",
       "Study recalls what you know of a foe (Religion for the undead and fiends, History for people and giants, Nature for beasts, dragons, oozes and plants, Arcana for the rest): its toughness, armour, how hard it hits, its tricks, and which damage types it ignores or can't bear.",
       "With a companion beside you, Help distracts a foe so your companion's next attack on it has advantage.",
