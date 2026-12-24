@@ -62,8 +62,8 @@ def test_a_blue_dragons_lightning_only_hits_the_front_line() -> None:
     front = _c("Tank", side="party", lane="front")
     back = _c("Mage", side="party", lane="back")
     events: list[str] = []
-    assert dragon_breath(dragon, [front, back], events, dice=Rolls(2, *[3] * 8)) is True
-    assert front.current_hp == 60 - 24 and back.current_hp == 60
+    assert dragon_breath(dragon, [front, back], events, dice=Rolls(2, *[3] * 10)) is True
+    assert front.current_hp == 60 - 30 and back.current_hp == 60
     assert any("lightning" in e for e in events)
 
 
@@ -72,7 +72,7 @@ def test_a_green_dragons_poison_breath_poisons_those_who_fail() -> None:
     hero = _c("Hero", side="party", dex=0)
     friend = _c("Friend", side="party", dex=0)
     events: list[str] = []
-    # hero fails (2), friend saves (19); 8d6 at 3s = 24
-    assert dragon_breath(dragon, [hero, friend], events, dice=Rolls(2, 19, *[3] * 8)) is True
+    # hero fails (2), friend saves (19); 12d6 at 3s = 36
+    assert dragon_breath(dragon, [hero, friend], events, dice=Rolls(2, 19, *[3] * 12)) is True
     assert "poisoned" in json.loads(hero.conditions_json)
     assert "poisoned" not in json.loads(friend.conditions_json or "[]")

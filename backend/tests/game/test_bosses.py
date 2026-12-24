@@ -1,4 +1,5 @@
-"""Great foes fight like bosses: Legendary Resistance, and strikes between turns when alone."""
+"""Legendary foes by the book: three Legendary Resistances, and blows between others' turns. Only
+the truly legendary have them; ogres and young dragons used to, and don't."""
 
 from __future__ import annotations
 
@@ -38,27 +39,26 @@ def _c(key: str, side: str = "enemy", hp: int = 60, conditions: tuple[str, ...] 
     )
 
 
-def test_dragons_shrug_off_two_spells_other_great_foes_one_and_small_foes_none() -> None:
-    dragon, troll, bandit = _c("young_blue_dragon"), _c("troll"), _c("bandit")
-    events: list[str] = []
-    assert legendary_resistance(dragon, events) and legendary_resistance(dragon, events)
-    assert not legendary_resistance(dragon, events)
-    assert legendary_resistance(troll, events) and not legendary_resistance(troll, events)
-    assert not legendary_resistance(bandit, events)
-    assert sum("Legendary Resistance" in e for e in events) == 3
+def test_only_the_legendary_refuse_to_fail() -> None:
+    for key in ("adult_dragon", "lich", "vampire", "mummy_lord", "balor", "pit_fiend"):
+        foe, events = _c(key), []
+        assert [legendary_resistance(foe, events) for _ in range(4)] == [True, True, True, False]
+        assert sum("Legendary Resistance" in e for e in events) == 3
+    for key in ("young_blue_dragon", "ogre", "troll", "bandit", "fire_giant", "hydra"):
+        assert not legendary_resistance(_c(key), []), key
 
 
 def test_a_failed_save_against_a_spell_is_turned_into_a_success_by_a_great_foe() -> None:
-    dragon, goblin = _c("young_dragon", hp=150), _c("goblin")
+    dragon, goblin = _c("adult_dragon", hp=150), _c("goblin")
     events: list[str] = []
-    # both roll a 2 (+1) against DC 15: the goblin is caught, the dragon refuses
+    # both roll a 2 against DC 15: the goblin is caught, the dragon refuses
     caught = spell_save_targets([dragon, goblin], 15, "Hypnotic Pattern", events, dice=Rolls(2, 2))
     assert caught == [goblin]
-    assert any("Young Dragon" in e and "Legendary Resistance" in e for e in events)
+    assert any("Adult Dragon" in e and "Legendary Resistance" in e for e in events)
 
 
 def test_a_made_save_does_not_spend_legendary_resistance() -> None:
-    dragon = _c("young_dragon", hp=150)
+    dragon = _c("adult_dragon", hp=150)
     events: list[str] = []
     assert spell_save_targets([dragon], 15, "Web", events, dice=Rolls(18)) == []
     assert any("shakes off Web" in e for e in events)
@@ -75,23 +75,22 @@ def test_web_now_allows_a_save() -> None:
     assert ACTIONS["web"].get("save") is True
 
 
-def test_a_lone_great_foe_strikes_between_turns_by_party_size() -> None:
+def test_a_legendary_foe_strikes_after_each_other_creatures_turn() -> None:
     hero, a, b = _c("Hero", side="party"), _c("A", side="party"), _c("B", side="party")
-    dragon = _c("young_dragon", hp=150)
-    assert legendary_strikes([dragon], [hero]) == 0
-    assert legendary_strikes([dragon], [hero, a]) == 1
-    assert legendary_strikes([dragon], [hero, a, b]) == 2
-    assert legendary_strikes([dragon, _c("kobold")], [hero, a, b]) == 0
-    assert legendary_strikes([_c("orc")], [hero, a, b]) == 0
+    dragon = _c("adult_dragon", hp=150)
+    assert legendary_strikes([dragon], [hero]) == 1
+    assert legendary_strikes([dragon], [hero, a, b]) == 3
+    assert legendary_strikes([dragon, _c("kobold")], [hero, a, b]) == 3  # three at most
+    assert legendary_strikes([_c("young_dragon")], [hero, a, b]) == 0
     downed = _c("Down", side="party", hp=10)
     downed.current_hp = 0
-    assert legendary_strikes([dragon], [hero, downed]) == 0
-    asleep = _c("young_dragon", hp=150, conditions=("sleeping",))
+    assert legendary_strikes([dragon], [hero, downed]) == 1
+    asleep = _c("adult_dragon", hp=150, conditions=("sleeping",))
     assert legendary_strikes([asleep], [hero, a, b]) == 0
 
 
 def test_a_great_foe_resists_a_monks_stun() -> None:
-    dragon = _c("young_white_dragon", hp=133)
+    dragon = _c("vampire", hp=133)
     events: list[str] = []
     assert stunning_strike(5, 16, dragon, events, dice=Rolls(1)) is False
     assert "stunned" not in json.loads(dragon.conditions_json)
@@ -113,20 +112,20 @@ def test_a_lone_dragon_strikes_between_turns_in_a_real_round(engine, monkeypatch
     for character in session.exec(
         select(Character).where(Character.campaign_id == campaign_id)
     ).all():
-        character.level = 15  # high enough for the fight budget to allow a dragon
-        character.max_hp = character.current_hp = 300
+        character.level = 20  # high enough for the fight budget to allow a dragon
+        character.max_hp = character.current_hp = 900
         session.add(character)
     session.flush()
-    encounter = combat.start_encounter(session, campaign_id, ["young_dragon"])
+    encounter = combat.start_encounter(session, campaign_id, ["adult_dragon"])
     assert [c.name for c in combat._combatants(session, encounter.id) if c.side == "enemy"] == [
-        "Young Dragon"
+        "Adult Red Dragon"
     ]
     events: list[str] = []
     combat._run_automatic_turns(session, encounter, events)
-    assert sum("legendary action" in e for e in events) == 2
+    assert sum("legendary action" in e for e in events) == 3
 
 
-def test_a_lone_dragon_facing_a_lone_hero_gets_no_extra_strikes(engine, monkeypatch) -> None:
+def test_a_dragon_facing_one_hero_acts_once_between_turns(engine, monkeypatch) -> None:
     from sqlmodel import Session, select
 
     from dndllm26.db.models import Character
@@ -141,17 +140,17 @@ def test_a_lone_dragon_facing_a_lone_hero_gets_no_extra_strikes(engine, monkeypa
     for character in session.exec(
         select(Character).where(Character.campaign_id == campaign_id)
     ).all():
-        character.level = 15  # high enough for the fight budget to allow a dragon
-        character.max_hp = character.current_hp = 300
+        character.level = 20  # high enough for the fight budget to allow a dragon
+        character.max_hp = character.current_hp = 900
         session.add(character)
     session.flush()
-    encounter = combat.start_encounter(session, campaign_id, ["young_dragon"])
+    encounter = combat.start_encounter(session, campaign_id, ["adult_dragon"])
     assert [c.name for c in combat._combatants(session, encounter.id) if c.side == "enemy"] == [
-        "Young Dragon"
+        "Adult Red Dragon"
     ]
     events: list[str] = []
     combat._run_automatic_turns(session, encounter, events)
-    assert not any("legendary action" in e for e in events)
+    assert sum("legendary action" in e for e in events) == 1
 
 
 def test_tough_monsters_save_better_than_mindless_ones() -> None:

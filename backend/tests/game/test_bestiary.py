@@ -70,8 +70,8 @@ def test_the_referee_is_told_what_each_template_is_for(engine) -> None:
     with Session(engine) as session:
         context = build_campaign_context(session, make_party(session), turn_limit=10)
     _system, user = build_roll_decision_messages(context, "I attack the town guard.")
-    for key in ENEMIES:
-        assert key in user
+    for key in ("bandit", "goblin", "wolf", "skeleton", "stirge"):
+        assert f"{key} (" in user
     assert "guard (watchmen, soldiers" in user
 
 
@@ -84,7 +84,7 @@ def test_big_monsters_only_face_strong_parties(engine) -> None:
 
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
-        assert balanced_enemy_keys(session, campaign_id, ["young_dragon"]) == ["bandit"]
+        assert balanced_enemy_keys(session, campaign_id, ["young_dragon"]) == ["kobold"]
         hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).one()
         hero.level = 10
         session.add(hero)

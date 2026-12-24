@@ -43,7 +43,7 @@ def test_indomitable_rerolls_a_failed_save_once_per_fight() -> None:
     profile = dex_save_profile(fighter, aura=0)
     assert profile["reroll"] is True
     hero = Combatant(
-        encounter_id=1, name="Hero", side="party", initiative=1, max_hp=60, current_hp=60,
+        encounter_id=1, name="Hero", side="party", initiative=1, max_hp=160, current_hp=160,
         armor_class=14, lane="front", resources_json=json.dumps({"dex_save": profile}),
     )  # fmt: skip
     dragon = Combatant(
@@ -51,12 +51,12 @@ def test_indomitable_rerolls_a_failed_save_once_per_fight() -> None:
         armor_class=18, resources_json=json.dumps({"enemy_key": "young_dragon"}),
     )  # fmt: skip
     events: list[str] = []
-    # fails with 3, rerolls 18 and saves: half of 24
-    dragon_breath(dragon, [hero], events, dice=Rolls(3, 18, *[3] * 8))
-    assert hero.current_hp == 60 - 12 and any("Indomitable" in e for e in events)
+    # fails with 3, rerolls 18 and saves: half of 48
+    dragon_breath(dragon, [hero], events, dice=Rolls(3, 18, *[3] * 16))
+    assert hero.current_hp == 160 - 24 and any("Indomitable" in e for e in events)
     dragon.resources_json = json.dumps({"enemy_key": "young_dragon"})
-    dragon_breath(dragon, [hero], [], dice=Rolls(3, *[3] * 8))  # used up: fails, full damage
-    assert hero.current_hp == 60 - 12 - 24
+    dragon_breath(dragon, [hero], [], dice=Rolls(3, *[3] * 16))  # used up: fails, full damage
+    assert hero.current_hp == 160 - 24 - 48
 
 
 def test_flurry_is_two_martial_arts_strikes_and_a_bonus_action() -> None:

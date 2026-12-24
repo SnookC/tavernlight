@@ -52,6 +52,7 @@ def test_companions_give_themselves_away_when_they_act(engine) -> None:
         assert allies and not any("hidden" in json.loads(c.conditions_json) for c in allies)
 
 
+@pytest.mark.real_initiative
 def test_whoever_acts_before_the_hero_is_no_longer_hidden_or_surprised(engine, monkeypatch) -> None:
     with Session(engine) as session:
         campaign_id = make_party(session, companions=1)

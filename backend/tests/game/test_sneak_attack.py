@@ -3,6 +3,8 @@ beside the foe."""
 
 from __future__ import annotations
 
+import pytest
+
 import json
 
 from sqlmodel import Session
@@ -10,6 +12,14 @@ from sqlmodel import Session
 from dndllm26.db.models import Combatant
 from dndllm26.game.combat import attack_damage_formula, encounter_detail, sneak_attack_ready
 from tests.game.test_barbarian_paladin import _fight, _resolve
+
+
+@pytest.fixture(autouse=True)
+def _hero_goes_first(monkeypatch) -> None:
+    """These look at a companion's first turn, so nobody acts before the hero."""
+    from dndllm26.game import combat
+
+    monkeypatch.setattr(combat, "hero_initiative", lambda *a, **k: 99)
 
 
 def _c(name: str, side: str, lane: str = "front", conditions: tuple[str, ...] = ()) -> Combatant:

@@ -1,8 +1,8 @@
-"""Great foes fight like bosses.
+"""Legendary foes, saving throws and Sleep.
 
-Each great foe can turn a failed save into a success (Legendary Resistance: dragons twice a fight,
-other great foes once). A great foe left standing alone strikes between the party's turns, once
-for each standing hero after the first (up to two), so a big party can't simply swarm it.
+By the book, only the truly legendary (adult dragons, vampires, liches, mummy lords, the lords of
+hell) can turn a failed save into a success, three times a day. The first four also act between
+others' turns: up to three extra blows a round, one after each other creature's turn.
 Sleep only takes foes whose current hit points fit inside its 5d8 pool.
 """
 
@@ -13,7 +13,7 @@ from collections.abc import Sequence
 
 from dndllm26.db.models import Combatant
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.loot import GREAT_FOES
+from dndllm26.game.monsters import MONSTERS, keys_where, kind_of
 
 SLEEP_POOL = "5d8"
 FOE_SAVE = "1d20+1"
@@ -60,7 +60,9 @@ FOE_SAVES: dict[str, tuple[int, int, int, int, int, int]] = {
     "werewolf": (2, 1, 2, 0, 0, 0), "wight": (2, 2, 3, 0, 1, 2),
     "wolf": (1, 2, 1, -4, 1, -2), "wyvern": (4, 0, 3, -3, 1, -2),
     "zombie": (1, -2, 3, -4, 0, -3),
+    **{key: monster.saves for key, monster in MONSTERS.items()},
 }  # fmt: skip
+FOE_SAVE_KEYS = frozenset(FOE_SAVES)
 # The save each spell or effect calls for.
 SPELL_SAVE_ABILITY: dict[str, str] = {
     **{key: "dexterity" for key in (
@@ -84,10 +86,24 @@ def foe_save_bonus(foe: Combatant, ability: str | None = None) -> int:
     key = _key(foe)
     if ability in ABILITIES and key in FOE_SAVES:
         return FOE_SAVES[key][ABILITIES.index(ability)]
+    if key in MONSTERS:  # no ability named: the middle of its six
+        return sorted(MONSTERS[key].saves)[3]
     return SAVE_BONUS.get(key, 1)
 
 
-MAX_STRIKES = 2
+MAGIC_RESISTANT = keys_where("magic_resist")
+
+
+def _spell_save(foe: Combatant, dice: RandomSource | None, ability: str | None) -> int:
+    """The foe's save against a spell: twice, keeping the better, with Magic Resistance."""
+    roll = roll_formula("1d20", random_source=dice).total
+    if _key(foe) in MAGIC_RESISTANT:
+        roll = max(roll, roll_formula("1d20", random_source=dice).total)
+    return roll + foe_save_bonus(foe, ability)
+
+
+MAX_STRIKES = 3
+LEGENDARY_ACTORS = frozenset({"adult_dragon", "vampire", "lich", "mummy_lord"})
 DISABLED = frozenset({"sleeping", "stunned", "paralyzed", "surprised"})
 
 
@@ -106,11 +122,11 @@ def _conditions(item: Combatant) -> list[str]:
 
 
 def resistance_uses(foe: Combatant) -> int:
-    """How many Legendary Resistances this foe has in a fight."""
+    """How many Legendary Resistances this foe has: three for the truly legendary, else none."""
     key = _key(foe)
-    if foe.side != "enemy" or key not in GREAT_FOES:
+    if foe.side != "enemy":
         return 0
-    return 3 if key == "adult_dragon" else 2 if key.endswith("dragon") else 1
+    return 3 if key == "adult_dragon" else MONSTERS[key].legendary if key in MONSTERS else 0
 
 
 def legendary_resistance(foe: Combatant, events: list[str]) -> bool:
@@ -142,10 +158,7 @@ def spell_save_targets(
         if item.side != "enemy":
             caught.append(item)
             continue
-        if (
-            roll_formula("1d20", random_source=dice).total + foe_save_bonus(item, ability)
-            >= save_dc
-        ):
+        if _spell_save(item, dice, ability) >= save_dc:
             events.append(f"{item.name} shakes off {label}.")
         elif not legendary_resistance(item, events):
             caught.append(item)
@@ -156,26 +169,40 @@ def sleep_takes(
     target: Combatant, *, extra_levels: int = 0, dice: RandomSource | None = None
 ) -> bool:
     """Sleep rolls 5d8 (2d8 more per slot level above 1st); the foe drops only if its current
-    hit points fit inside the total."""
+    hit points fit inside the total. The undead and made things never sleep."""
+    if kind_of(_key(target)) in {"undead", "construct"}:
+        return False
     pool = f"{5 + 2 * max(0, extra_levels)}d8"
     return target.current_hp <= roll_formula(pool, random_source=dice).total
 
 
+def legendary_actor(enemies: Sequence[Combatant]) -> Combatant | None:
+    """The foe who can act between turns, if one stands and isn't helpless."""
+    for item in enemies:
+        if item.defeated or item.current_hp <= 0 or _key(item) not in LEGENDARY_ACTORS:
+            continue
+        if not DISABLED.intersection(_conditions(item)):
+            return item
+    return None
+
+
 def legendary_strikes(enemies: Sequence[Combatant], party: Sequence[Combatant]) -> int:
-    """Extra strikes a lone great foe makes this round: one per standing hero after the first."""
-    standing = [item for item in enemies if not item.defeated and item.current_hp > 0]
-    if len(standing) != 1 or _key(standing[0]) not in GREAT_FOES:
+    """Legendary actions this round: one after each other creature's turn, three at most."""
+    actor = legendary_actor(enemies)
+    if actor is None:
         return 0
-    if DISABLED.intersection(_conditions(standing[0])):
-        return 0
-    heroes = [item for item in party if not item.defeated and item.current_hp > 0]
-    return max(0, min(MAX_STRIKES, len(heroes) - 1))
+    others = [
+        item
+        for item in (*enemies, *party)
+        if item is not actor and not item.defeated and item.current_hp > 0
+    ]
+    return min(MAX_STRIKES, len(others))
 
 
 def _foe_save_roll(
     foe: Combatant, dice: RandomSource | None = None, ability: str | None = None
 ) -> int:
-    return roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe, ability)
+    return _spell_save(foe, dice, ability)
 
 
 def foes_saving_for_half(

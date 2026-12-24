@@ -50,7 +50,7 @@ def test_every_new_foe_has_stats_a_guide_and_loot_rules() -> None:
 
 def test_names_find_the_right_monster() -> None:
     assert _enemy_template("Ghoul") == "ghoul"
-    assert _enemy_template("two ghasts") == "ghoul"
+    assert _enemy_template("two ghasts") == "ghast"
     assert _enemy_template("Gnoll Pack Lord") == "gnoll"
     assert _enemy_template("the Minotaur") == "minotaur"
     assert _enemy_template("Stone Gargoyle") == "gargoyle"
@@ -215,6 +215,7 @@ def test_fight_names_use_proper_plurals(engine) -> None:
 
         hero = protagonist(session, campaign_id)
         hero.level = 5  # strong enough to meet two wolves
+        hero.max_hp = hero.current_hp = 500  # and to live through them
         session.add(hero)
         session.commit()
         first = start_encounter(session, campaign_id, ["wolf", "wolf"])

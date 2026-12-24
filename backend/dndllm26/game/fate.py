@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Combatant, Encounter, WorldState
 from dndllm26.game.dice import roll_formula
+from dndllm26.game.monsters import MONSTERS
 
 Fate = Literal["killed", "captured", "robbed"]
 FATE_BY_ENEMY: dict[str, Fate] = {
@@ -64,6 +65,7 @@ FATE_BY_ENEMY: dict[str, Fate] = {
     "young_blue_dragon": "killed",
     "young_green_dragon": "killed",
     "young_black_dragon": "killed",
+    **{key: monster.fate for key, monster in MONSTERS.items()},
 }
 _SEVERITY = {"killed": 3, "captured": 2, "robbed": 1}
 PLURAL = {
@@ -118,6 +120,7 @@ PLURAL = {
     "young_blue_dragon": "young blue dragons",
     "young_green_dragon": "young green dragons",
     "young_black_dragon": "young black dragons",
+    **{key: monster.plural for key, monster in MONSTERS.items()},
 }
 
 

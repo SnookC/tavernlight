@@ -99,7 +99,7 @@ def test_topple_knocks_a_foe_prone_unless_it_saves() -> None:
 
 
 def test_a_great_foe_can_refuse_to_fall() -> None:
-    troll = _foe("Troll", hp=84, key="troll")
+    troll = _foe("Troll", hp=84, key="vampire")
     events: list[str] = []
     mastery_on_hit(
         "topple",
@@ -265,6 +265,7 @@ def test_companions_use_their_weapon_mastery_too(engine, monkeypatch) -> None:
 
     real = combat.roll_formula
     monkeypatch.setattr(combat, "roll_formula", lambda f, *a, **k: real(f, random_source=High()))
+    monkeypatch.setattr(combat, "hero_initiative", lambda *a, **k: 99)  # nobody goes first
     with Session(engine) as session:
         cid = make_party(session, companions=1)
         ally = session.exec(

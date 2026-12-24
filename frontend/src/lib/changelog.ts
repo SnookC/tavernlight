@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.0.0",
+    title: "The Bestiary",
+    items: [
+      "65 new monsters, for 116 in all, and every level from 1 to 20 now has something to fear. Low levels get stirges, imps, spies, cockatrices, crocodiles and rust monsters. The middle gets mummies, ghosts, knights, hags, winter wolves, golems, elementals, hydras and medusas. The top gets vampire lords, storm giants, purple worms, balors, pit fiends and a lich.",
+      "Each has its own trick. A stirge hangs on and drinks. A rust monster eats metal armour. A hydra regrows unless you burn it. A medusa's eyes turn you to stone. A mummy's glare terrifies.",
+      "Damage types matter now. Fire does nothing to a fire elemental and double to a mummy, and a mace shatters skeletons for double damage. The fight log says when a foe is immune, resistant or vulnerable, and studying a foe tells you what hurts it.",
+      "Venom is real: a giant spider's bite now burns for 2d8 more, half on a Constitution save. Before, it only gave you a penalty. Dwarves shrug off half of it.",
+      "Wolves, dire wolves and big cats drag you to the ground unless you make a Strength save.",
+      "A dragon is a dragon. A foe too strong for you used to be swapped, without a word, for a bandit's stats, so a \"dragon\" could have 11 hit points. Now if you pick a fight with something, you get exactly that, with a warning when it's far beyond you. If the Game Master springs a foe that's too strong, you meet a lesser one of its kind and the story says so.",
+      "Foes who beat your initiative now take their whole turn, as in the book. They used to get one plain attack.",
+      "I checked all the older monsters against the book. Dragons hit and breathe much harder, veterans and thugs get their extra attacks, and mages throw a full fireball. Ogres and young dragons lost a Legendary Resistance they never should have had.",
+      "A solo tip: study a foe before you commit, and know when to run."
+    ]
+  },
+  {
     version: "0.99.4",
     title: "Ambush!",
     items: [

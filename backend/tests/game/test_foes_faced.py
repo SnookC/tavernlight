@@ -48,7 +48,7 @@ def test_foes_faced_counts_each_kind_and_reveals_numbers_after_two_kills(engine)
         1,
         1,
     )
-    assert bandit["known"] == "About 11 HP, AC 12, hits for 1d6+1"
+    assert bandit["known"] == "About 11 HP, AC 12, hits for 1d6+1."
     assert faced["Wolf"]["known"].startswith(
         "Hunts in packs"
     )  # tricks are noted from the first meeting

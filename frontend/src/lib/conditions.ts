@@ -22,6 +22,8 @@ const EFFECTS: Record<string, string> = {
   shielded: "+5 defense.",
   dodging: "+2 defense.",
   chilled: "Chilled by a shadow's touch: −2 to attacks until the fight ends.",
+  terrified: "Terrified: −2 to attacks. A Wisdom save at the end of each round shakes it off.",
+  corroded: "Metal armour eaten away: −1 AC until the fight ends.",
   sapped: "Reeling from a blow: −2 to its next attack.",
   vexing: "You have the foe's measure: advantage on your next weapon attack.",
   slowed: "Hobbled: if its side breaks and runs, it can't get away.",

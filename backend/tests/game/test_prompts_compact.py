@@ -25,7 +25,7 @@ def test_the_referee_gets_foe_names_without_the_monster_notes(engine) -> None:
     with Session(engine) as session:
         cid = make_party(session)
         _system, user = build_roll_decision_messages(
-            build_campaign_context(session, cid, turn_limit=4), "I wait."
+            build_campaign_context(session, cid, turn_limit=4), "I hunt the werewolf."
         )
     assert "werewolf (werewolves and other lycanthropes)" in user
     assert "only silver or magic bites deep" not in user and "opens with a fireball" not in user

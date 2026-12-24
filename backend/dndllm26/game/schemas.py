@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
+from dndllm26.game.catalog import ENEMIES
 from dndllm26.game.dice import normalize_formula
 from dndllm26.game.text import (
     clean_choice_list,
@@ -14,59 +15,7 @@ from dndllm26.game.text import (
 )
 
 
-EnemyKey = Literal[
-    "bandit",
-    "goblin",
-    "wolf",
-    "skeleton",
-    "cultist",
-    "ogre",
-    "guard",
-    "kobold",
-    "orc",
-    "zombie",
-    "giant_spider",
-    "specter",
-    "shadow",
-    "brown_bear",
-    "boar",
-    "lizardfolk",
-    "hell_hound",
-    "manticore",
-    "wyvern",
-    "gelatinous_cube",
-    "basilisk",
-    "giant_scorpion",
-    "bugbear",
-    "giant_rat",
-    "hobgoblin",
-    "dire_wolf",
-    "thug",
-    "owlbear",
-    "wight",
-    "troll",
-    "hill_giant",
-    "young_dragon",
-    "gnoll",
-    "ghoul",
-    "harpy",
-    "veteran",
-    "gargoyle",
-    "mimic",
-    "minotaur",
-    "mage",
-    "priest",
-    "werewolf",
-    "vampire_spawn",
-    "bandit_captain",
-    "ettin",
-    "fire_giant",
-    "adult_dragon",
-    "young_white_dragon",
-    "young_blue_dragon",
-    "young_green_dragon",
-    "young_black_dragon",
-]
+EnemyKey = Literal[tuple(ENEMIES)]  # every monster with a stat block
 
 
 class RollDecisionOutput(BaseModel):

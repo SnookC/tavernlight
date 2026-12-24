@@ -3,6 +3,8 @@ Feral Instinct (barbarian 7): initiative rolled twice, keeping the better."""
 
 from __future__ import annotations
 
+import pytest
+
 import json
 
 from sqlmodel import Session, select
@@ -56,6 +58,7 @@ def test_not_for_untrained_skills_or_younger_rogues(engine) -> None:
     assert young.total == 3 + young.modifier
 
 
+@pytest.mark.real_initiative
 def test_feral_instinct_keeps_the_better_initiative() -> None:
     from dndllm26.game.combat import hero_initiative
 

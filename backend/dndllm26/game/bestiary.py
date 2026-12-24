@@ -8,14 +8,15 @@ from sqlmodel import Session, col, select
 
 from dndllm26.db.models import Combatant, Encounter, GameEvent
 from dndllm26.game.catalog import ENEMIES
+from dndllm26.game.monsters import MONSTERS, defence_line
 
 KILLS_TO_KNOW = 2
 TRAITS = {
     "troll": "Regenerates each turn unless burned by fire.",
     "zombie": "Hard to put down: only a critical hit is sure to finish one.",
-    "wolf": "Hunts in packs: harder to dodge while another wolf stands.",
-    "dire_wolf": "Hunts in packs: harder to dodge while another wolf stands.",
-    "giant_spider": "Its bite poisons.",
+    "wolf": "Hunts in packs, and drags down what it bites (Strength DC 11 or prone).",
+    "dire_wolf": "Hunts in packs, and drags down what it bites (Strength DC 13 or prone).",
+    "giant_spider": "Its bite burns with venom (Constitution DC 11 for half).",
     "specter": "Its touch drains life (lowers max HP until a long rest); ordinary weapons do half.",
     "shadow": "Its touch chills (−2 to attacks this fight); ordinary weapons do half.",
     "brown_bear": "Big and strong, but no cleverer than any beast.",
@@ -23,10 +24,10 @@ TRAITS = {
     "lizardfolk": "Tough scales and a heavy club.",
     "hell_hound": "Breathes fire over the party now and then.",
     "manticore": "Hangs back and hurls tail spikes.",
-    "wyvern": "Its sting poisons.",
+    "wyvern": "Its sting is the killer: 7d6 venom, half on a Constitution save (DC 15).",
     "gelatinous_cube": "Engulfs what it hits (restrained), and fears nothing.",
     "basilisk": "Its gaze can stiffen you into stone (restrained) unless you resist.",
-    "giant_scorpion": "Its sting poisons.",
+    "giant_scorpion": "Two claws and a venomous sting (4d10, Constitution DC 12 for half).",
     "wight": "Its touch drains life: lost maximum HP returns only after a long rest.",
     "kobold": "Fights in packs and slings stones past your front line at the weakest.",
     "goblin": "Shoots past your front line at whoever looks weakest.",
@@ -49,6 +50,7 @@ TRAITS = {
     "young_blue_dragon": "Breathes a line of lightning down your front rank.",
     "young_green_dragon": "Breathes poison over the party; those who fail are left poisoned.",
     "young_black_dragon": "Breathes a line of acid down your front rank.",
+    **{key: monster.trait for key, monster in MONSTERS.items()},
 }
 
 
@@ -94,5 +96,7 @@ def foes_faced(session: Session, campaign_id: int) -> list[dict[str, object]]:
         )
         if key in TRAITS and row["met"]:
             known = f"{known}. {TRAITS[key]}".lstrip(". ")
+        if known and (row["defeated"] >= KILLS_TO_KNOW or key in studied):
+            known = f"{known.rstrip('.')}. {defence_line(key)}".strip()
         rows.append({"name": stats["name"], **row, "known": known})
     return rows

@@ -1,0 +1,83 @@
+"""A dragon is a dragon. Foes used to be swapped for a bandit's stats when they were too strong for
+the party, so a level 1 hero could kill a "dragon" with 11 hit points."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Combatant
+from dndllm26.game import style
+from dndllm26.game.combat import balanced_enemy_keys, start_encounter
+from tests.game.party import make_party
+
+
+def _foes(session: Session, encounter) -> list[Combatant]:
+    return list(
+        session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+            )
+        )
+    )
+
+
+def test_pick_a_fight_with_a_dragon_and_you_get_a_dragon(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        events: list[str] = []
+        encounter = start_encounter(
+            session, campaign_id, ["young_dragon"], ["The Red Wyrm"], events, picked=True
+        )
+        foe = _foes(session, encounter)[0]
+        assert foe.name == "The Red Wyrm" and foe.max_hp > 150
+        assert json.loads(foe.resources_json)["enemy_key"] == "young_dragon"
+        assert any("far beyond you" in e for e in events), events
+
+
+def test_the_easy_style_still_scales_foes_down(engine) -> None:
+    style.configure("easy")
+    try:
+        with Session(engine) as session:
+            campaign_id = make_party(session, companions=0)
+            encounter = start_encounter(session, campaign_id, ["young_dragon"], picked=True)
+            assert _foes(session, encounter)[0].max_hp < 60
+    finally:
+        style.configure("true")
+
+
+def test_a_foe_the_gm_springs_on_you_is_a_weaker_one_of_its_kind(engine) -> None:
+    """A fair GM doesn't drop a wight on a level 1 hero: it's something weaker, and it says so."""
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        assert balanced_enemy_keys(session, campaign_id, ["wight"]) == ["skeleton"]
+        events: list[str] = []
+        encounter = start_encounter(session, campaign_id, ["wight"], ["The Barrow King"], events)
+        foe = _foes(session, encounter)[0]
+        assert foe.name == "The Barrow King"
+        assert json.loads(foe.resources_json)["enemy_key"] == "skeleton"
+        assert any("no stronger than a Skeleton" in e for e in events), events
+
+
+def test_a_fight_within_reach_says_nothing(engine) -> None:
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        events: list[str] = []
+        encounter = start_encounter(session, campaign_id, ["goblin"], ["Snag"], events, picked=True)
+        assert _foes(session, encounter)[0].name == "Snag"
+        assert not any("beyond you" in e or "no stronger" in e for e in events)
+
+
+@pytest.mark.real_initiative
+def test_foes_who_win_initiative_take_their_whole_turn(engine, monkeypatch) -> None:
+    """They used to get a single plain attack before the hero; the book gives them a full turn."""
+    from dndllm26.game import combat
+
+    monkeypatch.setattr(combat, "hero_initiative", lambda *a, **k: -5)
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=0)
+        events: list[str] = []
+        start_encounter(session, campaign_id, ["mage"], ["Iarno"], events, picked=True)
+        assert any("fireball" in e for e in events), events

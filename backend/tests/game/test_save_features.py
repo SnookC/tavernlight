@@ -66,20 +66,20 @@ def test_a_paladins_aura_needs_level_six_and_a_conscious_paladin() -> None:
 
 
 def test_evasion_takes_nothing_on_a_save_and_half_on_a_failure() -> None:
-    # 8d6 at 3s = 24 damage, DC 15
+    # 16d6 at 3s = 48 damage, DC 17
     saved, failed = (
         _target({"bonus": 5, "evasion": True, "advantage": False}),
         _target({"bonus": 5, "evasion": True, "advantage": False}),
     )
     events: list[str] = []
-    dragon_breath(_dragon(), [saved, failed], events, dice=Rolls(12, 2, *[3] * 8))
-    assert saved.current_hp == 60 and failed.current_hp == 60 - 12
+    dragon_breath(_dragon(), [saved, failed], events, dice=Rolls(12, 2, *[3] * 16))
+    assert saved.current_hp == 60 and failed.current_hp == 60 - 24
 
 
 def test_danger_sense_rolls_twice_and_keeps_the_better() -> None:
     hero = _target({"bonus": 2, "evasion": False, "advantage": True})
-    dragon_breath(_dragon(), [hero], [], dice=Rolls(3, 14, *[3] * 8))
-    assert hero.current_hp == 60 - 12  # 14 + 2 = 16 saves: half
+    dragon_breath(_dragon(), [hero], [], dice=Rolls(3, 15, *[3] * 16))
+    assert hero.current_hp == 60 - 24  # 15 + 2 = 17 saves: half
 
 
 def test_the_aura_helps_con_saves_and_fights_store_the_profile(engine) -> None:

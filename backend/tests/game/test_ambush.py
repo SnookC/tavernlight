@@ -3,6 +3,8 @@ Perception, and whoever doesn't notice them rolls initiative with disadvantage (
 
 from __future__ import annotations
 
+import pytest
+
 import json
 
 from sqlmodel import Session, select
@@ -12,6 +14,8 @@ from dndllm26.game import combat
 from dndllm26.game.combat import start_encounter
 from dndllm26.game.road import check_note
 from tests.game.test_inspiration import _ready
+
+pytestmark = pytest.mark.real_initiative
 
 
 class Rolls:

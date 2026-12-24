@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 from dndllm26.game.inventory import starting_coins
+from dndllm26.game.monsters import MONSTERS
 
 
 ABILITIES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
@@ -602,13 +603,13 @@ ENEMY_GUIDE: dict[str, str] = {
     "bandit": "bandits, brigands, pirates, ordinary armed humans",
     "thug": "tough brawlers, enforcers, Redbrand ruffians",
     "guard": "watchmen, soldiers, sentries, town guards",
-    "cultist": "cultists, fanatics",
+    "cultist": "cultists, acolytes, fanatics",
     "werewolf": "werewolves and other lycanthropes (only silver or magic bites deep)",
     "vampire_spawn": "vampire spawn, lesser vampires (radiant light stops their healing)",
     "bandit_captain": "bandit captains, brigand leaders, pirate captains",
     "ettin": "ettins, two-headed giants (never caught off guard)",
     "mage": "mages, evil wizards, sorcerers, necromancers (opens with a fireball)",
-    "priest": "priests, acolytes, dark clerics (heal their allies)",
+    "priest": "priests, dark clerics (heal their allies)",
     "goblin": "goblins",
     "hobgoblin": "hobgoblins, disciplined goblinoid soldiers",
     "bugbear": "bugbears, big ambushing goblinoids",
@@ -618,7 +619,7 @@ ENEMY_GUIDE: dict[str, str] = {
     "dire_wolf": "dire wolves, huge wolves, worgs",
     "giant_rat": "giant rats, swarms of vermin",
     "giant_spider": "giant spiders",
-    "specter": "specters, ghosts and wailing spirits (drain life; ordinary weapons do half)",
+    "specter": "specters and wailing spirits (drain life; ordinary weapons do half)",
     "shadow": "shadows, living darkness (a chilling touch; ordinary weapons do half)",
     "brown_bear": "bears of any kind",
     "boar": "boars and wild pigs (charge)",
@@ -633,16 +634,16 @@ ENEMY_GUIDE: dict[str, str] = {
     "zombie": "zombies, walking dead",
     "ogre": "ogres, brutes",
     "owlbear": "owlbears, savage beasts",
-    "wight": "wights, wraiths, life-draining undead",
-    "ghoul": "ghouls, ghasts, corpse-eaters (claws can paralyse)",
+    "wight": "wights, life-draining undead warriors",
+    "ghoul": "ghouls, corpse-eaters (claws can paralyse)",
     "gnoll": "gnolls, hyena-headed raiders",
     "harpy": "harpies, winged screeching hunters",
-    "veteran": "veterans, mercenary captains, knights, seasoned warriors",
+    "veteran": "veterans, mercenary captains, seasoned warriors",
     "gargoyle": "gargoyles, living stone statues",
     "mimic": "mimics, things posing as chests or doors",
     "minotaur": "minotaurs, bull-headed labyrinth brutes",
     "troll": "trolls",
-    "hill_giant": "giants",
+    "hill_giant": "hill giants, and any other kind of giant",
     "young_dragon": "red dragons, and any dragon, wyrm or drake of unknown colour (fire breath)",
     "fire_giant": "fire giants: huge smiths and warlords in plate (for heroes past level 10)",
     "adult_dragon": "adult or ancient dragons, great wyrms (fire breath; only for heroes past level 10)",
@@ -651,6 +652,46 @@ ENEMY_GUIDE: dict[str, str] = {
     "young_green_dragon": "green dragons (poison breath; it lingers as poison)",
     "young_black_dragon": "black dragons (a line of acid down the front rank)",
 }
+
+# Checked against the stat blocks (SRD 5.1): a whole turn deals what the book's turn does.
+_BY_THE_BOOK: dict[str, dict[str, Any]] = {
+    "thug": {"attacks": 2},
+    "lizardfolk": {"attacks": 2},
+    "harpy": {"damage": "2d4", "attacks": 2},
+    "hell_hound": {"damage": "3d8+1"},  # the bite and its fire
+    "basilisk": {"damage": "4d6+3"},  # the bite and its poison
+    "brown_bear": {"damage": "1d10+4"},
+    "mimic": {"damage": "2d8+3"},
+    "troll": {"damage": "2d6+3"},
+    "vampire_spawn": {"damage": "2d6+3"},
+    "mage": {"ac": 15},  # with mage armor up
+    "priest": {"attack": 5, "damage": "2d8"},
+    "veteran": {"attacks": 3},
+    "young_white_dragon": {"damage": "2d8+5", "attacks": 3},
+    "young_black_dragon": {"damage": "2d8+5", "attacks": 3},
+    "young_blue_dragon": {"damage": "3d6+5", "attacks": 3},
+    "young_green_dragon": {"damage": "3d6+4", "attacks": 3},
+    "young_dragon": {"hp": 178, "attack": 10, "damage": "3d6+5", "attacks": 3},
+}
+for _key, _stats in _BY_THE_BOOK.items():
+    ENEMIES[_key].update(_stats)
+
+# The monster pack (monsters.py) fills in the rest.
+ENEMIES.update(
+    {
+        key: {
+            "name": monster.name,
+            "hp": monster.hp,
+            "ac": monster.ac,
+            "attack": monster.attack,
+            "damage": monster.damage,
+            "lane": monster.lane,
+            **({"attacks": monster.attacks} if monster.attacks > 1 else {}),
+        }
+        for key, monster in MONSTERS.items()
+    }
+)
+ENEMY_GUIDE.update({key: monster.guide for key, monster in MONSTERS.items()})
 
 # Engine-owned action definitions. The model may describe these effects but never changes them.
 COMBAT_ACTIONS: dict[str, dict[str, Any]] = {

@@ -754,13 +754,19 @@ def _true_referee_rules(context: CampaignContext) -> str:
 _NOTE = re.compile(r"\s*\([^()]*\)$")
 
 
-def _enemy_guide(avoid: str) -> str:
-    """The monster templates, minus any the player asked to keep out of the game."""
+def _enemy_guide(avoid: str, party_levels: int = 40, story: str = "") -> str:
+    """The monster templates this party might meet (up to half again their level budget), plus any
+    the story names, minus any the player asked to keep out of the game."""
+    from dndllm26.game.combat import ENEMY_COSTS, _enemy_template
+
+    reach = max(2, party_levels * 3 // 2)
+    named = {_enemy_template(piece) for piece in re.split(r"[.!?;,\n]", story) if piece.strip()}
     stems = [term.strip().casefold().rstrip("s") for term in avoid.split(",") if term.strip()]
     return "; ".join(
         f"{key} ({_NOTE.sub('', what)})"  # the referee only needs who's who
         for key, what in ENEMY_GUIDE.items()
-        if not any(len(stem) >= 3 and (stem in key or stem in what.casefold()) for stem in stems)
+        if (ENEMY_COSTS.get(key, 1) <= reach or key in named)
+        and not any(len(stem) >= 3 and (stem in key or stem in what.casefold()) for stem in stems)
     )
 
 
@@ -769,6 +775,8 @@ def build_roll_decision_messages(context: CampaignContext, action: str) -> tuple
         "You are the utility rules referee for a D&D web app. Decide whether the player's "
         "action needs a dice check or starts combat. Return only data matching the supplied JSON schema."
     )
+    levels = sum(character.level for character in context.characters) or 1
+    story = " ".join([action, *(turn.content for turn in context.turns[-4:])])
     user = f"""
 {_context_block(context)}
 
@@ -787,7 +795,7 @@ enduring poison or cold, shaking off a spell, fear or a charm), ask for a saving
 skill "Saving Throw" and the ability it tests (Dexterity to dodge, Constitution to endure, Wisdom
 or Charisma to resist the mind, Strength to hold firm), and name what is resisted in the reason. If
 hostilities begin, use encounter_enemies only as statistics templates and set requires_roll false.
-Pick the closest template for each foe: {_enemy_guide(context.world.avoid)}.
+Pick the closest template for each foe: {_enemy_guide(context.world.avoid, levels, story)}.
 Put each exact established target identity in the matching encounter_names item; never rename a
 named NPC to the template name. Otherwise return empty encounter arrays. Provide a compact
 action_summary and a self-contained lore_query using the action's subject and current situation.

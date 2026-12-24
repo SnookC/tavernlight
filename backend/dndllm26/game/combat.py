@@ -55,9 +55,11 @@ from dndllm26.game.subclasses import (
     ward_hp,
     wild_shape_hp,
 )
-from dndllm26.game.ancestry import relentless_endurance
+from dndllm26.game.ancestry import relentless_endurance, save_advantage
 from dndllm26.game.dice import RandomSource, RollResult, roll_formula
 from dndllm26.game.exhaustion import exhaustion_penalty
+from dndllm26.game.damage_types import blow_types, temper, temper_line
+from dndllm26.game.monsters import MONSTERS, defence_line, keys_where, kind_of
 from dndllm26.game.weapons import (
     hero_damage,
     weapon_ability,
@@ -84,6 +86,7 @@ from dndllm26.game.bosses import (
     foes_saving_for_half,
     DISABLED as BOSS_DISABLED,
     foe_save_bonus,
+    legendary_actor,
     legendary_resistance,
     legendary_strikes,
     sleep_takes,
@@ -93,6 +96,8 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 _ENCOUNTER_CONDITIONS = {
     "chilled",
+    "corroded",
+    "terrified",
     "sapped",
     "vexing",
     "steady",
@@ -195,7 +200,9 @@ def normalise_npc_identity(value: str) -> str:
 
 
 _TEMPLATE_WORDS = (
-    # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin".
+    # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin". The monster
+    # pack goes grandest first, so "mummy lord" is tried before "mummy".
+    *((key, monster.words) for key, monster in reversed(MONSTERS.items())),
     ("adult_dragon", r"(?:adult|ancient|elder|great) (?:red |old )?(?:dragons?|wyrms?)"),
     ("young_white_dragon", r"(?:white|frost|ice) (?:dragons?|wyrms?|drakes?)"),
     ("young_blue_dragon", r"blue (?:dragons?|wyrms?|drakes?)"),
@@ -216,16 +223,16 @@ _TEMPLATE_WORDS = (
     ("brown_bear", r"(?:brown |black |grizzly |cave )?bears?"),
     ("boar", r"(?:wild )?boars?|wild pigs?"),
     ("lizardfolk", r"lizard ?folk|lizard ?m[ae]n"),
-    ("ghoul", r"ghouls?|ghasts?"),
-    ("wight", r"wights?|wraiths?"),
-    ("specter", r"spect(?:er|re)s?|ghosts?|spirits?|phantoms?|banshees?"),
+    ("ghoul", r"ghouls?"),
+    ("wight", r"wights?"),
+    ("specter", r"spect(?:er|re)s?|spirits?|phantoms?|banshees?"),
     ("shadow", r"shadows?(?!\s+[a-z])"),  # not "Shadow Cultist" or "Shadow Thief"
     ("minotaur", r"minotaurs?"),
     ("gargoyle", r"gargoyles?"),
     ("mimic", r"mimics?"),
     ("harpy", r"harp(?:y|ies)"),
     ("gnoll", r"gnolls?"),
-    ("veteran", r"veterans?|mercenar(?:y|ies)|knights?"),
+    ("veteran", r"veterans?|mercenar(?:y|ies)"),
     ("dire_wolf", r"dire wol(?:f|ves)|worgs?"),
     ("giant_spider", r"spiders?"),
     ("giant_rat", r"rats?"),
@@ -243,8 +250,8 @@ _TEMPLATE_WORDS = (
     ("bandit_captain", r"(?:bandit|brigand|pirate) captains?"),
     ("ettin", r"ettins?"),
     ("mage", r"mages?|wizards?|sorcer(?:er|ers|ess|esses)|warlocks?|necromancers?|magi"),
-    ("priest", r"priests?|priestess(?:es)?|acolytes?|clerics?"),
-    ("cultist", r"cultists?"),
+    ("priest", r"priests?|priestess(?:es)?|clerics?"),
+    ("cultist", r"cultists?|acolytes?"),
     ("ogre", r"ogres?"),
     ("bandit", r"bandits?"),
 )
@@ -335,10 +342,15 @@ def _monster_target(text: str) -> tuple[str, bool]:
         if not match:
             continue
         word = match.group(0)
-        plural = word.endswith("s") and not word.endswith("ss")
+        plural = (
+            word.endswith("s")
+            and not word.endswith(("ss", "us"))
+            and " of " not in word  # a swarm of insects is one foe
+        )
         if plural:
-            # wolves -> wolf, harpies -> harpy, zombies -> zombie: keep a form the list knows.
-            forms = [word[:-3] + "f", word[:-3] + "y", word[:-1]]
+            # wolves -> wolf, harpies -> harpy, liches -> lich, zombies -> zombie: keep a form
+            # the list knows.
+            forms = [word[:-3] + "f", word[:-3] + "y", word[:-1], word[:-2]]
             word = next((form for form in forms if re.fullmatch(rf"(?:{words})", form)), word[:-1])
         return word.title(), plural
     return "", False
@@ -835,12 +847,21 @@ def start_encounter(
     enemy_keys: Sequence[str],
     display_names: Sequence[str] = (),
     opening_events: list[str] | None = None,
+    *,
+    picked: bool = False,
 ) -> Encounter:
+    """Begin a fight. `picked`: the player chose it, so the foe is exactly what it is, however
+    far beyond them (in the true style)."""
     playable_campaign(session, campaign_id)
     active = active_encounter(session, campaign_id)
     if active:
         raise ConflictError("An encounter is already active.")
-    keys = balanced_enemy_keys(session, campaign_id, enemy_keys)
+    keys = balanced_enemy_keys(session, campaign_id, enemy_keys, picked=picked)
+    stand_in_for = (
+        next((key for key in enemy_keys if key in ENEMIES), "")
+        if len(keys) == 1 and keys[0] not in enemy_keys
+        else ""
+    )
     selected_names: list[str] = []
     unused = list(enumerate(enemy_keys))
     for key in keys:
@@ -857,6 +878,9 @@ def start_encounter(
             display_names[original_index].strip() if original_index < len(display_names) else ""
         )
     named = [name for name in selected_names if name]
+    if stand_in_for and not named:
+        given = next((name.strip() for name in display_names if name.strip()), "")
+        named = selected_names = [given or str(ENEMIES[stand_in_for]["name"])]
     encounter_name = (
         f"Conflict with {named[0]}"
         if len(keys) == 1 and named
@@ -970,6 +994,11 @@ def start_encounter(
             )
         )
     session.flush()
+    word = _measure(session, campaign_id, keys, stand_in_for, named, picked=picked)
+    if word:
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=word))
+        if opening_events is not None:
+            opening_events.append(word)
     if not off_guard:
         ambush = _ambush(session, campaign_id, encounter, rng)
         if ambush:
@@ -1046,70 +1075,61 @@ def foe_initiative(rng: RandomSource, *, surprised: bool) -> int:
     return roll + 2
 
 
-def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
-    """Resolve automated combatants that beat the protagonist's initiative."""
-    combatants = list(
-        session.exec(
-            select(Combatant)
-            .where(Combatant.encounter_id == encounter.id)
-            .order_by(Combatant.initiative.desc(), Combatant.id)
+def _measure(
+    session: Session,
+    campaign_id: int,
+    keys: Sequence[str],
+    stand_in_for: str,
+    named: Sequence[str],
+    *,
+    picked: bool,
+) -> str:
+    """What the table should know about a fight that is out of scale."""
+    if stand_in_for:
+        weaker = str(ENEMIES[keys[0]]["name"])
+        article = "an" if weaker[0] in "AEIOU" else "a"
+        return f"{named[0]} is a lesser one of its kind: no stronger than {article} {weaker}."
+    levels = [
+        character.level
+        for character in session.exec(
+            select(Character).where(Character.campaign_id == campaign_id)
         ).all()
-    )
-    protagonist = next(
-        (
-            item
-            for item in combatants
-            if item.character_id
-            and (character := session.get(Character, item.character_id))
-            and character.role == "protagonist"
-        ),
-        None,
-    )
-    if not protagonist:
+    ]
+    if picked and sum(ENEMY_COSTS.get(key, 1) for key in keys) >= 2 * max(1, sum(levels)) + 1:
+        return "This foe is far beyond you. Flee, bargain or fight, but it won't hold back."
+    return ""
+
+
+def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
+    """Whoever beat the hero's initiative takes a whole turn first: every attack, breath and
+    spell they have, as in the book."""
+    session.flush()
+    hero = _protagonist_of(session, encounter)
+    if hero is None:
         return []
-    protagonist_index = combatants.index(protagonist)
     events: list[str] = []
-    for actor in combatants[:protagonist_index]:
-        if actor.defeated or actor.current_hp <= 0:
-            continue
-        enemies = [item for item in combatants if item.side == "enemy" and not item.defeated]
-        party = [item for item in combatants if item.side == "party" and not item.defeated]
-        target = (
-            min(enemies, key=lambda item: item.current_hp, default=None)
-            if actor.side == "party"
-            else enemy_target(actor, party)
-        )
-        if not target:
-            continue
-        attack = unseen_attack(actor, target, roll_formula(f"1d20{actor.attack_bonus:+d}"))
-        _remove_condition(actor, "hidden")
-        _remove_condition(actor, "surprised")
-        if attack.total >= _effective_defense(target):
-            damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
-            killed = massive_damage_kills(target, damage)
-            target.current_hp = max(0, target.current_hp - damage)
-            events.append(hit_line(actor.name, target.name, damage))
-            if killed:
-                _killed_outright(session, encounter, target, actor.name, events)
-            relentless_endurance(session, target, events)
-            session.add(target)
-            if target.character_id:
-                character = session.get(Character, target.character_id)
-                if character:
-                    character.current_hp = target.current_hp
-                    session.add(character)
-        else:
-            events.append(f"{actor.name} misses {target.name}.")
-        session.add(actor)
-    encounter.turn_index = protagonist_index
-    encounter.updated_at = now_utc()
-    session.add(encounter)
+    _run_automatic_turns(session, encounter, events, opening=True)
+    for item in _combatants(session, encounter.id):
+        character = session.get(Character, item.character_id) if item.character_id else None
+        if character:
+            character.current_hp = item.current_hp
+            character.conditions_json = item.conditions_json
+            character.resources_json = item.resources_json
+            session.add(character)
     if events:
         session.add(
             Turn(campaign_id=encounter.campaign_id, speaker="Roll", content=" ".join(events))
         )
         _record_combat_events(session, encounter.campaign_id, encounter.id, events)
     return events
+
+
+def _protagonist_of(session: Session, encounter: Encounter) -> Combatant | None:
+    for item in _combatants(session, encounter.id):
+        character = session.get(Character, item.character_id) if item.character_id else None
+        if character and character.role == "protagonist":
+            return item
+    return None
 
 
 _HIT_LINE = re.compile(r"^(?P<who>.+?) (?:hits .+? |uses .+? |casts .+? )for (?P<n>\d+) damage")
@@ -1798,6 +1818,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if definition.get("condition") and recipient.side == "enemy":
                 _add_condition(recipient, str(definition["condition"]))
             dealt = blast_total // 2 if recipient.id in halved else blast_total
+            dealt = _typed(session, actor, recipient, dealt, action_id, events)
             recipient.current_hp = max(0, recipient.current_hp - dealt)
             _remove_condition(recipient, "sleeping")
             recipient.defeated = recipient.current_hp == 0
@@ -1825,7 +1846,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     if weapon_id in {"weapon_attack", "sneak_attack"}
                     else flurry_formula(_character_level(session, actor), actor.dexterity_modifier)
                     if weapon_id == "flurry_of_blows"
-                    else smite_formula(_weapon_formula(actor), undead=enemy_key(target) in UNDEAD)
+                    else smite_formula(_weapon_formula(actor), undead=enemy_key(target) in UNHOLY)
                     if weapon_id == "divine_smite"
                     else offhand_formula(wielder)
                     if weapon_id == "offhand_attack"
@@ -1898,6 +1919,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     damage_total,
                     magical=not bite and _has_magic_weapon(session, actor, target),
                 )
+            damage_total = _typed(session, actor, target, damage_total, action_id, events)
             target.current_hp = max(0, target.current_hp - damage_total)
             _remove_condition(target, "sleeping")
             events.append(
@@ -2013,7 +2035,11 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     return events
 
 
-def _run_automatic_turns(session: Session, encounter: Encounter, events: list[str]) -> None:
+def _run_automatic_turns(
+    session: Session, encounter: Encounter, events: list[str], *, opening: bool = False
+) -> None:
+    """Everyone else's turns, from the hero's to the hero's. `opening` runs only those who beat
+    the hero's initiative at the start of a fight; they get their whole turn, as in the book."""
     combatants = list(
         session.exec(
             select(Combatant)
@@ -2036,11 +2062,15 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             _recover_party(session, encounter, events, "The party was overwhelmed.")
         return
     protagonist_index = combatants.index(protagonist)
-    turn_order: list[Combatant | None] = [
-        *combatants[protagonist_index + 1 :],
-        *combatants[:protagonist_index],
-        None,  # marks the end of the round: a lone great foe may strike again here
-    ]
+    turn_order: list[Combatant | None] = (
+        [*combatants[:protagonist_index]]
+        if opening
+        else [
+            *combatants[protagonist_index + 1 :],
+            *combatants[:protagonist_index],
+            None,  # marks the end of the round: a legendary foe may strike again here
+        ]
+    )
     dodged: set[int] = set()
     cut_this_round: set[str] = set()
     legendary_turns: set[int] = set()
@@ -2056,7 +2086,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             )
             for _ in range(strikes):
                 legendary_turns.add(len(turn_order))
-                turn_order.append(standing_foes[0])
+                turn_order.append(legendary_actor(standing_foes))
             continue
         legendary = turn_number in legendary_turns
         if actor.defeated or actor.current_hp <= 0:
@@ -2070,6 +2100,18 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             continue
         if not legendary:
             regenerate(actor, events)
+        if actor.side == "enemy" and not legendary:
+            heroes = [item for item in combatants if item.side == "party"]
+            if _party_courage(session, heroes):
+                pass  # Aura of Courage: nobody can be frightened
+            else:
+                dread(
+                    actor,
+                    heroes,
+                    {item.name: _hero_save(session, item, "wisdom", "fear") for item in heroes},
+                    events,
+                )
+            session.add_all([actor, *heroes])
         if "sleeping" in _conditions(actor):
             _remove_condition(actor, "sleeping")
             events.append(f"{actor.name} is sleeping and loses the turn.")
@@ -2166,6 +2208,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if "wild_shape" not in _conditions(actor)
             else 1
         )
+        stung = False
         for strike in range(strikes):
             if strike:
                 _remove_condition(actor, "hidden")  # the first swing gives you away
@@ -2188,7 +2231,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             if reeling:
                 _remove_condition(actor, "sapped")
             attack = roll_formula(
-                f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) - reeling:+d}"
+                f"1d20{actor.attack_bonus + pack_bonus(actor, combatants) + hold_on(actor, target) - reeling:+d}"
             )
             attack = unseen_attack(actor, target, attack)
             if actor.side == "party" and "distracted" in _conditions(target):
@@ -2213,7 +2256,20 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 if natural == 20:
                     rolled += roll_formula(weapon_dice(actor.damage_formula)).total
                     events.append(f"{actor.name} lands a critical hit!")
+                rolled = swarm_damage(actor, rolled)
                 damage = _after_resistance(target, rolled + minotaur_charge(actor, events))
+                if (
+                    actor.side == "enemy"
+                    and target.side == "party"
+                    and (not stung or enemy_key(actor) == "assassin")
+                ):
+                    stung = True  # one sting a turn, but both an assassin's blades are poisoned
+                    damage += toxin_damage(
+                        actor,
+                        target,
+                        *_hero_save(session, target, "constitution", "poison"),
+                        events,
+                    )
                 if actor.side == "party" and target.side == "enemy":
                     if "raging" in _conditions(actor):
                         damage += rage_damage(_character_level(session, actor))
@@ -2242,6 +2298,15 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                         damage,
                         magical=_character_class(session, actor) in COMPANION_CANTRIPS
                         or _has_magic_weapon(session, actor, target),
+                    )
+                    cantrip = COMPANION_CANTRIPS.get(_character_class(session, actor), "")
+                    damage = _typed(
+                        session,
+                        actor,
+                        target,
+                        damage,
+                        cantrip.casefold().replace(" ", "_") or "weapon_attack",
+                        events,
                     )
                 if "hindered" in _conditions(actor):
                     damage = max(0, damage - 2)
@@ -2312,24 +2377,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                     )
                     for item in combatants:
                         session.add(item)
-                life_drain(session, actor, target, damage, events)
-                if enemy_key(actor) == "vampire_spawn" and damage > 0:
-                    actor.current_hp = min(actor.max_hp, actor.current_hp + damage // 2)
-                    events.append(f"{actor.name} feeds on the wound.")
-                if target.side == "party" and target.character_id:
-                    hit = session.get(Character, target.character_id)
-                    ghoul_paralysis(
-                        actor,
-                        target,
-                        hit.ancestry if hit else "",
-                        _con_save(session, target),
-                        events,
-                    )
-                    mimic_adhesive(actor, target, events)
-                if target.side == "party" and target.character_id and target.current_hp > 0:
-                    basilisk_gaze(actor, target, _con_save(session, target), events)
-                venom(actor, target, events)
-                chilling_touch(actor, target, events)
+                if actor.side == "enemy":
+                    _monster_hit(session, actor, target, damage, events)
                 if actor.side == "party" and target.side == "enemy":
                     _weapon_mastery(
                         session, encounter, actor, target, "weapon_attack", events, hit=True
@@ -2350,7 +2399,20 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
         _remove_condition(actor, "hidden")
         if not legendary:
             _remove_condition(actor, "restrained")
+            if actor.side == "party":
+                _remove_condition(actor, "prone")  # up again: standing costs only movement
         session.add(actor)
+    if opening:
+        encounter.turn_index = protagonist_index
+        encounter.updated_at = now_utc()
+        session.add(encounter)
+        if style.is_true():
+            _settle_if_decided(session, encounter, events)
+        return
+    for item in combatants:
+        if item.side == "party" and "terrified" in _conditions(item):
+            shake_off_dread(item, _hero_save(session, item, "wisdom", "fear"), events)
+            session.add(item)
     protagonist.conditions_json = json.dumps(
         [
             condition
@@ -2364,6 +2426,7 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                 "paralyzed",
                 "reckless",
                 "steady",
+                "prone",  # the hero stands up as their turn begins
             }
         ]
     )
@@ -2740,9 +2803,9 @@ def companion_tactics(
                 else set()
             )
             for foe in caught:
-                foe.current_hp = max(
-                    0, foe.current_hp - (damage // 2 if foe.id in halved else damage)
-                )
+                dealt = damage // 2 if foe.id in halved else damage
+                dealt = _typed(session, actor, foe, dealt, spell, events)
+                foe.current_hp = max(0, foe.current_hp - dealt)
                 foe.defeated = foe.current_hp == 0
                 _remove_condition(foe, "sleeping")
                 if spell in FIRE_ACTIONS and not foe.defeated:
@@ -2773,8 +2836,13 @@ def companion_tactics(
             ):
                 events.append(f"{actor.name} casts {label} at {target.name}, but it misses.")
                 return True
-            damage = _after_resistance(
-                target, max(1, roll_formula(str(definition["damage"])).total)
+            damage = _typed(
+                session,
+                actor,
+                target,
+                max(1, roll_formula(str(definition["damage"])).total),
+                spell,
+                events,
             )
             target.current_hp = max(0, target.current_hp - damage)
             target.defeated = target.current_hp == 0
@@ -3007,6 +3075,7 @@ HINDERED_ATTACK = frozenset(
         "prone",
         "in_darkness",
         "chilled",
+        "terrified",
     }
 )
 EXPOSED_DEFENSE = frozenset({"restrained", "prone", "blinded", "stunned", "paralyzed"})
@@ -3036,8 +3105,19 @@ def sears(action_id: str) -> bool:
 
 
 def regenerate(actor: Combatant, events: list[str]) -> None:
-    """Trolls (unless burned) and vampire spawn (unless seared by radiance) heal 10 each turn."""
+    """Trolls (unless burned) and vampire spawn (unless seared by radiance) heal 10 each turn;
+    so do some of the monster pack."""
     key = enemy_key(actor)
+    knits = MONSTERS[key].regenerates if key in MONSTERS else None
+    if knits and not actor.defeated and actor.current_hp > 0:
+        amount, stopped_by = knits
+        if stopped_by and stopped_by in _conditions(actor):
+            _remove_condition(actor, stopped_by)
+            events.append(f"{actor.name}'s {stopped_by} flesh will not close this turn.")
+        elif actor.current_hp < actor.max_hp:
+            actor.current_hp += min(amount, actor.max_hp - actor.current_hp)
+            events.append(f"{actor.name}'s wounds close over.")
+        return
     if key not in {"troll", "vampire_spawn"} or actor.defeated or actor.current_hp <= 0:
         return
     if key == "vampire_spawn":
@@ -3059,7 +3139,7 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
         events.append(f"{actor.name} regenerates: its wounds knit closed.")
 
 
-ARCHERS = frozenset({"goblin", "kobold", "hill_giant", "harpy", "mage"})
+ARCHERS = keys_where("archer") | frozenset({"goblin", "kobold", "hill_giant", "harpy", "mage"})
 
 
 FERAL_INSTINCT_LEVEL = 7
@@ -3101,7 +3181,8 @@ def enemy_target(actor: Combatant, party: list[Combatant]) -> Combatant | None:
     return next((item for item in standing if item.lane == "front"), standing[0])
 
 
-UNDEAD = frozenset({"skeleton", "zombie", "wight", "ghoul", "vampire_spawn", "specter", "shadow"})
+UNDEAD = frozenset(key for key in ENEMIES if kind_of(key) == "undead")
+UNHOLY = UNDEAD | frozenset(key for key in ENEMIES if kind_of(key) == "fiend")  # smites burn them
 
 
 def turn_undead(
@@ -3155,7 +3236,7 @@ def shove_dc(target: Combatant) -> int | None:
     saves (it braces or slips free, its choice); great foes can't be shoved."""
     from dndllm26.game.loot import GREAT_FOES
 
-    if enemy_key(target) in GREAT_FOES or enemy_key(target) in {
+    if enemy_key(target) in GREAT_FOES | keys_where("huge") or enemy_key(target) in {
         "owlbear",
         "ogre",
         "gelatinous_cube",
@@ -3260,6 +3341,7 @@ def extra_attack(
     if "marked" in _conditions(target):
         damage += roll_formula("1d6", random_source=dice).total
     damage = stone_skin(target, damage, magical=_has_magic_weapon(session, actor, target))
+    damage = _typed(session, actor, target, damage, "weapon_attack", events)
     target.current_hp = max(0, target.current_hp - damage)
     _remove_condition(target, "sleeping")
     target.defeated = target.current_hp == 0
@@ -3450,7 +3532,7 @@ def wild_shape_absorb(target: Combatant, damage: int, events: list[str]) -> int:
 
 def pack_bonus(actor: Combatant, combatants: list[Combatant]) -> int:
     """Wolves attack better with a packmate still standing."""
-    pack = {"wolf", "dire_wolf", "kobold"}
+    pack = {"wolf", "dire_wolf", "kobold"} | keys_where("pack")
     if enemy_key(actor) not in pack:
         return 0
     return (
@@ -3488,7 +3570,7 @@ CONCENTRATION = frozenset(
     }
 )
 HOLD_DC = 13
-_PEOPLE = frozenset(
+_PEOPLE = keys_where("people") | frozenset(
     {
         "bandit",
         "bandit_captain",
@@ -3509,24 +3591,6 @@ _PEOPLE = frozenset(
 )
 
 
-_BEASTS = frozenset(
-    {
-        "wolf",
-        "dire_wolf",
-        "giant_rat",
-        "giant_spider",
-        "giant_scorpion",
-        "brown_bear",
-        "boar",
-        "owlbear",
-        "wyvern",
-        "basilisk",
-        "manticore",
-        "harpy",
-    }
-)
-
-
 def studied_keys(session: Session, campaign_id: int) -> set[str]:
     """Kinds of foe the party has already studied: what they learned stays learned."""
     return {
@@ -3539,19 +3603,22 @@ def studied_keys(session: Session, campaign_id: int) -> set[str]:
     }
 
 
-def study_skill(foe: Combatant) -> str:
-    """The knowledge that covers a foe: Religion for the undead, History for people, Nature for
-    beasts and monsters of the wild, Arcana for the rest (dragons, giants, magical things)."""
-    from dndllm26.game.loot import PEOPLE
+STUDY_SKILLS = {  # the 2024 rules' list of who knows what
+    "undead": "Religion",
+    "fiend": "Religion",
+    "humanoid": "History",
+    "giant": "History",
+    "beast": "Nature",
+    "dragon": "Nature",
+    "ooze": "Nature",
+    "plant": "Nature",
+}
 
-    key = enemy_key(foe)
-    if key in UNDEAD:
-        return "Religion"
-    if key in PEOPLE or key in {"gnoll", "lizardfolk"}:
-        return "History"
-    if key in _BEASTS:
-        return "Nature"
-    return "Arcana"
+
+def study_skill(foe: Combatant) -> str:
+    """The knowledge that covers a foe: Religion for the undead and fiends, History for people
+    and giants, Nature for beasts, dragons, oozes and plants, Arcana for the rest."""
+    return STUDY_SKILLS.get(kind_of(enemy_key(foe)), "Arcana")
 
 
 def study_dc(foe: Combatant) -> int:
@@ -3567,8 +3634,9 @@ def foe_notes(foe: Combatant) -> str:
     if not stats:
         return "nothing useful."
     line = f"about {stats['hp']} HP, AC {stats['ac']}, hits for {stats['damage']}."
-    trait = TRAITS.get(enemy_key(foe))
-    return f"{line} {trait}" if trait else line
+    return " ".join(
+        part for part in (line, TRAITS.get(enemy_key(foe)), defence_line(enemy_key(foe))) if part
+    )
 
 
 def helped_attack_roll(
@@ -3768,19 +3836,23 @@ def ghoul_paralysis(
     *,
     dice: RandomSource | None = None,
 ) -> bool:
-    """A ghoul's claws paralyse (Con save DC 10) until the round ends. Elves are immune."""
-    if enemy_key(actor) != "ghoul" or ancestry in PARALYSIS_IMMUNE or target.current_hp <= 0:
+    """A ghoul's claws paralyse (Con save DC 10) until the round ends; elves are immune to those,
+    but not to a ghast's or a lich's touch."""
+    key = enemy_key(actor)
+    dc = GHOUL_DC if key == "ghoul" else MONSTERS[key].paralyses if key in MONSTERS else 0
+    if not dc or target.current_hp <= 0 or (key == "ghoul" and ancestry in PARALYSIS_IMMUNE):
         return False
-    if roll_formula(f"1d20{con_save:+d}", random_source=dice).total >= GHOUL_DC:
+    if roll_formula(f"1d20{con_save:+d}", random_source=dice).total >= dc:
         return False
     _add_condition(target, "paralyzed")
-    events.append(f"{target.name} is paralyzed by the ghoul's claws.")
+    touch = "the ghoul's claws" if key == "ghoul" else f"{actor.name}'s touch"
+    events.append(f"{target.name} is paralyzed by {touch}.")
     return True
 
 
 def stone_skin(target: Combatant, damage: int, *, magical: bool) -> int:
     """Gargoyles take half damage from ordinary weapons; magic and spells hit them in full."""
-    tough = {"gargoyle", "werewolf", "specter", "shadow"}
+    tough = {"gargoyle", "werewolf", "specter", "shadow"} | keys_where("tough")
     return damage // 2 if enemy_key(target) in tough and not magical else damage
 
 
@@ -3789,7 +3861,11 @@ def minotaur_charge(
 ) -> int:
     """A minotaur's first hit of the fight is a gore at the charge (2d8 more damage); a boar's
     is a tusk charge (1d6 more)."""
-    charge = {"minotaur": "2d8", "boar": "1d6"}.get(enemy_key(actor))
+    key = enemy_key(actor)
+    charge = {"minotaur": "2d8", "boar": "1d6"}.get(key)
+    line = "charges and gores"
+    if key in MONSTERS and MONSTERS[key].charge:
+        charge, line = MONSTERS[key].charge
     if charge is None:
         return 0
     resources = _resources_of(actor)
@@ -3798,17 +3874,32 @@ def minotaur_charge(
     resources["charged"] = True
     actor.resources_json = json.dumps(resources)
     extra = roll_formula(charge, random_source=dice).total
-    events.append(f"{actor.name} charges and gores for {extra} extra damage.")
+    events.append(f"{actor.name} {line} for {extra} extra damage.")
     return extra
 
 
-STICKY = {"mimic": "is stuck fast to the mimic", "gelatinous_cube": "is engulfed by the cube"}
-VENOMOUS = {
-    "giant_spider": "is poisoned by the bite",
-    "wyvern": "is poisoned by the sting",
-    "giant_scorpion": "is poisoned by the sting",
+STICKY = {
+    "mimic": "is stuck fast to the mimic",
+    "gelatinous_cube": "is engulfed by the cube",
+    **{key: monster.grabs for key, monster in MONSTERS.items() if monster.grabs},
 }
-BASILISK_DC = 12
+# Venom: extra dice, the Constitution DC, and whether a save still leaves half (SRD).
+TOXINS: dict[str, tuple[str, int, bool]] = {
+    "giant_spider": ("2d8", 11, True),
+    "wyvern": ("7d6", 15, True),
+    "giant_scorpion": ("4d10", 12, True),
+    **{key: monster.toxin for key, monster in MONSTERS.items() if monster.toxin},
+}
+TRIPS = {
+    "wolf": 11,
+    "dire_wolf": 13,
+    **{key: monster.trips for key, monster in MONSTERS.items() if monster.trips},
+}
+GAZES: dict[str, tuple[int, str]] = {
+    "basilisk": (12, "meets the basilisk's gaze and begins to stiffen into stone"),
+    **{key: monster.gaze for key, monster in MONSTERS.items() if monster.gaze},
+}
+HOLD_ON = 10
 
 
 def mimic_adhesive(actor: Combatant, target: Combatant, events: list[str]) -> None:
@@ -3828,16 +3919,97 @@ def chilling_touch(actor: Combatant, target: Combatant, events: list[str]) -> No
     events.append(f"{target.name} is chilled to the bone by the shadow's touch.")
 
 
-def venom(actor: Combatant, target: Combatant, events: list[str]) -> None:
-    """Spiders, wyverns and giant scorpions poison what they hit."""
-    line = VENOMOUS.get(enemy_key(actor))
-    if line is None or "poisoned" in _conditions(target) or target.current_hp <= 0:
+def _hero_save(session: Session, item: Combatant, ability: str, cause: str) -> tuple[int, bool]:
+    """A hero's saving throw in a fight: the bonus, and whether an ancestry trait rolls it twice."""
+    character = session.get(Character, item.character_id) if item.character_id else None
+    if character is None:
+        return 0, False
+    if ability == "constitution":
+        bonus = _con_save(session, item)
+    else:
+        bonus = ability_modifier(int(getattr(character, ability)))
+        if ability in CLASSES.get(character.character_class, {}).get("saves", []):
+            bonus += proficiency_bonus(character.level)
+        party = session.exec(
+            select(Character).where(Character.campaign_id == character.campaign_id)
+        ).all()
+        bonus += aura_bonus(party) - exhaustion_penalty(character)
+    return bonus, save_advantage(character.ancestry, ability, cause) is not None
+
+
+def _save_total(bonus: int, twice: bool, dice: RandomSource | None) -> int:
+    roll = roll_formula("1d20", random_source=dice).total
+    if twice:
+        roll = max(roll, roll_formula("1d20", random_source=dice).total)
+    return roll + bonus
+
+
+def toxin_damage(
+    actor: Combatant,
+    target: Combatant,
+    con_save: int,
+    twice: bool,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> int:
+    """The venom in a bite or sting: extra damage, less on a Constitution save."""
+    found = TOXINS.get(enemy_key(actor))
+    if found is None or target.current_hp <= 0:
+        return 0
+    formula, dc, half = found
+    save = _save_total(con_save, twice, dice)
+    burn = roll_formula(formula, random_source=dice).total
+    if save >= dc:
+        burn = burn // 2 if half else 0
+    if "poison" in ((_resources_of(target).get("dex_save") or {}).get("resist") or []):
+        burn //= 2
+    events.append(
+        f"{actor.name}'s venom: {target.name} rolls {save} on a Constitution save (DC {dc}) and "
+        + (f"takes {burn} more." if burn else "fights it off.")
+    )
+    return burn
+
+
+def poison_bite(
+    actor: Combatant,
+    target: Combatant,
+    con_save: int,
+    twice: bool,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> None:
+    """Some hits leave the victim poisoned unless they make a Constitution save."""
+    key = enemy_key(actor)
+    dc = MONSTERS[key].poisons if key in MONSTERS else 0
+    if not dc or "poisoned" in _conditions(target) or target.current_hp <= 0:
+        return
+    if _save_total(con_save, twice, dice) >= dc:
         return
     _add_condition(target, "poisoned")
-    events.append(f"{target.name} {line}.")
+    events.append(f"{target.name} is poisoned by {actor.name}.")
 
 
-def basilisk_gaze(
+def trip(
+    actor: Combatant,
+    target: Combatant,
+    str_save: int,
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> None:
+    """Wolves and big cats drag down what they bite: a Strength save or prone."""
+    dc = TRIPS.get(enemy_key(actor))
+    if dc is None or "prone" in _conditions(target) or target.current_hp <= 0:
+        return
+    if _save_total(str_save, False, dice) >= dc:
+        return
+    _add_condition(target, "prone")
+    events.append(f"{actor.name} drags {target.name} to the ground.")
+
+
+def gaze(
     actor: Combatant,
     target: Combatant,
     con_save: int,
@@ -3845,14 +4017,134 @@ def basilisk_gaze(
     *,
     dice: RandomSource | None = None,
 ) -> bool:
-    """Meeting a basilisk's eyes: a Con save (DC 12) or the flesh stiffens (restrained)."""
-    if enemy_key(actor) != "basilisk" or "restrained" in _conditions(target):
+    """A basilisk's or medusa's eyes, a cockatrice's bite: a Con save or the flesh stiffens."""
+    found = GAZES.get(enemy_key(actor))
+    if found is None or "restrained" in _conditions(target):
         return False
-    if roll_formula(f"1d20{con_save:+d}", random_source=dice).total >= BASILISK_DC:
+    dc, line = found
+    if _save_total(con_save, False, dice) >= dc:
         return False
     _add_condition(target, "restrained")
-    events.append(f"{target.name} meets the basilisk's gaze and begins to stiffen into stone.")
+    events.append(f"{target.name} {line}.")
     return True
+
+
+def dread(
+    actor: Combatant,
+    party: Sequence[Combatant],
+    saves: dict[str, tuple[int, bool]],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> None:
+    """A mummy's glare, a ghost's face, a pit fiend's aura: once a fight, a Wisdom save or
+    terrified (-2 to attacks) until they shake it off."""
+    key = enemy_key(actor)
+    dc = MONSTERS[key].dread if key in MONSTERS else 0
+    held = _resources_of(actor)
+    if not dc or held.get("dread_used"):
+        return
+    held["dread_used"] = True
+    actor.resources_json = json.dumps(held)
+    shaken = []
+    for item in party:
+        if item.defeated or item.current_hp <= 0 or "terrified" in _conditions(item):
+            continue
+        bonus, twice = saves.get(item.name, (0, False))
+        if _save_total(bonus, twice, dice) >= dc:
+            continue
+        _add_condition(item, "terrified")
+        mind = _resources_of(item)
+        mind["dread_dc"] = dc
+        item.resources_json = json.dumps(mind)
+        shaken.append(item.name)
+    events.append(
+        f"{actor.name} is a dreadful sight (Wisdom save, DC {dc}): "
+        + (
+            f"{', '.join(shaken)} {'is' if len(shaken) == 1 else 'are'} terrified."
+            if shaken
+            else "everyone holds their nerve."
+        )
+    )
+
+
+def shake_off_dread(
+    item: Combatant,
+    save: tuple[int, bool],
+    events: list[str],
+    *,
+    dice: RandomSource | None = None,
+) -> None:
+    """At the end of each round a terrified hero tries again."""
+    if "terrified" not in _conditions(item):
+        return
+    held = _resources_of(item)
+    if _save_total(*save, dice) >= int(held.get("dread_dc", 10)):
+        _remove_condition(item, "terrified")
+        events.append(f"{item.name} masters their fear.")
+
+
+def latch(actor: Combatant, target: Combatant, events: list[str]) -> None:
+    """A stirge that bites hangs on."""
+    key = enemy_key(actor)
+    held = _resources_of(actor)
+    if key not in MONSTERS or not MONSTERS[key].latches or held.get("latched") == target.id:
+        return
+    held["latched"] = target.id
+    actor.resources_json = json.dumps(held)
+    events.append(f"{actor.name} latches on to {target.name} and drinks.")
+
+
+def hold_on(actor: Combatant, target: Combatant) -> int:
+    """The bonus to hit whoever it already hangs on to."""
+    held = _resources_of(actor).get("latched") if actor.side == "enemy" else None
+    return HOLD_ON if held is not None and held == target.id else 0
+
+
+def swarm_damage(actor: Combatant, damage: int) -> int:
+    """A swarm bites half as hard once half of it is gone."""
+    key = enemy_key(actor)
+    thin = key in MONSTERS and MONSTERS[key].swarm and actor.current_hp * 2 <= actor.max_hp
+    return damage // 2 if thin else damage
+
+
+METAL_ARMOR = re.compile(r"chain|scale|plate|ring mail|splint")
+
+
+def corrode(actor: Combatant, target: Combatant, armor: str, events: list[str]) -> None:
+    """Rust monsters and black puddings eat metal armour: -1 AC for the rest of the fight."""
+    key = enemy_key(actor)
+    if key not in MONSTERS or not MONSTERS[key].corrodes or "corroded" in _conditions(target):
+        return
+    if not METAL_ARMOR.search(armor):
+        return
+    _add_condition(target, "corroded")
+    events.append(f"{target.name}'s {armor} is eaten away: -1 AC for this fight.")
+
+
+def _monster_hit(
+    session: Session, actor: Combatant, target: Combatant, damage: int, events: list[str]
+) -> None:
+    """Everything a monster's hit does besides the damage."""
+    from dndllm26.game.armor import worn_armor
+
+    life_drain(session, actor, target, damage, events)
+    if enemy_key(actor) in {"vampire_spawn", "vampire"} and damage > 0:
+        actor.current_hp = min(actor.max_hp, actor.current_hp + damage // 2)
+        events.append(f"{actor.name} feeds on the wound.")
+    if target.side != "party" or not target.character_id:
+        return
+    hit = session.get(Character, target.character_id)
+    con, twice = _hero_save(session, target, "constitution", "poison")
+    ghoul_paralysis(actor, target, hit.ancestry if hit else "", con, events)
+    mimic_adhesive(actor, target, events)
+    if target.current_hp > 0:
+        gaze(actor, target, con, events)
+        trip(actor, target, _hero_save(session, target, "strength", "")[0], events)
+        latch(actor, target, events)
+        corrode(actor, target, worn_armor(hit) if hit else "", events)
+    poison_bite(actor, target, con, twice, events)
+    chilling_touch(actor, target, events)
 
 
 HIDE_DC = 15  # 2024 rules: the Hide action is a DC 15 Stealth check
@@ -3862,14 +4154,20 @@ BREATH_DC = 15
 # Area attacks some foes open with: damage, save DC, recharge on a d6 (None: once a fight), what it
 # looks like, and optionally who it reaches ("front": a line down the front rank) and what lingers.
 BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
-    "young_dragon": ("8d6", BREATH_DC, 5, "breathes fire over the party", None, None),
-    "adult_dragon": ("14d6", 19, 5, "breathes a roaring torrent of fire", None, None),
-    "young_white_dragon": ("7d6", 14, 5, "breathes a blast of freezing cold", None, None),
-    "young_blue_dragon": ("8d6", BREATH_DC, 5, "breathes a line of lightning", "front", None),
-    "young_green_dragon": ("8d6", 14, 5, "breathes a cloud of poison", None, "poisoned"),
-    "young_black_dragon": ("7d6", 14, 5, "breathes a line of acid", "front", None),
-    "mage": ("6d6", 14, None, "hurls a fireball into the party", None, None),
+    "young_dragon": ("16d6", 17, 5, "breathes fire over the party", None, None),
+    "adult_dragon": ("18d6", 21, 5, "breathes a roaring torrent of fire", None, None),
+    "young_white_dragon": ("10d8", 15, 5, "breathes a blast of freezing cold", None, None),
+    "young_blue_dragon": ("10d10", 16, 5, "breathes a line of lightning", "front", None),
+    "young_green_dragon": ("12d6", 14, 5, "breathes a cloud of poison", None, "poisoned"),
+    "young_black_dragon": ("11d8", 14, 5, "breathes a line of acid", "front", None),
+    "mage": ("8d6", 14, None, "hurls a fireball into the party", None, None),
     "hell_hound": ("6d6", 12, 5, "breathes a gout of fire", None, None),
+    **{
+        key: (dice, dc, recharge, verb, reach, None)
+        for key, monster in MONSTERS.items()
+        if monster.blast
+        for dice, dc, recharge, verb, _element, reach in (monster.blast,)
+    },
 }
 
 
@@ -3882,6 +4180,7 @@ BLAST_ELEMENT = {
     "young_black_dragon": "acid",
     "mage": "fire",
     "hell_hound": "fire",
+    **{key: monster.blast[4] for key, monster in MONSTERS.items() if monster.blast},
 }
 
 
@@ -4063,11 +4362,14 @@ def companion_heals(
     return True
 
 
+DRAINERS = keys_where("drains") | {"wight", "specter"}
+
+
 def life_drain(
     session: Session, actor: Combatant, target: Combatant, damage: int, events: list[str]
 ) -> None:
     """A wight's or specter's blow also lowers the victim's hit point maximum until a long rest."""
-    if enemy_key(actor) not in {"wight", "specter"} or damage <= 0 or target.side != "party":
+    if enemy_key(actor) not in DRAINERS or damage <= 0 or target.side != "party":
         return
     drained = min(damage, target.max_hp - 1)
     if subclass_of(target.resources_json) == "bear" and "raging" in _conditions(target):
@@ -4093,6 +4395,32 @@ def life_drain(
     )
 
 
+def _typed(
+    session: Session,
+    actor: Combatant,
+    target: Combatant,
+    damage: int,
+    action_id: str,
+    events: list[str],
+) -> int:
+    """A hero's damage after the foe's immunities, resistances and weaknesses."""
+    if target.side != "enemy" or actor.side != "party":
+        return damage
+    character = session.get(Character, actor.character_id) if actor.character_id else None
+    types = blow_types(action_id, character, beast="wild_shape" in _conditions(actor))
+    through, verdict = temper(enemy_key(target), damage, types)
+    if verdict:
+        events.append(temper_line(target.name, types, verdict))
+    return through
+
+
+def _party_courage(session: Session, heroes: Sequence[Combatant]) -> bool:
+    from dndllm26.game.harm import _courage
+
+    found = [session.get(Character, item.character_id) for item in heroes if item.character_id]
+    return _courage([character for character in found if character])
+
+
 def _after_resistance(target: Combatant, damage: int) -> int:
     """A raging barbarian shrugs off half of every weapon blow."""
     return damage // 2 if "raging" in _conditions(target) else damage
@@ -4109,6 +4437,8 @@ def _effective_defense(combatant: Combatant) -> int:
         defense += SHIELD_SPELL_AC
     if EXPOSED_DEFENSE.intersection(conditions):
         defense -= 2
+    if "corroded" in conditions:
+        defense -= 1
     return max(1, defense)
 
 
@@ -4343,7 +4673,7 @@ def potions_in_pack(character: Character, *, greater: bool = False) -> tuple[str
     return ("potion of greater healing" if greater else "healing potion"), 0
 
 
-FEARLESS = frozenset(
+FEARLESS = keys_where("fearless") | frozenset(
     {
         "skeleton",
         "zombie",
@@ -4662,48 +4992,53 @@ def _recover_party(session: Session, encounter: Encounter, events: list[str], re
     events.append(reason)
 
 
-ENEMY_COSTS = {  # how much of the party's level budget each foe takes
-    "ogre": 6,
-    "dire_wolf": 3,
-    "giant_spider": 3,
-    "specter": 3,
-    "shadow": 2,
-    "brown_bear": 3,
+# How much of the party's level budget each foe takes, by challenge rating: 1/4 and under 1,
+# 1/2 and 1 cost 2, CR 2 4, CR 3 5, CR 4 7, CR 5 9, CR 6 10, CR 10 15, CR 17 20. One foe whose
+# cost equals the party's levels is a hard fight, as the encounter tables have it.
+ENEMY_COSTS = {
+    "ogre": 4,
     "boar": 1,
+    "dire_wolf": 2,
+    "giant_spider": 2,
+    "specter": 2,
+    "shadow": 2,
+    "brown_bear": 2,
     "lizardfolk": 2,
-    "hell_hound": 6,
-    "manticore": 6,
+    "hell_hound": 5,
+    "manticore": 5,
     "wyvern": 10,
-    "gelatinous_cube": 7,
-    "basilisk": 6,
+    "gelatinous_cube": 4,
+    "basilisk": 5,
     "giant_scorpion": 5,
-    "bugbear": 3,
+    "bugbear": 2,
     "thug": 2,
-    "zombie": 2,
-    "owlbear": 6,
-    "wight": 5,
-    "troll": 9,
-    "hill_giant": 10,
-    "young_dragon": 14,
-    "fire_giant": 16,
-    "adult_dragon": 20,
-    "young_white_dragon": 12,
-    "young_blue_dragon": 14,
-    "young_green_dragon": 14,
-    "young_black_dragon": 13,
+    "orc": 2,
+    "hobgoblin": 2,
     "gnoll": 2,
     "ghoul": 2,
     "harpy": 2,
+    "owlbear": 5,
+    "minotaur": 5,
+    "wight": 5,
     "veteran": 5,
+    "werewolf": 5,
     "gargoyle": 4,
     "mimic": 4,
-    "minotaur": 6,
-    "werewolf": 5,
-    "vampire_spawn": 9,  # CR 5 with regeneration and life drain, like a troll
     "bandit_captain": 4,
-    "ettin": 8,  # CR 4: two heads, two attacks
-    "mage": 4,
-    "priest": 2,
+    "priest": 4,
+    "ettin": 7,
+    "troll": 9,
+    "hill_giant": 9,
+    "vampire_spawn": 9,
+    "mage": 10,
+    "young_white_dragon": 10,
+    "young_black_dragon": 11,
+    "young_green_dragon": 12,
+    "young_blue_dragon": 14,
+    "fire_giant": 14,
+    "young_dragon": 15,
+    "adult_dragon": 20,
+    **{key: monster.cost for key, monster in MONSTERS.items()},
 }
 
 
@@ -4719,20 +5054,49 @@ def fight_danger(enemy_keys: Sequence[str], party_levels: Sequence[int]) -> str:
     return "Deadly"
 
 
-def balanced_enemy_keys(session: Session, campaign_id: int, enemy_keys: Sequence[str]) -> list[str]:
+# For a party too green even for the least of its kind.
+LESSER_KIN = {
+    "dragon": "kobold",
+    "ooze": "giant_rat",
+    "plant": "giant_centipede",
+    "monstrosity": "stirge",
+    "elemental": "flying_sword",
+}
+
+
+def stand_in(key: str, budget: int) -> str:
+    """The strongest monster of the same kind that the party can afford to meet."""
+    kin = [
+        other
+        for other in ENEMIES
+        if kind_of(other) == kind_of(key) and ENEMY_COSTS.get(other, 1) <= budget
+    ]
+    if not kin:
+        return LESSER_KIN.get(kind_of(key), "bandit")
+    return max(kin, key=lambda other: ENEMY_COSTS.get(other, 1))
+
+
+def balanced_enemy_keys(
+    session: Session, campaign_id: int, enemy_keys: Sequence[str], *, picked: bool = False
+) -> list[str]:
+    """The foes that take the field: as many as the party's level budget allows. A foe the
+    player chose to fight is always there as itself (true style); one the GM springs on them
+    is, at worst, a lesser one of its kind."""
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     budget = max(1, sum(character.level for character in characters))
     limit = 2 if len(characters) == 1 else 4
+    known = [key for key in enemy_keys if key in ENEMIES]
     chosen: list[str] = []
     spent = 0
-    for key in enemy_keys:
-        if key not in ENEMIES or len(chosen) >= limit:
-            continue
+    for key in known:
         cost = ENEMY_COSTS.get(key, 1)
-        if spent + cost <= budget:
+        itself = picked and style.is_true() and not chosen
+        if len(chosen) < limit and (itself or spent + cost <= budget):
             chosen.append(key)
             spent += cost
-    return chosen or ["bandit"]
+    if chosen:
+        return chosen
+    return [stand_in(known[0], budget)] if known else ["bandit"]
 
 
 def hit_line(actor: str, target: str, damage: int) -> str:

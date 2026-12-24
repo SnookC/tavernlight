@@ -3,6 +3,8 @@ paladins smite big foes, and casters open on a crowd with their biggest area spe
 
 from __future__ import annotations
 
+import pytest
+
 import json
 
 from sqlmodel import Session, select
@@ -11,6 +13,14 @@ from dndllm26.db.models import Character, Combatant
 from dndllm26.game.catalog import normalise_resources
 from dndllm26.game.combat import companion_tactics, paladin_smite, start_encounter
 from tests.game.party import make_party
+
+
+@pytest.fixture(autouse=True)
+def _hero_goes_first(monkeypatch) -> None:
+    """These look at a companion's first turn, so nobody acts before the hero."""
+    from dndllm26.game import combat
+
+    monkeypatch.setattr(combat, "hero_initiative", lambda *a, **k: 99)
 
 
 class Fours:

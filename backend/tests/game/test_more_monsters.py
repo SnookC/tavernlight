@@ -12,10 +12,10 @@ from dndllm26.game.combat import (
     ENEMY_COSTS,
     FEARLESS,
     _enemy_template,
-    basilisk_gaze,
     dragon_breath,
+    gaze,
     mimic_adhesive,
-    venom,
+    toxin_damage,
 )
 from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL
 from dndllm26.game.loot import GREAT_FOES
@@ -70,15 +70,13 @@ def test_a_hell_hound_breathes_fire() -> None:
     assert hero.current_hp == 40 - 18 and any("fire" in e for e in events)
 
 
-def test_stings_and_bites_poison() -> None:
+def test_stings_and_bites_carry_venom() -> None:
     for key in ("wyvern", "giant_scorpion", "giant_spider"):
-        hero = _c("Hero", side="party")
         events: list[str] = []
-        venom(_c(key), hero, events)
-        assert "poisoned" in _conds(hero) and events
-    hero = _c("Hero", side="party")
-    venom(_c("orc"), hero, [])
-    assert "poisoned" not in _conds(hero)
+        dice = Rolls(1, *[4] * 7)
+        assert toxin_damage(_c(key), _c("Hero", side="party"), 0, False, events, dice=dice) > 0
+        assert events
+    assert toxin_damage(_c("orc"), _c("Hero", side="party"), 0, False, [], dice=Rolls(1)) == 0
 
 
 def test_a_gelatinous_cube_engulfs_what_it_hits() -> None:
@@ -91,7 +89,7 @@ def test_a_gelatinous_cube_engulfs_what_it_hits() -> None:
 def test_a_basilisks_gaze_stiffens_those_who_fail() -> None:
     caught, steady = _c("Hero", side="party"), _c("Friend", side="party")
     events: list[str] = []
-    assert basilisk_gaze(_c("basilisk"), caught, 0, events, dice=Rolls(3)) is True
-    assert basilisk_gaze(_c("basilisk"), steady, 0, events, dice=Rolls(15)) is False
+    assert gaze(_c("basilisk"), caught, 0, events, dice=Rolls(3)) is True
+    assert gaze(_c("basilisk"), steady, 0, events, dice=Rolls(15)) is False
     assert "restrained" in _conds(caught) and "restrained" not in _conds(steady)
-    assert basilisk_gaze(_c("orc"), _c("X", side="party"), 0, [], dice=Rolls(1)) is False
+    assert gaze(_c("orc"), _c("X", side="party"), 0, [], dice=Rolls(1)) is False

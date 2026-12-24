@@ -302,6 +302,7 @@ async def stream_action(
                         combat.enemy_keys,
                         combat.display_names,
                         opening_events,
+                        picked=combat.trigger == "player_commitment",
                     )
                     add_event(
                         session,

@@ -40,7 +40,7 @@ def test_both_are_complete_undead() -> None:
 
 def test_names() -> None:
     assert _enemy_template("Specter") == "specter"
-    assert _enemy_template("a wailing ghost") == "specter"
+    assert _enemy_template("a wailing spirit") == "specter"
     assert _enemy_template("Spectre") == "specter"
     assert _enemy_template("Shadow") == "shadow"
     assert _enemy_template("Shadows") == "shadow"

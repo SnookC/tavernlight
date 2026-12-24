@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.magic_items import TREASURE
+from dndllm26.game.monsters import MONSTERS, keys_where
 from dndllm26.game.scrolls import SCROLL_CARRIERS, SCROLLS, scroll_name
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
@@ -66,8 +67,9 @@ LOOT: dict[str, tuple[str, str, int] | None] = {
     "young_blue_dragon": ("6d6", "gp", 10),
     "young_green_dragon": ("6d6", "gp", 10),
     "young_black_dragon": ("6d6", "gp", 10),
+    **{key: monster.loot for key, monster in MONSTERS.items()},
 }
-PEOPLE = frozenset(
+PEOPLE = keys_where("people") | frozenset(
     {
         "bandit",
         "bugbear",
@@ -87,7 +89,7 @@ PEOPLE = frozenset(
 POTION = "healing potion"
 GREATER_POTION = "potion of greater healing"
 # Foes who may carry a magic item (1 in 6; a dragon's hoard always holds one).
-GREAT_FOES = frozenset(
+GREAT_FOES = keys_where("great") | frozenset(
     {
         "troll",
         "hill_giant",
@@ -125,7 +127,7 @@ def roll_loot(enemy_keys: Iterable[str], dice: RandomSource | None = None) -> li
     if any(key in PEOPLE for key in keys) and roll_formula("1d6", random_source=dice).total == 6:
         found.append(POTION)
     great = [key for key in keys if key in GREAT_FOES]
-    hoard = any(key.startswith("young_") and key.endswith("dragon") for key in great)
+    hoard = any(key.endswith("_dragon") for key in great)
     if great and (hoard or roll_formula("1d6", random_source=dice).total == 6):
         found.append(TREASURE[roll_formula(f"1d{len(TREASURE)}", random_source=dice).total - 1])
     if great and roll_formula("1d6", random_source=dice).total >= 5:

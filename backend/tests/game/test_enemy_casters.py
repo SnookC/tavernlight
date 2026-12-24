@@ -41,7 +41,7 @@ def test_the_casters_are_full_monsters() -> None:
     assert _enemy_template("Evil Wizard") == "mage"
     assert _enemy_template("the Necromancer") == "mage"
     assert _enemy_template("Priest of Bane") == "priest"
-    assert _enemy_template("acolyte") == "priest"
+    assert _enemy_template("acolyte") == "cultist"
 
 
 def test_a_mage_throws_one_fireball_per_fight() -> None:
@@ -49,9 +49,9 @@ def test_a_mage_throws_one_fireball_per_fight() -> None:
     hero = _c("hero", side="party", hp=40, dexterity_modifier=2)
     friend = _c("friend", side="party", hp=40)
     events: list[str] = []
-    # hero saves (13+2 >= 14), friend fails (3); 6d6 all 3s = 18
-    assert dragon_breath(mage, [hero, friend], events, dice=Rolls(13, 3, *[3] * 6)) is True
-    assert friend.current_hp == 22 and hero.current_hp == 31
+    # hero saves (13+2 >= 14), friend fails (3); 8d6 all 3s = 24
+    assert dragon_breath(mage, [hero, friend], events, dice=Rolls(13, 3, *[3] * 8)) is True
+    assert friend.current_hp == 16 and hero.current_hp == 28
     assert any("fireball" in e for e in events)
     assert dragon_breath(mage, [hero, friend], [], dice=Rolls(6, 6, 6)) is False  # spent
 
@@ -82,7 +82,7 @@ def test_mixed_groups_get_clear_names(engine) -> None:
     with Session(engine) as session:
         campaign_id = make_party(session, companions=1)  # a party of two may face four foes
         hero = protagonist(session, campaign_id)
-        hero.level = 6
+        hero.level = 8
         session.add(hero)
         session.commit()
         encounter = start_encounter(session, campaign_id, ["priest", "orc", "orc"])

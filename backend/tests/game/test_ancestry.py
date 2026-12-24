@@ -85,10 +85,10 @@ def test_a_tiefling_takes_half_from_fire_breath(engine) -> None:
                       current_hp=80, armor_class=12,
                       resources_json=json.dumps({"dex_save": {"bonus": 0}}))  # fmt: skip
     events: list[str] = []
-    # Both fail their saves (2s), then 8d6 of 3s = 24.
-    assert dragon_breath(dragon, [tiefling, human], events, dice=Rolls(2, 2, *[3] * 8))
-    assert human.current_hp == 80 - 24
-    assert tiefling.current_hp == 80 - 12
+    # Both fail their saves (2s), then 16d6 of 3s = 48.
+    assert dragon_breath(dragon, [tiefling, human], events, dice=Rolls(2, 2, *[3] * 16))
+    assert human.current_hp == 80 - 48
+    assert tiefling.current_hp == 80 - 24
     assert "resists" in events[-1]
 
 

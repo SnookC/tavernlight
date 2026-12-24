@@ -36,3 +36,18 @@ def engine(settings: Settings) -> Iterator[Engine]:
         yield database_engine
     finally:
         database_engine.dispose()
+
+
+# Fights in the tests open with the hero, so luck with initiative can't end one early. Tests about
+# who goes first use the real rolls: mark them `@pytest.mark.real_initiative`.
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line("markers", "real_initiative: roll initiative for real")
+
+
+@pytest.fixture(autouse=True)
+def _heroes_go_first(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    if request.node.get_closest_marker("real_initiative"):
+        return
+    from dndllm26.game import combat
+
+    monkeypatch.setattr(combat, "hero_initiative", lambda *_args, **_kwargs: 99)

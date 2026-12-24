@@ -53,14 +53,14 @@ def test_a_dragon_breathes_fire_over_the_party_then_must_recharge() -> None:
     hero = _c("hero", side="party", hp=60, dexterity_modifier=2)
     friend = _c("friend", side="party", hp=60, dexterity_modifier=0)
     events: list[str] = []
-    # breath ready; hero saves (18+2), friend fails (3+0); damage 8d6 all 3s = 24
-    assert dragon_breath(dragon, [hero, friend], events, dice=Rolls(18, 3, *[3] * 8)) is True
-    assert friend.current_hp == 36 and hero.current_hp == 48
+    # breath ready; hero saves (18+2), friend fails (3+0); damage 16d6 all 3s = 48
+    assert dragon_breath(dragon, [hero, friend], events, dice=Rolls(18, 3, *[3] * 16)) is True
+    assert friend.current_hp == 12 and hero.current_hp == 36
     assert any("breathes" in e for e in events)
     # next turn: recharge roll 4 fails, so no breath
     assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(4)) is False
     # recharge on a 6
-    assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(6, 20, 20, *[1] * 8)) is True
+    assert dragon_breath(dragon, [hero, friend], [], dice=Rolls(6, 20, 20, *[1] * 16)) is True
 
 
 def test_a_wights_touch_drains_life_until_a_long_rest(engine) -> None:

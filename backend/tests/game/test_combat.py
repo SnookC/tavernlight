@@ -293,6 +293,7 @@ def test_encounter_preserves_named_npc_identity(engine) -> None:
         assert enemies[0]["name"] == "Captain Rusk"
 
 
+@pytest.mark.real_initiative
 def test_encounter_resolves_enemies_ahead_of_hero_in_initiative(engine, monkeypatch) -> None:
     rolls = iter((1, 20))
 
@@ -354,7 +355,7 @@ def test_fights_say_how_dangerous_they_look() -> None:
     from dndllm26.game.combat import fight_danger
 
     assert fight_danger(["goblin"], [5, 5]) == "Easy"
-    assert fight_danger(["orc", "orc", "orc", "orc", "orc", "orc"], [5, 5]) == "Fair"
+    assert fight_danger(["orc", "orc", "orc"], [5, 5]) == "Fair"
     assert fight_danger(["troll"], [5, 5]) == "Hard"
     assert fight_danger(["young_dragon"], [5, 5]) == "Deadly"
 
