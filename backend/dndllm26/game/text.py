@@ -317,7 +317,15 @@ _HARMLESS_SHOT = re.compile(
 )
 
 
+_MADE_OF = re.compile(
+    r"\b(?:stone|rock|ice|tree|iron|chain|torch)[- ]?"
+    r"(?:giants?|golems?|elementals?|devils?|trolls?|wol(?:f|ves)|worms?|folk|dragons?|"
+    r"drakes?|statues?|m[ae]n|wom[ae]n|bearers?|spiders?)\b",
+    re.IGNORECASE,
+)
+
+
 def harmless_strike(action: str) -> bool:
     """True when the move hits a thing, not a creature ("I strike a match", "I kick the door")."""
-    text = action or ""
+    text = _MADE_OF.sub("creature", action or "")  # a stone giant is no stone
     return bool(_HARMLESS_STRIKE.search(text) or _HARMLESS_SHOT.search(text))

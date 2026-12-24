@@ -102,3 +102,16 @@ def test_the_foe_you_name_is_the_foe_you_fight(said, model, key, name) -> None:
     assert found.enemy_keys == (key,) and found.display_names == (name,)
     alone = assess_combat(said)
     assert alone.display_names == (name,)
+
+
+def test_no_monster_is_mistaken_for_scenery() -> None:
+    from dndllm26.game.catalog import ENEMIES
+    from dndllm26.game.fate import PLURAL
+    from dndllm26.game.text import harmless_strike
+
+    for key, stats in ENEMIES.items():
+        for name in (stats["name"], PLURAL[key]):
+            assert not harmless_strike(f"I attack the {name}"), name
+            assert not harmless_strike(f"I shoot an arrow at the {name}"), name
+    for thing in ("I kick the stone wall", "I strike a match", "I hit the rock", "I punch the ice"):
+        assert harmless_strike(thing), thing
