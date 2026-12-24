@@ -237,6 +237,8 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
     if not 1 <= quantity <= MAX_QUANTITY:
         raise ValidationError(f"Buy between 1 and {MAX_QUANTITY} at a time.")
     name, price, _shelf, bundle = entry
+    if name in SERVICES:
+        price *= _travellers(session, campaign_id)  # lodging is per person, as in the book
     cost = price * quantity
     if cost > purse_copper(character):
         raise ConflictError(
@@ -259,6 +261,13 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
     _refresh_armour(session, campaign_id, name)
     session.commit()
     return line
+
+
+def _travellers(session: Session, campaign_id: int) -> int:
+    party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
+    return max(
+        1, sum(1 for member in party if member.current_hp > 0 or member.role == "protagonist")
+    )
 
 
 def _rent_room(session: Session, campaign_id: int, character: Character, price: int) -> str:
@@ -402,14 +411,15 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "untrained": untrained_goods(character),
             }
         )
+    travellers = _travellers(session, campaign_id)
     return {
         "open": open_now,
         "reason": why or None,
         "stock": [
             {
                 "item": name,
-                "price": price_text(price),
-                "price_cp": price,
+                "price": price_text(price * (travellers if name in SERVICES else 1)),
+                "price_cp": price * (travellers if name in SERVICES else 1),
                 "shelf": shelf,
                 "bundle": bundle,
                 "available": (open_now and name not in SERVICES)

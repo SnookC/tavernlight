@@ -10,7 +10,15 @@ from sqlmodel import Session, select
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn, WorldState
 from dndllm26.game.clock import advance_clock
-from dndllm26.game.market import buy, market_view, price_text, purse_text, sell, stocked
+from dndllm26.game.market import (
+    buy,
+    market_view,
+    price_text,
+    purse_copper,
+    purse_text,
+    sell,
+    stocked,
+)
 from tests.game.party import make_party, protagonist
 
 
@@ -196,3 +204,17 @@ def test_the_market_says_what_a_hero_is_not_trained_for(engine) -> None:
         session.commit()
         mine = next(h for h in market_view(session, cid)["heroes"] if h["id"] == hero.id)
         assert mine["untrained"] == []
+
+
+def test_a_room_costs_five_silver_for_each_traveller(engine) -> None:
+    """The book's modest lodging is 5 sp a night per person: a party of two pays 1 gp."""
+    with Session(engine) as session:
+        cid = make_party(session, companions=1)
+        hero = protagonist(session, cid)
+        hero.inventory_json = json.dumps(["2 gp"])
+        session.add(hero)
+        session.commit()
+        line = buy(session, cid, hero.id, "a room at the inn")
+        assert "(1 gp)" in line, line
+        session.refresh(hero)
+        assert purse_copper(hero) == 100

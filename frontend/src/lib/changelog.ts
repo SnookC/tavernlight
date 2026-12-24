@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.98.2",
+    title: "Lodging by the book",
+    items: [
+      "A room at the inn now costs 5 sp per traveller, the Player's Handbook's modest lodging, instead of 5 sp for the whole party. Alone, Mira still pays 5 sp. The Market shows the price for your party."
+    ]
+  },
+  {
     version: "0.98.1",
     title: "Save cantrips by the book",
     items: [
