@@ -88,6 +88,10 @@ def test_a_step_of_a_quest_is_not_a_quest_of_its_own(engine) -> None:
     song = Quest(campaign_id=1, title="A Song for a Hard Man", status="active", milestone_reward=0,
                  objective="They say I ran at Harrow Bridge. Find me somebody who was there.")  # fmt: skip
     assert _a_step_of(song, "Find Old Man Harrow", "Speak with Old Man Harrow about Harrow Bridge.")
+    cellar = Quest(campaign_id=1, title="Something in the Cellar", status="active",
+                   milestone_reward=1, objective="Wenna Hale pays 35 gp when it's gone.")  # fmt: skip
+    noises = ("Cellar Investigation", "Look into the strange noises.")
+    assert _a_step_of(cellar, *noises, job=True) and not _a_step_of(cellar, *noises)
     assert not _a_step_of(song, "Rescue Sildar", "Free Sildar from the goblins.")
     with Session(engine) as session:
         cid = _ready(session)

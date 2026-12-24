@@ -512,3 +512,45 @@ def test_a_talk_is_not_held_for_the_player() -> None:
         'The smith wipes his hands. "How much?" you ask. "Five gold," he says, and waits for it.'
     )
     assert "Five gold" in leave_to_player(haggle, "I look at the axe.")
+
+
+def test_a_decision_is_the_player_s_even_when_the_move_has_a_to_in_it() -> None:
+    told = (
+        "A small creature scurries back into the darkness, quick and erratic. You decide to stay "
+        "hidden and observe, waiting for it to come back."
+    )
+    kept = leave_to_player(told, "I sneak into the narrow passage to see what lives there.")
+    assert kept.endswith("quick and erratic.")
+    assert leave_to_player(told, "I decide what is best and wait.") == told
+
+
+def test_the_first_shot_is_rolled_not_told() -> None:
+    from dndllm26.game.prompts import before_the_first_blow, combat_transition_violations
+
+    told = (
+        "You raise your shortbow, aiming carefully at the darkened passage. As you release the "
+        "arrow, it whizzes through the air, but the creature is already darting away. The arrow "
+        "strikes the wall with a dull thud, and the creature vanishes into the deeper darkness."
+    )
+    assert combat_transition_violations(told)
+    assert before_the_first_blow(told) == (
+        "You raise your shortbow, aiming carefully at the darkened passage."
+    )
+    assert before_the_first_blow("The arrow strikes the wall. You curse.") == ""
+
+
+def test_the_coins_you_pay_do_not_come_back() -> None:
+    from dndllm26.game.coins import without_echo
+
+    assert without_echo(["gold coins", "map"], ["5 gold pieces"]) == ["map"]
+    assert without_echo(["3 sp"], ["1 gp"]) == ["3 sp"]  # change
+    assert without_echo(["gold coins"], ["silver dagger"]) == ["gold coins"]  # a sale
+
+
+def test_the_gm_does_not_carry_the_hero_out() -> None:
+    told = (
+        "You search the passage but find nothing of value. The silence is eerie, and you feel uneasy "
+        "as you leave the passage and return to the wine cellar."
+    )
+    move = "I search the passage. Is there anything worth money down here?"
+    assert leave_to_player(told, move) == "You search the passage but find nothing of value."

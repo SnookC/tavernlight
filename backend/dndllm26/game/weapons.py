@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character
@@ -93,6 +93,16 @@ def main_entry(character: Character) -> str:
         if parsed and base_name(parsed[0]) in WEAPON_DICE:
             return parsed[0]
     return ""
+
+
+def weapon_in_hand(session: Session, campaign_id: int) -> str:
+    """What the storyteller should see the hero swing: not an arrow when it's a rapier."""
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    return main_entry(hero) if hero else ""
 
 
 def _has_shield(pack: list) -> bool:

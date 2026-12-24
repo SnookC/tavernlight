@@ -35,6 +35,7 @@ from dndllm26.game.coins import (
     count_coins,
     settle_payments,
     still_haggling,
+    without_echo,
     without_promises,
 )
 from dndllm26.game.dice import RandomSource
@@ -699,6 +700,7 @@ def _apply_inventory(
         given_up = without_promises(world_update.items_lost, dm_text)
         if still_haggling(gained, dm_text):
             given_up = [item for item in given_up if _coin(item) is not None]
+        gained = without_echo(gained, world_update.items_lost, dm_text)
         gained, counted = count_coins(
             without_promises(gained, dm_text),
             dm_text,
@@ -763,8 +765,10 @@ def _words(text: str) -> set[str]:
     return {word.removesuffix("s") for word in found} - _LITTLE
 
 
-def _a_step_of(quest: Quest, title: str, objective: str) -> bool:
+def _a_step_of(quest: Quest, title: str, objective: str, *, job: bool = False) -> bool:
     """ "Find Old Man Harrow" is a step of the job about Harrow Bridge, not a quest of its own."""
+    if job and _words(title) & _words(quest.title):  # "Cellar Investigation", for the cellar job
+        return True
     return len(_words(f"{title} {objective}") & _words(f"{quest.title} {quest.objective}")) >= 2
 
 
@@ -870,7 +874,13 @@ def _track_quests(
             add_event(session, campaign_id, "quest_failed", {"title": lost.title})
             active = [quest for quest in active if quest.id != lost.id]
     title = world_update.quest_started.strip()
-    if title and any(_a_step_of(one, title, world_update.quest_objective) for one in active):
+    from dndllm26.game.jobs import open_jobs
+
+    jobs = {str(job["title"]) for job in open_jobs(session, campaign_id)}
+    if title and any(
+        _a_step_of(one, title, world_update.quest_objective, job=one.title in jobs)
+        for one in active
+    ):
         title = ""
     if (
         title

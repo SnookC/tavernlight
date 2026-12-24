@@ -37,14 +37,18 @@ from dndllm26.game.prompts import (
     build_combat_transition_retry_messages,
     build_lore_query,
     build_roll_resolution_prompt,
+    before_the_first_blow,
     combat_transition_violations,
+    build_fight_beat_prompt,
     ground_combat_narration,
+    turn_goes_on,
     safe_combat_transition,
     safe_second_person_narration,
 )
 from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
 from dndllm26.game.text import leave_to_player, trim_dm_text
-from dndllm26.game.world import analyse_world_update
+from dndllm26.game.weapons import weapon_in_hand
+from dndllm26.game.world import analyse_world_update, nothing_changed
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/campaigns/{campaign_id}", tags=["play"])
@@ -168,6 +172,8 @@ async def stream_action(
                 violations = combat_transition_violations(source)
                 if not violations:
                     return source
+                if prefix := before_the_first_blow(source):
+                    return prefix
                 retry_system, retry_prompt = build_combat_transition_retry_messages(
                     source,
                     violations,
@@ -426,8 +432,10 @@ async def resolve_roll_stream(
                 updated_encounter = (
                     encounter_detail(session, campaign_id) if combat_events else None
                 )
+                wields = weapon_in_hand(session, campaign_id) if combat_events else ""
+            fighting = bool(updated_encounter and updated_encounter["status"] == "active")
             lore = []
-            if preparation.context.lore_documents:
+            if preparation.context.lore_documents and not fighting:
                 try:
                     lore = await resources.rag.search(
                         build_lore_query(
@@ -457,59 +465,65 @@ async def resolve_roll_stream(
             narrative_combat_events = tuple(
                 safe_second_person_narration(event, hero_name) for event in combat_events
             )
-            system, prompt = build_roll_resolution_prompt(
-                preparation.context,
-                preparation.pending_roll,
-                preparation.dice_roll,
-                lore,
-                narrative_combat_events,
-                resources.narration_style,
-                fight=str(updated_encounter["status"]) if updated_encounter else "",
-            )
+            style = resources.narration_style
+            if fighting and updated_encounter:
+                style = "beat"
+                system, prompt = build_fight_beat_prompt(
+                    preparation.context, narrative_combat_events, updated_encounter, wields
+                )
+            else:
+                system, prompt = build_roll_resolution_prompt(
+                    preparation.context,
+                    preparation.pending_roll,
+                    preparation.dice_roll,
+                    lore,
+                    narrative_combat_events,
+                    resources.narration_style,
+                    fight=str(updated_encounter["status"]) if updated_encounter else "",
+                    wields=wields,
+                )
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
-            async for fragment in bounded_narration(
-                resources.models, system, prompt, narration_style=resources.narration_style
-            ):
-                parts.append(fragment)
-                if not combat_events:
-                    yield emitter.emit("narration_delta", {"content": fragment})
+            if not (fighting and turn_goes_on(narrative_combat_events)):
+                async for fragment in bounded_narration(
+                    resources.models, system, prompt, narration_style=style
+                ):
+                    parts.append(fragment)
+                    if not combat_events:
+                        yield emitter.emit("narration_delta", {"content": fragment})
             dm_text = trim_dm_text("".join(parts))
-            if not dm_text:
+            if not dm_text and not fighting:
                 raise ModelResponseError("The narrator returned no playable text.")
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
             identity_changed = corrected != dm_text
             dm_text = corrected
-            grounded = (
-                ground_combat_narration(preparation.context, dm_text, narrative_combat_events)
-                if combat_events
-                else dm_text
-            )
-            if grounded is None:
-                raise ModelResponseError(
-                    "The narrator did not preserve the authoritative combat outcome.",
-                    detail="The saved dice result and combat effects are unchanged; retry narration safely.",
+            if combat_events:
+                dm_text = ground_combat_narration(
+                    preparation.context, dm_text, narrative_combat_events
                 )
-            elif combat_events:
-                dm_text = grounded
                 yield emitter.emit("narration", {"content": dm_text})
             elif identity_changed:
                 yield emitter.emit("narration_replace", {"content": dm_text})
 
-            yield emitter.emit("phase", {"status": "utility_analyzing"})
-            world_update = await analyse_world_update(
-                resources.models,
-                dm_text,
-                preparation.context.world,
-                action=preparation.pending_roll.action_text,
-                authoritative_events=narrative_combat_events,
-                protagonist=hero_name,
-                party_names=tuple(character.name for character in preparation.context.characters),
-                adventure=preparation.context.adventure,
-                party=preparation.context.characters,
-                failed=preparation.dice_roll.outcome == "failure",
-            )
+            if fighting:  # the game keeps the books of a fight; the world waits for its end
+                world_update = nothing_changed(preparation.context.world)
+            else:
+                yield emitter.emit("phase", {"status": "utility_analyzing"})
+                world_update = await analyse_world_update(
+                    resources.models,
+                    dm_text,
+                    preparation.context.world,
+                    action=preparation.pending_roll.action_text,
+                    authoritative_events=narrative_combat_events,
+                    protagonist=hero_name,
+                    party_names=tuple(
+                        character.name for character in preparation.context.characters
+                    ),
+                    adventure=preparation.context.adventure,
+                    party=preparation.context.characters,
+                    failed=preparation.dice_roll.outcome == "failure",
+                )
             with Session(resources.engine) as session:
                 persist_narrative(
                     session,

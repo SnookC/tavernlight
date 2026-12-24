@@ -138,6 +138,14 @@ def without_promises(items: Sequence[str], text: str) -> list[str]:
     return [item for item in items if not ((coin := _coin(item)) and coin[1] in promised)]
 
 
+def without_echo(gained: Sequence[str], lost: Sequence[str], text: str = "") -> list[str]:
+    """ "He bites one of the coins": in a scene where the hero pays, coins nobody counted are the
+    hero's own, seen from the other side."""
+    if not any(_coin(item) for item in lost) or _CHEST.search(text):
+        return list(gained)
+    return [item for item in gained if (coin := _coin(item)) is None or coin[1] is not None]
+
+
 _YOU_HAND = re.compile(
     r"\byou (?:\w+ )?(?:hand|give|pass|slide|sell|trade|surrender|part with|let (?:him|her|them) have)\b",
     re.I,

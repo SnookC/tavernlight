@@ -1,4 +1,4 @@
 {
-  "version": "1.15.0",
-  "notes": "On the table: when somebody in the story names a price for your things, sell with one button or ask for more. The day moves on by itself, and fights start only when somebody really strikes."
+  "version": "1.16.0",
+  "notes": "Quick blades: a round of a fight now takes a few seconds, not twenty, and tells only what the dice did. Every other move is quicker too."
 }

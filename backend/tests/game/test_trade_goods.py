@@ -172,3 +172,22 @@ def test_traders_bring_word_of_other_markets(engine) -> None:
         _move(session, cid, "Neverwinter Market")
         said = {line.split(":")[0] for line in market_view(session, cid)["road"]}
         assert "Neverwinter Market" not in said
+
+
+def test_a_place_keeps_its_prices_whatever_the_story_calls_it(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero = _in_town(session, ["500 gp"], place="Grand Bazaar")
+        for place in ("Grand Bazaar", "Neverwinter Market"):
+            add_event(session, cid, "choices_updated", {"location": place, "choices": []})
+        session.commit()
+        bazaar = {name: lot.buy for name, lot in prices(session, cid).items()}
+        _move(session, cid, "The Grand Bazaar square")
+        assert {name: lot.buy for name, lot in prices(session, cid).items()} == bazaar
+        _move(session, cid, "Neverwinter docks")
+        neverwinter = {name: lot.buy for name, lot in prices(session, cid).items()}
+        assert neverwinter != bazaar
+        _move(session, cid, "market")  # of the last town
+        assert {name: lot.buy for name, lot in prices(session, cid).items()} == neverwinter
+        assert {line.split(":")[0] for line in market_view(session, cid)["road"]} <= {
+            "Grand Bazaar"
+        }

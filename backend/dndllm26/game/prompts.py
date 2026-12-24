@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import json
 import re
+from typing import Any
 
 from dndllm26.game.darkness import DARKVISION
 from dndllm26.game.text import MAX_DM_CHARS, MAX_DM_WORDS, trim_dm_text
@@ -147,6 +148,24 @@ def narration_system() -> str:
 _TRANSITION_OUTCOME_PATTERNS = (
     (
         re.compile(
+            r"\b(?:arrow|bolt|stone|dart|shot|blade|dagger|knife|spear|axe|sword|rapier|mace|blow|club|"
+            r"staff|flames?|fire|ray|missiles?)\b[^.!?]{0,60}\b(?:strikes?|finds?|sinks?|buries|bury|lands?|"
+            r"thuds?|clatters?|whizz\w*|whistles?|flies|sails?|glances?|bounces?|embeds?|pierces?|"
+            r"grazes?|bites?|slices?|cuts?)\b",
+            re.I,
+        ),
+        "a blow already struck",
+    ),
+    (
+        re.compile(
+            r"\b(?:vanish(?:es|ed)?|disappears?|flees|escapes|darts? away|slips? away|scurries away|"
+            r"runs? (?:off|away)|is gone|(?:is|stands?) empty(?: once)?)\b",
+            re.I,
+        ),
+        "the foe already gone",
+    ),
+    (
+        re.compile(
             r"\b(?:hits?|miss(?:es|ed)?|blocks?|parr(?:y|ies|ied)|dodges?|connects?)\b", re.I
         ),
         "resolved hit or defense",
@@ -196,6 +215,18 @@ def combat_transition_violations(text: str) -> tuple[str, ...]:
     return tuple(violations)
 
 
+def before_the_first_blow(text: str) -> str:
+    """The part of a scene up to the point where it tells how the first blow went, when that part
+    can stand alone; else ''. Saves asking the model a second time."""
+    kept: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(text.split())):
+        if combat_transition_violations(sentence):
+            break
+        kept.append(sentence)
+    prefix = trim_dm_text(" ".join(kept)) if kept else ""
+    return prefix if len(prefix.split()) >= 9 and prefix.count('"') % 2 == 0 else ""
+
+
 def safe_combat_transition(
     text: str,
     *,
@@ -216,7 +247,7 @@ def safe_combat_transition(
     opponents = ", ".join(opponent_names) or "the opponent"
     return (
         f"You close on {opponents} as weapons come ready. The space between you "
-        "vanishes, and the imminent clash silences everything else. Initiative decides who acts first."
+        "closes, and the imminent clash silences everything else. Initiative decides who acts first."
     )
 
 
@@ -1197,13 +1228,12 @@ def _record_notes(current: WorldSnapshot | None, adventure: AdventureSnapshot | 
         "with a verb: one direct, one that talks or looks into something, one careful or clever. "
         "Nothing they just did, no dice, no outcomes. Suggest talking only with someone actually "
         "present, never with the hero.",
-        "changed_hands": "every item or sum of money that really went from one owner to another in "
-        'this move, and who has it now: "hero", "someone else" or "gone" (used up, broken). A purchase '
-        "has two: the money, now with someone else, and the goods, now with the hero. Things handed to "
-        "the hero to carry, sell or keep safe are with the hero now. Write each with "
-        'its amount: "2 healing potions", "15 gold pieces", "silver dagger"; coins nobody counted are '
-        '"gold coins". Leave out what was only seen, shown, offered, asked about, or already the '
-        'hero\'s. Magic gear by its standard name: "+1 longsword", "cloak of protection". Usually empty.',
+        "hero_got": "what the hero really received in this move and has now, each with its amount: "
+        '"2 healing potions", "15 gold pieces"; coins nobody counted are "gold coins". Things handed '
+        "to the hero to carry or sell count. Not what was only seen, shown, offered or talked about. "
+        'Magic gear by its standard name: "+1 longsword", "cloak of protection". Usually empty.',
+        "hero_gave": "what really left the hero's hands in this move: money paid, things given, sold, "
+        "used up or stolen, each with its amount as told. Usually empty.",
         "facts": "new things worth remembering for the whole adventure, one short sentence each; no "
         "atmosphere; usually empty.",
         "resolved_facts": "facts from the list above that are over now, copied exactly.",
@@ -1336,6 +1366,7 @@ def build_roll_resolution_prompt(
     authoritative_events: Sequence[str] = (),
     narration_style: str = "balanced",
     fight: str = "",
+    wields: str = "",
 ) -> tuple[str, str]:
     skill = f" ({pending.skill})" if pending.skill else ""
     word_range = narration_guidance(narration_style, roll=True)
@@ -1362,7 +1393,7 @@ Relevant lore:
 Authoritative game-engine events (must be reflected exactly; never contradict these):
 {chr(10).join(f"- {event}" for event in authoritative_events) or "No additional mechanical events."}
 
-{FIGHT_OVER.get(fight, "")}
+{FIGHT_OVER.get(fight, "")}{f" The hero fought with the {wields}." if fight and wields else ""}
 Resolve the action as the Dungeon Master. The player already watched the dice land, so reflect
 the stored outcome in story terms and never state dice numbers, totals, modifiers or the DC. Your
 first sentence is something new: how it turns out, not the attempt told back. On success the hero
@@ -1382,6 +1413,51 @@ a bystander or known noncombat NPC. Output only complete in-world narration. Do 
 or options, explain the rules, or use placeholders.
 {_avoid_block(context)}""".strip()
     return narration_system(), user
+
+
+_TURN_GOES_ON = re.compile(r"\bstill ha(?:s|ve) (?:an|one more) action\b", re.I)
+
+
+def turn_goes_on(events: Sequence[str]) -> bool:
+    """Taking aim, hiding, a bonus action: the turn isn't over, so there is nothing to tell yet."""
+    return any(_TURN_GOES_ON.search(event) for event in events)
+
+
+def build_fight_beat_prompt(
+    context: CampaignContext, events: Sequence[str], encounter: Mapping[str, Any], wields: str = ""
+) -> tuple[str, str]:
+    """One exchange of blows, told in a sentence or two. The game has settled what happened; a short
+    question gets a quick answer, and leaves no room for blows nobody struck."""
+    hero = next((one for one in context.characters if one.role == "protagonist"), None)
+    standing = [one for one in encounter.get("combatants", []) if not one["defeated"]]
+    foes = ", ".join(one["name"] for one in standing if one["side"] == "enemy") or "the last foe"
+    friends = ", ".join(
+        one["name"]
+        for one in standing
+        if one["side"] == "party" and hero and one["name"] != hero.name
+    )
+    last = next((turn.content for turn in reversed(context.turns) if turn.speaker == "DM"), "")
+    last = last.rsplit("\n\n", 1)[-1][:400]
+    system = (
+        "You tell one beat of a fight in a tabletop roleplaying game to the player, in the second "
+        "person and present tense. Plain, vivid prose; no lists, no questions, no numbers."
+    )
+    who = f"a {hero.ancestry} {hero.character_class}" if hero else "the hero"
+    user = f"""
+Where: {context.world.current_location}{f", {context.world.weather}" if context.world.weather else ""}
+Tone: {context.tone}
+Fighting: you ({who}{f", {wields} in hand" if wields else ""}){f" with {friends}" if friends else ""} against {foes}.
+The beat before this one: {last or "the fight has just begun"}
+
+What happens now, exactly this and all of it:
+{chr(10).join(f"- {event}" for event in events)}
+
+Tell it in one or two sentences, 20 to 40 words in all: what it looks and sounds like. A miss stays a
+miss and draws no blood; a hit hurts only whoever it hit. Nobody else acts, nobody runs, hides,
+vanishes, arrives or gives up, and nothing more happens. Start in a new way each time, and don't
+repeat the words above.
+""".strip()
+    return system, user
 
 
 def combat_narration_is_grounded(
@@ -1418,20 +1494,22 @@ def ground_combat_narration(
     context: CampaignContext,
     narration: str,
     authoritative_events: Sequence[str],
-) -> str | None:
+) -> str:
     """Put the engine's exact combat lines first and keep the GM's prose as the story after them.
 
-    The model is not trusted to copy mechanics word for word, so the game writes them itself.
-    Returns None when the prose attacks someone the engine did not target.
+    The model is not trusted to copy mechanics word for word, so the game writes them itself. A
+    sentence that has somebody hurt whom the engine did not target is left out.
     """
     events = [" ".join(event.split()) for event in authoritative_events if event.strip()]
     prose = " ".join(narration.split())
     for event in events:
         prose = re.sub(re.escape(event), "", prose, flags=re.IGNORECASE)
-    prose = " ".join(prose.split())
     ledger = " ".join(events)
-    if prose and not combat_narration_is_grounded(context, f"{ledger} {prose}", events):
-        return None
+    prose = " ".join(
+        sentence
+        for sentence in re.split(r"(?<=[.!?])\s+", " ".join(prose.split()))
+        if sentence and combat_narration_is_grounded(context, f"{ledger} {sentence}", events)
+    )
     return f"{ledger}\n\n{prose}" if prose else ledger
 
 

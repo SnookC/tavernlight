@@ -92,7 +92,8 @@ _DECIDES = re.compile(
 # "Satisfied, you slip away unnoticed": leaving is the player's to say.
 _GOES_OFF = re.compile(
     r"\byou (?:\w+ly )?(?:slip|sneak|creep|steal|melt|back|hurry|walk|head|run|turn|retreat|withdraw|"
-    r"make your way|leave|return)\b(?: \w+){0,2}? (?:away|off|back|home|unnoticed|unseen|the way you came)\b",
+    r"make your way|leave|return)\b(?: \w+){0,2}? (?:away|off|back|home|unnoticed|unseen|the way you came)\b"
+    r"|\byou (?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30} and (?:return|head|go|walk|make)\b",
     re.I,
 )  # fmt: skip
 _WANTS_OFF = re.compile(
@@ -149,8 +150,11 @@ def leave_to_player(text: str, action: str) -> str:
 
     def decided(sentence: str) -> bool:
         found = _DECIDES.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
-        verb = found.group(0).split()[-1].casefold() if found else ""
         if found:
+            words = [
+                one for one in found.group(0).split() if one[-2:] != "ly" and one.lower() != "you"
+            ]
+            verb = max(words, key=len)
             return not re.search(rf"\b{re.escape(verb[:5])}", action, re.I)
         # Only when nobody answers in the same breath.
         return bool(_RETELLS.search(sentence)) and not re.search(r"[\"“,;]", sentence)

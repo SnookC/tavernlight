@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -70,6 +71,35 @@ def good_named(name: str) -> str:
     return _BY_NAME.get(_one(parsed[0] if parsed else name), "")
 
 
+# Words that say what kind of place it is, not which.
+_ANY_MARKET = frozenset(
+    "market marketplace bazaar fair docks dock harbor harbour port wharf warehouse square stalls "
+    "stall street quarter district central main town city old new eastern western northern southern "
+    "east west north south near outside inside at in of the and by busy crowded trading post house "
+    "company trader traders merchant merchants general store emporium provisions".split()
+)
+
+
+def _which(name: str) -> frozenset[str]:
+    words = re.findall(r"[a-z]+", name.casefold().replace("'s", "").replace("’s", ""))
+    return frozenset(words) - _ANY_MARKET
+
+
+def town_of(session: Session, campaign_id: int, name: str) -> str:
+    """One name for one place: "Grand Bazaar square" is the Grand Bazaar the party knows, and
+    "the market" is the market of the last town. The storyteller words it anew every time."""
+    from dndllm26.game.places import travel_map
+    from dndllm26.game.traders import trades_goods
+
+    been = [str(one["name"]) for one in travel_map(session, campaign_id)["places"]]  # type: ignore[call-overload]
+    known = [one for one in been if trades_goods(one) and _which(one)]
+    mine = _which(name)
+    if not mine:
+        return place_key(known[-1] if known else name)
+    same = (one for one in known if _which(one) <= mine or mine <= _which(one))
+    return place_key(next(same, name))
+
+
 def _where(session: Session, campaign_id: int) -> tuple[str, int, int]:
     """The place, the day and the best level in the party."""
     from dndllm26.game.clock import current_time
@@ -77,7 +107,7 @@ def _where(session: Session, campaign_id: int) -> tuple[str, int, int]:
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     return (
-        place_key(state.current_location if state else ""),
+        town_of(session, campaign_id, state.current_location if state else ""),
         current_time(session, campaign_id)[0],
         max((one.level for one in party), default=1),
     )
@@ -90,7 +120,7 @@ def _rate(campaign_id: int, place: str, week: int, good: str) -> float:
 def prices(session: Session, campaign_id: int, where: str = "") -> dict[str, Lot]:
     """What every good costs and fetches here (or `where` they name), this week."""
     place, day, level = _where(session, campaign_id)
-    place = place_key(where) if where else place
+    place = town_of(session, campaign_id, where) if where else place
     week = day // 7
     just_paid: dict[str, int] = {}
     done: dict[tuple[str, str], int] = {}
@@ -171,12 +201,14 @@ def word_from_the_road(session: Session, campaign_id: int) -> list[str]:
     from dndllm26.game.traders import trades_goods
 
     here, day, _level = _where(session, campaign_id)
+    told = {here}
     lines = []
     for place in reversed(travel_map(session, campaign_id)["places"]):  # type: ignore[call-overload]
         name = str(place["name"])
-        key = place_key(name)
-        if key == here or not trades_goods(name):
+        key = town_of(session, campaign_id, name)
+        if key in told or not trades_goods(name):
             continue
+        told.add(key)
         rates = {good: _rate(campaign_id, key, day // 7, good) for good in GOODS}
         dear = [f"{good} {round(GOODS[good] * rate * _BUYERS_TENTH) // 100} gp"
                 for good, rate in rates.items() if rate >= 1.2]  # fmt: skip

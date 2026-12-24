@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.16.0",
+    title: "Quick blades",
+    items: [
+      "A round of a fight takes a few seconds instead of about twenty. The game keeps the books of a fight itself, so the storyteller only tells the blows, in a sentence or two. The scene after the fight is as full as before.",
+      "Those sentences keep to the dice: no arrow in the shoulder on a miss, no foe slipping away while it's standing in front of you. Taking aim, hiding and other bonus actions answer at once.",
+      "Every other move is quicker as well: the game's own notes after a scene, and the check before it, take about half the time to write.",
+      "The storyteller knows which weapon you hold: no more arrows from a rapier. When it hurts somebody the dice didn't, that sentence is left out; it used to stop the round and ask you to try again.",
+      "The first blow of a fight is always yours to roll. The scene used to tell how your opening shot went before the fight began.",
+      "A town keeps its prices whatever the story calls the place: the Grand Bazaar and the Grand Bazaar square are one market.",
+      "Looking into a job isn't a second quest, a trader stays behind when you go somewhere else, and the GM no longer decides for you to wait and see."
+    ]
+  },
+  {
     version: "1.15.0",
     title: "On the table",
     items: [

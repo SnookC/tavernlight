@@ -8,12 +8,13 @@ Everything is worked out from what's saved, so taking a move back closes the sho
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
-from dndllm26.db.models import Turn, WorldState
+from dndllm26.db.models import GameEvent, Turn, WorldState
 
 # What each kind of trade is called, as a place and as a person.
 PLACES: dict[str, str] = {
@@ -31,7 +32,8 @@ PEOPLE: dict[str, str] = {
     "arms": r"(?:black|weapon|blade|sword)?smith|armou?rer|fletcher|bowyer",
     "potions": r"apothecary|herbalist|alchemist",
     "magic": r"enchanter|dealer in curios",
-    "inn": r"innkeeper|innkeep|barkeep|bartender|barmaid|tavern ?keeper|landlord|landlady",
+    "inn": r"innkeeper|innkeep|barkeep|bartender|barmaid|tavern ?keeper|landlord|landlady|"
+           r"behind the bar",
     "general": r"(?:shop ?keeper|store ?keeper|shopkeep|merchant|trader|peddler|pedlar|vendor|"
                r"hawker|stallholder|quartermaster|provisioner)s?",
 }  # fmt: skip
@@ -161,6 +163,22 @@ def _scene(text: str, asked: str = "") -> Shop | None | bool:
     return False if left >= 0 else None
 
 
+def _scenes_here(session: Session, campaign_id: int) -> int:
+    """How many of the last scenes were in the place the party is in now."""
+    from dndllm26.game.places import place_key
+
+    told = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated")
+        .order_by(col(GameEvent.id).desc())
+        .limit(SCENES + 1)
+    ).all()
+    places = [place_key(str(json.loads(one or "{}").get("location") or "")) for one in told]
+    if not places:
+        return SCENES  # nothing says otherwise
+    return next((n for n, place in enumerate(places) if place != places[0]), len(places))
+
+
 def _from_story(session: Session, campaign_id: int, *, wild: bool) -> Shop | None | bool:
     """The shop the last scenes put the party in: False when they've just left one."""
     turns = session.exec(
@@ -169,7 +187,13 @@ def _from_story(session: Session, campaign_id: int, *, wild: bool) -> Shop | Non
         .order_by(col(Turn.id).desc())
         .limit(2 * SCENES)
     ).all()
+    here = _scenes_here(session, campaign_id)
+    scenes = 0
     for index, turn in enumerate(turns):
+        if turn.speaker == "DM":
+            scenes += 1
+            if scenes > max(1, here):  # that was somewhere else
+                return None
         if turn.speaker == "Player":
             if moves_on(turn.content):
                 return False if index <= 1 else None

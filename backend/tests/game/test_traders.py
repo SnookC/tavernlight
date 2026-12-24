@@ -121,3 +121,20 @@ def test_somebody_else_leaving_a_stall_shuts_no_market(engine) -> None:
     with Session(engine) as session:
         cid = _at(session, "Grand Bazaar", "I go.", "As you leave the bazaar behind, it rains.")
         assert shop_here(session, cid) is None
+
+
+def test_a_trader_stays_behind_when_the_place_changes(engine) -> None:
+    from dndllm26.game.campaigns import add_event
+
+    with Session(engine) as session:
+        cid = _at(session, "Blue Heron", "We listen.", "Around you the merchants sell their goods.",
+                  "Hello Miss Wenna!", "Wenna steps out and hands you a lantern.")  # fmt: skip
+        assert shop_here(session, cid).kinds == {"general"}
+        for place in ("Grand Bazaar", "Blue Heron"):
+            add_event(session, cid, "choices_updated", {"location": place})
+        assert shop_here(session, cid) is None
+        session.add(
+            Turn(campaign_id=cid, speaker="DM", content="Wenna smiles from behind the bar.")
+        )
+        session.commit()
+        assert shop_here(session, cid).kinds == {"inn"}

@@ -24,7 +24,10 @@ logger = logging.getLogger(__name__)
 
 StructuredModel = TypeVar("StructuredModel", bound=BaseModel)
 _ROLES = ("narrator", "utility", "embeddings")
-_PROFILES = {"focused": (0.65, 320), "balanced": (0.75, 460), "cinematic": (0.85, 620)}
+_PROFILES = {"focused": (0.65, 320), "balanced": (0.75, 460), "cinematic": (0.85, 620),
+             "beat": (0.7, 130)}  # one exchange of a fight  # fmt: skip
+# Laid out over many lines, the same answer takes a local model almost twice as long to write.
+ONE_LINE = "Write the JSON on one line, with no line breaks or indentation."
 _MAX_REPLY_BYTES = 16 * 1024 * 1024
 _MAX_STREAM_LINE = 256 * 1024
 
@@ -477,7 +480,7 @@ class ModelService:
         """An answer in the shape of `schema`, every field of it but those in `leave_out`, which
         can't matter this time and keep their defaults."""
         raw = await self.chat_text(
-            system,
+            f"{system} {ONE_LINE}",
             user,
             model=model,
             temperature=temperature,

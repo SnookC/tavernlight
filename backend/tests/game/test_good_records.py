@@ -20,7 +20,6 @@ from dndllm26.game.traders import moves_on
 from dndllm26.game.types import DiceRollSnapshot, PendingRollSnapshot
 from dndllm26.game.world import analyse_world_update
 from dndllm26.llm.client import strict_schema
-from dndllm26.llm.repair import lenient_validate
 from tests.game.party import make_party
 from tests.game.test_first_evening import Model
 
@@ -46,19 +45,15 @@ def _update(engine, told: str, action: str = "I look around", *, failed: bool = 
 
 
 def test_a_purchase_moves_money_and_goods(engine) -> None:
-    hands = [
-        {"item": "4 gold pieces", "now_with": "someone else"},
-        {"item": "2 boxes of beads", "now_with": "hero"},
-        {"item": "healing potion", "now_with": "gone"},
-    ]
-    update, _ = _update(engine, "Elara hands you the boxes.", changed_hands=hands)
+    update, _ = _update(engine, "Elara hands you the boxes.", hero_got=["2 boxes of beads"],
+                        hero_gave=["4 gold pieces", "healing potion"])  # fmt: skip
     assert update.items_gained == ("2 boxes of beads",)
     assert update.items_lost == ("4 gold pieces", "healing potion")
 
 
 def test_what_goes_both_ways_goes_nowhere(engine) -> None:
-    hands = [{"item": "silver ring", "now_with": who} for who in ("hero", "someone else")]
-    update, _ = _update(engine, "She lets you hold the ring.", changed_hands=hands)
+    ring = ["silver ring"]
+    update, _ = _update(engine, "She lets you hold it.", hero_got=ring, hero_gave=ring)
     assert not update.items_gained and not update.items_lost
 
 
@@ -69,23 +64,12 @@ def test_suggestions_start_with_a_capital(engine) -> None:
     assert update.choices == ("Climb back up the ladder", "Open the jar")
 
 
-def test_the_model_fills_in_who_has_it(engine) -> None:
+def test_the_model_must_say_what_changed_hands(engine) -> None:
     schema = strict_schema(WorldUpdateOutput.model_json_schema(), ("items_gained", "items_lost"))
-    hand = schema["properties"]["changed_hands"]["items"]
-    assert hand["properties"]["now_with"]["enum"] == ["hero", "someone else", "gone"]
-    assert set(hand["required"]) == {"item", "now_with"} and "$defs" not in schema
+    assert {"hero_got", "hero_gave"} <= set(schema["required"]) and "$defs" not in schema
+    assert "items_gained" not in schema["properties"]
     _, model = _update(engine, "Nothing much.")
     assert {"items_gained", "items_lost"} <= set(model.left_out)
-
-
-def test_a_sloppy_answer_keeps_its_good_parts() -> None:
-    raw = (
-        '{"location": "Inn", "objective": "o", "summary": "s", "choices": ["Go."], "changed_hands": '
-        '["a coin", {"item": "2 gp"}, {"item": "silver key", "now_with": "hero"}]}'
-    )
-    read = lenient_validate(WorldUpdateOutput, raw)
-    assert read is not None
-    assert read.changed_hands == [{"item": "silver key", "now_with": "hero"}]
 
 
 # --- Only what can matter is asked ----------------------------------------------------------------

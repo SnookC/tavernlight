@@ -197,7 +197,7 @@ def _cant_matter(
     told: str,
 ) -> tuple[str, ...]:
     """What isn't worth asking the model this time: nobody to cast, no quest to finish."""
-    out: list[str] = ["items_gained", "items_lost"]  # both come out of changed_hands
+    out: list[str] = ["items_gained", "items_lost"]  # hero_got and hero_gave say it
     if not party:
         return tuple(out)
     out += [field for field, signs in _SIGNS if not signs.search(told)]
@@ -218,13 +218,24 @@ def _cant_matter(
 
 def _what_moved(extracted: WorldUpdateOutput) -> tuple[list[str], list[str]]:
     """What the hero gained and lost. Something that went both ways stayed where it was."""
-    gained, lost = list(extracted.items_gained), list(extracted.items_lost)
-    for hand in extracted.changed_hands:
-        (gained if hand["now_with"] == "hero" else lost).append(hand["item"])
+    gained = [*extracted.items_gained, *extracted.hero_got]
+    lost = [*extracted.items_lost, *extracted.hero_gave]
     both = {item.casefold() for item in gained} & {item.casefold() for item in lost}
     return (
         [item for item in dict.fromkeys(gained) if item.casefold() not in both],
         [item for item in dict.fromkeys(lost) if item.casefold() not in both],
+    )
+
+
+def nothing_changed(current: WorldSnapshot) -> WorldUpdate:
+    """The world as it is: for the middle of a fight, when nobody needs asking."""
+    return WorldUpdate(
+        location=current.current_location,
+        objective=current.active_objective,
+        summary=current.scene_summary,
+        choices=tuple(current.choices),
+        facts=tuple(current.facts),
+        npcs=tuple(current.npcs),
     )
 
 
