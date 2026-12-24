@@ -1154,6 +1154,10 @@ textarea:disabled {
   gap: 6px;
 }
 
+.panel-title .hero-add { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 34px; margin-left: auto; padding: 5px 11px; font-size: .86rem; }
+
+.roll-prompt .roll-words { margin-top: 8px; color: var(--text); font-size: .92rem; line-height: 1.45; }
+
 .roll-target span {
   padding: 6px 8px;
   border: 1px solid var(--line);
@@ -1585,7 +1589,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .rail-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .campaign-rail .new-campaign { flex: 0 0 auto; background: var(--mauve); color: var(--crust); box-shadow: none; }
 .campaign-rail .campaign-list { flex: 1 1 auto; margin: 14px 0; align-content: start; }
-.campaign-rail .campaign-search { flex: 0 0 auto; width: 100%; margin-top: 12px; }
+.campaign-rail .campaign-search { flex: 0 0 auto; width: 100%; margin-top: 12px; padding: 8px 11px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, .25); font: inherit; font-size: .9rem; }
+.campaign-rail .campaign-search::placeholder { color: var(--muted); opacity: 1; }
 .campaign-rail .campaign-list .hint { padding: 0 4px; }
 .campaign-rail .campaign {
   grid-template-columns: 20px minmax(0, 1fr);
@@ -1890,7 +1895,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
     align-items: stretch;
   }
 
-  .combat-mode .scene-viewport { grid-column: 1; grid-row: 1; min-height: 0; }
+  .combat-mode .scene-viewport { grid-column: 1; grid-row: 1; min-height: 0; max-height: none; }
   .combat-mode .encounter-panel {
     grid-column: 2;
     grid-row: 1;
@@ -2033,7 +2038,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .scene-operation .secondary { flex-shrink: 0; min-height: 40px; }
 .scene-operation p { margin: 0; }
 .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.65rem; }
-.opening-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+.opening-preview { max-height: 46dvh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.opening-generation .opening-preview { color: var(--text); }
 
 @media (max-width: 600px) {
   .dialog-surface.campaign-dialog { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
@@ -2197,8 +2203,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ability-increase small { color: var(--muted); }
 .ability-increase label { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 /* Party drawer: show every card in full; the drawer itself scrolls. Cards never squash. */
-.app-drawer .rail-panel { max-height: none; overflow: visible; }
-.app-drawer .party { max-height: none; overflow: visible; }
+.app-drawer .rail-panel, .dock .rail-panel { max-height: none; overflow: visible; }
+.app-drawer .party, .dock .party { max-height: none; overflow: visible; }
 .party { grid-auto-rows: max-content; }
 .ability-increase button { min-height: 36px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(245, 216, 138, 0.12); color: var(--gold); font-weight: 600; cursor: pointer; }
 .ability-increase button:hover { background: rgba(245, 216, 138, 0.22); }
@@ -2672,4 +2678,64 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 @media (max-width: 560px) {
   .magic-dialog .market-list.magic-list li { display: grid; grid-template-columns: minmax(0, 1fr); }
   .magic-buttons { grid-auto-flow: column; grid-auto-columns: 1fr; }
+}
+
+/* The shelf of ready-made adventures */
+.story-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.story-card { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(49, 50, 68, .45); cursor: pointer; font-weight: 400; }
+.story-card:has(input:checked) { border-color: var(--mauve); background: rgba(203, 166, 247, .11); }
+.story-card:has(input:focus-visible) { outline: 2px solid var(--focus, var(--lavender)); outline-offset: 2px; }
+.story-card:has(input:disabled) { opacity: .6; cursor: default; }
+.story-card input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--mauve); }
+.story-card-text { display: grid; gap: 3px; min-width: 0; }
+.story-card-text > strong { color: var(--text); font-size: 15px; }
+.story-card-text > small { color: var(--teal); }
+.story-card-text > span { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.start-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.start-kind button { display: grid; gap: 2px; padding: 10px 12px; text-align: left; color: var(--text); border: 1px solid var(--line); border-radius: 10px; background: transparent; cursor: pointer; }
+.start-kind button[aria-pressed="true"] { border-color: var(--mauve); background: rgba(203, 166, 247, .11); }
+.start-kind span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.adventure-dialog .story-shelf { max-height: min(52dvh, 460px); overflow: auto; padding: 3px; }
+.adventure-row > span > small { color: var(--muted); }
+.adventure-row .link-button { justify-self: start; }
+.party-step > .start-level { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(110px, 170px) minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.start-level select { color: var(--text); border: 1px solid var(--line-strong); background: var(--mantle); border-radius: 8px; padding: 8px; }
+.start-level .hint { margin: 0; }
+@media (max-width: 640px) { .party-step > .start-level { grid-template-columns: auto minmax(0, 1fr); } .start-level .hint { grid-column: 1 / -1; } }
+
+/* A wide screen: the Party and the Journal stay open on either side of the story */
+.dock { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: rgba(24, 24, 37, .62); }
+.dock .drawer-header { flex: 0 0 auto; min-height: 0; padding: 10px 14px; }
+.dock .drawer-header h2 { margin: 1px 0 0; font-size: 19px; }
+.dock .drawer-content { flex: 1 1 0; min-height: 0; padding: 14px; overflow-y: auto; }
+.dock.left .icon-button svg { transform: scaleX(-1); }
+.campaign-header-actions .secondary[aria-pressed="true"] { border-color: var(--mauve); background: rgba(203, 166, 247, .14); }
+.top-actions .full-screen { display: none; }
+@media (min-width: 761px) { .top-actions .full-screen { display: inline-flex; align-items: center; } }
+
+/* The story takes whatever height is left, and nothing below it is cut off */
+@media (min-width: 761px) {
+  .play:not(.combat-mode) .scene-column { display: flex; flex-direction: column; overflow: auto; }
+  .play:not(.combat-mode) .scene-column > * { flex: 0 0 auto; }
+  .play:not(.combat-mode) .scene-column > .scene-viewport { flex: 1 1 260px; min-height: 200px; max-height: none; }
+  .scene-header { padding: 8px 16px; min-height: 42px; }
+  .scene-header > div:first-child { display: flex; align-items: baseline; gap: 10px; }
+  .scene-header h2 { margin: 0; font-size: 16px; }
+  .scene-content > p, .scene-content > .recap-card { max-width: min(78ch, 100%); margin-inline: auto; }
+  .encounter-outcome { padding: 7px 13px; }
+  .encounter-outcome .fight-summary { flex: 0 1 auto; margin: 0; }
+  .encounter-outcome .whole-fight { flex: 0 1 auto; margin: 0 0 0 auto; font-size: 13.5px; }
+  .encounter-outcome .whole-fight[open] { flex-basis: 100%; margin-left: 25px; }
+}
+@media (min-width: 1280px) {
+  .context-facts { grid-template-columns: auto auto minmax(150px, auto) minmax(180px, 1fr) auto; }
+  .context-facts > div { padding: 7px 12px; }
+  .context-status { padding: 8px 14px; flex-basis: 250px; }
+}
+@media (min-width: 1760px) and (min-height: 640px) {
+  .game-layout.with-party { grid-template-columns: minmax(360px, 21%) minmax(0, 1fr); }
+  .game-layout.with-journal { grid-template-columns: minmax(0, 1fr) minmax(360px, 21%); }
+  .game-layout.with-party.with-journal { grid-template-columns: minmax(360px, 19%) minmax(0, 1fr) minmax(360px, 19%); }
+  .scene-column { max-width: 1320px; }
+  .game-layout > .scene-column { height: 100%; }
 }

@@ -1,0 +1,143 @@
+"""Counting the coins a scene hands over.
+
+The storyteller may say "you feel the weight of gold coins within" and never how many, and a small
+model then makes a number up, or says a million because the player did. When the story gives no
+number, or one no such hero would find, the game rolls it, by the 2024 treasure tables.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+
+from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.inventory import COIN_VALUES, parse_entry
+
+# From this level: what one foe carries, what a chest holds (a fifth of a hoard), and the most a
+# whole hoard of that tier can be, all in gold pieces.
+_TIERS: tuple[tuple[int, tuple[str, int], tuple[str, int], int], ...] = (
+    (17, ("2d8", 1000), ("6d10", 2000), 600_000),
+    (11, ("2d10", 100), ("8d8", 200), 64_000),
+    (5, ("2d8", 10), ("8d10", 20), 8_000),
+    (1, ("3d6", 1), ("2d4", 20), 800),
+)
+_CHEST = re.compile(
+    r"\b(?:chests?|hoards?|strongbox(?:es)?|coffers?|vaults?|treasures?|trunks?|casks?|"
+    r"(?:sacks?|piles?|heaps?|bags) of (?:gold|silver|coins?))\b", re.I,
+)  # fmt: skip
+_ONES = {
+    word: n for n, word in enumerate(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+        "fifteen sixteen seventeen eighteen nineteen".split())
+}  # fmt: skip
+_TENS = {
+    word: 10 * n for n, word in enumerate(
+        "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)
+}  # fmt: skip
+_BIG = {"dozen": 12, "hundred": 100, "thousand": 1000, "million": 1_000_000}
+_UNCOUNTED = re.compile(
+    r"\b(?:gold|silver|copper|platinum|electrum)\b.*\b(?:coins?|pieces?)\b|"
+    r"\b(?:coins|money)$|\bof (?:gold|silver|coins?)$|^(?:some |the |a little )?(?:gold|silver)$", re.I,
+)  # fmt: skip
+
+
+def _numbers_in(text: str) -> set[int]:
+    """Every number a text gives, in figures or in words."""
+    found = {int(figure.replace(",", "")) for figure in re.findall(r"\d[\d,]*", text)}
+    running: int | None = None
+    for word in [*re.findall(r"[a-z]+", text.casefold()), "."]:
+        value = _ONES.get(word, _TENS.get(word))
+        if value is not None:
+            joins = running and (running >= 100 or (running % 10 == 0 and value < 10))
+            running = running + value if running and joins else value
+        elif word in _BIG:
+            running = (running or 1) * _BIG[word]
+        elif running is not None and word != "and":
+            found.add(running)
+            running = None
+    return found - {0}
+
+
+def _tier(level: int) -> tuple[tuple[str, int], tuple[str, int], int]:
+    return next(row[1:] for row in _TIERS if level >= row[0])  # type: ignore[return-value]
+
+
+def purse_for(level: int, dice: RandomSource | None = None, *, chest: bool) -> int:
+    """Gold for a hero of this level: what's in a pocket, or in a chest."""
+    pocket, box, _most = _tier(max(1, level))
+    formula, worth = box if chest else pocket
+    return roll_formula(formula, random_source=dice).total * worth
+
+
+def _coin(item: str) -> tuple[str, int | None] | None:
+    """The coin and how many of it, None for how many when nobody said; None if it isn't money."""
+    parsed = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
+    if parsed is not None:
+        return parsed if parsed[0] in COIN_VALUES else None
+    return ("gp", None) if _UNCOUNTED.search(item.strip()) else None
+
+
+def count_coins(
+    gained: Sequence[str],
+    text: str,
+    level: int,
+    dice: RandomSource | None = None,
+    *,
+    said: str = "",
+    recount: bool = True,
+) -> tuple[list[str], str]:
+    """The finds with their coins counted, and what the player should be told was counted.
+
+    `text` is the story's own words; `said` holds the player's, good for the price of a deal but
+    not for a fortune. Without `recount`, money nobody put a number on is an old find retold."""
+    stated = _numbers_in(text)
+    agreed = _numbers_in(said)
+    most = _tier(max(1, level))[2] * COIN_VALUES["gp"]
+    kept: list[str] = []
+    counted = ""
+    for item in gained:
+        coin = _coin(item)
+        if coin is None:
+            kept.append(item)
+            continue
+        name, amount = coin
+        worth = (amount or 0) * COIN_VALUES[name]
+        if (amount in stated and worth <= most) or (amount in agreed and worth <= most // 8):
+            kept.append(item)
+        elif recount and not counted:  # copper and silver split off it are part of the same find
+            counted = f"{purse_for(level, dice, chest=bool(_CHEST.search(text)))} gp"
+            kept.append(counted)
+    return kept, counted
+
+
+def without_coins(gained: Sequence[str], text: str) -> list[str]:
+    """What's left of the finds after a tall tale: no money, and only things the story shows."""
+    words = set(re.findall(r"[a-z]{3,}", text.casefold()))
+    return [
+        item
+        for item in gained
+        if _coin(item) is None and words & set(re.findall(r"[a-z]{3,}", item.casefold()))
+    ]
+
+
+_GETS = re.compile(
+    r"\b(?:(?:i|and|then) (?:\w+ ){0,2}?(?:find|found|discover|get|got|win|won|receive|earn|inherit|dig up|"
+    r"stumble (?:up)?on)|there(?:'s| is| are)|(?:gives?|hands?|pays?) me)\b(?P<rest>[^.!?]{0,90})", re.I,
+)  # fmt: skip
+_MONEY = re.compile(r"\b(?:gold|gp|platinum|silver|coins?|gems?|diamonds?|rub(?:y|ies))\b", re.I)
+_OWN = re.compile(r"\b(?:out of|from) my\b|\bif\b", re.I)
+A_FORTUNE = 50
+
+
+def is_tall_tale(action: str, story: str) -> bool:
+    """The player says they come by a fortune that nobody in the story has mentioned."""
+    told = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    if "?" in told:
+        return False
+    known = _numbers_in(story)
+    return any(
+        _MONEY.search(found["rest"])
+        and not _OWN.search(found["rest"])
+        and any(n >= A_FORTUNE and n not in known for n in _numbers_in(found["rest"]))
+        for found in _GETS.finditer(told)
+    )

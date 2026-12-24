@@ -6,6 +6,7 @@ import re
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game.prompts import build_world_update_messages, safe_second_person_narration
 from dndllm26.game.schemas import WorldUpdateOutput
+from dndllm26.game.coins import without_coins
 from dndllm26.game.combat import normalise_npc_identity
 from dndllm26.game.text import (
     clean_choice_list,
@@ -14,7 +15,7 @@ from dndllm26.game.text import (
     fallback_summary,
     fresh_choices,
 )
-from dndllm26.game.types import AdventureSnapshot, WorldSnapshot, WorldUpdate
+from dndllm26.game.types import AdventureSnapshot, CharacterSnapshot, WorldSnapshot, WorldUpdate
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,51 @@ def _real_quest(extracted: WorldUpdateOutput) -> str:
     return title.rstrip(" .!")
 
 
+_ARRIVED = re.compile(
+    r"\byou(?:'ve| have| and [^.!?,]{2,40})?(?: \w+ly)? (?:arrive|reach|step|enter|emerge|climb|descend|"
+    r"make your way|head|walk|come|find yourself|follow|push|slip|duck|stand|wade|ride|sail|cross)\b", re.I,
+)  # fmt: skip
+_SMALL_WORDS = frozenset("the and near inside outside with from old new".split())
+
+
+def _place_words(place: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z]{3,}", place.casefold()) if word not in _SMALL_WORDS}
+
+
+def _moved(extracted: WorldUpdateOutput, before: str, dm_text: str) -> bool:
+    """Whether the party is somewhere else now, also when the model names the new place and
+    forgets to say that they went there."""
+    if extracted.location_changed:
+        return True
+    place, old = _place_words(extracted.location), _place_words(before)
+    told = set(re.findall(r"[a-z]{3,}", dm_text.casefold()))
+    return bool(place and not place & old and place <= told and _ARRIVED.search(dm_text))
+
+
+def _cant_matter(
+    current: WorldSnapshot,
+    party: tuple[CharacterSnapshot, ...],
+    adventure: AdventureSnapshot | None,
+) -> tuple[str, ...]:
+    """What isn't worth asking the model this time: nobody to cast, no quest to finish."""
+    if not party:
+        return ()
+    out: list[str] = []
+    if adventure is None or not adventure.section_titles:
+        out += ["adventure_part", "on_plot"]
+    if not current.active_quests:
+        out += ["quest_completed", "quest_failed"]
+    if not current.facts:
+        out.append("resolved_facts")
+    if len(party) == 1:
+        out.append("companion_left")
+    if not any(one.spells or one.magic for one in party):
+        out.append("spells_cast")
+    if not any(one.conditions for one in party):
+        out.append("conditions_lost")
+    return tuple(out)
+
+
 async def analyse_world_update(
     models: ModelService,
     dm_text: str,
@@ -139,6 +185,8 @@ async def analyse_world_update(
     protagonist: str = "",
     party_names: tuple[str, ...] = (),
     adventure: AdventureSnapshot | None = None,
+    party: tuple[CharacterSnapshot, ...] = (),
+    claim: bool = False,
 ) -> WorldUpdate:
     parsed_choices = extract_choices(dm_text)
     fallback_choices = (
@@ -158,6 +206,7 @@ async def analyse_world_update(
         facts=list(current.facts),
         npcs=list(current.npcs),
     )
+    leave_out = _cant_matter(current, party, adventure)
     system, user = build_world_update_messages(
         dm_text,
         current,
@@ -166,6 +215,7 @@ async def analyse_world_update(
         protagonist=protagonist,
         party_names=party_names,
         adventure=adventure,
+        leave_out=leave_out,
     )
     try:
         extracted = await models.chat_structured(
@@ -175,6 +225,7 @@ async def analyse_world_update(
             model=models.utility_model,
             temperature=0.0,
             num_predict=1200,  # a busy turn is ~660 tokens of JSON; never cut it off
+            leave_out=leave_out,
         )
     except (ModelUnavailableError, ModelResponseError) as exc:
         logger.warning("Utility world-state analysis fell back to deterministic parsing: %s", exc)
@@ -191,7 +242,8 @@ async def analyse_world_update(
         *current.recent_actions,
         *([action] if action else []),
     ]
-    choices = fresh_choices(choices, recent, scene=dm_text)
+    done = [*current.recent_actions, *([action] if action else [])]
+    choices = fresh_choices(choices, recent, scene=dm_text, done=done)
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
     summary = clean_extracted_text(
@@ -210,7 +262,7 @@ async def analyse_world_update(
     return WorldUpdate(
         location=clean_extracted_text(
             extracted.location
-            if bootstrap or extracted.location_changed
+            if bootstrap or _moved(extracted, current.current_location, dm_text)
             else current.current_location,
             current.current_location,
             limit=120,
@@ -230,7 +282,10 @@ async def analyse_world_update(
             _remove_resolved(current.facts, extracted.resolved_facts), extracted.facts
         ),
         npcs=_merge_npcs(current.npcs, extracted.npcs, party_names),
-        items_gained=tuple(extracted.items_gained),
+        items_gained=tuple(
+            without_coins(extracted.items_gained, dm_text) if claim else extracted.items_gained
+        ),
+        said="" if claim else action,
         items_lost=tuple(extracted.items_lost),
         adventure_part=" ".join(extracted.adventure_part.split())[:200],
         on_plot=extracted.on_plot,

@@ -476,6 +476,22 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const takeUpStory = useCallback(async (story: number) => {
+    if (!campaignId) return;
+    await postJson(`/campaigns/${campaignId}/adventure`, { story });
+    await refreshDetail(campaignId);
+  }, [campaignId, refreshDetail]);
+
+  const turnThePage = useCallback(async () => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/adventure/on`, {});
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const spendAbilityIncrease = useCallback(async (characterId: number, abilities: string[]) => {
     if (!campaignId) return;
     try {
@@ -798,6 +814,8 @@ export function useCampaignPlay(
     submitCombatAction,
     resolvePendingRoll,
     setPlotPull,
+    takeUpStory,
+    turnThePage,
     spendAbilityIncrease,
     setAvoid,
     setNotes,

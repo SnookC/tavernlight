@@ -87,6 +87,12 @@ class AdventureSnapshot:
     steer_strongly: int = 16
     notes_ready: bool = True
     section_titles: tuple[str, ...] = ()
+    # Only in the ready-made adventures.
+    checks: tuple[str, ...] = ()
+    foes: tuple[str, ...] = ()
+    treasure: tuple[str, ...] = ()
+    ends: str = ""
+    aftermath: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,3 +190,4 @@ class WorldUpdate:
     time_of_day: str = ""
     companion_joined: str = ""
     companion_left: str = ""
+    said: str = ""  # the player's own words this turn, for the price they named

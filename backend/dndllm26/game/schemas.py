@@ -18,21 +18,37 @@ from dndllm26.game.text import (
 EnemyKey = Literal[tuple(ENEMIES)]  # every monster with a stat block
 
 
+_ABILITY_CHOICES = ["none", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom",
+                    "Charisma"]  # fmt: skip
+_SKILL_CHOICES = [
+    "none", "Saving Throw", "Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception",
+    "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception",
+    "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival",
+]  # fmt: skip
+
+
 class RollDecisionOutput(BaseModel):
+    """The order counts: a small model decides better when it first says what's being tried, who
+    says it's so, and what could go wrong."""
+
     model_config = ConfigDict(extra="forbid", strict=True)
 
+    action_summary: str = ""
+    claims_too_much: StrictBool = False
+    at_stake: str = ""
     requires_roll: StrictBool
-    narration: str = ""
-    formula: str = "1d20"
-    ability: str = "Ability"
-    skill: str | None = None
+    ability: str = Field(default="Ability", json_schema_extra={"enum": _ABILITY_CHOICES})
+    skill: str | None = Field(
+        default=None, json_schema_extra={"type": "string", "enum": _SKILL_CHOICES, "anyOf": None}
+    )
     dc: StrictInt = Field(default=10, ge=5, le=25)
     reason: str = ""
     encounter_enemies: list[EnemyKey] = Field(default_factory=list, max_length=6)
     encounter_names: list[str] = Field(default_factory=list, max_length=6)
-    action_summary: str = ""
-    lore_query: str = ""
     repeat_of_failed: StrictBool = False
+    lore_query: str = ""
+    narration: str = ""
+    formula: str = "1d20"
 
     @field_validator("formula")
     @classmethod
@@ -42,7 +58,8 @@ class RollDecisionOutput(BaseModel):
     @field_validator("ability")
     @classmethod
     def valid_ability(cls, value: str) -> str:
-        return clean_choice_value(value)[:80] or "Ability"
+        cleaned = clean_choice_value(value)[:80]
+        return cleaned if cleaned and cleaned.casefold() != "none" else "Ability"
 
     @field_validator("skill")
     @classmethod
@@ -50,9 +67,9 @@ class RollDecisionOutput(BaseModel):
         if value is None:
             return None
         cleaned = clean_choice_value(value)[:80]
-        return cleaned or None
+        return cleaned if cleaned and cleaned.casefold() != "none" else None
 
-    @field_validator("narration", "reason", "action_summary", "lore_query")
+    @field_validator("narration", "reason", "action_summary", "at_stake", "lore_query")
     @classmethod
     def bounded_text(cls, value: str) -> str:
         return value.strip()[:180]
@@ -66,36 +83,39 @@ class RollDecisionOutput(BaseModel):
 
 
 class WorldUpdateOutput(BaseModel):
+    """Each change is asked for right after what it's about, while the model still has it in mind,
+    and what moves money comes before the small print."""
+
     model_config = ConfigDict(extra="forbid", strict=True)
 
     location: str
+    location_changed: StrictBool = False
     objective: str
+    objective_changed: StrictBool = False
     summary: str
     choices: list[str]
-    facts: list[str] = Field(default_factory=list, max_length=20)
-    npcs: list[str] = Field(default_factory=list, max_length=20)
-    resolved_facts: list[str] = Field(default_factory=list, max_length=20)
     items_gained: list[str] = Field(default_factory=list)
     items_lost: list[str] = Field(default_factory=list)
+    facts: list[str] = Field(default_factory=list, max_length=20)
+    resolved_facts: list[str] = Field(default_factory=list, max_length=20)
+    npcs: list[str] = Field(default_factory=list, max_length=20)
+    npc_attitudes: list[str] = Field(default_factory=list)
+    faction_standing: list[str] = Field(default_factory=list)
     adventure_part: str = ""
     on_plot: StrictBool = False
     quest_started: str = ""
     quest_objective: str = ""
     quest_completed: str = ""
     quest_failed: str = ""
-    npc_attitudes: list[str] = Field(default_factory=list)
-    faction_standing: list[str] = Field(default_factory=list)
-    spells_cast: list[str] = Field(default_factory=list)
     harm: list[str] = Field(default_factory=list)
     healing: list[str] = Field(default_factory=list)
     conditions_gained: list[str] = Field(default_factory=list)
     conditions_lost: list[str] = Field(default_factory=list)
+    spells_cast: list[str] = Field(default_factory=list)
     inspiration_awarded: str = ""
     time_of_day: str = ""
     companion_joined: str = ""
     companion_left: str = ""
-    location_changed: StrictBool = False
-    objective_changed: StrictBool = False
 
     @field_validator("location")
     @classmethod

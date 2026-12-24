@@ -3,6 +3,27 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.0",
+    title: "Twelve adventures",
+    items: [
+      "Twelve whole adventures now come with the game, written for it: places, people with something to hide, clues, choices, fights, treasure and several ways each can end. Until now the GM had to make everything up as it went.",
+      "The Shattered Gate, Salt and Lanterns, Mire of Whispers, The Clockwork Abbey, Ashfall Road, Wolves of the Pale March, Beneath the Drowned Bell, The Gilded Bazaar, Thorns of the Green King, The Hollow Crown, The Last Bridge and Embers of the Old Empire.",
+      "Already playing? Open the Journal and press Choose an adventure. Your story so far stays, and the GM brings the new one to you wherever you are.",
+      "The GM knows the secrets, the right checks and who is waiting where, and keeps it to itself. The foes are always matched to your party, so you can play any of them at any level.",
+      "The Journal shows how far along you are, the quest log follows the story, and every part you finish earns a milestone. If the GM misses that a part is over, Is the story stuck? turns the page.",
+      "Begin at any level: a new campaign can start anywhere from 1 to 20, with the gold and magic items the rules give heroes of that level.",
+      "Three new deeds for adventures you finish. Bane of the Dead and Giant-Killer now count every kind of undead and giant.",
+      "On a wide screen the Party and the Journal stay open on either side of the story, and the story itself gets much more room. The window opens as large as your screen, and a new button makes it full-screen.",
+      "The rest comes from playing a beginner who wants to get rich, on a real model. The game now follows where you are and what you paid: going to the harbor no longer leaves you at the market, and five gold for a sailor leaves your purse.",
+      "Coins the GM didn't put a number on are counted by the game, with the rules' treasure dice for your level. Saying you found a million gold doesn't make it so: no roll for it, and the GM plays it for a laugh.",
+      "The GM picks better checks (a bluff is Deception, asking around is Persuasion) and no longer asks for one when nothing is at stake.",
+      "The GM stops deciding what your hero does, putting words in their mouth, or retelling the move you just made. People who speak have names and want something, and failing costs you.",
+      "As in the 2024 rules, a natural 20 or 1 now decides attacks and death saves only. A check or a save goes by its total.",
+      "The dice window says in plain words what you need to roll and how likely that is.",
+      "Fixed: talking to a seller closed the market, a failed roll could earn Inspiration, dull suggested actions came up while better ones were left, and a long opening scene ran off its panel."
+    ]
+  },
+  {
     version: "1.10.0",
     title: "Where you come from",
     items: [

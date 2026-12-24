@@ -17,10 +17,9 @@ from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from dndllm26.db.models import Combatant, Encounter, GameEvent, Quest, Turn
+from dndllm26.game.monsters import kind_of
 from dndllm26.game.tally import campaign_tally
 
-UNDEAD = frozenset({"zombie", "skeleton", "ghoul", "wight", "vampire_spawn", "specter", "shadow"})
-GIANTS = frozenset({"hill_giant", "ettin"})
 EVENT = "deed_earned"
 
 
@@ -33,6 +32,7 @@ class Stats:
     quests_done: int
     revived: int
     deadly_win: bool
+    stories_told: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -65,7 +65,7 @@ DEEDS: tuple[Deed, ...] = (
         "giant_killer",
         "Giant-Killer",
         "Bring down a giant or an ettin.",
-        lambda s: s.slain(lambda key: key in GIANTS) >= 1,
+        lambda s: s.slain(lambda key: key == "ettin" or key.endswith("_giant")) >= 1,
     ),
     Deed(
         "troll_burner",
@@ -77,7 +77,7 @@ DEEDS: tuple[Deed, ...] = (
         "undead_bane",
         "Bane of the Dead",
         "Put down 10 undead.",
-        lambda s: s.slain(lambda key: key in UNDEAD) >= 10,
+        lambda s: s.slain(lambda key: kind_of(key) == "undead") >= 10,
     ),
     Deed(
         "against_the_odds",
@@ -103,6 +103,24 @@ DEEDS: tuple[Deed, ...] = (
         "Back from the Dead",
         "Bring a fallen hero back to life.",
         lambda s: s.revived >= 1,
+    ),
+    Deed(
+        "tale_told",
+        "A Tale Told",
+        "See a ready-made adventure through to its end.",
+        lambda s: s.stories_told >= 1,
+    ),
+    Deed(
+        "teller_of_tales",
+        "Teller of Tales",
+        "Finish 3 ready-made adventures with one hero.",
+        lambda s: s.stories_told >= 3,
+    ),
+    Deed(
+        "whole_shelf",
+        "The Whole Shelf",
+        "Finish all 12 ready-made adventures with one hero.",
+        lambda s: s.stories_told >= 12,
     ),
 )
 BY_ID = {deed.id: deed for deed in DEEDS}
@@ -150,6 +168,16 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
             .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "revived")
         ),
         deadly_win=deadly_win,
+        stories_told=len(
+            set(
+                session.exec(
+                    select(GameEvent.payload_json).where(
+                        GameEvent.campaign_id == campaign_id,
+                        GameEvent.event_type == "story_finished",
+                    )
+                ).all()
+            )
+        ),
     )
 
 

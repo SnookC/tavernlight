@@ -20,6 +20,7 @@ import type { Campaign, CampaignPayload, Health, Hero, HeroPayload, LoreDocument
 import "./styles/app.css";
 import { WhatsNew } from "./components/WhatsNew";
 import { HowToPlay } from "./components/HowToPlay";
+import { FullScreenButton } from "./components/FullScreenButton";
 
 const CreateCampaignDialog = lazy(() => import("./features/campaigns/CreateCampaignDialog")
   .then((module) => ({ default: module.CreateCampaignDialog })));
@@ -31,7 +32,8 @@ const ModelSettingsPanel = lazy(() => import("./features/settings/ModelSettingsP
 const DEFAULT_CAMPAIGN: CampaignDraft = {
   title: "The Shattered Gate",
   setting: "A frontier city built above sealed ruins where old oaths are failing.",
-  tone: "tense heroic fantasy"
+  tone: "tense heroic fantasy",
+  adventure_story: 1
 };
 
 type DrawerName = "campaigns" | "library" | "heroes" | "lore" | "runtime" | "settings" | "party" | "journal" | "help";
@@ -245,7 +247,8 @@ export default function App() {
           </button>
           <VoiceButton voice={voice} onNotice={setNotice} />
           <DesktopControls onNotice={setNotice} />
-          <button type="button" className="icon-button" onClick={() => setDrawer("help")} aria-label="How to play" title="How to play"><CircleHelp size={17} /></button>
+          <FullScreenButton />
+          <button type="button" className="icon-button settings-button" onClick={() => setDrawer("help")} aria-label="How to play" title="How to play"><CircleHelp size={17} /></button>
           <button type="button" className="icon-button settings-button" onClick={() => setDrawer("settings")} aria-label="Application settings" title="Settings"><Settings size={17} /></button>
         </div>
       </header>
@@ -264,7 +267,7 @@ export default function App() {
           onResolvePendingRoll={play.resolvePendingRoll} onRetry={play.retry} onCancel={play.cancel}
           onGenerateOpening={() => play.generateOpening()}
           onClearError={() => play.dispatch({ type: "clear_error" })} onLoadOlderTurns={play.loadOlderTurns}
-          onRest={play.rest} onDowntime={play.downtime} market={play.market} magic={play.magic} onForage={play.forage} onSetPlotPull={play.setPlotPull} onSpendAbilityIncrease={play.spendAbilityIncrease} onLoadHealing={play.loadHealing} onHeal={play.heal} onLoadSubclasses={play.loadSubclasses} onChooseSubclass={play.chooseSubclass} onChoosePath={play.choosePath} onClassAct={play.classAct} onTakeFeat={play.takeFeat} onPickSkill={play.pickSkill} onChooseSpells={play.chooseSpells} onSetReaction={play.setReaction} onCopyScroll={play.copyScroll} onLoadStyles={play.loadStyles} onChooseStyle={play.chooseStyle} onWield={play.wield} onAttune={play.attune} onUseItem={play.applyItem} onSetOrders={play.setOrders} onGive={play.give} onDrop={play.drop} onCallItANight={play.callItANight} onListenRumours={play.listenRumours} onNewIdeas={play.newIdeas} onUploadPortrait={play.uploadPortrait} onRemovePortrait={play.removePortrait} onLoadRevive={play.loadRevive} onRevive={play.revive} onDownloadSheet={activeCampaign ? (id: number, name: string) => downloadJson(`/campaigns/${activeCampaign.id}/characters/${id}/sheet`, `${name}-sheet.md`) : undefined} onSetAvoid={play.setAvoid} onSetWantedMore={play.setWantedMore} onSetHeroGoal={play.setHeroGoal} onSetNotes={play.setNotes} onAskGm={async (question: string) => { const answer = await play.askGm(question); if (answer) voice.speakIfOn(answer); }} onEditFacts={play.editFacts} onClearAsked={play.clearAsked} onSearchStory={play.searchStory} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onAbandonQuest={play.abandonQuest} onForgetPerson={play.forgetPerson} onRetell={play.retell} onTakeBack={play.takeBack} onNewOpening={play.newOpening} onCreateCampaign={() => setShowCampaignDialog(true)}
+          onRest={play.rest} onDowntime={play.downtime} market={play.market} magic={play.magic} onForage={play.forage} onSetPlotPull={play.setPlotPull} onTakeUpStory={play.takeUpStory} onTurnThePage={play.turnThePage} onSpendAbilityIncrease={play.spendAbilityIncrease} onLoadHealing={play.loadHealing} onHeal={play.heal} onLoadSubclasses={play.loadSubclasses} onChooseSubclass={play.chooseSubclass} onChoosePath={play.choosePath} onClassAct={play.classAct} onTakeFeat={play.takeFeat} onPickSkill={play.pickSkill} onChooseSpells={play.chooseSpells} onSetReaction={play.setReaction} onCopyScroll={play.copyScroll} onLoadStyles={play.loadStyles} onChooseStyle={play.chooseStyle} onWield={play.wield} onAttune={play.attune} onUseItem={play.applyItem} onSetOrders={play.setOrders} onGive={play.give} onDrop={play.drop} onCallItANight={play.callItANight} onListenRumours={play.listenRumours} onNewIdeas={play.newIdeas} onUploadPortrait={play.uploadPortrait} onRemovePortrait={play.removePortrait} onLoadRevive={play.loadRevive} onRevive={play.revive} onDownloadSheet={activeCampaign ? (id: number, name: string) => downloadJson(`/campaigns/${activeCampaign.id}/characters/${id}/sheet`, `${name}-sheet.md`) : undefined} onSetAvoid={play.setAvoid} onSetWantedMore={play.setWantedMore} onSetHeroGoal={play.setHeroGoal} onSetNotes={play.setNotes} onAskGm={async (question: string) => { const answer = await play.askGm(question); if (answer) voice.speakIfOn(answer); }} onEditFacts={play.editFacts} onClearAsked={play.clearAsked} onSearchStory={play.searchStory} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onAbandonQuest={play.abandonQuest} onForgetPerson={play.forgetPerson} onRetell={play.retell} onTakeBack={play.takeBack} onNewOpening={play.newOpening} onCreateCampaign={() => setShowCampaignDialog(true)}
           onOpenParty={() => setDrawer("party")} onOpenJournal={() => setDrawer("journal")}
           utilityDrawer={drawer === "party" || drawer === "journal" ? drawer : null}
           onCloseUtilityDrawer={() => setDrawer(null)} mutationPending={play.mutationPending}

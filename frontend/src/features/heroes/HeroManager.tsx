@@ -134,8 +134,7 @@ export function HeroManager({
       <div className="panel-title">
         <UserPlus size={16} aria-hidden="true" />
         <span>Hero Library</span>
-        <button type="button" className="icon-button hero-add" onClick={() => setShowForm(true)}
-          aria-label="Create hero"><Plus size={15} /></button>
+        <button type="button" className="secondary hero-add" onClick={() => setShowForm(true)}><Plus size={15} aria-hidden="true" /> Create hero</button>
       </div>
       <div className="hero-list">
         {heroes.length === 0 && <p className="empty-note">No reusable heroes yet. Create one to begin an adventure.</p>}

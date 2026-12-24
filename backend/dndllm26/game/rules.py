@@ -6,6 +6,7 @@ import logging
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game import style
+from dndllm26.game.coins import is_tall_tale
 from dndllm26.game.checks import recent_failed_checks, record_failed_check
 from dndllm26.game.prompts import build_roll_decision_messages
 from dndllm26.game.schemas import (
@@ -90,6 +91,11 @@ async def decide_roll(
         logger.warning("Utility roll decision fell back to deterministic rules: %s", exc)
         decision = fallback
     normalised = normalise_roll_decision(decision, action=action)
+    story = " ".join([context.world.scene_summary, *(turn.content for turn in context.turns[-4:])])
+    if normalised.claims_too_much or is_tall_tale(action, story):
+        normalised = normalised.model_copy(
+            update={"claims_too_much": True, "requires_roll": False, "narration": ""}
+        )
     if normalised.requires_roll and _momentum(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _just_casting(normalised, context):

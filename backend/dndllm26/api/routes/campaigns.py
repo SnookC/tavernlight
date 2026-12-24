@@ -23,6 +23,7 @@ from dndllm26.api.schemas import (
     AvoidRequest,
     NotesRequest,
     PlotPullRequest,
+    StoryChoice,
     HealRequest,
     CastRequest,
     ClassActRequest,
@@ -82,7 +83,11 @@ from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
 from dndllm26.game.table_rules import set_avoided_topics, set_player_notes
-from dndllm26.game.adventure_store import set_adventure_pull
+from dndllm26.game.adventure_store import (
+    move_story_on,
+    set_adventure_pull,
+    take_up_story,
+)
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -274,6 +279,8 @@ async def create(
         companion_ids=payload.companion_ids,
         lore_document_ids=payload.lore_document_ids,
         adventure_document_id=payload.adventure_document_id,
+        adventure_story=payload.adventure_story,
+        start_level=payload.start_level,
     )
     return CampaignOut.model_validate(campaign)
 
@@ -840,6 +847,20 @@ def avoid_topics(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"avoid": set_avoided_topics(session, campaign_id, payload.text)}
+
+
+@router.post("/{campaign_id}/adventure")
+def take_up(
+    campaign_id: int, payload: StoryChoice, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Bring a ready-made adventure into this campaign."""
+    return {"title": take_up_story(session, campaign_id, payload.story).title}
+
+
+@router.post("/{campaign_id}/adventure/on")
+def story_on(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    """The story has moved on and the GM hasn't noticed: turn the page."""
+    return move_story_on(session, campaign_id)
 
 
 @router.patch("/{campaign_id}/adventure/pull")

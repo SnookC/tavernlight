@@ -85,7 +85,10 @@ def test_saving_a_turn_updates_only_the_protagonists_inventory(engine) -> None:
             items_lost=("healing potion",),
         )
         persist_narrative(
-            session, request_id=action.request_id, dm_text="Coins glitter.", world_update=update
+            session,
+            request_id=action.request_id,
+            dm_text="Twelve gold coins glitter.",
+            world_update=update,
         )
         session.commit()
         characters = session.exec(

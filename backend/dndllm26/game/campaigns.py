@@ -47,7 +47,9 @@ from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, w
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
-from dndllm26.game.adventure_store import adventure_detail, adventure_snapshot
+from dndllm26.game.adventure_store import adventure_detail, adventure_snapshot, begin_story
+from dndllm26.game.start_level import start_at
+from dndllm26.game.stories import BY_NUMBER
 from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
@@ -451,6 +453,8 @@ def create_campaign(
     companion_ids: Sequence[int],
     lore_document_ids: Sequence[int],
     adventure_document_id: int | None = None,
+    adventure_story: int | None = None,
+    start_level: int = 1,
 ) -> Campaign:
     campaign = Campaign(title=title, setting=setting, tone=tone)
     session.add(campaign)
@@ -475,15 +479,20 @@ def create_campaign(
         )
     )
     session.add(CampaignOpening(campaign_id=campaign.id))
-    session.add(
-        Quest(
-            campaign_id=campaign.id,
-            title="Answer the opening call",
-            objective="Discover the immediate threat and choose how to confront it.",
-            status="active",
-            milestone_reward=1,
+    if adventure_story is not None:
+        if (story := BY_NUMBER.get(adventure_story)) is None:
+            raise NotFoundError("There's no such adventure on the shelf.")
+        begin_story(session, campaign.id, story, met=True)
+    else:
+        session.add(
+            Quest(
+                campaign_id=campaign.id,
+                title="Answer the opening call",
+                objective="Discover the immediate threat and choose how to confront it.",
+                status="active",
+                milestone_reward=1,
+            )
         )
-    )
 
     protagonist = session.get(Hero, protagonist_id)
     if not protagonist:
@@ -502,7 +511,7 @@ def create_campaign(
         seen_heroes.add(hero_id)
         session.add(character_from_hero(hero, campaign.id, role))
 
-    if adventure_document_id is not None:
+    if adventure_document_id is not None and adventure_story is None:
         if session.get(AdventureBook, adventure_document_id) is None:
             raise ConflictError("That book is not set up as an adventure yet.")
         session.add(CampaignAdventure(campaign_id=campaign.id, document_id=adventure_document_id))
@@ -524,6 +533,7 @@ def create_campaign(
         {"title": title, "setting": setting, "tone": tone},
     )
     add_event(session, campaign.id, STARTING_COINS_EVENT, {})
+    start_at(session, campaign, start_level)
     session.commit()
     session.refresh(campaign)
     return campaign

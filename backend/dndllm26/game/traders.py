@@ -78,6 +78,13 @@ _MOVED_ON = re.compile(
     r"(?:go|head|walk|travel|ride|return|run|sneak|climb|march|make (?:my|our) way)\b"
     r"[^.!?]{0,25}\b(?:to|towards?|into|for|back|out|outside|north|south|east|west|home))\b", re.I,
 )  # fmt: skip
+# "I go talk to the button lady", "I walk over to her stall": still at the market.
+_TO_SOMEONE = re.compile(
+    r"\b(?:go|walk|head|run|come|step|move|stroll)\b(?: (?:back|over|up|on|right|straight|across|and))*"
+    r"(?: (?:talk|speak|chat|ask|haggle|trade|browse|shop|buy|sell|look|see|check)\b[^.!?,;]*|"
+    rf" to (?:the |a |an |her |his |their |that |this |my )?(?:[\w'-]+ ){{0,3}}?(?:{_ANYONE}|"
+    r"lady|woman|man|girl|boy|seller|owner|clerk|stalls?|counter|booth|table|cart|him|her|them)\b)", re.I,
+)  # fmt: skip
 _QUOTED = re.compile(r"[\"“][^\"”]*[\"”]")
 SCENES = 4  # how far back a shop still counts, while nobody has moved on
 
@@ -137,7 +144,7 @@ def _from_story(session: Session, campaign_id: int, *, wild: bool) -> Shop | Non
     ).all()
     for index, turn in enumerate(turns):
         if turn.speaker == "Player":
-            if _MOVED_ON.search(turn.content):
+            if _MOVED_ON.search(_TO_SOMEONE.sub(" ", turn.content)):
                 return False if index <= 1 else None
             continue
         before = turns[index + 1] if index + 1 < len(turns) else None

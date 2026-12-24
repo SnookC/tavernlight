@@ -707,6 +707,20 @@ def assess_combat(
     )
 
 
+def _moved_on(session: Session, encounter: Encounter) -> bool:
+    """Whether the hero has done something else since this fight."""
+    return (
+        session.exec(
+            select(Turn.id).where(
+                Turn.campaign_id == encounter.campaign_id,
+                Turn.speaker == "Player",
+                Turn.created_at > encounter.created_at,
+            )
+        ).first()
+        is not None
+    )
+
+
 def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | None:
     encounter = session.exec(
         select(Encounter)
@@ -1168,6 +1182,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
     )
     return {
         "log": [line[:220] for line in log[-300:]],
+        "moved_on": encounter.status != "active" and _moved_on(session, encounter),
         "danger": danger,
         "summary": summary,
         "id": encounter.id,

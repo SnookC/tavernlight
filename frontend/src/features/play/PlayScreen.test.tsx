@@ -852,7 +852,7 @@ describe("PlayScreen recovery and accessibility", () => {
     renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail);
     await userEvent.click(screen.getByRole("button", { name: "Not yet" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Back to the dice check: Strength (Athletics), DC 15" }));
+    await userEvent.click(screen.getByRole("button", { name: "A dice check is waiting: Athletics, DC 15. Roll when ready." }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 

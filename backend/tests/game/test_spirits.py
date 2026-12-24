@@ -17,7 +17,7 @@ from dndllm26.game.combat import (
     chilling_touch,
     stone_skin,
 )
-from dndllm26.game.deeds import UNDEAD as DEED_UNDEAD
+from dndllm26.game.monsters import kind_of
 from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL
 from dndllm26.game.loot import LOOT
 from dndllm26.game.schemas import EnemyKey
@@ -35,7 +35,7 @@ def test_both_are_complete_undead() -> None:
     for key in ("specter", "shadow"):
         assert key in ENEMIES and key in ENEMY_GUIDE and key in FATE_BY_ENEMY and key in PLURAL
         assert key in allowed and key in ENEMY_COSTS and key in TRAITS and key in LOOT
-        assert key in UNDEAD and key in DEED_UNDEAD and key in FEARLESS
+        assert key in UNDEAD and kind_of(key) == "undead" and key in FEARLESS
 
 
 def test_names() -> None:

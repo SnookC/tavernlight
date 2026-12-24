@@ -10,6 +10,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
+from dndllm26.game.adventure_store import is_story_quest
+from dndllm26.game.stories import story_of
 from dndllm26.game.skills import (
     feat_edge,
     psi_knack,
@@ -26,6 +28,8 @@ from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.story_magic import least_on, party_stealth
 from dndllm26.game.harm import apply_harm
+from dndllm26.game.coins import count_coins
+from dndllm26.game.dice import RandomSource
 from dndllm26.game.clock import advance_clock, current_time
 from dndllm26.game.recruits import apply_recruits
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
@@ -73,7 +77,6 @@ from dndllm26.game.campaigns import (
 )
 from dndllm26.game.dice import (
     ROLL_RE,
-    RandomSource,
     RollResult,
     normalize_formula,
     outcome_for,
@@ -615,20 +618,64 @@ def current_world_snapshot(session: Session, campaign_id: int) -> WorldSnapshot:
     return _world_snapshot(get_or_create_world_state(session, campaign_id))
 
 
-def _apply_inventory(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
+FIGHT_CHECKS = {"hide", "cunning hide", "shove", "grapple", "study", "surrender", "flee"}
+COINS_COUNTED = "coins_counted"
+RETOLD_FOR = 3  # moves for which coins without a number are the ones just counted
+
+
+def _just_counted(session: Session, campaign_id: int) -> bool:
+    last = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == COINS_COUNTED)
+        .order_by(GameEvent.id.desc())
+    ).first()
+    if last is None:
+        return False
+    moves = select(GameEvent.id).where(
+        GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action"
+    )
+    return len(session.exec(moves.where(GameEvent.id > last)).all()) < RETOLD_FOR
+
+
+def earned_inspiration(reason: str, outcome: str | None) -> str:
+    """Why the hero earns Inspiration, if they do: a move that just failed doesn't."""
+    return "" if outcome == "failure" else reason
+
+
+def _apply_inventory(
+    session: Session,
+    campaign_id: int,
+    world_update: WorldUpdate,
+    dm_text: str = "",
+    dice: RandomSource | None = None,
+) -> None:
     """Put what the story says the hero gained or lost into their inventory."""
     from dndllm26.game.loot import without_paid_loot
 
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     world_update = replace(world_update, items_gained=tuple(gained))
-    if not (world_update.items_gained or world_update.items_lost):
-        return
     hero = session.exec(
         select(Character).where(
             Character.campaign_id == campaign_id, Character.role == "protagonist"
         )
     ).first()
     if hero is None:
+        return
+    if dm_text:
+        gained, counted = count_coins(
+            gained,
+            dm_text,
+            hero.level,
+            dice,
+            said=world_update.said,
+            recount=not _just_counted(session, campaign_id),
+        )
+        world_update = replace(world_update, items_gained=tuple(gained))
+        if counted:
+            add_event(session, campaign_id, COINS_COUNTED, {"gold": counted})
+            line = f"You count the coins: {counted}."
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+    if not (world_update.items_gained or world_update.items_lost):
         return
     hero.inventory_json = json.dumps(
         apply_inventory_changes(
@@ -714,6 +761,8 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
             (quest for quest in active if _same_quest(quest.title, world_update.quest_completed)),
             None,
         )
+        if done is not None and is_story_quest(session, campaign_id, done.title):
+            done = None
         if done is not None and _quest_old_enough(session, campaign_id, done.title):
             finish_quest(session, campaign, done)
             add_event(session, campaign_id, "quest_completed", {"title": done.title})
@@ -723,6 +772,8 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
             (quest for quest in active if _same_quest(quest.title, world_update.quest_failed)),
             None,
         )
+        if lost is not None and is_story_quest(session, campaign_id, lost.title):
+            lost = None
         if lost is not None and _quest_old_enough(session, campaign_id, lost.title):
             lost.status = "failed"
             session.add(lost)
@@ -755,24 +806,27 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
         add_event(session, campaign_id, "quest_started", {"title": title})
 
 
+def _parts_of(session: Session, document_id: int) -> list[tuple[str, int]]:
+    """Every part of an adventure in order: its title and how deep it sits in the book."""
+    if story := story_of(document_id):
+        return [(part.title, 0) for part in story.parts]
+    return [
+        (section.title, section.depth)
+        for section in session.exec(
+            select(AdventureSection)
+            .where(AdventureSection.document_id == document_id)
+            .order_by(AdventureSection.position)
+        ).all()
+    ]
+
+
 def _chapter_milestones(
-    session: Session, campaign_id: int, document_id: int, left: int, reached: int
+    session: Session, campaign_id: int, parts: list[tuple[str, int]], left: int, reached: int
 ) -> None:
     """Leaving a top-level chapter for a later one completes it: one milestone per chapter, once."""
     campaign = session.get(Campaign, campaign_id)
-    sections = session.exec(
-        select(AdventureSection)
-        .where(AdventureSection.document_id == document_id)
-        .order_by(AdventureSection.position)
-    ).all()
-    if campaign is None or not sections:
-        return
-    finished = [
-        section
-        for section in sections
-        if section.depth == 0 and section.position <= left and section.position < reached
-    ]
-    if not finished:
+    finished = [title for title, depth in parts[: min(left + 1, reached)] if depth == 0]
+    if campaign is None or not finished:
         return
     chapter = finished[-1]
     already = {
@@ -783,40 +837,44 @@ def _chapter_milestones(
             .where(GameEvent.event_type == "adventure_chapter_complete")
         ).all()
     }
-    if chapter.title in already:
+    if chapter in already:
         return
-    add_event(session, campaign_id, "adventure_chapter_complete", {"part": chapter.title})
-    award_milestone(session, campaign, f"Chapter complete: {chapter.title}.")
+    add_event(session, campaign_id, "adventure_chapter_complete", {"part": chapter})
+    award_milestone(session, campaign, f"Chapter complete: {chapter}.")
+
+
+def reach_part(session: Session, link: CampaignAdventure, position: int) -> None:
+    """Move the 'you are here' marker, with whatever the parts left behind have earned."""
+    from dndllm26.game.adventure_store import story_part_reached
+
+    parts = _parts_of(session, link.document_id)
+    if position > link.current_position:
+        _chapter_milestones(session, link.campaign_id, parts, link.current_position, position)
+    link.current_position, link.turns_off_plot, link.updated_at = position, 0, now_utc()
+    session.add(link)
+    add_event(session, link.campaign_id, "adventure_part_reached", {"part": parts[position][0]})
+    if story := story_of(link.document_id):
+        story_part_reached(session, link.campaign_id, story, position)
 
 
 def _track_adventure(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
     """Move the 'you are here' marker and count turns spent away from the main plot."""
+    from dndllm26.game.adventure_store import next_position
+
     link = session.get(CampaignAdventure, campaign_id)
     if link is None:
         return
-    titles = [
-        section.title
-        for section in session.exec(
-            select(AdventureSection)
-            .where(AdventureSection.document_id == link.document_id)
-            .order_by(AdventureSection.position)
-        ).all()
-    ]
+    titles = [title.casefold() for title, _depth in _parts_of(session, link.document_id)]
     wanted = world_update.adventure_part.casefold().strip()
-    position = next(
-        (index for index, title in enumerate(titles) if wanted and title.casefold() == wanted), None
-    )
+    position = titles.index(wanted) if wanted in titles else None
+    if position is not None and (story := story_of(link.document_id)):
+        position = next_position(story, link.current_position, position)
     if position is not None and position != link.current_position:
-        if position > link.current_position:
-            _chapter_milestones(
-                session, campaign_id, link.document_id, link.current_position, position
-            )
-        link.current_position = position
+        reach_part(session, link, position)
+        return
+    if world_update.on_plot:
         link.turns_off_plot = 0
-        add_event(session, campaign_id, "adventure_part_reached", {"part": titles[position]})
-    elif world_update.on_plot:
-        link.turns_off_plot = 0
-    else:
+    elif link.turns_off_plot >= 0:  # below zero: the hero hasn't met this adventure yet
         link.turns_off_plot += 1
     link.updated_at = now_utc()
     session.add(link)
@@ -870,7 +928,7 @@ def persist_narrative(
     state.npcs_json = json.dumps(list(world_update.npcs), ensure_ascii=False)
     state.updated_at = now_utc()
     session.add(state)
-    _apply_inventory(session, request.campaign_id, world_update)
+    _apply_inventory(session, request.campaign_id, world_update, dm_text)
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update)
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
@@ -893,8 +951,11 @@ def persist_narrative(
     apply_recruits(session, request.campaign_id, world_update)
     if world_update.time_of_day:
         advance_clock(session, request.campaign_id, world_update.time_of_day)
-    if world_update.inspiration_awarded:
-        award_inspiration(session, request.campaign_id, world_update.inspiration_awarded)
+    rolled = session.exec(
+        select(DiceRoll.outcome).where(DiceRoll.pending_roll_id == request.pending_roll_id)
+    ).first() if request.pending_roll_id else None  # fmt: skip
+    if reason := earned_inspiration(world_update.inspiration_awarded, rolled):
+        award_inspiration(session, request.campaign_id, reason)
 
     request.dm_turn_id = dm_turn.id
     request.status = "complete"
@@ -1221,13 +1282,21 @@ def prepare_roll_resolution(
                 extra = roll_formula(str(extra_die)).total
                 dice = _lifted(dice, extra)
                 roll_note += f" ({what}: +{extra})"
+            # A natural 20 or 1 decides attack rolls only, never a check or a save (2024 rules).
+            attack = pending.purpose == "combat_action" and (
+                (pending.skill or "").casefold() not in FIGHT_CHECKS
+            )
             spark_die = roll_context.get("inspiration_die")
-            if spark_die and natural != 1 and outcome_for(dice.total, pending.dc) == "failure":
+            if (
+                spark_die
+                and not (attack and natural == 1)
+                and outcome_for(dice.total, pending.dc) == "failure"
+            ):
                 spark = roll_formula(str(spark_die)).total
                 dice = _lifted(dice, spark)
                 roll_note += f" (Bardic Inspiration: +{spark})"
                 pending.context_json = json.dumps({**roll_context, "inspiration_used": True})
-            if pending.purpose != "combat_action" and natural != 1 and hero is not None:
+            if pending.purpose != "combat_action" and hero is not None:
                 lift = psi_knack(hero, pending.skill, dice.total, pending.dc)
                 if lift:
                     session.add(hero)
@@ -1246,7 +1315,7 @@ def prepare_roll_resolution(
                 dice = _lifted(dice, floor)
                 roll_note += f" (Indomitable Might: {dice.total})"
             outcome = outcome_for(dice.total, pending.dc)
-            if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
+            if attack and dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:
                     outcome = "success"
                 elif natural == 1:

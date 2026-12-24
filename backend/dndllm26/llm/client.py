@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from datetime import datetime, timezone
 import json
@@ -95,6 +95,21 @@ def _assistant_text(protocol: str, data: dict[str, Any], *, stream: bool) -> str
         message = choices[0].get("delta" if stream else "message") if choices else None
         content = (message or {}).get("content")
     return content if isinstance(content, str) else ""
+
+
+def strict_schema(schema: dict[str, Any], leave_out: Collection[str] = ()) -> dict[str, Any]:
+    """The same shape with every field required. A model held to a schema may skip whatever isn't
+    required, and small ones do: they'd name the new place and never say that anybody moved."""
+    properties = {
+        name: {
+            key: value
+            for key, value in shape.items()
+            if key not in {"title", "default"} and value is not None
+        }
+        for name, shape in schema.get("properties", {}).items()
+        if name not in leave_out
+    }
+    return {**schema, "properties": properties, "required": list(properties)}
 
 
 def _chat_request(
@@ -457,14 +472,17 @@ class ModelService:
         model: str | None = None,
         temperature: float = 0.0,
         num_predict: int = 500,
+        leave_out: Collection[str] = (),
     ) -> StructuredModel:
+        """An answer in the shape of `schema`, every field of it but those in `leave_out`, which
+        can't matter this time and keep their defaults."""
         raw = await self.chat_text(
             system,
             user,
             model=model,
             temperature=temperature,
             num_predict=num_predict,
-            format_schema=schema.model_json_schema(),
+            format_schema=strict_schema(schema.model_json_schema(), leave_out),
         )
         try:
             if raw.startswith("```"):

@@ -82,6 +82,46 @@ def trim_dm_text(text: str) -> str:
     return clean
 
 
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“])|(?<=[.!?][\"”])\s+(?=[A-Z\"“])")
+_DECIDES = re.compile(
+    r"\byou (?:\w+ly |then |finally |now )?(?:decide|choose|resolve|opt|make up your mind|"
+    r"set your mind|settle on|determine) (?:to|on|that)\b", re.I,
+)  # fmt: skip
+_SAYS = (
+    r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
+    r"offer|venture|announce|declare|explain|inquire|exclaim|continue|tell (?:him|her|them))\b"
+)
+_QUOTE = r"[\"“][^\"“”]*[\"”]"
+_HERO_SPEAKS = re.compile(
+    rf"(?P<before>{_QUOTE})\s*{_SAYS}[^.!?\"“”]*(?:[.!?]|(?=[\"“]))"
+    rf"(?P<after>\s*[\"“][^\"“”]*\?[\"”])?"
+    rf"|(?:(?<=[.!?\"”]\s)|^)[^.!?\"“”]*\b{_SAYS}[^.!?\"“”]*[,:]\s*(?P<quote>{_QUOTE})",
+    re.I | re.M,
+)
+
+
+def _spoken_by_player(quote: str, action: str) -> bool:
+    words = re.findall(r"[a-z']+", quote.casefold())
+    said = set(re.findall(r"[a-z']+", action.casefold()))
+    return bool(words) and sum(word in said for word in words) / len(words) >= 0.6
+
+
+def leave_to_player(text: str, action: str) -> str:
+    """The scene without what isn't the GM's to write: words put into the hero's mouth, and
+    decisions made for them. Left alone when hardly anything else would remain."""
+
+    def silence(found: re.Match[str]) -> str:
+        quote = found["before"] or found["quote"] or ""
+        return found.group(0) if _spoken_by_player(quote, action) else ""
+
+    kept = []
+    for paragraph in text.split("\n"):
+        quiet = " ".join(_HERO_SPEAKS.sub(silence, paragraph).split())
+        kept.append(" ".join(one for one in _SENTENCE.split(quiet) if not _DECIDES.search(one)))
+    told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return told if len(told) >= max(40, len(text) // 4) else text
+
+
 def clean_choice_value(value: Any) -> str:
     if isinstance(value, dict):
         for key in ("action", "choice", "text", "label", "description"):
@@ -175,7 +215,8 @@ _SCENE_IDEAS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"\b(light|glow|flicker\w*|torchlight|lantern)\b", re.I),
         "Creep toward the light to see what's there.",
     ),
-    (re.compile(r"\b(door|gate|grate|hatch|trapdoor)\b", re.I), "Try the {0}."),
+    # Small letters only: the Lantern Gate is a place, not a way in.
+    (re.compile(r"\b(door|grate|gate|hatch|trapdoor)\b"), "Try the {0}."),
     (re.compile(r"\b(footprints|tracks|trail)\b", re.I), "Follow the {0}."),
     (
         re.compile(r"\b(guards?|patrol|soldiers|footsteps|boots)\b", re.I),
@@ -190,13 +231,19 @@ _PEOPLE_HERE = re.compile(
     r"\b(keeper|merchant|innkeeper|stranger|villagers?|farmer|priest|woman|man|child|"
     r"bartender|barkeep|crowd|traveller|traveler|old\s+\w+|named [A-Z])",
 )
+_SPEAKS = re.compile(
+    r"\b(?!(?:He|She|They|It|You|The|One|Someone|Everyone|Nobody|This|That|Another|Then)\b)"
+    r"([A-Z][a-z]{2,}) (?:says|asks|replies|whispers|mutters|calls|adds|murmurs|answers|growls|"
+    r"snaps|smiles|grins|nods|shrugs|leans|waits)\b"
+)
 _NEEDS_PEOPLE = "Ask someone nearby what they know."
 _NEEDS_FAILURE = "Change your approach entirely."
 
 
 def scene_ideas(scene: str) -> list[str]:
     """Suggestions drawn from what the narration describes (a passage, a light, a door)."""
-    ideas: list[str] = []
+    speaker = _SPEAKS.search(scene or "")
+    ideas = [f"Ask {speaker.group(1)} for more."] if speaker else []
     for pattern, template in _SCENE_IDEAS:
         match = pattern.search(scene or "")
         if match:
@@ -212,11 +259,17 @@ def scene_ideas(scene: str) -> list[str]:
 
 
 def fresh_choices(
-    choices: list[str], recent: list[str], *, minimum: int = 2, scene: str = ""
+    choices: list[str],
+    recent: list[str],
+    *,
+    minimum: int = 2,
+    scene: str = "",
+    done: list[str] | None = None,
 ) -> list[str]:
     """Drop suggestions that repeat recent suggestions or things the player already did. When
-    too few are left, top up first with ideas from the scene, then with general ones that fit
-    it (asking around only when someone is there)."""
+    too few are left, top up first with ideas from the scene, then with ones offered before that
+    the player hasn't `done`, then with general ones that fit it (asking around only when someone
+    is there)."""
     kept = [
         choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
     ]
@@ -227,8 +280,19 @@ def fresh_choices(
         if not _PEOPLE_HERE.search(scene):
             general.remove(_NEEDS_PEOPLE)
         general.remove(_NEEDS_FAILURE)  # nothing says the last approach failed
-    spares = [*scene_ideas(scene), *general]
-    unused = [spare for spare in spares if not any(is_similar_choice(spare, old) for old in recent)]
+    ideas = scene_ideas(scene)
+    spares = [*ideas, *general]
+    fresh = [idea for idea in ideas if not any(is_similar_choice(idea, old) for old in recent)]
+    open_still = [
+        choice
+        for choice in choices
+        if done is not None and not any(is_similar_choice(choice, old) for old in done)
+    ]
+    unused = [
+        *fresh,
+        *open_still,
+        *(spare for spare in general if not any(is_similar_choice(spare, old) for old in recent)),
+    ]
     for spare in [*unused, *spares]:
         if len(kept) >= minimum:
             break

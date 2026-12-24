@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import (
+    CampaignAdventure,
     ActionRequest,
     Campaign,
     CampaignOpening,
@@ -859,6 +860,7 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
 
 def abandon_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
     """The player gives up on a quest: it is marked failed and earns nothing."""
+    from dndllm26.game.adventure_store import is_story_quest
     from dndllm26.game.campaigns import add_event
 
     playable_campaign(session, campaign_id)
@@ -884,11 +886,15 @@ def abandon_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str
         )
     )
     add_event(session, campaign_id, "quest_abandoned", {"title": quest.title})
+    if is_story_quest(session, campaign_id, quest.title):
+        session.delete(session.get(CampaignAdventure, campaign_id))  # back to free play
     session.commit()
     return {"id": quest.id, "title": quest.title, "status": quest.status}
 
 
 def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
+    from dndllm26.game.adventure_store import is_story_quest
+
     campaign = playable_campaign(session, campaign_id)
     _require_idle(session, campaign_id)
     quest = session.get(Quest, quest_id)
@@ -896,6 +902,8 @@ def complete_quest(session: Session, campaign_id: int, quest_id: int) -> dict[st
         raise NotFoundError("Quest not found.")
     if quest.status != "active":
         raise ConflictError("Only an active quest can be completed.")
+    if is_story_quest(session, campaign_id, quest.title):
+        raise ConflictError("The adventure closes this one itself, when it has been told.")
     levels_before = {
         character.id: character.level
         for character in session.exec(

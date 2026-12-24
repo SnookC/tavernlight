@@ -143,7 +143,15 @@ export type CampaignDetail = {
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   foes_faced?: FoeFaced[];
-  adventure?: { book: string; pull: PlotPull } | null;
+  adventure?: {
+    book: string;
+    pull: PlotPull;
+    /** Only for a ready-made adventure: its number and how far along you are. */
+    story?: number;
+    part?: number;
+    parts?: number;
+    finished?: boolean;
+  } | null;
   clock?: { day: number; time: string; weather?: string };
   avoid?: string;
   wanted_more?: string;
@@ -316,6 +324,23 @@ export type CampaignPayload = {
   companion_ids: number[];
   lore_document_ids: number[];
   adventure_document_id?: number | null;
+  /** A ready-made adventure, by its number. */
+  adventure_story?: number | null;
+  /** The level the party begins at. */
+  start_level?: number;
+};
+
+/** A ready-made adventure as the shelf shows it. */
+export type ReadyStory = {
+  number: number;
+  title: string;
+  tone: string;
+  setting: string;
+  kind: string;
+  level: number;
+  blurb: string;
+  parts: number;
+  finished: boolean;
 };
 
 export type ChoiceUpdate = {
@@ -440,6 +465,8 @@ export type Encounter = {
   summary?: FightSummary | null;
   danger?: "Easy" | "Fair" | "Hard" | "Deadly";
   log?: string[];
+  /** The hero has made another move since this fight ended. */
+  moved_on?: boolean;
 };
 
 export type FightSummary = {

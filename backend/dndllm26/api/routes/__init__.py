@@ -13,6 +13,7 @@ from dndllm26.api.routes import (
     openings,
     play,
     settings,
+    stories,
 )
 
 router = APIRouter()
@@ -21,6 +22,7 @@ router.include_router(campaigns.router)
 router.include_router(openings.router)
 router.include_router(heroes.router)
 router.include_router(lore.router)
+router.include_router(stories.router)
 router.include_router(play.router)
 router.include_router(encounters.router)
 router.include_router(settings.router)

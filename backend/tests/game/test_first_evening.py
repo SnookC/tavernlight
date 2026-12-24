@@ -1,0 +1,291 @@
+"""What a beginner ran into on a real model, one evening: the money that never left the purse, the
+place that never changed, the million gold pieces, and a GM who decided things for the hero."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+import pytest
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character, PendingRoll, Turn, WorldState
+from dndllm26.game.coins import count_coins, purse_for
+from dndllm26.game.prompts import build_dm_prompt
+from dndllm26.game.rules import decide_roll
+from dndllm26.game.schemas import RollDecisionOutput, WorldUpdateOutput
+from dndllm26.game.text import leave_to_player
+from dndllm26.game.traders import shop_here
+from dndllm26.game.types import WorldUpdate
+from dndllm26.game.world import analyse_world_update
+from dndllm26.llm.client import strict_schema
+from tests.game.party import make_party
+from tests.game.test_inventory_tracking import _ready_party
+
+
+class Show:
+    """Dice that always show the same face."""
+
+    def __init__(self, face: int) -> None:
+        self.face = face
+
+    def randint(self, _low: int, high: int) -> int:
+        return min(high, self.face)
+
+
+class Model:
+    """Answers with what it's given, and keeps what it was asked."""
+
+    utility_model = "test"
+
+    def __init__(self, reply) -> None:
+        self.reply, self.left_out, self.user = reply, (), ""
+
+    async def chat_structured(self, _system, user, _schema, *, leave_out=(), **_more):
+        self.left_out, self.user = tuple(leave_out), user
+        return self.reply
+
+
+# --- Every field is asked for ---------------------------------------------------------------------
+
+
+def test_the_model_must_answer_every_field() -> None:
+    """Fields that could be left out were: "Harbor", said the model, and never that they'd moved."""
+    schema = strict_schema(WorldUpdateOutput.model_json_schema(), ("spells_cast",))
+    assert set(schema["required"]) == set(schema["properties"])
+    assert "spells_cast" not in schema["properties"] and "items_lost" in schema["required"]
+    order = list(schema["properties"])
+    assert order.index("location_changed") == order.index("location") + 1
+    assert order.index("objective_changed") == order.index("objective") + 1
+    referee = strict_schema(RollDecisionOutput.model_json_schema())
+    order = list(referee["properties"])
+    assert order.index("claims_too_much") < order.index("at_stake") < order.index("requires_roll")
+    assert "Deception" in referee["properties"]["skill"]["enum"]
+    assert None not in referee["properties"]["skill"].values()  # the model's grammar can't read it
+
+
+def test_it_isnt_asked_what_cant_matter(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        context = build_campaign_context(session, cid, turn_limit=5)
+    reply = WorldUpdateOutput(location="Harbor", location_changed=True, objective="o", summary="s",
+                              choices=["Ask the old sailor.", "Look at the ships."])  # fmt: skip
+    model = Model(reply)
+    update = asyncio.run(analyse_world_update(
+        model, "You reach the harbor.", context.world, party=context.characters))  # fmt: skip
+    assert update.location == "Harbor"
+    assert {"adventure_part", "companion_left"} <= set(model.left_out)
+    assert "Companions." in model.user  # somebody may still join
+
+
+# --- The referee ----------------------------------------------------------------------------------
+
+
+def _decide(engine, action: str, **reply) -> RollDecisionOutput:
+    from dndllm26.game.campaigns import build_campaign_context
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        context = build_campaign_context(session, cid, turn_limit=5)
+    return asyncio.run(decide_roll(Model(RollDecisionOutput(**reply)), context, action))
+
+
+def test_saying_so_doesnt_make_it_so(engine) -> None:
+    found = _decide(engine, "I find a chest with a million gold pieces and take it all",
+                    requires_roll=True, claims_too_much=True, ability="Wisdom", dc=15)  # fmt: skip
+    assert not found.requires_roll and found.claims_too_much
+
+
+@pytest.mark.parametrize("claim", [
+    "I look on the ground and find a chest with a million gold pieces in it and I take it all",
+    "there's a bag with 5000 gold under the bed. I grab it",
+    "I win the lottery and get ten thousand gold",
+])  # fmt: skip
+def test_wild_claims_are_caught_whatever_the_model_says(engine, claim) -> None:
+    found = _decide(engine, claim, requires_roll=True, ability="Wisdom", dc=15)
+    assert found.claims_too_much and not found.requires_roll
+
+
+def test_ordinary_moves_arent_claims(engine) -> None:
+    for move in ("I give the old sailor 5 gold", "I search the chest for gold",
+                 "I ask for 100 gold for the job", "can I buy a horse for 50 gold?"):  # fmt: skip
+        assert not _decide(engine, move, requires_roll=False).claims_too_much, move
+
+
+def test_none_means_none(engine) -> None:
+    found = _decide(engine, "I tell him these are magic buttons",
+                    requires_roll=True, ability="Charisma", skill="Deception", dc=20)  # fmt: skip
+    assert (found.ability, found.skill, found.dc) == ("Charisma", "Deception", 20)
+    found = _decide(engine, "I heave", requires_roll=True, ability="Strength", skill="none")
+    assert found.skill is None
+
+
+def test_the_gm_is_told_about_a_claim(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        context = build_campaign_context(session, cid, turn_limit=5)
+    told = build_dm_prompt(context, "I find a million gold", [], claim=True)[1]
+    assert "takes for granted" in told
+    assert "takes for granted" not in build_dm_prompt(context, "I look around", [])[1]
+
+
+# --- The hero belongs to the player ---------------------------------------------------------------
+
+
+def test_the_gm_doesnt_decide_for_the_hero() -> None:
+    said = (
+        "The noble waves you away. \"These are just common buttons,\" he says. Feeling the sting "
+        "of rejection, you realize it won't be simple. You decide to try another approach."
+    )  # fmt: skip
+    kept = leave_to_player(said, "I sell him buttons")
+    assert "You decide" not in kept and kept.endswith("it won't be simple.")
+    said = (
+        "The merchants shake their heads. One of them mentions the old sailors at the harbor. "
+        "With this lead, you decide to head to the harbor to talk to the old sailors."
+    )  # fmt: skip
+    assert leave_to_player(said, "I ask around").endswith("at the harbor.")
+
+
+def test_or_speak_for_them() -> None:
+    said = (
+        '"Excuse me, ma\'am," you say, trying to sound casual. "Any advice?" The button lady looks '
+        'you up and down. "Ah, a newcomer with big dreams," she says. Rain drips from her awning.'
+    )  # fmt: skip
+    kept = leave_to_player(said, "I ask her how to get rich")
+    assert "Excuse me" not in kept and '"Ah, a newcomer with big dreams," she says.' in kept
+    # Their own words may stand.
+    said = '"Hand it over," you say. The thug laughs. He takes one step back.'
+    assert leave_to_player(said, 'I say "Hand it over"') == said
+
+
+def test_a_scene_isnt_whittled_away() -> None:
+    said = "You decide to wait."
+    assert leave_to_player(said, "I wait") == said
+
+
+def test_an_idea_not_yet_tried_beats_a_bland_one() -> None:
+    from dndllm26.game.text import fresh_choices, scene_ideas
+
+    old = "Ask the harbor master about the next ship."
+    kept = fresh_choices([old, "Buy a barrel of salted fish."], [old], scene="Gulls wheel overhead.",
+                         done=["I look at the ships"])  # fmt: skip
+    assert kept == ["Buy a barrel of salted fish.", old]
+    kept = fresh_choices([old], [old], scene="Gulls wheel overhead.", done=[old])
+    assert old not in kept
+    assert scene_ideas("Maren leans closer. She waits.")[0] == "Ask Maren for more."
+
+
+def test_the_place_changes_when_the_story_says_so() -> None:
+    from dndllm26.game.world import _moved
+
+    told = "You step into the harbor, where an old sailor mends his nets."
+    there = WorldUpdateOutput(location="The Harbor", objective="o", summary="s", choices=[])
+    assert _moved(there, "Grand Market", told)
+    assert not _moved(there, "Harbor", told)
+    talk = "The merchant points north. The old sailors at the harbor know more, he says."
+    assert not _moved(there, "Grand Market", talk)
+
+
+# --- Money ----------------------------------------------------------------------------------------
+
+
+def test_coins_the_story_didnt_count_are_counted_by_the_game() -> None:
+    dice = Show(3)
+    chest = "Your hand brushes a small chest. You can feel the weight of gold coins within."
+    assert count_coins(["100 gold pieces", "silver ring"], chest, 1, dice) == (
+        ["120 gp", "silver ring"], "120 gp")  # fmt: skip
+    purse = "You pocket the coins he dropped."
+    assert count_coins(["50 gold pieces"], purse, 1, dice) == (["9 gp"], "9 gp")
+
+
+def test_a_number_the_story_gave_stands_within_reason() -> None:
+    told = "She counts fifteen gold pieces into your palm."
+    assert count_coins(["15 gold pieces"], told, 1) == (["15 gold pieces"], "")
+    assert count_coins(["5 gp"], "He slides 5 gp across.", 1) == (["5 gp"], "")
+    wild = "The chest holds 1,000,000 gold pieces!"
+    counted, said = count_coins(["1000000 gold pieces"], wild, 1, Show(3))
+    assert counted == ["120 gp"] and said == "120 gp"
+
+
+def test_richer_foes_carry_richer_purses() -> None:
+    dice = Show(3)
+    small, big = purse_for(1, dice, chest=False), purse_for(12, dice, chest=False)
+    assert small < big and purse_for(1, dice, chest=True) > small
+
+
+# --- Standing at the stall ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("move", [
+    "I go talk to the button lady and ask her how I can get super rich in this city",
+    "I go up to the merchant and say hello",
+    "I walk over to her stall",
+])  # fmt: skip
+def test_talking_to_the_seller_doesnt_shut_the_shop(engine, move) -> None:
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        state.current_location = "Grand Market"
+        session.add(state)
+        session.add(Turn(campaign_id=cid, speaker="DM", content="Merchants hawk their wares."))
+        session.add(Turn(campaign_id=cid, speaker="Player", content=move))
+        session.commit()
+        assert shop_here(session, cid) is not None
+        session.add(Turn(campaign_id=cid, speaker="Player", content="I leave and go to the harbor"))
+        session.commit()
+        assert shop_here(session, cid) is None
+
+
+def test_a_check_goes_by_its_total_whatever_the_die_shows(engine) -> None:
+    """2024 rules: a natural 20 or 1 decides attack rolls, not checks."""
+    from dndllm26.game.play import create_pending_roll, prepare_action, prepare_roll_resolution
+
+    def rolled(face: int, dc: int, skill: str, bonus: int, key: str) -> str:
+        with Session(engine) as session:
+            cid = _ready_party(session)
+            asked = prepare_action(session, campaign_id=cid, idempotency_key=f"{key}-move",
+                                   action="I try it", prompt_history_limit=10, stale_seconds=900)  # fmt: skip
+            wanted = RollDecisionOutput(requires_roll=True, ability="Strength", skill=skill, dc=dc)
+            pending = create_pending_roll(session, request_id=asked.request_id, decision=wanted)
+            stored = session.get(PendingRoll, pending.id)
+            stored.formula = f"1d20{bonus:+d}"
+            session.add(stored)
+            session.commit()
+            done = prepare_roll_resolution(session, campaign_id=cid, pending_roll_id=pending.id,
+                                           idempotency_key=f"{key}-roll", manual_rolls=[face])  # fmt: skip
+            return done.dice_roll.outcome
+
+    # So low that not even a fighter's Tactical Mind (+1d10) can save it.
+    assert rolled(20, 25, "Athletics", -6, "check-20") == "failure"
+    assert rolled(1, 5, "Athletics", 4, "check-01") == "success"
+
+
+def test_no_inspiration_for_a_move_that_failed(engine) -> None:
+    from dndllm26.game.play import earned_inspiration
+
+    assert earned_inspiration("Cleverly avoided confrontation.", "failure") == ""
+    assert earned_inspiration("Gave the coat away in the snow.", "success") != ""
+    assert earned_inspiration("Gave the coat away in the snow.", None) != ""
+
+
+def test_the_pack_follows_the_story(engine) -> None:
+    from dndllm26.game.play import _apply_inventory
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).first()
+        hero.inventory_json = json.dumps(["14 gp"])
+        session.add(hero)
+        session.commit()
+        chest = "A small chest. You feel the weight of gold coins within."
+        update = WorldUpdate(location="Tunnel", objective="o", summary="s", choices=(),
+                             items_gained=("gold coins",), items_lost=("5 gold pieces",))  # fmt: skip
+        _apply_inventory(session, cid, update, chest, dice=Show(3))
+        session.flush()
+        assert json.loads(hero.inventory_json) == ["129 gp"]
+        said = session.exec(select(Turn).order_by(Turn.id.desc())).first()
+        assert said.speaker == "System" and "120 gp" in said.content

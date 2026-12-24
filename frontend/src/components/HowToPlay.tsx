@@ -3,14 +3,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Taking a turn",
     points: [
       "Type what your hero does, or pick a suggested action and edit it. The GM describes what happens.",
-      "Be specific: \"I ask the guard who passed through tonight\" works better than \"talk\"."
+      "Be specific: \"I ask the guard who passed through tonight\" works better than \"talk\".",
+      "On a wide screen the Party and the Journal stay open beside the story; their buttons hide and show them. The square button at the top makes the game full-screen, and Esc or the same button brings it back."
     ]
   },
   {
     title: "Dice checks",
     points: [
       "When the outcome is uncertain and failing would matter, the GM asks for a check. Press Roll Dice, or choose \"I rolled my own dice\" and type in what your real dice show.",
-      "You need to meet or beat the DC. A natural 20 always succeeds and a natural 1 always fails.",
+      "You need to meet or beat the DC. The window says which number the die has to show and how likely that is. A natural 20 or 1 only decides attacks and death saves: a check goes by its total, as in the 2024 rules.",
+      "Say what you try, not what you find. \"I search the chest\" gets an answer; \"I find a million gold in it\" gets a laugh.",
       "A failure still moves the story: expect a cost, a new danger or a price for what you learn."
     ]
   },
@@ -163,8 +165,12 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
-    title: "Published adventures",
+    title: "Adventures",
     points: [
+      "Twelve adventures come with the game, from level 1 to the end of an empire. Pick one when you start a campaign, or open the Journal and use Choose an adventure in a campaign you're already playing.",
+      "The GM knows the whole story and tells you only what your hero finds out. You can wander off, side with the wrong people or solve it your own way. Plot pull in the Journal sets how firmly you're steered back.",
+      "Foes are matched to your party's strength, so any adventure works at any level. Each part you finish earns a milestone. If the GM hasn't noticed that a part is over, Is the story stuck? turns the page.",
+      "A campaign can begin at any level up to 20, with the gold and magic items the rules give heroes of that level. Choose it beside your party.",
       "In Lore, mark an adventure PDF with the Adventure button, then pick it when you start a new campaign.",
       "The GM follows its story but lets you roam. Plot pull in the Journal sets how soon it steers you back."
     ]

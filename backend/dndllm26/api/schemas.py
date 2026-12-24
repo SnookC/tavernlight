@@ -36,6 +36,8 @@ class CampaignCreate(BaseModel):
     companion_ids: list[PositiveId] = Field(default_factory=list, max_length=5)
     lore_document_ids: list[PositiveId] = Field(default_factory=list, max_length=100)
     adventure_document_id: PositiveId | None = None
+    adventure_story: PositiveId | None = None  # a ready-made adventure, by its number
+    start_level: int = Field(default=1, ge=1, le=20)
 
     @field_validator("title", "setting", "tone")
     @classmethod
@@ -240,6 +242,10 @@ class AvoidRequest(BaseModel):
 
 class PlotPullRequest(BaseModel):
     pull: Literal["loose", "normal", "firm"]
+
+
+class StoryChoice(BaseModel):
+    story: PositiveId
 
 
 class RollResolveRequest(BaseModel):
@@ -521,7 +527,7 @@ class CampaignDetailOut(BaseModel):
     spellcasting: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
-    adventure: dict[str, str] | None = None
+    adventure: dict[str, Any] | None = None
     clock: dict[str, object] = {}
     avoid: str = ""
     notes: str = ""

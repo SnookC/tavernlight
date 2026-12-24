@@ -43,7 +43,7 @@ from dndllm26.game.prompts import (
     safe_second_person_narration,
 )
 from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
-from dndllm26.game.text import trim_dm_text
+from dndllm26.game.text import leave_to_player, trim_dm_text
 from dndllm26.game.world import analyse_world_update
 
 logger = logging.getLogger(__name__)
@@ -237,6 +237,7 @@ async def stream_action(
                 outcome_events=(REPEAT_FAILURE_EVENT,)
                 if decision.repeat_of_failed and not combat.starts
                 else (),
+                claim=decision.claims_too_much and not combat.starts,
             )
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
@@ -264,6 +265,7 @@ async def stream_action(
                 )
                 corrected = await validate_transition(dm_text) if combat.starts else dm_text
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
+                corrected = leave_to_player(corrected, preparation.action_text)
                 if corrected != dm_text:
                     dm_text = corrected
                     yield emitter.emit("narration_replace", {"content": dm_text})
@@ -277,6 +279,8 @@ async def stream_action(
                 protagonist=hero_name,
                 party_names=tuple(character.name for character in preparation.context.characters),
                 adventure=preparation.context.adventure,
+                party=preparation.context.characters,
+                claim=decision.claims_too_much,
             )
             if combat.starts and combat.display_names:
                 participants = list(world_update.npcs)
@@ -473,6 +477,7 @@ async def resolve_roll_stream(
             if not dm_text:
                 raise ModelResponseError("The narrator returned no playable text.")
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
+            corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
             identity_changed = corrected != dm_text
             dm_text = corrected
             grounded = (
@@ -501,6 +506,7 @@ async def resolve_roll_stream(
                 protagonist=hero_name,
                 party_names=tuple(character.name for character in preparation.context.characters),
                 adventure=preparation.context.adventure,
+                party=preparation.context.characters,
             )
             with Session(resources.engine) as session:
                 persist_narrative(
