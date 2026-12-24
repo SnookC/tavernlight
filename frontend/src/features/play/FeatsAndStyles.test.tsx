@@ -13,28 +13,10 @@ const base = {
   skills_json: "[]", saves_json: "[]", spells_json: "[]", inventory_json: "[]", conditions_json: "[]",
   role: "protagonist", name: "Ash"
 };
-const feats = [
-  { key: "tough", name: "Tough", summary: "+2 maximum HP for every level you have, now and later." },
-  { key: "alert", name: "Alert", summary: "+5 to initiative: you act sooner in fights." }
-];
 const styles = [
   { key: "defense", name: "Defense", summary: "+1 AC in fights." },
   { key: "dueling", name: "Dueling", summary: "+2 damage with your weapon hits." }
 ];
-
-test("a waiting ability increase can become a feat", async () => {
-  const user = userEvent.setup();
-  const onTakeFeat = vi.fn(async () => undefined);
-  const hero = { ...base, id: 1, character_class: "Wizard", level: 4,
-    resources_json: JSON.stringify({ ability_increase_pending: 2 }) };
-  render(<PartyPanel characters={[hero] as never} fallen={[]} onSpendAbilityIncrease={vi.fn(async () => undefined)}
-    onLoadFeats={() => Promise.resolve(feats)} onTakeFeat={onTakeFeat} />);
-  const pick = await screen.findByRole("combobox", { name: "Or take a feat" });
-  await user.selectOptions(pick, "alert");
-  expect(screen.getByText(/act sooner in fights/)).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Take this feat" }));
-  expect(onTakeFeat).toHaveBeenCalledWith(1, "alert");
-});
 
 test("a fighter without a style is asked to choose one", async () => {
   const user = userEvent.setup();

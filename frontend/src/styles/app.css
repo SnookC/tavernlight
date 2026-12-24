@@ -2174,8 +2174,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 /* Roll with Inspiration */
 .inspired-roll { border-color: var(--gold) !important; color: var(--gold) !important; background: rgba(245, 216, 138, 0.08) !important; }
-.roll-prompt .inspired-roll { grid-column: 3 / -1; min-height: 44px; white-space: nowrap; }
-@media (max-width: 720px) { .roll-prompt .inspired-roll { grid-column: 1 / -1; } }
+.roll-prompt .inspired-roll { grid-column: 1 / -1; justify-self: end; min-height: 44px; padding: 8px 16px; white-space: normal; }
+.roll-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; }
+.roll-prompt .roll-links .link-button { min-height: 32px; padding: 0; color: var(--text); border: 0; background: none; font-size: 14px; font-weight: 500; }
+.roll-prompt .own-dice .secondary { min-height: 44px; color: var(--text); background: rgba(255, 255, 255, .07); }
+@media (max-width: 720px) { .roll-prompt .inspired-roll { justify-self: stretch; } }
 
 /* Adventure plot pull */
 .adventure-row { display: grid; gap: 6px; }
@@ -2272,7 +2275,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .own-dice { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .own-dice input { width: 72px; padding: 8px; font-size: 18px; text-align: center; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); }
-.own-dice-toggle { grid-column: 1 / -1; justify-self: start; background: none; border: 0; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; }
 .helped-note { color: var(--teal); font-weight: 650; }
 .hindered-note { color: var(--red); font-weight: 650; }
 .enemy-health.bloodied { color: var(--gold); }
@@ -2289,7 +2291,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .sheet-download { justify-self: start; margin-top: 6px; background: none; border: 0; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; }
 .pick-note { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .roll-waiting { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 1px solid var(--gold-deep); border-radius: 10px; background: rgba(240, 181, 82, .08); color: var(--gold); font-weight: 650; cursor: pointer; text-align: left; }
-.roll-later { grid-column: 1 / -1; justify-self: end; background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.roll-later { margin-left: auto; }
 .class-icon { display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; }
 
 /* Patch up: healing between fights */

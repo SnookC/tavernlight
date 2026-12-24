@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Turn
+from dndllm26.game.feats import has_feat
 from dndllm26.game.inventory import (
     COIN_ORDER,
     COIN_VALUES,
@@ -291,9 +292,11 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
         raise ValidationError("The market doesn't sell that. Ask around in the story instead.")
     if not 1 <= quantity <= MAX_QUANTITY:
         raise ValidationError(f"Buy between 1 and {MAX_QUANTITY} at a time.")
-    name, price, _shelf, bundle = entry
+    name, price, shelf, bundle = entry
     if name in SERVICES:
         price *= _travellers(session, campaign_id)  # lodging is per person, as in the book
+    if shelf != CURIO_SHELF and has_feat(character, "crafter"):
+        price = price * 4 // 5 or price  # a Crafter knows what things are worth
     cost = price * quantity
     if cost > purse_copper(character):
         raise ConflictError(
@@ -396,10 +399,10 @@ def sell(
 def untrained_goods(character: Character) -> list[str]:
     """Armour, shields and weapons on sale that this hero isn't trained to use: armour they
     aren't trained for adds nothing to their AC, and such a weapon swings without proficiency."""
-    from dndllm26.game.armor import ARMOR, TRAINING
+    from dndllm26.game.armor import ARMOR, training_of
     from dndllm26.game.weapons import WEAPON_DICE, proficient_with
 
-    training = TRAINING.get(character.character_class, set())
+    training = training_of(character)
     names = []
     for name, _price, shelf, _bundle in STOCK:
         if name == "shield":

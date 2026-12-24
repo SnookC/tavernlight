@@ -11,16 +11,41 @@ from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
 
 STYLES: dict[str, dict[str, str]] = {
-    "defense": {"name": "Defense", "summary": "+1 AC in fights."},
-    "dueling": {"name": "Dueling", "summary": "+2 damage with your weapon hits."},
-    "archery": {"name": "Archery", "summary": "+2 to hit in fights."},
+    "defense": {"name": "Defense", "summary": "+1 AC while you wear armour."},
+    "dueling": {
+        "name": "Dueling",
+        "summary": "+2 damage with a melee weapon held in one hand.",
+    },
+    "archery": {"name": "Archery", "summary": "+2 to hit with bows, crossbows and slings."},
+    "great_weapon_fighting": {
+        "name": "Great Weapon Fighting",
+        "summary": "With two hands on a melee weapon, a 1 or 2 on its damage dice counts as 3.",
+    },
+    "protection": {
+        "name": "Protection",
+        "summary": "Once a round your shield spoils an attack on a friend beside you: the foe has "
+        "disadvantage.",
+    },
+    "interception": {
+        "name": "Interception",
+        "summary": "Once a round you take 1d10 + your proficiency bonus off a hit on a friend "
+        "beside you.",
+    },
+    "blind_fighting": {
+        "name": "Blind Fighting",
+        "summary": "The dark is no trouble to you in a fight.",
+    },
+    "unarmed_fighting": {
+        "name": "Unarmed Fighting",
+        "summary": "Your fists deal 1d8 with nothing in your hands, 1d6 with a shield.",
+    },
     "two_weapon_fighting": {
         "name": "Two-Weapon Fighting",
         "summary": "Your off-hand attacks add your ability bonus to their damage.",
     },
 }
 STYLE_LEVEL = {"Fighter": 1, "Paladin": 2, "Ranger": 2}
-COMPANION_STYLE = {"Fighter": "defense", "Paladin": "defense", "Ranger": "archery"}
+COMPANION_STYLE = {"Fighter": "defense", "Paladin": "protection", "Ranger": "archery"}
 
 
 def style_of(resources: dict[str, Any] | str | None) -> str | None:
@@ -81,13 +106,26 @@ def assign_companion_styles(session: Session, campaign_id: int) -> None:
             session.add(character)
 
 
-def armor_bonus(style: str | None) -> int:
-    return 1 if style == "defense" else 0
+def armor_bonus(character: Character) -> int:
+    """Defense: +1 AC in armour."""
+    from dndllm26.game.armor import worn_armor
+
+    return 1 if style_of(character.resources_json) == "defense" and worn_armor(character) else 0
 
 
-def attack_bonus(style: str | None) -> int:
-    return 2 if style == "archery" else 0
+def attack_bonus(character: Character) -> int:
+    """Archery: +2 to hit with a ranged weapon."""
+    from dndllm26.game.weapons import is_ranged
+
+    return 2 if style_of(character.resources_json) == "archery" and is_ranged(character) else 0
 
 
-def damage_bonus(style: str | None) -> int:
-    return 2 if style == "dueling" else 0
+def damage_bonus(character: Character) -> int:
+    """Dueling: +2 damage with a melee weapon in one hand."""
+    from dndllm26.game.feat_fights import grip_of
+    from dndllm26.game.weapons import main_weapon
+
+    if style_of(character.resources_json) != "dueling" or not main_weapon(character)[0]:
+        return 0
+    grip = grip_of(character)
+    return 2 if grip.melee and not grip.two_handed else 0

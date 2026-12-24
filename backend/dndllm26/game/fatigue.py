@@ -38,13 +38,12 @@ def _con_save(character: Character) -> int:
     from dndllm26.game.catalog import proficiency_bonus
     from dndllm26.game.scores import modifier
 
-    trained = {str(s).casefold() for s in json.loads(character.saves_json or "[]")}
-    from dndllm26.game.feats import feats_of
+    from dndllm26.game.saves import trained_saves
 
-    if "resilient" in feats_of(character.resources_json):
-        trained.add("constitution")
     bonus = modifier(character, "constitution")
-    return bonus + (proficiency_bonus(character.level) if "constitution" in trained else 0)
+    return bonus + (
+        proficiency_bonus(character.level) if "constitution" in trained_saves(character) else 0
+    )
 
 
 def new_day_without_rest(session: Session, campaign_id: int, old_day: int, new_day: int) -> None:

@@ -26,9 +26,18 @@ def subclasses() -> dict[str, list[dict[str, str]]]:
 
 
 @router.get("/feats")
-def feats() -> list[dict[str, str]]:
-    """Feats a hero may take instead of two ability points (levels 4 and 8, and more for some)."""
-    return [{"key": key, **info} for key, info in FEATS.items()]
+def feats() -> list[dict[str, object]]:
+    """Every feat: origin feats from level 1, general feats from level 4, epic boons from 19."""
+    return [
+        {
+            "key": key,
+            "name": feat.name,
+            "summary": feat.summary,
+            "kind": feat.kind,
+            "abilities": list(feat.raises),
+        }
+        for key, feat in FEATS.items()
+    ]
 
 
 @router.get("/fighting-styles")

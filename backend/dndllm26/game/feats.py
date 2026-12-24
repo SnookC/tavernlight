@@ -1,9 +1,17 @@
-"""Feats: at levels 4 and 8 (fighters also 6, rogues also 10) a hero may take one of these
-instead of two ability points."""
+"""Feats, by the 2024 rules (the wording is our own).
+
+- Origin feats come at level 1: every background brings one, and humans choose another (Versatile).
+- General feats come instead of an ability increase, from level 4. Each also adds 1 to an ability.
+- Epic boons wait for level 19.
+
+This module says what there is, who may take what, and writes a choice on the sheet. What a feat
+does lives where it matters: combat.py, weapon_damage.py, saves.py, armor.py, skills.py.
+"""
 
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from sqlmodel import Session
@@ -11,23 +19,259 @@ from sqlmodel import Session
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
 
-FEATS: dict[str, dict[str, str]] = {
-    "tough": {"name": "Tough", "summary": "+2 maximum HP for every level you have, now and later."},
-    "alert": {"name": "Alert", "summary": "+5 to initiative: you act sooner in fights."},
-    "war_caster": {
-        "name": "War Caster",
-        "summary": "Roll twice and keep the better die when a hit tests your concentration.",
+ALL = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
+MIND = ("intelligence", "wisdom", "charisma")
+BODY = ("strength", "dexterity")
+
+
+@dataclass(frozen=True)
+class Feat:
+    name: str
+    kind: str  # origin, general or boon
+    summary: str
+    raises: tuple[str, ...] = ()  # the abilities it can add 1 to
+    needs: str = ""  # caster, two_handed, armor:<kind>, no_armor:<kind>, shield
+    skills: int = 0  # skill proficiencies to pick
+    expertise: int = 0  # skills to pick for double proficiency
+
+
+FEATS: dict[str, Feat] = {
+    # --- Origin -------------------------------------------------------------------------------
+    "alert": Feat("Alert", "origin", "Add your proficiency bonus to initiative: you act sooner."),
+    "crafter": Feat("Crafter", "origin", "A fifth off the price of ordinary gear at the Market."),
+    "healer": Feat(
+        "Healer", "origin",
+        "With a healer's kit you can patch someone up between fights: they spend a hit die and "
+        "recover it plus your proficiency bonus. Your healing dice never show a 1.",
+    ),
+    "lucky": Feat(
+        "Lucky", "origin",
+        "Luck points equal to your proficiency bonus each day: spend one for advantage on a roll.",
+    ),
+    "magic_initiate_cleric": Feat(
+        "Magic Initiate (Cleric)", "origin",
+        "Sacred Flame in fights whenever you like, and Cure Wounds once a day.",
+    ),
+    "magic_initiate_druid": Feat(
+        "Magic Initiate (Druid)", "origin",
+        "Produce Flame in fights whenever you like, and Healing Word once a day.",
+    ),
+    "magic_initiate_wizard": Feat(
+        "Magic Initiate (Wizard)", "origin",
+        "Fire Bolt in fights whenever you like, and Magic Missile once a day.",
+    ),
+    "savage_attacker": Feat(
+        "Savage Attacker", "origin",
+        "Your weapon damage is rolled twice and the higher roll is kept.",
+    ),
+    "skilled": Feat("Skilled", "origin", "Training in any three skills you choose.", skills=3),
+    "tough": Feat("Tough", "origin", "+2 maximum HP for every level you have, now and later."),
+    # --- General ------------------------------------------------------------------------------
+    "actor": Feat(
+        "Actor", "general", "Advantage on Deception and Performance checks while you pretend to be "
+        "someone else.", ("charisma",),
+    ),
+    "athlete": Feat(
+        "Athlete", "general", "Advantage on Athletics checks to climb, swim or jump.", BODY,
+    ),
+    "charger": Feat(
+        "Charger", "general", "Your first weapon hit of a fight, and the first after you move to "
+        "the front lane, deals 1d8 more.", BODY,
+    ),
+    "chef": Feat(
+        "Chef", "general", "Everyone who spends hit dice at a short rest recovers 1d8 more, and "
+        "your breakfast gives the party temporary HP equal to your proficiency bonus.",
+        ("constitution", "wisdom"),
+    ),
+    "crossbow_expert": Feat(
+        "Crossbow Expert", "general", "Foes in your face don't spoil your aim with a crossbow.",
+        ("dexterity",),
+    ),
+    "crusher": Feat(
+        "Crusher", "general", "A critical hit with a blunt weapon leaves the foe open: attacks "
+        "against it have advantage until its next turn ends.", ("strength", "constitution"),
+    ),
+    "defensive_duelist": Feat(
+        "Defensive Duelist", "general", "Once a round, with a finesse weapon in hand, add your "
+        "proficiency bonus to your AC when that turns a melee hit aside.", ("dexterity",),
+    ),
+    "dual_wielder": Feat(
+        "Dual Wielder", "general", "With a light weapon in your main hand, the other can be any "
+        "one-handed melee weapon, and it swings even beside a dagger or scimitar.", BODY,
+    ),
+    "durable": Feat(
+        "Durable", "general", "Advantage on death saves, and in a fight you can spend a hit die to "
+        "recover HP as a bonus action.", ("constitution",),
+    ),
+    **{
+        f"elemental_adept_{element}": Feat(
+            f"Elemental Adept ({element.title()})", "general",
+            f"Foes get no use out of resistance to {element} against your spells.", MIND, "caster",
+        )
+        for element in ("acid", "cold", "fire", "lightning", "thunder")
     },
-    "savage_attacker": {
-        "name": "Savage Attacker",
-        "summary": "Your weapon damage is rolled twice and the higher roll is kept.",
-    },
-    "resilient": {
-        "name": "Resilient (Constitution)",
-        "summary": "+1 Constitution, and your proficiency bonus counts on Constitution saves.",
-    },
-}
+    "fey_touched": Feat(
+        "Fey-Touched", "general", "Misty Step and Sleep in fights, once a day each.", MIND,
+    ),
+    "grappler": Feat(
+        "Grappler", "general", "Advantage on attacks against a foe you're holding.", BODY,
+    ),
+    "great_weapon_master": Feat(
+        "Great Weapon Master", "general", "Heavy weapons deal your proficiency bonus in extra "
+        "damage, and a critical hit or a kill gives you one more swing.", ("strength",),
+    ),
+    "heavily_armored": Feat(
+        "Heavily Armored", "general", "You're trained in heavy armour.",
+        ("strength", "constitution"), "armor:medium",
+    ),
+    "heavy_armor_master": Feat(
+        "Heavy Armor Master", "general", "In heavy armour, every blow from a weapon, claw or fang "
+        "hurts less by your proficiency bonus.", ("strength", "constitution"), "armor:heavy",
+    ),
+    "inspiring_leader": Feat(
+        "Inspiring Leader", "general", "After every rest your words give the party temporary HP: "
+        "your level plus the ability you raise.", ("charisma", "wisdom"),
+    ),
+    "keen_mind": Feat(
+        "Keen Mind", "general", "Training in Arcana, History, Investigation, Nature or Religion, "
+        "or double proficiency if you have it.", ("intelligence",),
+    ),
+    "lightly_armored": Feat(
+        "Lightly Armored", "general", "You're trained in light armour and shields.", BODY,
+        "no_armor:light",
+    ),
+    "mage_slayer": Feat(
+        "Mage Slayer", "general", "Once a day a failed save against fear or a spell on your mind "
+        "succeeds after all.", BODY,
+    ),
+    "martial_weapon_training": Feat(
+        "Martial Weapon Training", "general", "You're trained with every weapon.", BODY,
+    ),
+    "medium_armor_master": Feat(
+        "Medium Armor Master", "general", "Medium armour adds up to 3 of your Dexterity bonus "
+        "instead of 2.", BODY, "armor:medium",
+    ),
+    "moderately_armored": Feat(
+        "Moderately Armored", "general", "You're trained in medium armour.", BODY, "armor:light",
+    ),
+    "observant": Feat(
+        "Observant", "general", "Training in Insight, Investigation or Perception, or double "
+        "proficiency if you have it.", ("intelligence", "wisdom"),
+    ),
+    "piercer": Feat(
+        "Piercer", "general", "With a piercing weapon, your lowest damage die is rolled again if "
+        "that's better, and a critical hit adds another die.", BODY,
+    ),
+    "poisoner": Feat(
+        "Poisoner", "general", "With a poisoner's kit you can coat your weapon as a bonus action "
+        "(as often a day as your proficiency bonus): the next hit deals 2d8 poison and poisons "
+        "unless the foe makes a Constitution save. Your poison ignores resistance.",
+        ("dexterity", "intelligence"),
+    ),
+    "polearm_master": Feat(
+        "Polearm Master", "general", "With a quarterstaff, spear or polearm, a bonus action "
+        "strikes with the other end for 1d4.", BODY,
+    ),
+    "resilient": Feat(
+        "Resilient", "general", "Your proficiency bonus counts on saving throws with the ability "
+        "you raise.", ALL,
+    ),
+    "sentinel": Feat(
+        "Sentinel", "general", "Once a round, a foe in the front line that attacks someone else "
+        "takes a swing from you. Foes you've hit can't run.", BODY,
+    ),
+    "sharpshooter": Feat(
+        "Sharpshooter", "general", "Foes in your face don't spoil your aim with any ranged weapon.",
+        ("dexterity",),
+    ),
+    "shield_master": Feat(
+        "Shield Master", "general", "With a shield, your first melee hit each turn also slams: the "
+        "foe makes a Strength save or falls prone.", ("strength",), "armor:shield",
+    ),
+    "skill_expert": Feat(
+        "Skill Expert", "general", "Training in one skill, and double proficiency in one you know.",
+        ALL, skills=1, expertise=1,
+    ),
+    "skulker": Feat(
+        "Skulker", "general", "Advantage on hiding in a fight, a miss from hiding doesn't give you "
+        "away, and the dark is no trouble up close.", ("dexterity",),
+    ),
+    "slasher": Feat(
+        "Slasher", "general", "Hits with a slashing weapon hobble the foe, so it can't run, and a "
+        "critical hit spoils its next attack.", BODY,
+    ),
+    "speedy": Feat(
+        "Speedy", "general", "+10 feet of speed, and parting swings at you are at disadvantage.",
+        ("dexterity", "constitution"),
+    ),
+    "spell_sniper": Feat(
+        "Spell Sniper", "general", "Foes in your face don't spoil the aim of your spells.", MIND,
+        "caster",
+    ),
+    "war_caster": Feat(
+        "War Caster", "general", "Roll twice and keep the better die when a hit tests your "
+        "concentration.", MIND, "caster",
+    ),
+    # --- Epic boons ---------------------------------------------------------------------------
+    "boon_combat_prowess": Feat(
+        "Boon of Combat Prowess", "boon", "Once a turn, one of your missed attacks hits instead.",
+        ALL,
+    ),
+    "boon_fortitude": Feat("Boon of Fortitude", "boon", "+40 maximum HP.", ALL),
+    "boon_irresistible_offense": Feat(
+        "Boon of Irresistible Offense", "boon", "Your weapon blows ignore resistance, and a "
+        "natural 20 adds your Strength or Dexterity score to the damage.", BODY,
+    ),
+    "boon_recovery": Feat(
+        "Boon of Recovery", "boon", "Once a day, a blow that would drop you leaves you with half "
+        "your HP instead.", ALL,
+    ),
+    "boon_skill": Feat(
+        "Boon of Skill", "boon", "Training in every skill, and double proficiency in one.", ALL,
+        expertise=1,
+    ),
+    "boon_speed": Feat("Boon of Speed", "boon", "+30 feet of speed.", ALL),
+}  # fmt: skip
 TOUGH_PER_LEVEL = 2
+FORTITUDE_HP = 40
+BOON_LEVEL = 19
+SKILL_POOLS = {
+    "keen_mind": ("Arcana", "History", "Investigation", "Nature", "Religion"),
+    "observant": ("Insight", "Investigation", "Perception"),
+}
+# The spells some feats bring: (spell, free as often as you like).
+GIFTS: dict[str, tuple[tuple[str, bool], ...]] = {
+    "magic_initiate_cleric": (("sacred_flame", True), ("cure_wounds", False)),
+    "magic_initiate_druid": (("produce_flame", True), ("healing_word", False)),
+    "magic_initiate_wizard": (("fire_bolt", True), ("magic_missile", False)),
+    "fey_touched": (("misty_step", False), ("sleep", False)),
+}
+BACKGROUND_FEATS = {
+    "acolyte": "magic_initiate_cleric",
+    "criminal": "alert",
+    "folk_hero": "tough",
+    "noble": "skilled",
+    "sage": "magic_initiate_wizard",
+    "soldier": "savage_attacker",
+    "outlander": "healer",
+    "charlatan": "skilled",
+    "entertainer": "lucky",
+    "guild_artisan": "crafter",
+}
+COMPANION_ORIGIN = {
+    "Fighter": "savage_attacker", "Barbarian": "tough", "Paladin": "tough", "Ranger": "alert",
+    "Rogue": "alert", "Monk": "tough", "Cleric": "tough", "Druid": "tough", "Bard": "alert",
+    "Sorcerer": "tough", "Warlock": "tough", "Wizard": "alert",
+}  # fmt: skip
+ORIGIN_PICKS = "origin_picks"
+SKILL_PICKS = "skill_picks"
+EXPERTISE_PICKS = "expertise_picks"
+POOL = "skill_pool"
+EXTRA_EXPERTISE = "extra_expertise"
+
+
+def _sheet(character: Character) -> dict[str, Any]:
+    return json.loads(character.resources_json or "{}")
 
 
 def feats_of(resources: dict[str, Any] | str | None) -> list[str]:
@@ -39,34 +283,278 @@ def feats_of(resources: dict[str, Any] | str | None) -> list[str]:
     return [str(feat) for feat in (resources or {}).get("feats", [])]
 
 
-def take_feat(session: Session, campaign_id: int, character_id: int, key: str) -> Character:
+def has_feat(character: Character, key: str) -> bool:
+    return key in feats_of(character.resources_json)
+
+
+def feat_names(resources: dict[str, Any] | str | None) -> list[str]:
+    return [FEATS[key].name for key in feats_of(resources) if key in FEATS]
+
+
+def _casts(character: Character) -> bool:
+    from dndllm26.game.treasury import CASTERS
+
+    return character.character_class in CASTERS
+
+
+def _meets(character: Character, feat: Feat) -> bool:
+    from dndllm26.game.armor import training_of
+
+    if not feat.needs:
+        return True
+    if feat.needs == "caster":
+        return _casts(character)
+    rule, _colon, kind = feat.needs.partition(":")
+    trained = kind in training_of(character)
+    return trained if rule == "armor" else not trained
+
+
+def _raisable(character: Character, feat: Feat) -> list[str]:
+    ceiling = 30 if feat.kind == "boon" else 20
+    trained = set(json.loads(character.saves_json or "[]"))
+    names = [name for name in feat.raises if int(getattr(character, name)) < ceiling]
+    if feat.name == "Resilient":
+        names = [name for name in names if name not in trained]
+    return names
+
+
+def _open_kinds(character: Character) -> set[str]:
+    """Which kinds of feat this hero can take right now."""
+    sheet = _sheet(character)
+    kinds = set()
+    if int(sheet.get(ORIGIN_PICKS, 0)) > 0:
+        kinds.add("origin")
+    if int(sheet.get("ability_increase_pending", 0)) >= 2:
+        kinds |= {"origin", "general"}
+        if character.level >= BOON_LEVEL:
+            kinds.add("boon")
+    return kinds
+
+
+def feat_choices(character: Character) -> dict[str, Any]:
+    """What the Party sheet offers: the feats open to this hero now, and skills left to pick."""
+    from dndllm26.game.catalog import SKILL_ABILITIES
+    from dndllm26.game.skills import expertise_skills
+
+    sheet = _sheet(character)
+    taken = set(feats_of(sheet))
+    kinds = _open_kinds(character)
+    origin_only = kinds == {"origin"}
+    feats = [
+        {
+            "key": key,
+            "name": feat.name,
+            "summary": feat.summary,
+            "kind": feat.kind,
+            "abilities": _raisable(character, feat),
+        }
+        for key, feat in FEATS.items()
+        if feat.kind in kinds and key not in taken and _meets(character, feat)
+        and (not feat.raises or _raisable(character, feat) or feat.name != "Resilient")
+    ]  # fmt: skip
+    known = [str(name) for name in json.loads(character.skills_json or "[]")]
+    double = expertise_skills(character)
+    pool = [str(name) for name in sheet.get(POOL, [])]
+    return {
+        "feats": feats,
+        "origin": int(sheet.get(ORIGIN_PICKS, 0)),
+        "origin_only": origin_only,
+        "skill_picks": int(sheet.get(SKILL_PICKS, 0)),
+        "skills": [
+            name
+            for name in SKILL_ABILITIES
+            if name not in known or (name in pool and name not in double)
+            if not pool or name in pool
+        ],
+        "expertise_picks": int(sheet.get(EXPERTISE_PICKS, 0)),
+        "expertise": [name for name in known if name not in double],
+    }
+
+
+def waiting_choices(character: Character) -> dict[str, Any] | None:
+    """The choices to show on the Party sheet, or None when nothing waits to be chosen."""
+    sheet = _sheet(character)
+    waiting = (ORIGIN_PICKS, SKILL_PICKS, EXPERTISE_PICKS, "ability_increase_pending")
+    if not any(int(sheet.get(key, 0) or 0) for key in waiting):
+        return None
+    return feat_choices(character)
+
+
+def _apply(character: Character, key: str, ability: str = "") -> None:
+    """Write a feat on the sheet, with everything it changes at once."""
+    feat = FEATS[key]
+    sheet = _sheet(character)
+    sheet["feats"] = [*feats_of(sheet), key]
+    if key == "tough":
+        character.max_hp += TOUGH_PER_LEVEL * character.level
+        character.current_hp += TOUGH_PER_LEVEL * character.level
+    if key == "boon_fortitude":
+        character.max_hp += FORTITUDE_HP
+        character.current_hp += FORTITUDE_HP
+    if key == "boon_skill":
+        from dndllm26.game.catalog import SKILL_ABILITIES
+
+        character.skills_json = json.dumps(list(SKILL_ABILITIES))
+    if key in SKILL_POOLS:
+        sheet[SKILL_PICKS] = int(sheet.get(SKILL_PICKS, 0)) + 1
+        sheet[POOL] = list(SKILL_POOLS[key])
+    if feat.skills:
+        sheet[SKILL_PICKS] = int(sheet.get(SKILL_PICKS, 0)) + feat.skills
+    if feat.expertise:
+        sheet[EXPERTISE_PICKS] = int(sheet.get(EXPERTISE_PICKS, 0)) + feat.expertise
+    character.resources_json = json.dumps(sheet)
+    if ability:
+        from dndllm26.game.catalog import ability_modifier
+
+        before = int(getattr(character, ability))
+        after = before + 1
+        setattr(character, ability, after)
+        if ability == "constitution":
+            extra = (ability_modifier(after) - ability_modifier(before)) * character.level
+            character.max_hp += extra
+            character.current_hp += extra
+        if key == "resilient":
+            saves = [str(name) for name in json.loads(character.saves_json or "[]")]
+            character.saves_json = json.dumps(list(dict.fromkeys([*saves, ability])))
+
+
+def best_ability(character: Character, options: list[str]) -> str:
+    """The raise that helps this hero most: their main ability, else an odd score to make even."""
+    from dndllm26.game.catalog import attack_ability
+
+    main = attack_ability(character.character_class)
+    if main in options:
+        return main
+    odd = [name for name in options if int(getattr(character, name)) % 2]
+    return (odd or options or [""])[0]
+
+
+def take_feat(
+    session: Session, campaign_id: int, character_id: int, key: str, ability: str = ""
+) -> Character:
     character = session.get(Character, character_id)
     if character is None or character.campaign_id != campaign_id:
         raise ConflictError("That hero is not in this campaign.")
     if key not in FEATS:
         raise ValidationError("That is not a feat this game knows.")
-    resources = json.loads(character.resources_json or "{}")
-    if int(resources.get("ability_increase_pending", 0)) < 2:
-        raise ConflictError("No ability increase is waiting to be chosen.")
-    taken = feats_of(resources)
-    if key in taken:
-        raise ConflictError(f"{character.name} already has {FEATS[key]['name']}.")
-    if key == "tough":
-        character.max_hp += TOUGH_PER_LEVEL * character.level
-        character.current_hp += TOUGH_PER_LEVEL * character.level
-    if key == "resilient":
-        character.constitution = max(character.constitution, min(20, character.constitution + 1))
-    resources["feats"] = [*taken, key]
-    resources["ability_increase_pending"] = int(resources["ability_increase_pending"]) - 2
-    character.resources_json = json.dumps(resources)
+    feat = FEATS[key]
+    sheet = _sheet(character)
+    kinds = _open_kinds(character)
+    if not kinds:
+        raise ConflictError("No ability increase or feat is waiting to be chosen.")
+    if key in feats_of(sheet):
+        raise ConflictError(f"{character.name} already has {feat.name}.")
+    if feat.kind not in kinds:
+        raise ConflictError(f"{character.name} can't take {feat.name} yet.")
+    if not _meets(character, feat):
+        raise ConflictError(f"{character.name} doesn't have the training {feat.name} needs.")
+    options = _raisable(character, feat)
+    if ability and ability not in options:
+        raise ValidationError("This feat can't raise that ability.")
+    if options and not ability:
+        ability = best_ability(character, options)
+    if feat.kind == "origin" and int(sheet.get(ORIGIN_PICKS, 0)) > 0:
+        sheet[ORIGIN_PICKS] = int(sheet[ORIGIN_PICKS]) - 1
+    else:
+        sheet["ability_increase_pending"] = int(sheet["ability_increase_pending"]) - 2
+    character.resources_json = json.dumps(sheet)
+    _apply(character, key, ability)
     session.add(character)
+    raised = f" {ability.title()} is now {getattr(character, ability)}." if ability else ""
     session.add(
         Turn(
             campaign_id=campaign_id,
             speaker="System",
-            content=f"{character.name} takes the {FEATS[key]['name']} feat. {FEATS[key]['summary']}",
+            content=f"{character.name} takes the {feat.name} feat. {feat.summary}{raised}",
         )
     )
     session.commit()
     session.refresh(character)
     return character
+
+
+def pick_skill(
+    session: Session, campaign_id: int, character_id: int, skill: str, *, expertise: bool = False
+) -> Character:
+    """Use a skill pick (training) or an expertise pick (double proficiency)."""
+    character = session.get(Character, character_id)
+    if character is None or character.campaign_id != campaign_id:
+        raise ConflictError("That hero is not in this campaign.")
+    choices = feat_choices(character)
+    left, open_skills = (
+        (choices["expertise_picks"], choices["expertise"])
+        if expertise
+        else (choices["skill_picks"], choices["skills"])
+    )
+    if left <= 0:
+        raise ConflictError("There is no skill waiting to be chosen.")
+    chosen = next((name for name in open_skills if name.casefold() == skill.casefold()), None)
+    if chosen is None:
+        raise ValidationError("That skill can't be chosen.")
+    sheet = _sheet(character)
+    known = [str(name) for name in json.loads(character.skills_json or "[]")]
+    doubled = expertise or chosen in known
+    if doubled:
+        sheet[EXTRA_EXPERTISE] = [*sheet.get(EXTRA_EXPERTISE, []), chosen]
+    else:
+        character.skills_json = json.dumps([*known, chosen])
+    which = EXPERTISE_PICKS if expertise else SKILL_PICKS
+    sheet[which] = left - 1
+    if not sheet[which] and not expertise:
+        sheet.pop(POOL, None)
+    character.resources_json = json.dumps(sheet)
+    session.add(character)
+    session.add(
+        Turn(
+            campaign_id=campaign_id,
+            speaker="System",
+            content=f"{character.name} "
+            + (f"now has double proficiency in {chosen}." if doubled else f"trains in {chosen}."),
+        )
+    )
+    session.commit()
+    session.refresh(character)
+    return character
+
+
+def settle_origins(character: Character) -> bool:
+    """Give a hero the feats their origin brings, once: the background's own, and for humans one
+    to choose (Versatile) and a skill (Skillful). Companions choose for themselves. True if
+    anything changed."""
+    from dndllm26.game.backgrounds import background_of
+
+    sheet = _sheet(character)
+    if ORIGIN_PICKS in sheet:
+        return False
+    if "resilient" in feats_of(sheet):  # older versions knew only Resilient (Constitution)
+        saves = [str(name) for name in json.loads(character.saves_json or "[]")]
+        character.saves_json = json.dumps(list(dict.fromkeys([*saves, "constitution"])))
+    human = (character.ancestry or "").casefold() == "human"
+    hero = character.role == "protagonist"
+    sheet[ORIGIN_PICKS] = 1 if human and hero else 0
+    if human and hero:
+        sheet[SKILL_PICKS] = int(sheet.get(SKILL_PICKS, 0)) + 1
+    character.resources_json = json.dumps(sheet)
+    given = BACKGROUND_FEATS.get(background_of(sheet) or "")
+    if given and given not in feats_of(sheet) and hero:
+        _apply(character, given)
+    if human and not hero:
+        own = COMPANION_ORIGIN.get(character.character_class, "tough")
+        if own not in feats_of(sheet):
+            _apply(character, own)
+    return True
+
+
+def origin_news(character: Character) -> str:
+    """What the player should know after settle_origins: there's something to choose."""
+    if character.role != "protagonist":
+        return ""
+    sheet = _sheet(character)
+    if int(sheet.get(ORIGIN_PICKS, 0)):
+        return (
+            f"{character.name} is human, and by the 2024 rules that brings an origin feat and one "
+            "more skill. Choose both on the Party sheet."
+        )
+    if skills := int(sheet.get(SKILL_PICKS, 0)):
+        return f"{character.name}'s background leaves {skills} skills to choose on the Party sheet."
+    return ""

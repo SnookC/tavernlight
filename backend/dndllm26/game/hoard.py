@@ -44,12 +44,12 @@ def rarity_for(level: int, dice: RandomSource | None = None) -> str:
 
 def gear_for(character: Character, rarity: str) -> list[str]:
     """Magic weapons, armour and shields of this rarity that this hero would use."""
-    from dndllm26.game.armor import ARMOR, TRAINING, worn_armor
+    from dndllm26.game.armor import ARMOR, training_of, worn_armor
     from dndllm26.game.weapons import RANGED, TWO_HANDED_NAMES, main_weapon
 
     weapon = main_weapon(character)[0]
     armour = worn_armor(character)
-    training = TRAINING.get(character.character_class, set())
+    training = training_of(character)
     plus = {"uncommon": 1, "rare": 2, "very rare": 3}.get(rarity, 0)
     found = []
     if weapon and plus:

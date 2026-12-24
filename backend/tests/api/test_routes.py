@@ -396,10 +396,28 @@ def test_feats_are_listed_and_need_a_waiting_increase(settings) -> None:
         assert {f["key"] for f in feats} >= {"tough", "alert"}
         campaign = _create_campaign(client)
         hero = client.get(f"/api/campaigns/{campaign['id']}").json()["characters"][0]
-        refused = client.post(
-            f"/api/campaigns/{campaign['id']}/characters/{hero['id']}/feat", json={"feat": "tough"}
-        )
+        path = f"/api/campaigns/{campaign['id']}/characters/{hero['id']}"
+        refused = client.post(f"{path}/feat", json={"feat": "war_caster"})
         assert refused.status_code == 409
+
+
+def test_a_human_hero_chooses_an_origin_feat_and_a_skill(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        here = f"/api/campaigns/{campaign['id']}"
+        detail = client.get(here).json()
+        hero = detail["characters"][0]
+        choices = detail["feat_choices"][str(hero["id"])]
+        assert choices["origin"] == 1 and choices["skill_picks"] == 1
+        path = f"{here}/characters/{hero['id']}"
+        assert client.post(f"{path}/feat", json={"feat": "lucky"}).status_code == 200
+        skill = choices["skills"][0]
+        assert client.post(f"{path}/skill", json={"skill": skill}).status_code == 200
+        after = client.get(here).json()
+        assert skill in json.loads(after["characters"][0]["skills_json"])
+        assert after["feat_choices"] == {}
+        assert client.post(f"{path}/skill", json={"skill": skill}).status_code == 409
 
 
 def test_a_hero_can_wield_another_weapon_between_fights(settings) -> None:
@@ -430,3 +448,19 @@ def test_readiness_says_how_much_of_the_model_is_on_the_graphics_card(settings) 
         app.state.resources.models.gpu_share = share
         body = client.get("/api/health/ready").json()
         assert body["gpu_share"] == {app.state.resources.models.chat_model: 0}
+
+
+def test_every_way_to_heal_reaches_the_rules(settings) -> None:
+    from dndllm26.game.field_healing import METHODS
+
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        here = f"/api/campaigns/{campaign['id']}"
+        hero = client.get(here).json()["characters"][0]
+        for method in (*METHODS, "a kind word"):
+            answer = client.post(
+                f"{here}/healing",
+                json={"healer_id": hero["id"], "target_id": hero["id"], "method": method},
+            ).json()
+            assert "contract" not in answer["message"], (method, answer)

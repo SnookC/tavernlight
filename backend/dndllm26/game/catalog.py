@@ -802,6 +802,28 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "effect": "10d4+20",
         "item": "potion of supreme healing",
     },
+    "pole_strike": {
+        "label": "Pole Strike",
+        "kind": "attack",
+        "target": "enemy",
+        "damage": "1d4",
+        "blurb": "Polearm Master: the other end of the weapon",
+    },
+    "poison_blade": {
+        "label": "Poison Your Weapon",
+        "kind": "condition",
+        "target": "self",
+        "condition": "envenomed",
+        "blurb": "Your next weapon hit adds 2d8 poison and poisons the foe unless it makes a "
+        "Constitution save",
+    },
+    "speedy_recovery": {
+        "label": "Catch Your Breath",
+        "kind": "heal",
+        "target": "self",
+        "effect": "1d8",
+        "blurb": "Durable: spend a hit die to recover HP",
+    },
     # Any other potion or oil: which one is in the roll's context (game/elixirs.py).
     "quaff": {"label": "Drink a Potion", "kind": "elixir", "target": "self"},
     "throw_acid": {

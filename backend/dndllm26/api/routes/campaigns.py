@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import (
+    SkillPickRequest,
     AttuneRequest,
     MarketRequest,
     CampaignCreate,
@@ -61,7 +62,7 @@ from dndllm26.game.campaigns import (
     list_campaigns,
 )
 from dndllm26.game.field_healing import field_heal, heal_options
-from dndllm26.game.feats import take_feat
+from dndllm26.game.feats import pick_skill, take_feat
 from dndllm26.game.fighting_styles import choose_style
 from dndllm26.game.weapons import wield
 from dndllm26.game.revivify import revivify, revivify_options
@@ -410,8 +411,22 @@ def feat(
     session: Session = Depends(get_session),
 ) -> dict[str, object]:
     """Take a feat instead of the waiting ability increase."""
-    character = take_feat(session, campaign_id, character_id, payload.feat)
+    character = take_feat(session, campaign_id, character_id, payload.feat, payload.ability)
     return {"character_id": character.id, "feat": payload.feat}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/skill")
+def skill_pick(
+    campaign_id: int,
+    character_id: int,
+    payload: SkillPickRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Train in a skill, or double the proficiency in one already known, with a waiting pick."""
+    character = pick_skill(
+        session, campaign_id, character_id, payload.skill, expertise=payload.expertise
+    )
+    return {"character_id": character.id, "skill": payload.skill}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/fighting-style")

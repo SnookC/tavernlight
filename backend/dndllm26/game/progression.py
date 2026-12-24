@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 import json
+from collections.abc import Sequence
 
 from sqlmodel import Session, select
 
@@ -29,10 +30,12 @@ from dndllm26.game.catalog import (
     spell_slots,
     uses_at,
     ANCESTRY_HP_PER_LEVEL,
+    proficiency_bonus,
 )
 from dndllm26.game.attunement import settle_at_rest
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.elixirs import wear_off
+from dndllm26.game.elixirs import TEMP_HP, wear_off
+from dndllm26.game.feats import has_feat
 from dndllm26.game.fighting_styles import assign_companion_styles
 from dndllm26.game.magic_items import wears
 from dndllm26.game.scores import modifier
@@ -344,6 +347,12 @@ def rest_party(
             )
             # What a night's sleep doesn't take away: the hero's path and unspent increases.
             for kept in (
+                "background",
+                "origin_picks",
+                "skill_picks",
+                "expertise_picks",
+                "extra_expertise",
+                "skill_pool",
                 "subclass",
                 "ability_increase_pending",
                 "feats",
@@ -355,7 +364,7 @@ def rest_party(
                 "item_hp",
                 "wand_charges",
             ):
-                if resources.get(kept) or kept in {"attuned", "item_hp"} and kept in resources:
+                if kept in resources:
                     refreshed[kept] = resources[kept]
             if refreshed.get("subclass") == "battle_master":
                 refreshed.setdefault("class_uses", {})["superiority"] = SUPERIORITY_DICE
@@ -477,8 +486,11 @@ def rest_party(
             if spent:
                 hit_die = int(CLASSES[character.character_class]["hit_die"])
                 healing = roll_formula(
-                    f"{spent}d{hit_die}{modifier(character, 'constitution') * spent:+d}"
+                    f"{spent}d{hit_die}{modifier(character, 'constitution') * spent:+d}",
+                    random_source=dice,
                 ).total
+                if any(has_feat(friend, "chef") and friend.current_hp > 0 for friend in characters):
+                    healing += roll_formula("1d8", random_source=dice).total
                 if wears(character, "steadies"):
                     healing *= 2  # a periapt of wound closure
                 song = song_of_rest_roll() if bard_singer else 0
@@ -498,6 +510,7 @@ def rest_party(
             events.extend(regain_charges(character, dice=dice))
         events.extend(settle_at_rest(character))
         session.add(character)
+    events.extend(party_comforts(characters, kind))
     for character in [c for c in characters if c.name in hungry]:
         events.append(_go_hungry(session, character, dice))
     if not events:
@@ -511,6 +524,26 @@ def rest_party(
         sleep_until_morning(session, campaign_id)
     session.commit()
     return events
+
+
+def party_comforts(party: Sequence[Character], kind: str) -> list[str]:
+    """Temporary hit points from an Inspiring Leader's words, or a Chef's breakfast."""
+    awake = [member for member in party if member.current_hp > 0]
+    offers = []
+    for member in awake:
+        if has_feat(member, "inspiring_leader"):
+            lift = max(modifier(member, "charisma"), modifier(member, "wisdom"))
+            offers.append((member.level + max(0, lift), f"{member.name}'s words"))
+        if kind == "long" and has_feat(member, "chef"):
+            offers.append((proficiency_bonus(member.level), f"{member.name}'s breakfast"))
+    if not offers:
+        return []
+    amount, source = max(offers)  # they don't add up
+    for member in awake:
+        sheet = json.loads(member.resources_json or "{}")
+        sheet[TEMP_HP] = max(int(sheet.get(TEMP_HP, 0) or 0), amount)
+        member.resources_json = json.dumps(sheet)
+    return [f"{source} put heart into the party: {amount} temporary HP each."]
 
 
 def apply_levels(session: Session, campaign: Campaign) -> list[str]:

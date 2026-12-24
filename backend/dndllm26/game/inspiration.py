@@ -68,11 +68,48 @@ def award_inspiration(session: Session, campaign_id: int, reason: str) -> None:
     add_event(session, campaign_id, "inspiration_awarded", {"reason": reason})
 
 
-def spend_inspiration(session: Session, campaign_id: int) -> bool:
+LUCK_USED = "luck_used"
+
+
+def luck_left(character: Character | None) -> int:
+    """Luck points a Lucky hero still has today: as many as their proficiency bonus."""
+    from dndllm26.game.catalog import proficiency_bonus
+    from dndllm26.game.feats import has_feat
+
+    if character is None or not has_feat(character, "lucky"):
+        return 0
+    used = int(json.loads(character.resources_json or "{}").get(LUCK_USED, 0))
+    return max(0, proficiency_bonus(character.level) - used)
+
+
+def spend_inspiration(session: Session, campaign_id: int) -> str:
+    """Spend Heroic Inspiration, or else a luck point, for advantage on a roll. Returns what was
+    spent, or '' if there was nothing. In a fight the fighter's own copy of the sheet is updated
+    too, so it stays spent."""
+    from dndllm26.db.models import Combatant
+    from dndllm26.game.combat import active_encounter
+
     hero = _hero(session, campaign_id)
-    if not has_inspiration(hero):
-        return False
-    assert hero is not None
-    _set(hero, False)
+    if hero is None:
+        return ""
+    spent = {}
+    if has_inspiration(hero):
+        spent = {"inspiration": False}
+    elif luck_left(hero):
+        used = int(json.loads(hero.resources_json or "{}").get(LUCK_USED, 0))
+        spent = {LUCK_USED: used + 1}
+    if not spent:
+        return ""
+    hero.resources_json = json.dumps({**json.loads(hero.resources_json or "{}"), **spent})
     session.add(hero)
-    return True
+    if fight := active_encounter(session, campaign_id):
+        for fighter in session.exec(
+            select(Combatant).where(
+                Combatant.encounter_id == fight.id, Combatant.character_id == hero.id
+            )
+        ):
+            fighter.resources_json = json.dumps(
+                {**json.loads(fighter.resources_json or "{}"), **spent}
+            )
+            session.add(fighter)
+    return "Inspiration" if "inspiration" in spent else "Luck"

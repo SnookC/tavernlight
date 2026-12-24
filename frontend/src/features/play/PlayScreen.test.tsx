@@ -786,7 +786,7 @@ describe("PlayScreen recovery and accessibility", () => {
       skill: "Athletics", dc: 15, reason: "Heavy gate.", narration: "", status: "pending" as const, helped_by: "Mara"
     };
     renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, detail, { onResolvePendingRoll: onResolve });
-    expect(screen.getByText("Mara is helping: roll two d20s and keep the higher.")).toBeInTheDocument();
+    expect(screen.getByText("Advantage (Mara): roll two d20s and keep the higher.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "I rolled my own dice" }));
     const boxes = screen.getAllByRole("spinbutton", { name: "d20 result" });
     expect(boxes).toHaveLength(2);
@@ -803,13 +803,13 @@ describe("PlayScreen recovery and accessibility", () => {
       skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const, hindered_by: "poisoned"
     };
     const first = renderScreen(null, false, { phase: "roll_required", pendingRoll: base }, null, detail);
-    expect(screen.getByText("You are poisoned: roll two d20s and keep the lower.")).toBeInTheDocument();
+    expect(screen.getByText("Disadvantage (Poisoned): roll two d20s and keep the lower.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "I rolled my own dice" }));
     expect(screen.getAllByRole("spinbutton", { name: "d20 result" })).toHaveLength(2);
     first.unmount();
     localStorage.removeItem("tavernlight.ownDice");
     renderScreen(null, false, { phase: "roll_required", pendingRoll: { ...base, helped_by: "Mara" } }, null, detail);
-    expect(screen.getByText("Mara's help and being poisoned cancel out: one ordinary roll.")).toBeInTheDocument();
+    expect(screen.getByText("Advantage (Mara) and disadvantage (Poisoned) cancel out: one ordinary roll.")).toBeInTheDocument();
   });
 
   test("each party member's sheet can be downloaded from the Party drawer", async () => {

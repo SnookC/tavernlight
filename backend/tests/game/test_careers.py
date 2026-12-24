@@ -14,7 +14,7 @@ from dndllm26.db.models import Campaign, Character
 from dndllm26.game.campaigns import build_campaign_context, campaign_detail, create_campaign
 from dndllm26.game.catalog import ABILITIES, CLASSES, spell_slots
 from dndllm26.game.clock import advance_clock
-from dndllm26.game.feats import FEATS, take_feat
+from dndllm26.game.feats import feat_choices, take_feat
 from dndllm26.game.fighting_styles import STYLE_LEVEL, STYLES, choose_style
 from dndllm26.game.hero_sheet import sheet_markdown
 from dndllm26.game.progression import (
@@ -61,9 +61,8 @@ def _take_choices(session: Session, campaign_id: int, hero: Character, turn: int
     resources = json.loads(hero.resources_json or "{}")
     while int(resources.get("ability_increase_pending", 0)) >= 2:
         if (turn // 2) % 2:
-            feat = sorted(FEATS)[turn % len(FEATS)]
-            if feat in resources.get("feats", []):
-                feat = next(key for key in sorted(FEATS) if key not in resources.get("feats", []))
+            open_feats = sorted(option["key"] for option in feat_choices(hero)["feats"])
+            feat = open_feats[turn * 7 % len(open_feats)]
             take_feat(session, campaign_id, hero.id or 0, feat)
         else:
             primary = str(resources.get("primary_ability"))

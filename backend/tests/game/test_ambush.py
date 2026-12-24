@@ -75,7 +75,8 @@ def test_no_ambush_without_trouble_on_the_road(engine, monkeypatch) -> None:
         assert not any("Ambush" in e for e in events)
 
 
-def test_alert_heroes_cannot_be_ambushed(engine, monkeypatch) -> None:
+def test_alert_heroes_are_quicker_but_can_be_ambushed(engine, monkeypatch) -> None:
+    """2024 rules: Alert adds proficiency to initiative; surprise still means disadvantage."""
     with Session(engine) as session:
         campaign_id, hero = _ready(session)
         hero.wisdom, hero.dexterity = 8, 10
@@ -84,4 +85,4 @@ def test_alert_heroes_cannot_be_ambushed(engine, monkeypatch) -> None:
         _trouble(session, campaign_id)
         monkeypatch.setattr(combat, "FIGHT_DICE", Rolls(18, 10, 20, 3))
         encounter = start_encounter(session, campaign_id, ["bandit"])
-        assert _me(session, encounter).initiative == 18 + 5
+        assert _me(session, encounter).initiative == 3 + 2

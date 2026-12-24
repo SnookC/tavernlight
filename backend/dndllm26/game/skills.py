@@ -10,6 +10,8 @@ trained in (Jack of All Trades).
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Sequence
 
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
@@ -37,15 +39,29 @@ def expertise_from(character_class: str, level: int, trained: list[str]) -> list
 
 
 def expertise_skills(character: Character) -> list[str]:
-    return expertise_from(character.character_class, character.level, _trained(character))
+    from dndllm26.game.feats import EXTRA_EXPERTISE
+
+    trained = _trained(character)
+    own = expertise_from(character.character_class, character.level, trained)
+    extra = json.loads(character.resources_json or "{}").get(EXTRA_EXPERTISE, [])
+    return [*own, *(name for name in extra if name in trained and name not in own)]
 
 
-def passive_perception(character_class: str, level: int, wisdom: int, trained: list[str]) -> int:
+def passive_perception(
+    character_class: str,
+    level: int,
+    wisdom: int,
+    trained: list[str],
+    expert: Sequence[str] = (),
+) -> int:
     bonus = ability_modifier(wisdom)
     proficiency = proficiency_bonus(level)
     if "Perception" in trained:
         bonus += proficiency * (
-            2 if "Perception" in expertise_from(character_class, level, trained) else 1
+            2
+            if "Perception" in expertise_from(character_class, level, trained)
+            or "Perception" in expert
+            else 1
         )
     elif character_class == "Bard" and level >= 2:
         bonus += proficiency // 2
@@ -74,6 +90,27 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
     from dndllm26.game.wondrous import item_skill_bonus
 
     return bonus + item_skill_bonus(character, skill)
+
+
+_PRETENDING = re.compile(
+    r"\b(?:pretend\w*|disguis\w*|impersonat\w*|pos(?:e|es|ing) as|pass(?:es|ing)? (?:my|him|her)self off)\b",
+    re.IGNORECASE,
+)
+_SCRAMBLING = re.compile(
+    r"\b(?:climb\w*|swim\w*|jump\w*|leap\w*|vault\w*|scal(?:e|es|ing))\b", re.I
+)
+
+
+def feat_edge(character: Character, skill: str | None, action: str) -> str | None:
+    """The feat that gives advantage on this check, for what the hero is doing."""
+    from dndllm26.game.feats import has_feat
+
+    wanted = (skill or "").casefold()
+    if wanted in {"deception", "performance"} and has_feat(character, "actor"):
+        return "Actor" if _PRETENDING.search(action) else None
+    if wanted == "athletics" and has_feat(character, "athlete"):
+        return "Athlete" if _SCRAMBLING.search(action) else None
+    return None
 
 
 RELIABLE_TALENT_LEVEL = 7

@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.0",
+    title: "Feats",
+    items: [
+      "There are now 56 feats; there used to be five. Take one instead of an ability increase from level 4, and it also raises an ability by 1. Great Weapon Master, Sentinel, Sharpshooter, Shield Master, Polearm Master, Poisoner, War Caster and the rest each do what they say in a fight.",
+      "Heroes start with an origin feat from their background: a soldier hits harder, a sage knows a little magic, a criminal acts sooner. Humans pick a second one, and an extra skill. If your hero is human, both are waiting on the Party sheet now.",
+      "Lucky heroes have luck points to spend on a dice check for advantage.",
+      "Epic boons open at level 19: turn a miss into a hit, or stand back up from a blow that should have felled you.",
+      "Fighting styles grew from four to nine, among them Protection, Interception, Great Weapon Fighting and Blind Fighting. Defense now needs armour and Archery a ranged weapon, as in the book.",
+      "Weapon training, saving throws and double proficiency can all come from feats, and the Party sheet counts them.",
+      "The dice dialog is tidier, and says plainly why you have advantage or disadvantage.",
+      "Changed: Alert adds your proficiency bonus to initiative instead of 5, by the 2024 rules.",
+      "Fixed: a long rest made the game forget your hero's background.",
+      "Fixed: Inspiration spent in the middle of a fight came back.",
+      "Fixed: superior and supreme healing potions couldn't be drunk between fights."
+    ]
+  },
+  {
     version: "1.3.0",
     title: "Two dice",
     items: [

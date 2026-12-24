@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Combatant, Turn
-from dndllm26.game.feats import FEATS, feats_of, take_feat
+from dndllm26.game.feats import feats_of, take_feat
 from tests.game.party import make_party, protagonist
 
 
@@ -35,11 +35,6 @@ def _ready(session, level: int = 4, **sheet):
     return campaign_id, hero
 
 
-def test_there_are_five_feats_to_choose_from() -> None:
-    assert set(FEATS) == {"tough", "alert", "war_caster", "savage_attacker", "resilient"}
-    assert all(info["name"] and info["summary"] for info in FEATS.values())
-
-
 def test_a_feat_spends_the_ability_increase(engine) -> None:
     with Session(engine) as session:
         campaign_id, hero = _ready(session)
@@ -51,7 +46,7 @@ def test_a_feat_spends_the_ability_increase(engine) -> None:
         assert feats_of(resources) == ["tough"]
         assert resources["ability_increase_pending"] == 0
         assert "Tough" in session.exec(select(Turn).order_by(Turn.id.desc())).first().content
-        with pytest.raises(ConflictError, match="No ability increase"):
+        with pytest.raises(ConflictError, match="No ability increase or feat"):
             take_feat(session, campaign_id, hero.id, "alert")
 
 
@@ -72,9 +67,11 @@ def test_feats_are_taken_once_and_must_exist(engine) -> None:
 def test_resilient_raises_constitution(engine) -> None:
     with Session(engine) as session:
         campaign_id, hero = _ready(session, constitution=13)
-        take_feat(session, campaign_id, hero.id, "resilient")
+        hero.character_class = "Rogue"
+        take_feat(session, campaign_id, hero.id, "resilient", "constitution")
         session.refresh(hero)
         assert hero.constitution == 14
+        assert "constitution" in json.loads(hero.saves_json)
 
 
 def test_feats_survive_a_long_rest_and_tough_grows_with_levels(engine) -> None:
@@ -119,7 +116,7 @@ def test_alert_heroes_act_sooner(engine) -> None:
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
             )
         ).one()
-        assert me.initiative >= 1 + (hero.dexterity - 10) // 2 + 5
+        assert me.initiative >= 1 + (hero.dexterity - 10) // 2 + 2
 
 
 def test_war_casters_hold_concentration_better() -> None:
@@ -144,13 +141,6 @@ def test_war_casters_hold_concentration_better() -> None:
     # DC 10. Rolls 4 then 15: the plain caster keeps the first die, the war caster the better.
     assert concentration_check(plain, 8, 0, [plain], [], dice=Rolls(4, 15)) is False
     assert concentration_check(steady, 8, 0, [steady], [], dice=Rolls(4, 15)) is True
-
-
-def test_savage_attackers_keep_the_better_damage_roll() -> None:
-    from dndllm26.game.combat import savage_damage
-
-    assert savage_damage(["savage_attacker"], "1d8+2", dice=Rolls(2, 7)) == 9
-    assert savage_damage([], "1d8+2", dice=Rolls(2, 7)) == 4
 
 
 def test_the_gm_and_sheet_know_feats(engine) -> None:

@@ -10,7 +10,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from dndllm26.game.skills import ability_check_bonus, reliable_talent, skill_bonus, tool_bonus
+from dndllm26.game.skills import (
+    feat_edge,
+    ability_check_bonus,
+    reliable_talent,
+    skill_bonus,
+    tool_bonus,
+)
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
@@ -417,14 +423,11 @@ def create_pending_roll(
     saving = is_saving_throw(decision.ability, decision.skill)
     trait = None
     if saving and protagonist and hasattr(protagonist, ability_name):
-        from dndllm26.game.feats import feats_of
         from dndllm26.game.magic_items import save_bonus, save_edge
-        from dndllm26.game.saves import DANGER_SENSE_LEVEL, aura_bonus
+        from dndllm26.game.saves import DANGER_SENSE_LEVEL, aura_bonus, trained_saves
         from dndllm26.game.scores import modifier as score_modifier
 
-        trained = {str(s).casefold() for s in json.loads(protagonist.saves_json or "[]")}
-        if "resilient" in feats_of(protagonist.resources_json):
-            trained.add("constitution")
+        trained = trained_saves(protagonist)
         modifier = (
             score_modifier(protagonist, ability_name)
             + save_bonus(protagonist)
@@ -463,7 +466,9 @@ def create_pending_roll(
     if not helper and not saving and protagonist:
         from dndllm26.game.wondrous import advantage_item
 
-        helper = advantage_item(protagonist, skill_name)
+        helper = advantage_item(protagonist, skill_name) or feat_edge(
+            protagonist, skill_name, request.action_text
+        )
     hindrance = (
         next(
             (
@@ -1044,11 +1049,11 @@ def prepare_roll_resolution(
             inspiration_spent = (
                 not helped and d20 and use_inspiration and spend_inspiration(session, campaign_id)
             )
-            advantage = helped or inspiration_spent
+            advantage = helped or bool(inspiration_spent)
             disadvantage = d20 and bool(roll_context.get("hindered_by"))
             notes = []
             if inspiration_spent:
-                notes.append("Inspiration spent: rolled with advantage")
+                notes.append(f"{inspiration_spent} spent: rolled with advantage")
             if helped:
                 helper = roll_context["helped_by"]
                 notes.append(

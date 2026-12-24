@@ -482,7 +482,6 @@ export function useCampaignPlay(
   }, [campaignId, refreshDetail]);
 
   const loadSubclasses = useCallback(async (): Promise<PathCatalog> => getJson<PathCatalog>("/subclasses"), []);
-  const loadFeats = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/feats"), []);
   const loadStyles = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/fighting-styles"), []);
 
   const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string | number | boolean>) => {
@@ -526,7 +525,8 @@ export function useCampaignPlay(
   const drop = useCallback((characterId: number, item: string, amount: number) => characterChoice(characterId, "drop", { item, amount }), [characterChoice]);
   const give = useCallback((characterId: number, item: string, amount: number, to: number) => characterChoice(characterId, "give", { item, amount, to }), [characterChoice]);
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
-  const takeFeat = useCallback((characterId: number, feat: string) => characterChoice(characterId, "feat", { feat }), [characterChoice]);
+  const takeFeat = useCallback((characterId: number, feat: string, ability: string) => characterChoice(characterId, "feat", { feat, ability }), [characterChoice]);
+  const pickSkill = useCallback((characterId: number, skill: string, expertise: boolean) => characterChoice(characterId, "skill", { skill, expertise }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
   const attune = useCallback((characterId: number, item: string, on: boolean) => characterChoice(characterId, "attune", { item, on }), [characterChoice]);
   const applyItem = useCallback((characterId: number, item: string) => characterChoice(characterId, "use", { item }), [characterChoice]);
@@ -785,7 +785,7 @@ export function useCampaignPlay(
     revive,
     loadSubclasses,
     chooseSubclass,
-    loadFeats,
+    pickSkill,
     takeFeat,
     loadStyles,
     chooseStyle,

@@ -149,6 +149,7 @@ export type CampaignDetail = {
   untrained_weapons?: Record<string, string[]>;
   magic_ac?: Record<string, number>;
   magic?: Record<string, MagicCard>;
+  feat_choices?: Record<string, FeatChoices>;
   notes?: string;
 };
 
@@ -498,3 +499,13 @@ export interface FoeFaced {
   surrendered: number;
   known: string;
 }
+
+/** What waits to be chosen on the Party sheet: feats, skills and double proficiency. */
+export type FeatChoices = {
+  feats: { key: string; name: string; summary: string; kind: string; abilities: string[] }[];
+  origin: number;
+  skill_picks: number;
+  skills: string[];
+  expertise_picks: number;
+  expertise: string[];
+};

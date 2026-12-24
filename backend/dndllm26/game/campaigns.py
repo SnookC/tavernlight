@@ -49,9 +49,11 @@ from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import encounter_detail
+from dndllm26.game.feats import waiting_choices
 from dndllm26.game.hoard import fitting_treasure
 from dndllm26.game.magic_card import magic_card, magic_line
 from dndllm26.game.scores import score
+from dndllm26.game.skills import expertise_skills
 from dndllm26.game.types import (
     CampaignContext,
     CharacterSnapshot,
@@ -283,6 +285,7 @@ def build_campaign_context(
                 armor_worn=_worn(character),
                 traits="; ".join(ancestry_traits(character.ancestry)),
                 magic=magic_line(character),
+                expertise=tuple(expertise_skills(character)),
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),
@@ -671,6 +674,11 @@ def campaign_detail(
         "untrained_weapons": _untrained(session, campaign_id),
         "magic_ac": _magic_ac(session, campaign_id),
         "magic": {str(character.id): magic_card(character) for character in characters},
+        "feat_choices": {
+            str(character.id): choices
+            for character in characters
+            if character.role == "protagonist" and (choices := waiting_choices(character))
+        },
         "features": {
             str(character.id): feature_list(character)
             for character in session.exec(

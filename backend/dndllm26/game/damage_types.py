@@ -38,6 +38,7 @@ ACTION_TYPES: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(("circle_of_death", "finger_of_death"), ("necrotic",)),
     "flurry_of_blows": ("bludgeoning",),
     "throw_acid": ("acid",),
+    "pole_strike": ("bludgeoning",),
     "throw_alchemists_fire": ("fire",),
     "throw_holy_water": ("radiant",),
 }  # fmt: skip

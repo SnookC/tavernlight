@@ -165,6 +165,12 @@ class StyleRequest(BaseModel):
 
 class FeatRequest(BaseModel):
     feat: str = Field(min_length=1, max_length=40)
+    ability: str = Field(default="", max_length=20)
+
+
+class SkillPickRequest(BaseModel):
+    skill: str = Field(min_length=1, max_length=40)
+    expertise: bool = False
 
 
 class SubclassRequest(BaseModel):
@@ -227,15 +233,7 @@ class AttuneRequest(BaseModel):
 
 class HealRequest(BaseModel):
     healer_id: int
-    method: Literal[
-        "potion",
-        "greater_potion",
-        "cure_wounds",
-        "healing_word",
-        "lay_on_hands",
-        "scroll_cure_wounds",
-        "scroll_healing_word",
-    ]
+    method: str = Field(min_length=1, max_length=40)  # field_healing.METHODS says which
     target_id: int
 
 
@@ -462,6 +460,7 @@ class CampaignDetailOut(BaseModel):
     untrained_weapons: dict[str, list[str]] = {}
     magic_ac: dict[str, int] = {}
     magic: dict[str, dict[str, object]] = {}
+    feat_choices: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
     adventure: dict[str, str] | None = None

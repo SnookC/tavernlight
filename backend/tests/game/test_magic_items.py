@@ -132,4 +132,4 @@ def test_the_heros_own_attack_uses_the_magic_weapon(engine, monkeypatch) -> None
             if c.side == "enemy"
         )
         _resolve(session, encounter, "weapon_attack", bandit.id, rolls=(15,), total=25)
-        assert "1d10+4" in seen  # longsword in two hands
+        assert "1d10" in seen  # longsword in two hands

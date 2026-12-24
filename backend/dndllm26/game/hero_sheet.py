@@ -9,9 +9,10 @@ from sqlmodel import Session
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import ability_modifier, proficiency_bonus
 from dndllm26.game.magic_items import worn_bonuses
+from dndllm26.game.scores import modifier, score
 from dndllm26.game.spellcasting import spell_summary
 from dndllm26.game.backgrounds import BACKGROUNDS, background_of
-from dndllm26.game.feats import FEATS, feats_of
+from dndllm26.game.feats import feat_names
 from dndllm26.game.fighting_styles import STYLES, style_of
 from dndllm26.game.subclasses import subclass_name, subclass_of
 from dndllm26.game.ancestry import ancestry_traits
@@ -39,8 +40,7 @@ def _weapon_line(character: Character) -> str:
 def _trained_saves(character: Character) -> str:
     trained = [str(name).casefold() for name in json.loads(character.saves_json or "[]")]
     return ", ".join(
-        f"{name.title()} "
-        f"{ability_modifier(int(getattr(character, name))) + proficiency_bonus(character.level):+d}"
+        f"{name.title()} {modifier(character, name) + proficiency_bonus(character.level):+d}"
         for name in ABILITY_NAMES
         if name in trained
     )
@@ -53,7 +53,11 @@ def sheet_markdown(session: Session, character: Character) -> str:
     from dndllm26.game.skills import expertise_skills, passive_perception
 
     passive = passive_perception(
-        character.character_class, character.level, int(character.wisdom), skills
+        character.character_class,
+        character.level,
+        score(character, "wisdom"),
+        skills,
+        expertise_skills(character),
     )
     expert = expertise_skills(character)
     lines = [
@@ -77,10 +81,8 @@ def sheet_markdown(session: Session, character: Character) -> str:
             else []
         ),
         *(
-            [
-                f"- Feats: {', '.join(FEATS[f]['name'] for f in feats_of(character.resources_json) if f in FEATS)}"
-            ]
-            if feats_of(character.resources_json)
+            [f"- Feats: {', '.join(feat_names(character.resources_json))}"]
+            if feat_names(character.resources_json)
             else []
         ),
         *(
@@ -107,8 +109,8 @@ def sheet_markdown(session: Session, character: Character) -> str:
         "|---|---|---|",
     ]
     for name in ABILITY_NAMES:
-        score = int(getattr(character, name))
-        lines.append(f"| {name.title()} | {score} | {ability_modifier(score):+d} |")
+        now = score(character, name)
+        lines.append(f"| {name.title()} | {now} | {ability_modifier(now):+d} |")
     lines += ["", "## Skills", "", ", ".join(skills) or "None", ""]
     if expert:
         lines += [f"Expertise (double proficiency): {', '.join(expert)}", ""]

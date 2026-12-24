@@ -564,6 +564,7 @@ def _passive_perception(character: CharacterSnapshot) -> int:
         character.level,
         dict(character.abilities).get("wisdom", 10),
         trained,
+        character.expertise,
     )
 
 

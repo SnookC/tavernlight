@@ -123,6 +123,7 @@ def test_a_day_without_rest_calls_for_a_dc_10_constitution_save(
     with Session(engine) as session:
         campaign_id, hero = _ready(session)
         hero.constitution = 10  # no bonus, so the die alone decides
+        hero.character_class = "Rogue"  # untrained in Constitution saves
         session.add(hero)
         session.commit()
         monkeypatch.setattr(fatigue, "FATIGUE_DIE", Rolls(*rolls))

@@ -7,8 +7,9 @@ import json
 
 from sqlmodel import Session, select
 
-from dndllm26.db.models import Character
+from dndllm26.db.models import Character, Turn
 from dndllm26.game.attunement import attuned, settle
+from dndllm26.game.feats import has_feat, origin_news, settle_origins
 from dndllm26.game.inventory import parse_entry
 from dndllm26.game.scores import modifier, settle_hit_points
 from dndllm26.game.treasury import active_items, base_name, carried, identify
@@ -33,6 +34,21 @@ TRAINING: dict[str, set[str]] = {
     "Rogue": {"light"}, "Bard": {"light"}, "Warlock": {"light"},
     "Monk": set(), "Sorcerer": set(), "Wizard": set(),
 }  # fmt: skip
+
+
+def training_of(character: Character) -> set[str]:
+    """What this hero can wear well: their class's training, and what feats add."""
+    from dndllm26.game.feats import feats_of
+
+    trained = set(TRAINING.get(character.character_class, set()))
+    feats = feats_of(character.resources_json)
+    if "lightly_armored" in feats:
+        trained |= {"light", "shield"}
+    if "moderately_armored" in feats:
+        trained.add("medium")
+    if "heavily_armored" in feats:
+        trained.add("heavy")
+    return trained
 
 
 def _two_handed(character: Character) -> str:
@@ -74,8 +90,9 @@ def _unarmored(character: Character) -> int:
 def _body(character: Character) -> tuple[str, str, int]:
     """The armour that protects this hero best, magic counted: (its name in the pack, the
     ordinary armour it is, the AC it gives before its magic). ('', '', AC) for none."""
-    training = TRAINING.get(character.character_class, set())
+    training = training_of(character)
     dex = modifier(character, "dexterity")
+    most = 3 if has_feat(character, "medium_armor_master") else 2
     bound = set(attuned(character))
     best = ("", "", _unarmored(character))
     best_ac = best[2]
@@ -87,7 +104,7 @@ def _body(character: Character) -> tuple[str, str, int]:
         magic = identify(name)
         if kind[0] not in training and not (magic and magic.trained):
             continue
-        ac = kind[1] + (dex if kind[0] == "light" else min(dex, 2) if kind[0] == "medium" else 0)
+        ac = kind[1] + (dex if kind[0] == "light" else min(dex, most) if kind[0] == "medium" else 0)
         plus = magic.plus if magic and (not magic.attune or name in bound) else 0
         if ac + plus > best_ac:
             best, best_ac = (name, base, ac), ac + plus
@@ -101,7 +118,7 @@ def worn_entry(character: Character) -> str:
 
 def shield_in_use(character: Character) -> str:
     """The shield on the hero's arm (its name in the pack), or '' if they can't use one."""
-    training = TRAINING.get(character.character_class, set())
+    training = training_of(character)
     bound = set(attuned(character))
     best, best_plus = "", -1
     for name, _count in carried(character):
@@ -156,15 +173,19 @@ def _restore_sample_armour(session: Session, campaign_id: int) -> bool:
 
 def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True) -> None:
     """Keep each hero's AC in step with what they carry (bought, found, given away)."""
+    from dndllm26.game.combat import active_encounter
+
     changed = _restore_sample_armour(session, campaign_id)
+    quiet = active_encounter(session, campaign_id) is None
     for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
-        if settle(character) | settle_hit_points(character):
+        fresh = quiet and settle_origins(character)
+        if fresh | settle(character) | settle_hit_points(character):
             session.add(character)
             changed = True
+            if commit and fresh and (news := origin_news(character)):
+                session.add(Turn(campaign_id=campaign_id, speaker="System", content=news))
         ac = armor_class_for(character)
         if character.armor_class != ac and commit:
-            from dndllm26.db.models import Turn
-
             session.add(
                 Turn(
                     campaign_id=campaign_id,
@@ -183,7 +204,7 @@ def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True)
 
 def worn_label(character: Character) -> str:
     """'Chain mail and shield', 'No armour', or why carried armour does nothing."""
-    training = TRAINING.get(character.character_class, set())
+    training = training_of(character)
     names = _names(character)
     best = worn_armor(character)
     both_hands = _two_handed(character)
@@ -236,4 +257,8 @@ def speed_for(character: Character) -> int:
         worn = ARMOR.get(worn_armor(character))
         if worn is None or worn[0] != "heavy":
             speed += 10
+    if has_feat(character, "speedy"):
+        speed += 10
+    if has_feat(character, "boon_speed"):
+        speed += 30
     return max([speed, *(item.min_speed for item in active_items(character))])

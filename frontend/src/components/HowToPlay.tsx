@@ -113,8 +113,10 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
       "At level 3 your hero takes a path (a subclass) on the Party sheet: two to choose from for each class, each with its own feature. Companions take theirs on their own.",
-      "At levels 4, 8, 12, 16 and 19 (fighters also at 6 and 14, rogues also at 10) you choose your own ability increase on the Party sheet, or take a feat instead (Tough, Alert, War Caster, Savage Attacker or Resilient). Heroes can reach level 20; past level 10 each level takes three milestones.",
-      "Fighters choose a fighting style at level 1, and paladins and rangers at level 2: Defense (+1 AC), Dueling (+2 damage), Archery (+2 to hit) or Two-Weapon Fighting (your ability bonus on off-hand damage).",
+      "At levels 4, 8, 12, 16 and 19 (fighters also at 6 and 14, rogues also at 10) you choose your own ability increase on the Party sheet, or one of about 40 feats instead, each of which also raises an ability by 1. Heroes can reach level 20; past level 10 each level takes three milestones.",
+      "Your background brings an origin feat from level 1, and a human chooses a second one and an extra skill. Epic boons open at level 19.",
+      "Lucky heroes have luck points: on a dice check, press Spend a luck point for advantage. They come back with a long rest.",
+      "Fighters choose a fighting style at level 1, and paladins and rangers at level 2. There are nine, from Archery (+2 to hit from afar) and Defense (+1 AC in armour) to Protection (your shield spoils a blow at a friend) and Blind Fighting.",
       "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action.",
       "Each companion's Party card has Orders for fights: Go all out, or Hold their magic to save spell slots for later.",
       "Add a portrait to any hero's card: a PNG, JPEG or WebP picture of up to 5 MB."

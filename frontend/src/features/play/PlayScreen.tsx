@@ -33,9 +33,10 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, Hero, PendingRoll, StoryHit, Turn } from "../../types";
+import type { CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
+import { edgeNote, luckPoints } from "../../lib/luck";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
@@ -46,6 +47,7 @@ import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { MagicItems, type MagicCard } from "./MagicItems";
+import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
 import { WeaponPicker } from "./WeaponPicker";
 import { ForageNudge, MarketNudge, RestNudge, WieldNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
@@ -92,7 +94,6 @@ import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { conditionName, describeCondition, exhaustionLevel, readConditions } from "../../lib/conditions";
 
 /** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
-const SAVE_TRAITS = new Set(["Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave", "Danger Sense"]);
 
 export function PlayScreen({
   detail,
@@ -115,7 +116,7 @@ export function PlayScreen({
   onLoadHealing,
   onHeal,
   onLoadSubclasses,
-  onLoadFeats,
+  onPickSkill,
   onTakeFeat,
   onLoadStyles,
   onChooseStyle,
@@ -180,8 +181,8 @@ export function PlayScreen({
   onLoadHealing?: () => Promise<HealOption[]>;
   onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
-  onLoadFeats?: () => Promise<PathOption[]>;
-  onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
+  onPickSkill?: PickSkill;
+  onTakeFeat?: TakeFeat;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
@@ -316,6 +317,7 @@ export function PlayScreen({
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}
               inspired={heroInspired(detail.characters)}
+              luck={luckPoints(detail.characters.find((character) => character.role === "protagonist"))}
               onResolve={onResolvePendingRoll}
               onSetAside={() => setSetAsideRollId(state.pendingRoll?.id ?? null)}
             />
@@ -402,7 +404,7 @@ export function PlayScreen({
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
-          onLoadFeats={onLoadFeats} onTakeFeat={onTakeFeat} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
+          featChoices={detail.feat_choices} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} magic={detail.magic} />
@@ -738,12 +740,14 @@ function RollPrompt({
   pendingRoll,
   streaming,
   inspired,
+  luck = 0,
   onResolve,
   onSetAside
 }: {
   pendingRoll: PendingRoll;
   streaming: boolean;
   inspired: boolean;
+  luck?: number;
   onResolve: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
   onSetAside?: () => void;
 }) {
@@ -782,10 +786,8 @@ function RollPrompt({
             {checkTitle(pendingRoll.ability, pendingRoll.skill)}
           </strong>
           <p>{pendingRoll.reason}</p>
-          {helped && <p className="helped-note">{SAVE_TRAITS.has(helpedBy) ? `${helpedBy}: roll` : `${helpedBy} is helping: roll`} two d20s and keep the higher.</p>}
-          {hindered && <p className="hindered-note">You are {hinderedBy}: roll two d20s and keep the lower.</p>}
-          {helpedBy && hinderedBy && <p className="helped-note">{helpedBy}'s help and being {hinderedBy} cancel out: one ordinary roll.</p>}
-          {pendingRoll.narration && <small>{pendingRoll.narration}</small>}
+          {(helpedBy || hinderedBy) && <p className={hindered ? "hindered-note" : "helped-note"}>{edgeNote(helpedBy, hinderedBy)}</p>}
+          {pendingRoll.narration && !pendingRoll.reason.toLowerCase().includes(pendingRoll.narration.toLowerCase()) && <small>{pendingRoll.narration}</small>}
         </div>
         <div className="roll-target" aria-label="Roll target">
           <span>{pendingRoll.formula}</span>
@@ -795,10 +797,13 @@ function RollPrompt({
           {streaming ? <LoaderCircle className="spin" size={20} /> : <Dice5 size={20} />}
           {streaming ? "Resolving..." : resuming ? "Continue roll" : "Roll Dice"}
         </button>
-        {onSetAside && !streaming && (
-          <button type="button" className="link-button roll-later" onClick={onSetAside}>Not yet</button>
+        {(inspired || luck > 0) && !helpedBy && !resuming && d20 && (
+          <button type="button" className="inspired-roll" onClick={() => void onResolve(true)} disabled={streaming}>
+            <Sparkles size={18} aria-hidden="true" />
+            {inspired ? "Roll with Inspiration (advantage)" : `Spend a luck point (${luck} left): advantage`}
+          </button>
         )}
-        {!resuming && count > 0 && count <= 10 && (ownDice ? (
+        {!resuming && count > 0 && count <= 10 && ownDice && (
           <div className="own-dice">
             {values.map((value, index) => (
               <input key={index} type="number" min={1} max={sides} inputMode="numeric" aria-label={`d${sides} result`}
@@ -806,72 +811,20 @@ function RollPrompt({
             ))}
             <button type="button" className="secondary" disabled={!valid || streaming}
               onClick={() => void onResolve(false, numbers)}>Use my roll</button>
-            <button type="button" className="link-button own-dice-toggle" onClick={() => setOwnDice(false)}>Let the app roll</button>
           </div>
-        ) : (
-          <button type="button" className="link-button own-dice-toggle" onClick={() => setOwnDice(true)}>I rolled my own dice</button>
-        ))}
-        {inspired && !helpedBy && !resuming && /^1d20/i.test(pendingRoll.formula) && (
-          <button type="button" className="inspired-roll" onClick={() => void onResolve(true)} disabled={streaming}>
-            <Sparkles size={18} aria-hidden="true" />
-            Roll with Inspiration (advantage)
-          </button>
         )}
+        <div className="roll-links">
+          {!resuming && count > 0 && count <= 10 && (
+            <button type="button" className="link-button" onClick={() => setOwnDice(!ownDice)}>
+              {ownDice ? "Let the app roll" : "I rolled my own dice"}
+            </button>
+          )}
+          {onSetAside && !streaming && (
+            <button type="button" className="link-button roll-later" onClick={onSetAside}>Not yet</button>
+          )}
+        </div>
       </div>
     </Dialog>
-  );
-}
-
-const ABILITY_NAMES = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"] as const;
-
-function pendingIncrease(character: Character): number {
-  try {
-    return Number(JSON.parse(character.resources_json || "{}").ability_increase_pending ?? 0);
-  } catch {
-    return 0;
-  }
-}
-
-function AbilityIncrease({ character, onSpend, feats = [], onTakeFeat }: {
-  character: Character;
-  onSpend?: (characterId: number, abilities: string[]) => Promise<void>;
-  feats?: PathOption[];
-  onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
-}) {
-  const [first, setFirst] = useState<string>("strength");
-  const [second, setSecond] = useState<string>("strength");
-  const [feat, setFeat] = useState<string>("");
-  if (character.role !== "protagonist" || pendingIncrease(character) < 2 || !onSpend) return null;
-  const taken = takenFeats(character.resources_json);
-  const open = feats.filter((option) => !taken.includes(option.key));
-  return (
-    <div className="ability-increase">
-      <strong>Ability increase: 2 points</strong>
-      <small>+2 to one ability, or +1 to two. No score can go above 20.</small>
-      <label><span>First point</span>
-        <select aria-label="First point" value={first} onChange={(event) => setFirst(event.target.value)}>
-          {ABILITY_NAMES.map((name) => <option key={name} value={name}>{actionName(name)}</option>)}
-        </select>
-      </label>
-      <label><span>Second point</span>
-        <select aria-label="Second point" value={second} onChange={(event) => setSecond(event.target.value)}>
-          {ABILITY_NAMES.map((name) => <option key={name} value={name}>{actionName(name)}</option>)}
-        </select>
-      </label>
-      <button type="button" onClick={() => void onSpend(character.id, [first, second])}>Apply increase</button>
-      {onTakeFeat && open.length > 0 && (
-        <div className="feat-choice">
-          <label><span>Or take a feat</span>
-            <select aria-label="Or take a feat" value={feat} onChange={(event) => setFeat(event.target.value)}>
-              <option value="">Choose a feat…</option>
-              {open.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
-            </select>
-          </label>
-          {feat && <small>{open.find((option) => option.key === feat)?.summary}</small>}
-          <button type="button" disabled={!feat} onClick={() => void onTakeFeat(character.id, feat)}>Take this feat</button>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -887,12 +840,8 @@ function PathCatalogLoader<T>({ load, onLoaded }: { load?: () => Promise<T>; onL
 
 const STYLE_LEVEL: Record<string, number> = { Fighter: 1, Paladin: 2, Ranger: 2 };
 
-function readSheet(resourcesJson: string): { fighting_style?: string; feats?: string[] } {
-  try { return JSON.parse(resourcesJson || "{}") as { fighting_style?: string; feats?: string[] }; } catch { return {}; }
-}
-
-function takenFeats(resourcesJson: string): string[] {
-  return readSheet(resourcesJson).feats ?? [];
+function readSheet(resourcesJson: string): { fighting_style?: string } {
+  try { return JSON.parse(resourcesJson || "{}") as { fighting_style?: string }; } catch { return {}; }
 }
 
 function styleName(styles: PathOption[], resourcesJson: string): string {
@@ -914,7 +863,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, onLoadFeats, onTakeFeat, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, featChoices = {}, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -929,8 +878,9 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   skillSheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   onLoadRevive?: () => Promise<ReviveOption[]>;
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
-  onLoadFeats?: () => Promise<PathOption[]>;
-  onTakeFeat?: (characterId: number, feat: string) => Promise<void>;
+  featChoices?: Record<string, FeatChoices>;
+  onPickSkill?: PickSkill;
+  onTakeFeat?: TakeFeat;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
@@ -947,7 +897,6 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
 }) {
   const [paths, setPaths] = useState<PathCatalog>({});
-  const [feats, setFeats] = useState<PathOption[]>([]);
   const [styles, setStyles] = useState<PathOption[]>([]);
   return (
     <section className="rail-panel">
@@ -956,7 +905,6 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
         <span>Party</span>
       </div>
       <PathCatalogLoader load={onLoadSubclasses} onLoaded={setPaths} />
-      <PathCatalogLoader load={onLoadFeats} onLoaded={setFeats} />
       <PathCatalogLoader load={onLoadStyles} onLoaded={setStyles} />
       {onLoadHealing && onHeal && !inFight && <PatchUp heroes={characters} load={onLoadHealing} onHeal={onHeal} />}
       <div className="party">
@@ -1005,7 +953,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                   <dt>{label}</dt><dd>{raised ?? character[ability]}</dd></div>;
               })}
             </dl>
-            <AbilityIncrease character={character} onSpend={onSpendAbilityIncrease} feats={feats} onTakeFeat={onTakeFeat} />
+            <LevelChoices character={character} choices={featChoices[String(character.id)]} onSpend={onSpendAbilityIncrease} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} />
             <details><summary>Skills and saves</summary>
               <SkillsList character={character} sheet={skillSheets[String(character.id)]} />
             </details>

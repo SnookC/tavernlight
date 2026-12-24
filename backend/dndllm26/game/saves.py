@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 
 from dndllm26.db.models import Character
@@ -22,6 +23,12 @@ EVASION_LEVEL = 7
 AURA_LEVEL = 6
 DANGER_SENSE_LEVEL = 2
 INDOMITABLE_LEVEL = 9
+
+
+def trained_saves(character: Character) -> set[str]:
+    """The saves a hero adds proficiency to: their class's, and any from Resilient."""
+    own = {str(name).casefold() for name in json.loads(character.saves_json or "[]")}
+    return own or set(CLASSES.get(character.character_class, {}).get("saves", []))
 
 
 def aura_bonus(party: Iterable[Character]) -> int:
@@ -46,7 +53,7 @@ def _evasion_charges(character: Character) -> int:
 
 
 def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
-    trained = "dexterity" in CLASSES.get(character.character_class, {}).get("saves", [])
+    trained = "dexterity" in trained_saves(character)
     bonus = modifier(character, "dexterity") + aura + save_bonus(character)
     if trained:
         bonus += proficiency_bonus(character.level)

@@ -46,6 +46,9 @@ def test_no_food_calls_for_a_dc_10_constitution_save(engine, die, level) -> None
 
     with Session(engine) as session:
         cid, hero = _hungry(session)
+        hero.character_class = "Rogue"  # untrained in Constitution saves
+        session.add(hero)
+        session.commit()
         events = rest_party(session, cid, "long", 0, dice=Die(die))
         session.refresh(hero)
         assert hero.current_hp == 20

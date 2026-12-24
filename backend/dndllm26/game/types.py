@@ -23,6 +23,7 @@ class CharacterSnapshot:
     armor_worn: str = ""
     traits: str = ""
     magic: str = ""
+    expertise: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

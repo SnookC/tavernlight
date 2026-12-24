@@ -59,7 +59,7 @@ _TALLY_ROWS = (
 
 def hero_choices(resources_json: str) -> dict[str, str]:
     """A hero's path, fighting style and feats, by name, for their note."""
-    from dndllm26.game.feats import FEATS, feats_of
+    from dndllm26.game.feats import feat_names
     from dndllm26.game.fighting_styles import STYLES, style_of
     from dndllm26.game.subclasses import subclass_name, subclass_of
 
@@ -67,7 +67,7 @@ def hero_choices(resources_json: str) -> dict[str, str]:
     return {
         "path": subclass_name(subclass_of(resources_json)),
         "style": STYLES[style]["name"] if style in STYLES else "",
-        "feats": ", ".join(FEATS[f]["name"] for f in feats_of(resources_json) if f in FEATS),
+        "feats": ", ".join(feat_names(resources_json)),
     }
 
 

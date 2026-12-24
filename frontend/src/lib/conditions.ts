@@ -33,6 +33,8 @@ const EFFECTS: Record<string, string> = {
   sapped: "Reeling from a blow: disadvantage on its next attack.",
   vexing: "You have the foe's measure: advantage on your next weapon attack.",
   slowed: "Hobbled: if its side breaks and runs, it can't get away.",
+  opened: "Reeling from a crushing blow: attacks against it have advantage until its next turn ends.",
+  envenomed: "Poison on the blade: the next hit deals 2d8 more, and the foe must save or be poisoned.",
   grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 

@@ -60,6 +60,10 @@ def main_weapon(character: Character) -> tuple[str, str]:
             if name in VERSATILE and not _has_shield(pack):
                 return name, VERSATILE[name]
             return name, WEAPON_DICE[name]
+    from dndllm26.game.fighting_styles import style_of
+
+    if style_of(character.resources_json) == "unarmed_fighting":
+        return "", "1d6" if _has_shield(pack) else "1d8"
     return "", BARE_HANDS
 
 
@@ -82,14 +86,21 @@ LIGHT = frozenset({"dagger", "club", "handaxe", "light hammer", "sickle", "short
 
 
 def offhand_weapon(character: Character) -> tuple[str, str] | None:
-    """A second light weapon for the off hand, when the main one is light too."""
+    """A second light weapon for the off hand, when the main one is light too. A Dual Wielder's can
+    be any one-handed melee weapon."""
+    from dndllm26.game.feats import has_feat
+
     main, _dice = main_weapon(character)
+    second = LIGHT
+    master = has_feat(character, "dual_wielder")
+    if master:
+        second = frozenset(WEAPON_DICE) - RANGED - TWO_HANDED_NAMES
     if main not in LIGHT:
         return None
     from dndllm26.game.masteries import weapon_mastery
 
     mastery = weapon_mastery(character)
-    if mastery and mastery[1] == "nick":
+    if mastery and mastery[1] == "nick" and not master:
         return None  # Nick already makes the off-hand swing part of the attack
     seen_main = False
     for entry in json.loads(character.inventory_json or "[]"):
@@ -97,7 +108,7 @@ def offhand_weapon(character: Character) -> tuple[str, str] | None:
         if not parsed:
             continue
         name = base_name(parsed[0])
-        if name not in LIGHT:
+        if name not in second:
             continue
         if name == main and not seen_main:
             seen_main = True
@@ -165,9 +176,15 @@ def untrained_weapons(character: Character) -> list[str]:
     return names
 
 
+def _all_weapons(character: Character) -> bool:
+    from dndllm26.game.feats import has_feat
+
+    return has_feat(character, "martial_weapon_training")
+
+
 def proficient_with(character: Character, name: str) -> bool:
     klass = character.character_class
-    if not name or name in SIMPLE or klass in FULLY_TRAINED:
+    if not name or name in SIMPLE or klass in FULLY_TRAINED or _all_weapons(character):
         return True
     if klass == "Rogue":
         return name in FINESSE or name in LIGHT or name == "hand crossbow"

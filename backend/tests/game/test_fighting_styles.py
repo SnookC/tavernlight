@@ -20,10 +20,6 @@ from dndllm26.game.fighting_styles import (
 from tests.game.party import make_party, protagonist
 
 
-def test_four_styles() -> None:
-    assert set(STYLES) == {"defense", "dueling", "archery", "two_weapon_fighting"}
-
-
 def test_who_needs_a_style(engine) -> None:
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
@@ -51,11 +47,12 @@ def test_choosing_a_style(engine) -> None:
 
 
 def test_styles_change_the_fight_numbers(engine) -> None:
-    def fighter(style: str):
+    def fighter(style: str, *pack: str):
         with Session(engine) as session:
             campaign_id = make_party(session, companions=0)
             hero = protagonist(session, campaign_id)
             hero.resources_json = json.dumps({"fighting_style": style} if style else {})
+            hero.inventory_json = json.dumps(list(pack))
             session.add(hero)
             session.commit()
             encounter = start_encounter(session, campaign_id, ["bandit"])
@@ -66,11 +63,15 @@ def test_styles_change_the_fight_numbers(engine) -> None:
             ).one()
             return me.armor_class, me.attack_bonus, me.damage_formula
 
-    plain = fighter("")
-    assert fighter("defense")[0] == plain[0] + 1
-    assert fighter("archery")[1] == plain[1] + 2
-    dice, bonus = plain[2].split("+")
-    assert fighter("dueling")[2] == f"{dice}+{int(bonus) + 2}"
+    sword = ("longsword", "shield", "chain mail")
+    plain = fighter("", *sword)
+    assert fighter("defense", *sword)[0] == plain[0] + 1
+    assert fighter("defense", "longsword")[0] == fighter("", "longsword")[0]  # no armour, no help
+    assert fighter("dueling", *sword)[2] == "1d8+5" and plain[2] == "1d8+3"
+    assert fighter("dueling", "greatsword")[2] == "2d6+3"  # not with two hands
+    assert fighter("archery", "longbow")[1] == fighter("", "longbow")[1] + 2
+    assert fighter("archery", *sword)[1] == plain[1]
+    assert fighter("unarmed_fighting")[2] == "1d8+3"
 
 
 def test_companions_take_a_style_and_it_survives_a_long_rest(engine) -> None:

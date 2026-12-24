@@ -22,6 +22,7 @@ TARGET_OPEN = {
     "stunned": "Stunned",
     "sleeping": "Asleep",
     "exposed": "Outlined in light",
+    "opened": "Knocked open",
     "reckless": "Reckless",
 }
 # Conditions on the attacker that give them disadvantage.
@@ -77,6 +78,16 @@ def _human_folk() -> frozenset[str]:
     )
 
 
+def _grips(actor: Combatant, target: Combatant) -> bool:
+    """A Grappler hits whoever they hold more easily."""
+    try:
+        mine = json.loads(actor.resources_json or "{}")
+        theirs = json.loads(target.resources_json or "{}")
+    except (TypeError, ValueError):
+        return False
+    return "grappler" in mine.get("feats", []) and theirs.get("grappled_by") == actor.name
+
+
 def in_melee(actor: Combatant, target: Combatant) -> bool:
     """Close enough to strike by hand."""
     return actor.lane == "front" and target.lane == "front"
@@ -122,6 +133,8 @@ def swing_edges(
         for other in everyone
     ):
         good.append("Pack")
+    if "grappled" in theirs and _grips(actor, target):
+        good.append("Grappler")
     if "in_darkness" in mine and "in_darkness" not in theirs:
         if actor.side == "party" and not sees_by_night(target):
             pass  # both are fighting blind: it evens out
