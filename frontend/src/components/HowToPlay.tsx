@@ -57,7 +57,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Weather counts outdoors: in thick fog archers can't pick out your back line, and in a thunderstorm Call Lightning deals an extra d10.",
       "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight half-blind (−2 to hit).",
       "Ancestry counts. Halflings are Lucky: a natural 1 on your d20 is rolled again. A half-orc knocked to 0 HP stays up on 1 instead, once a long rest (Relentless Endurance). Tieflings take half damage from fire, dwarves from poison. Dragonborn have a Breath Weapon in fights (1d10 at every foe, growing at levels 5 and 11), as many times as their proficiency bonus between long rests. Elves, dwarves, half-elves, half-orcs, gnomes and tieflings see in the dark.",
-      "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard and lose their first turn.",
+      "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard: they roll initiative with disadvantage, and you start the fight unseen, with advantage on your first attack.",
       "A Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball with Counterspell, spending a 3rd-level slot.",
       "From level 2 a Rogue can Hide (a Stealth roll against 13). While hidden, foes go for someone else and your next attack has advantage.",
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",

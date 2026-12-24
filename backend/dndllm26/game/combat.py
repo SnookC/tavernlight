@@ -924,6 +924,13 @@ def start_encounter(
             )
         )
     off_guard = _party_snuck_up(session, campaign_id)
+    if off_guard:
+        session.flush()
+        for item in _combatants(session, encounter.id):
+            # 2024 rules: whoever sneaked up starts the fight unseen.
+            if item.side == "party" and "hidden" not in _conditions(item):
+                item.conditions_json = json.dumps([*_conditions(item), "hidden"])
+                session.add(item)
     _mark_darkness(session, campaign_id, encounter)
     place = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     sky = weather_effects(
@@ -949,7 +956,7 @@ def start_encounter(
                 ),
                 side="enemy",
                 lane=enemy["lane"],
-                initiative=rng.randint(1, 20) + 2,
+                initiative=foe_initiative(rng, surprised=off_guard and key != "ettin"),
                 max_hp=enemy["hp"],
                 current_hp=enemy["hp"],
                 armor_class=enemy["ac"],
@@ -969,6 +976,14 @@ def start_encounter(
     if opening_events is not None:
         opening_events.extend(resolved_opening)
     return encounter
+
+
+def foe_initiative(rng: RandomSource, *, surprised: bool) -> int:
+    """A foe's initiative (d20 + 2); a surprised foe rolls with disadvantage (2024 rules)."""
+    roll = rng.randint(1, 20)
+    if surprised:
+        roll = min(roll, rng.randint(1, 20))
+    return roll + 2
 
 
 def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
@@ -2002,10 +2017,8 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
             session.add(actor)
             continue
         if actor.side == "enemy" and "surprised" in _conditions(actor):
-            _remove_condition(actor, "surprised")
-            events.append(f"{actor.name} is caught off guard and loses its turn.")
+            _remove_condition(actor, "surprised")  # 2024: surprise only cost it initiative
             session.add(actor)
-            continue
         if actor.side == "enemy" and "prone" in _conditions(actor):
             _remove_condition(actor, "prone")
             events.append(f"{actor.name} gets back up.")
@@ -3765,7 +3778,7 @@ def basilisk_gaze(
     return True
 
 
-HIDE_DC = 13
+HIDE_DC = 15  # 2024 rules: the Hide action is a DC 15 Stealth check
 BREATH_DC = 15
 
 
@@ -4173,9 +4186,7 @@ def _weapon_mastery(
     session.add_all(foes)
 
 
-OPPORTUNITY_BLOCKERS = frozenset(
-    {"sleeping", "stunned", "paralyzed", "surprised", "restrained", "prone"}
-)
+OPPORTUNITY_BLOCKERS = frozenset({"sleeping", "stunned", "paralyzed", "restrained", "prone"})
 
 
 def opportunity_attack(

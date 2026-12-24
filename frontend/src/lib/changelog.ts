@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.99.3",
+    title: "Surprise and hiding, 2024 rules",
+    items: [
+      "Sneaking up on foes now works as in the 2024 Player's Handbook. Surprised foes roll initiative with disadvantage instead of losing their first turn, and everyone who sneaked up starts the fight unseen, with advantage on their first attack. For a rogue like Mira, that means a Sneak Attack opening right away.",
+      "Surprised foes can now take a parting swing if you walk away, as in the 2024 rules.",
+      "Hiding in a fight is now a DC 15 Stealth check, the 2024 number (it was 13)."
+    ]
+  },
+  {
     version: "0.99.2",
     title: "Resourceful humans, and how fast is your GM?",
     items: [

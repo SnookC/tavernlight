@@ -1,4 +1,4 @@
-"""Sneaking up on foes catches them off guard; casters of level 5 can counter a mage's fireball."""
+"""Sneaking up on foes catches them off guard (2024: they roll initiative low and you start\nunseen); casters of level 5 can counter a mage's fireball."""
 
 from __future__ import annotations
 
@@ -78,7 +78,9 @@ def test_a_failed_or_old_sneak_does_not(engine) -> None:
         )
 
 
-def test_surprised_foes_lose_their_first_turn(engine) -> None:
+def test_surprised_foes_still_act_but_the_sneaks_start_hidden(engine) -> None:
+    """2024 rules: surprise means a low initiative, not a lost turn; whoever sneaked up starts
+    the fight unseen (advantage on the first attack)."""
     from dndllm26.game.combat import _run_automatic_turns
 
     with Session(engine) as session:
@@ -86,13 +88,32 @@ def test_surprised_foes_lose_their_first_turn(engine) -> None:
         _roll(session, campaign_id, "Stealth", "success")
         encounter = start_encounter(session, campaign_id, ["bandit"])
         session.commit()
+        heroes = [
+            c
+            for c in session.exec(select(Combatant).where(Combatant.encounter_id == encounter.id))
+            if c.side == "party"
+        ]
+        assert all("hidden" in json.loads(h.conditions_json) for h in heroes)
         events: list[str] = []
         _run_automatic_turns(session, encounter, events)
-        assert any("caught off guard" in e for e in events)
-        assert not any("hits" in e for e in events)
+        assert not any("caught off guard and loses" in e for e in events)
         assert not any(
             "surprised" in json.loads(f.conditions_json) for f in _foes(session, encounter)
         )
+
+
+def test_surprise_is_disadvantage_on_initiative() -> None:
+    from dndllm26.game.combat import foe_initiative
+
+    class Rolls:
+        def __init__(self, *values: int) -> None:
+            self.values = list(values)
+
+        def randint(self, _low: int, _high: int) -> int:
+            return self.values.pop(0)
+
+    assert foe_initiative(Rolls(15, 4), surprised=True) == 6  # lower of 15 and 4, +2
+    assert foe_initiative(Rolls(15, 4), surprised=False) == 17
 
 
 def test_a_level_five_wizard_counters_the_fireball_with_a_third_level_slot(engine) -> None:

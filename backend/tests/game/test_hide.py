@@ -58,7 +58,7 @@ def test_a_level_two_rogue_can_hide(engine) -> None:
         ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
         assert "cunning_hide" in ids
         pending, events = _do(session, encounter, "cunning_hide", None, 18, (15,), "success", "h1")
-        assert pending.dc == 13
+        assert pending.dc == 15  # 2024 Hide: DC 15 Stealth
         assert pending.formula.startswith("1d20+")  # Dexterity and proficiency (Stealth)
         assert any("slips out of sight" in e for e in events)
 

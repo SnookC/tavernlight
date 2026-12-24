@@ -13,7 +13,7 @@ const EFFECTS: Record<string, string> = {
   reckless: "Attacked recklessly: foes get +2 to hit you until your next turn.",
   in_darkness: "Fighting in the dark with no light and no darkvision: −2 to hit. A torch or lantern in anyone's pack fixes it.",
   seared: "Seared by radiant light: a vampire can't heal on its next turn.",
-  surprised: "Caught off guard: loses its first turn of the fight.",
+  surprised: "Caught off guard: rolled initiative with disadvantage.",
   hidden: "Out of sight: foes look for someone else, and your next attack has advantage. Attacking gives you away.",
   wounded: "Badly hurt after a lost fight. A long rest clears it.",
   blessed: "+2 to attacks.",

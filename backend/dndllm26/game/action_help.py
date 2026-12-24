@@ -177,7 +177,7 @@ def describe_action(key: str) -> str:
         )
     if key == "hide":
         return (
-            "From the back lane, spend your action on a Stealth check (DC 13) to slip out of "
+            "From the back lane, spend your action on a Stealth check (DC 15) to slip out of "
             "sight: foes find it hard to target you, and your next attack strikes from hiding "
             "(a rogue's Sneak Attack opening). Attacking or casting gives you away."
         )
