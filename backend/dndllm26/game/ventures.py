@@ -164,7 +164,9 @@ def ventures_view(session: Session, campaign_id: int) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def stake(session: Session, campaign_id: int, key: str, gold: int) -> str:
+def stake(
+    session: Session, campaign_id: int, key: str, gold: int, *, in_a_move: bool = False
+) -> str:
     """Put money into a venture. Returns the line written into the story."""
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.clock import current_time
@@ -173,7 +175,8 @@ def stake(session: Session, campaign_id: int, key: str, gold: int) -> str:
     from dndllm26.game.progression import _require_idle, playable_campaign, settled
 
     playable_campaign(session, campaign_id)
-    _require_idle(session, campaign_id)
+    if not in_a_move:
+        _require_idle(session, campaign_id)
     hero = _hero(session, campaign_id)
     if hero is None or not settled(session, campaign_id):
         raise ConflictError("Nobody out here is looking for money. Try in town.")
@@ -198,7 +201,8 @@ def stake(session: Session, campaign_id: int, key: str, gold: int) -> str:
         f"It should pay off around day {due}."
     )
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
-    session.commit()
+    if not in_a_move:
+        session.commit()
     return line
 
 

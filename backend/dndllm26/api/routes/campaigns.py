@@ -18,6 +18,7 @@ from dndllm26.api.schemas import (
     CampaignDetailOut,
     CampaignOut,
     CampaignSummaryOut,
+    CraftRequest,
     CampaignUpdate,
     AbilityIncreaseRequest,
     AvoidRequest,
@@ -355,6 +356,29 @@ def downtime(
     from dndllm26.game.downtime import spend_downtime
 
     return spend_downtime(session, campaign_id, payload.activity, payload.days, topic=payload.topic)
+
+
+@router.get("/{campaign_id}/craft")
+def workbench(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    from dndllm26.game.crafting import bench
+
+    return bench(session, campaign_id)
+
+
+@router.post("/{campaign_id}/craft")
+def craft(
+    campaign_id: int, payload: CraftRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Work at the bench, or lessons in a new trade: the days pass as in Downtime."""
+    from dndllm26.game import crafting
+
+    if payload.do == "pick":
+        return crafting.pick_trade(session, campaign_id, payload.trade)
+    if payload.do == "learn":
+        return crafting.learn(session, campaign_id, payload.trade, payload.weeks)
+    if payload.do == "go_on":
+        return crafting.go_on(session, campaign_id)
+    return crafting.make(session, campaign_id, payload.item, payload.count)
 
 
 @router.post("/{campaign_id}/jobs/take")

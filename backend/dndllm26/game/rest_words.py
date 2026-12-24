@@ -94,8 +94,8 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
             dice=_dice(), in_a_move=True,
         )  # fmt: skip
     except (ConflictError, ValidationError) as refused:
-        return f"No rest to be had: {refused}"
-    told = " ".join(events)
+        return f"The move is a rest, but there is none to be had: {refused}"
+    told = "The move is a rest, and the game has played it. " + " ".join(events)
     if "rest is broken" in told:
         return (
             f"{told} The hero never got their rest: tell what came in the night, close by and "
@@ -103,11 +103,11 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
         )
     if kind == "short":
         return (
-            f"An hour's rest, already over ({told}) Tell it in a sentence or two, then what the hero "
+            f"{told} An hour's rest is over now. Tell it in a sentence or two, then what the hero "
             "sees or hears when they get up."
         )
     return (
-        f"The night is over and it is morning now ({told}) Tell the night in a sentence, where the "
+        f"{told} The night is over and it is morning now. Tell the night in a sentence, where the "
         "hero slept included. Then the morning: something new, with somebody or something in it that "
         "the hero can do something about."
     )

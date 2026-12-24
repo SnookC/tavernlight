@@ -1210,8 +1210,8 @@ def _magic_lines(world: WorldSnapshot) -> str:
             "Sold with this move (goods and coin have changed hands already, exactly so; tell of it "
             f"in passing, with the same sum, and go on): {' '.join(world.just_sold)}\n"
         )
-    if world.just_rested:
-        lines += f"The move is a rest, and the game has played it: {world.just_rested}\n"
+    if world.just_played:
+        lines += f"{world.just_played}\n"
     if world.magic_at_work:
         lines += f"Magic still at work: {' '.join(world.magic_at_work)}\n"
     return lines

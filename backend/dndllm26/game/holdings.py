@@ -335,11 +335,12 @@ def _sells_for(holding: Holding, bad: bool) -> int:
     return holding.price * (5 if bad else 9) // 10
 
 
-def _ready(session: Session, campaign_id: int) -> Character:
+def _ready(session: Session, campaign_id: int, *, in_a_move: bool = False) -> Character:
     from dndllm26.game.progression import _require_idle, playable_campaign, settled
 
     playable_campaign(session, campaign_id)
-    _require_idle(session, campaign_id)
+    if not in_a_move:
+        _require_idle(session, campaign_id)
     hero = _hero(session, campaign_id)
     if hero is None or not settled(session, campaign_id):
         raise ConflictError("There's no business to be done out here. Try in town.")
@@ -374,10 +375,10 @@ def take_over(session: Session, campaign_id: int, key: str) -> None:
     add_event(session, campaign_id, BOUGHT, {"key": key})
 
 
-def buy(session: Session, campaign_id: int, key: str) -> str:
+def buy(session: Session, campaign_id: int, key: str, *, in_a_move: bool = False) -> str:
     from dndllm26.game.market import purse_copper
 
-    hero = _ready(session, campaign_id)
+    hero = _ready(session, campaign_id, in_a_move=in_a_move)
     holding = next(
         (one for one in _for_sale(session, campaign_id, purse_copper(hero) // 100)
          if one.key == key), None,
@@ -392,7 +393,8 @@ def buy(session: Session, campaign_id: int, key: str) -> str:
         f"{hero.name} buys {holding.title} for {holding.price:,} gp. {holding.who}, {holding.role}, "
         f"runs it, and sends about {holding.price // WEEKLY:,} gp a week.",
     )  # fmt: skip
-    session.commit()
+    if not in_a_move:
+        session.commit()
     return line
 
 

@@ -430,6 +430,8 @@ def rest_party(
                 }
             )
             # What a night's sleep doesn't take away: the hero's path and unspent increases.
+            from dndllm26.game.crafting import KEPT as CRAFT_KEPT
+
             for kept in (
                 "background",
                 "origin_picks",
@@ -461,6 +463,8 @@ def rest_party(
                 "spell_changes",
                 "reactions_off",
                 *HOME_KEPT,
+                *CRAFT_KEPT,
+                "trades_picked",
             ):
                 if kept in resources:
                     refreshed[kept] = resources[kept]

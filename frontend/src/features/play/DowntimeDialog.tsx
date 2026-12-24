@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { Dialog } from "../../components/Dialog";
+import type { BenchApi } from "../../types";
+import { Workbench } from "./Workbench";
 
 export type DowntimeActivity = "work" | "brew" | "carouse" | "research" | "wait";
 
@@ -14,15 +16,21 @@ const ACTIVITIES: { id: DowntimeActivity; label: string; blurb: (days: number) =
 /** Work and waiting can take a month; the rest is a week's fun at most. */
 const spans = (activity: DowntimeActivity) => activity === "work" || activity === "wait" ? [1, 2, 3, 4, 5, 6, 7, 14, 21, 28] : [1, 2, 3, 4, 5, 6, 7];
 
+type Choice = DowntimeActivity | "craft" | "learn";
+const BENCH: { id: "craft" | "learn"; label: string }[] = [
+  { id: "craft", label: "Make something" }, { id: "learn", label: "Learn a trade" }
+];
+
 /** Days in town between adventures. The party sleeps each night and ends them fully rested. */
-export function DowntimeDialog({ onSpend, onClose }: {
+export function DowntimeDialog({ bench, onSpend, onClose }: {
+  bench?: BenchApi;
   onSpend: (activity: DowntimeActivity, days: number, topic: string) => void;
   onClose: () => void;
 }) {
-  const [activity, setActivity] = useState<DowntimeActivity>("work");
+  const [activity, setActivity] = useState<Choice>("work");
   const [days, setDays] = useState(1);
   const [topic, setTopic] = useState("");
-  const chosen = ACTIVITIES.find((entry) => entry.id === activity)!;
+  const chosen = ACTIVITIES.find((entry) => entry.id === activity);
   const ready = activity !== "research" || topic.trim().length > 0;
   return (
     <Dialog titleId="downtime-title" onClose={onClose} className="confirm-dialog">
@@ -38,19 +46,27 @@ export function DowntimeDialog({ onSpend, onClose }: {
             <span>{entry.label}</span>
           </label>
         ))}
+        {bench && BENCH.map((entry) => (
+          <label key={entry.id}>
+            <input type="radio" name="downtime-activity" value={entry.id} checked={activity === entry.id} onChange={() => setActivity(entry.id)} />
+            <span>{entry.label}</span>
+          </label>
+        ))}
       </fieldset>
-      <p className="dialog-copy">{chosen.blurb(days)}</p>
+      {bench && !chosen && <Workbench api={bench} learning={activity === "learn"} key={activity}
+        onGo={(request) => { onClose(); void bench.work(request); }} />}
+      {chosen && <><p className="dialog-copy">{chosen.blurb(days)}</p>
       <label className="rest-dice-field"><span>Days</span>
         <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
-          {spans(activity).map((value) => <option key={value} value={value}>{value}</option>)}
+          {spans(chosen.id).map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
       {activity === "research" && <label className="rest-dice-field"><span>What to research</span>
         <input type="text" maxLength={120} value={topic} onChange={(event) => setTopic(event.target.value)}
-          placeholder="The Shattered Gate, a noble family, an old ruin..." /></label>}
+          placeholder="The Shattered Gate, a noble family, an old ruin..." /></label>}</>}
       <p className="dialog-copy">The party sleeps each night and ends the downtime fully rested.</p>
       <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button>
-        <button type="button" className="primary inline-primary" disabled={!ready}
-          onClick={() => onSpend(activity, days, topic.trim())}>Spend the days</button></div>
+        {chosen && <button type="button" className="primary inline-primary" disabled={!ready}
+          onClick={() => onSpend(chosen.id, days, topic.trim())}>Spend the days</button>}</div>
     </Dialog>
   );
 }

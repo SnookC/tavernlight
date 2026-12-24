@@ -336,6 +336,16 @@ class DowntimeRequest(BaseModel):
     topic: str = Field(default="", max_length=120)
 
 
+class CraftRequest(BaseModel):
+    """One thing at a time: make an item, go on with the last one, take lessons, or name a trade."""
+
+    do: Literal["make", "go_on", "learn", "pick"]
+    item: str = Field(default="", max_length=80)
+    count: int = Field(default=1, ge=1, le=20)
+    trade: str = Field(default="", max_length=20)
+    weeks: int = Field(default=1, ge=1, le=4)
+
+
 class JobRequest(BaseModel):
     job: str = Field(max_length=40)
 

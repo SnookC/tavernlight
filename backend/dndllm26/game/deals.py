@@ -1,0 +1,114 @@
+"""Money matters said in the story: "I put 200 gold into Yasmira Dove's caravan", "I buy the inn",
+"I'll take Hesper Moss's job". What the Journal's panels can do is done, by their rules, before the
+GM tells of it; otherwise the coins were gone and nobody had written down what for."""
+
+from __future__ import annotations
+
+import re
+
+from sqlmodel import Session
+
+from dndllm26.core.errors import AppError
+from dndllm26.game.paying import _sums
+
+_PUTS_IN = re.compile(
+    r"\b(?:put|putting|invest\w*|stake|staking|back|backing|give|hand|chip in|join in|go in)\b",
+    re.I,
+)
+_BUYS = re.compile(r"\b(?:buy|buying|purchase|take over)\b", re.I)
+_TAKES = re.compile(
+    r"\b(?:take|accept|sign up for|i'm in|i am in|agree to|count me in|i'll do)\b", re.I
+)
+_WORK = re.compile(r"\b(?:job|work|offer|it|task|commission|contract)\b", re.I)
+_UNSURE = re.compile(
+    r"\b(?:if|might|maybe|could|would|should|think(?:ing)? about|don't|not|won't|never|later|tomorrow|ask|"
+    r"about|how|whether)\b", re.I,
+)  # fmt: skip
+_TITLES = {"old", "captain", "professor", "brother", "sister", "mother", "father", "dame", "lady", "lord",
+           "master", "the", "a", "an", "of", "for", "and", "in", "with", "new", "third", "shares", "other"}  # fmt: skip
+
+
+def _named(said: str, who: str, title: str) -> bool:
+    """Whether somebody or their business is meant: by a name of theirs, or by most of its title."""
+    words = set(re.findall(r"[a-z]{3,}", said.casefold().replace("'s", "")))
+    names = {one for one in re.findall(r"[a-z]{3,}", who.casefold()) if one not in _TITLES}
+    if names & words:
+        return True
+    about = {one for one in re.findall(r"[a-z]{4,}", title.casefold()) if one not in _TITLES}
+    return bool(about) and len(about & words) * 2 >= len(about) + 1
+
+
+def close_in_words(session: Session, campaign_id: int, action: str) -> str:
+    """Do what the move says, when it's a thing the panels do. Returns what the GM should know of
+    it, or "". No commit of its own."""
+    said = re.sub(r"[\"“”]", " ", action.replace("’", "'"))
+    for sentence in re.split(r"(?<=[.!?])\s+", said):
+        if sentence.rstrip().endswith("?") or _UNSURE.search(sentence):
+            continue
+        try:
+            line = (
+                _venture(session, campaign_id, sentence)
+                or _business(session, campaign_id, sentence)
+                or _job(session, campaign_id, sentence)
+            )
+        except AppError:
+            continue  # too much, too late, too many: the GM talks it over
+        if line:
+            return (
+                f"The move closes a deal, and the game has written it down: {line} Tell of it in passing, "
+                "with the same names and sums, and let whoever it was made with say one true and useful "
+                "thing about it. It is done: start no quest for it."
+            )
+    return ""
+
+
+def _venture(session: Session, campaign_id: int, said: str) -> str:
+    from dndllm26.game.ventures import stake, ventures_view
+
+    sums = _sums(said)
+    if not sums or not _PUTS_IN.search(said):
+        return ""
+    for one in ventures_view(session, campaign_id)["offers"]:
+        if _named(said, one["who"], one["title"]):
+            gold = max(sums) // 100
+            line = stake(session, campaign_id, one["key"], gold, in_a_move=True)
+            _paid(session, campaign_id, gold)
+            return line
+    return ""
+
+
+def _business(session: Session, campaign_id: int, said: str) -> str:
+    from dndllm26.game.holdings import buy, holdings_view
+
+    if not _BUYS.search(said):
+        return ""
+    for one in holdings_view(session, campaign_id)["for_sale"]:
+        if _named(said, one["who"], one["title"]):
+            sums = _sums(said)
+            if sums and one["price"] * 100 not in sums:
+                return ""  # another price than was asked: that takes talking
+            line = buy(session, campaign_id, one["key"], in_a_move=True)
+            _paid(session, campaign_id, one["price"])
+            return line
+    return ""
+
+
+def _job(session: Session, campaign_id: int, said: str) -> str:
+    from dndllm26.game.jobs import jobs_view, take_job
+
+    if not _TAKES.search(said) or not _WORK.search(said):
+        return ""
+    for one in jobs_view(session, campaign_id)["offers"]:
+        if _named(said, one["who"], one["title"]):
+            return str(take_job(session, campaign_id, one["key"], in_a_move=True)["note"])
+    return ""
+
+
+def _paid(session: Session, campaign_id: int, gold: int) -> None:
+    """So the scene that tells of the coins doesn't take them a second time."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.offers import SETTLED
+
+    add_event(session, campaign_id, SETTLED, {
+        "goods": [], "sums": [], "spent": [gold * 100], "told": False, "in_words": False,
+    })  # fmt: skip

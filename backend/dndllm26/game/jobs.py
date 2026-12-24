@@ -130,11 +130,14 @@ def jobs_view(session: Session, campaign_id: int) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _find(session: Session, campaign_id: int, key: str) -> dict[str, Any]:
+def _find(
+    session: Session, campaign_id: int, key: str, *, in_a_move: bool = False
+) -> dict[str, Any]:
     from dndllm26.game.progression import _require_idle, playable_campaign, settled
 
     playable_campaign(session, campaign_id)
-    _require_idle(session, campaign_id)
+    if not in_a_move:
+        _require_idle(session, campaign_id)
     if not settled(session, campaign_id):
         raise ConflictError("There's no work out here. Look for some in town.")
     offer = next((one for one in _board(session, campaign_id) if one["key"] == key), None)
@@ -170,12 +173,15 @@ def ask_for_more(
     return {"note": note, "pay": pay, "won": won}
 
 
-def take_job(session: Session, campaign_id: int, key: str) -> dict[str, Any]:
-    offer = _find(session, campaign_id, key)
+def take_job(
+    session: Session, campaign_id: int, key: str, *, in_a_move: bool = False
+) -> dict[str, Any]:
+    offer = _find(session, campaign_id, key, in_a_move=in_a_move)
     if len(open_jobs(session, campaign_id)) >= MOST:
         raise ConflictError(f"{MOST} jobs at a time is plenty. Finish one first.")
     note = give(session, campaign_id, offer, milestone=1 if BY_KEY[key].risk else 0)
-    session.commit()
+    if not in_a_move:
+        session.commit()
     return {"note": note, "title": offer["title"], "who": offer["who"], "spot": offer["spot"]}
 
 

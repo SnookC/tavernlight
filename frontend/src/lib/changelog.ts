@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.0",
+    title: "Made by hand",
+    items: [
+      "Make things yourself: Downtime has Make something. Arrows, armour, potions, lanterns, rope: half the shop price in material, and a day for every 10 gp it's worth, as in the 2024 rules. Big work carries on another time.",
+      "Wizards, clerics and other casters can write spell scrolls of what they have ready.",
+      "Learn a trade: eleven of them, taught by the week. Farmers, hermits, scribes and druids already know one, and artisans choose theirs.",
+      "\"I spend the day carving arrows\" does just that, and friends who know the trade share the work.",
+      "Say it and it's done: \"I put 200 gold into Yasmira's caravan\", \"I buy the inn\" and \"I'll take Hesper's job\" now go into your Journal, with the same rules as the buttons there."
+    ]
+  },
+  {
     version: "1.24.0",
     title: "Room to spare",
     items: [

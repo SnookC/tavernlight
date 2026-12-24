@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -143,6 +143,7 @@ export function PlayScreen({
   offers,
   onPutIn,
   riches,
+  bench,
   market,
   magic,
   onSetPlotPull,
@@ -224,6 +225,7 @@ export function PlayScreen({
   offers?: { accept: (item: string) => Promise<string>; haggle: (item: string) => Promise<string> };
   onPutIn?: (venture: string, gold: number) => Promise<string>;
   /** Businesses of the hero's own, and letters from the rich. */
+  bench?: BenchApi;
   riches?: { business: (what: BusinessAct, holding: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
@@ -362,7 +364,7 @@ export function PlayScreen({
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} market={market} onForage={onForage} onSetPlotPull={onSetPlotPull} onTurnThePage={onTurnThePage} onChooseAdventure={onTakeUpStory && (() => setChoosingAdventure(true))} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
+            onRest={onRest} onDowntime={onDowntime} bench={bench} market={market} onForage={onForage} onSetPlotPull={onSetPlotPull} onTurnThePage={onTurnThePage} onChooseAdventure={onTakeUpStory && (() => setChoosingAdventure(true))} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
@@ -1277,7 +1279,7 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, market, onForage, onSetPlotPull, onTurnThePage, onChooseAdventure, onAbandonQuest, onForgetPerson, onSeek }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, bench, market, onForage, onSetPlotPull, onTurnThePage, onChooseAdventure, onAbandonQuest, onForgetPerson, onSeek }: {
   onSeek?: (move: string) => void;
   onForage?: () => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
@@ -1285,6 +1287,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onTurnThePage?: () => Promise<void>;
   onChooseAdventure?: () => void;
+  bench?: BenchApi;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   market?: MarketHandlers;
   detail: CampaignDetail;
@@ -1429,7 +1432,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
       )}
       {shopping && market && <MarketDialog load={market.load} onBuy={market.buy} onSell={market.sell}
         onClose={() => { setShopping(false); void market.done(); }} />}
-      {planningDowntime && onDowntime && <DowntimeDialog onClose={() => setPlanningDowntime(false)}
+      {planningDowntime && onDowntime && <DowntimeDialog bench={bench} onClose={() => setPlanningDowntime(false)}
         onSpend={(activity, days, topic) => { setPlanningDowntime(false); void onDowntime(activity, days, topic); }} />}
       {confirmation && <Dialog titleId="confirm-world-action" onClose={() => setConfirmation(null)} className="confirm-dialog">
         <div className="modal-head"><div><span className="eyebrow">Confirm action</span>

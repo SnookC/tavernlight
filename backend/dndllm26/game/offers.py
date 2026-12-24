@@ -358,6 +358,13 @@ def without_settled(
     last.payload_json = json.dumps({**paid, "told": True})
     session.add(last)
     sold = [(name, 1) for name in paid["goods"]]
+    if spent := paid.get("spent"):  # money the game has taken already: for a share, a business
+
+        def gone(item: str) -> bool:
+            coin = _coin(item)
+            return coin is not None and (not coin[1] or coin[1] * COIN_VALUES[coin[0]] in spent)
+
+        return gained, [item for item in lost if not gone(item)]
 
     def paid_already(item: str) -> bool:
         coin = _coin(item)

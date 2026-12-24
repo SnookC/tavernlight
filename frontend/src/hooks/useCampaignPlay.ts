@@ -6,7 +6,7 @@ import type { NightTally } from "../features/play/NightDialog";
 import type { ReviveOption } from "../components/ReviveOffer";
 import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import type { BastionView,
+import type { BastionView, Bench, BenchApi, BenchRequest,
   PlotPull,
   CampaignDetail,
   ChoiceUpdate,
@@ -468,6 +468,27 @@ export function useCampaignPlay(
     }
   }, [campaignId, detail?.encounter?.status, mutationPending, onOperationSettled, refreshDetail, state.pendingRoll, state.retry, state.streaming]);
 
+  const workAtBench = useCallback(async (request: BenchRequest) => {
+    if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry || detail?.encounter?.status === "active") return;
+    setMutationPending("downtime");
+    try {
+      await postJson(`/campaigns/${campaignId}/craft`, request);
+      await refreshDetail(campaignId);
+      await onOperationSettled?.();
+    } catch (error: unknown) {
+      try { await refreshDetail(campaignId); } catch { /* Preserve the mutation error. */ }
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    } finally {
+      setMutationPending(null);
+    }
+  }, [campaignId, detail?.encounter?.status, mutationPending, onOperationSettled, refreshDetail, state.pendingRoll, state.retry, state.streaming]);
+
+  const bench = useMemo<BenchApi | undefined>(() => campaignId ? {
+    load: () => getJson<Bench>(`/campaigns/${campaignId}/craft`),
+    pick: (trade) => postJson<Bench>(`/campaigns/${campaignId}/craft`, { do: "pick", trade }),
+    work: workAtBench
+  } : undefined, [campaignId, workAtBench]);
+
   const setPlotPull = useCallback(async (pull: PlotPull) => {
     if (!campaignId) return;
     try {
@@ -882,6 +903,7 @@ export function useCampaignPlay(
     offers,
     putIn,
     riches,
+    bench,
     magic,
     loadHealing,
     heal,

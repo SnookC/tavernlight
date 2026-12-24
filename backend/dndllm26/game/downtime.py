@@ -16,8 +16,8 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 from dndllm26.game.skills import skill_bonus
 
 MAX_DAYS = 7
-ACTIVITIES = ("work", "brew", "carouse", "research", "wait")
-LONGEST = {"work": 28, "wait": 28}  # the others take what a week holds
+ACTIVITIES = ("work", "brew", "carouse", "research", "wait", "craft", "learn")
+LONGEST = {"work": 28, "wait": 28, "craft": 28, "learn": 28}  # the others take what a week holds
 POTION_COST_GP = 25  # half a healing potion's 50 gp price, for the herbs
 CAROUSE_GP_PER_DAY = 5
 WORK_SKILLS = ("Athletics", "Performance", "Sleight of Hand", "Persuasion", "Survival")
@@ -147,6 +147,8 @@ _DOING = {
     "research": "researching",
     "wait": "letting the days go by",
     "home": "at the hero's own bastion",
+    "craft": "at the workbench",
+    "learn": "learning a trade",
 }
 
 
@@ -268,6 +270,7 @@ def spend_downtime(
     most = LONGEST.get(activity, MAX_DAYS)
     if not 1 <= days <= most:
         raise ValidationError(f"Downtime lasts from 1 to {most} days.")
+    before = topic
     topic = " ".join(topic.split())[:120]
     if activity == "research" and not topic:
         raise ValidationError("Say what you want to research.")
@@ -295,6 +298,10 @@ def spend_downtime(
         note, success = _brew(hero, days, dice)
     elif activity == "carouse":
         note, success = _carouse(session, campaign_id, hero, days, dice)
+    elif activity in {"craft", "learn"}:
+        from dndllm26.game.crafting import worked
+
+        note, success = worked(hero, activity, days, before)
     elif activity == "wait":
         span = "a day" if days == 1 else f"{days} days"
         note, success = f"{hero.name} lets {span} go by.", True
@@ -308,7 +315,12 @@ def spend_downtime(
         session,
         campaign_id,
         "downtime",
-        {"activity": activity, "days": days, "topic": topic, "success": success},
+        {
+            "activity": activity,
+            "days": days,
+            "success": success,
+            "topic": topic if activity == "research" else "",
+        },  # fmt: skip
     )
     session.flush()
     events = rest_party(session, campaign_id, "long", 0, downtime=True, in_a_move=in_a_move)

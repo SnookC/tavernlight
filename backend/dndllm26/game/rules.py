@@ -319,7 +319,7 @@ async def decide_roll(
         and ((normalised.skill or "").casefold() in {"persuasion", "insight", ""})
     ):  # the buyer has what they wanted
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
-    if normalised.requires_roll and context.world.just_rested:
+    if normalised.requires_roll and context.world.just_played:
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _just_casting(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

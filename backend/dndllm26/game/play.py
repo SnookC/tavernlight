@@ -406,12 +406,20 @@ def prepare_action(
             )  # fmt: skip
         from dndllm26.game.downtime import spend_days_in_words
 
-        if spend_days_in_words(session, campaign_id, action):
+        from dndllm26.game.crafting import make_in_words
+
+        from dndllm26.game.deals import close_in_words
+
+        made = make_in_words(session, campaign_id, action) or close_in_words(
+            session, campaign_id, action
+        )
+        if made or spend_days_in_words(session, campaign_id, action):
             session.flush()
             context = build_campaign_context(
                 session, campaign_id, turn_limit=prompt_history_limit,
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
+            context = replace(context, world=replace(context.world, just_played=made))
         from dndllm26.game.rest_words import rest_in_words
 
         if rested := rest_in_words(session, campaign_id, action):
@@ -420,7 +428,7 @@ def prepare_action(
                 session, campaign_id, turn_limit=prompt_history_limit,
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
-            context = replace(context, world=replace(context.world, just_rested=rested))
+            context = replace(context, world=replace(context.world, just_played=rested))
         from dndllm26.game.offers import accept_in_words
 
         if sold := accept_in_words(session, campaign_id, action):
@@ -1032,7 +1040,7 @@ def _track_quests(
     title = world_update.quest_started.strip()
     if re.match(
         r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest|sleep|sell|buy|"
-        r"purchase|trade|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan)\b",
+        r"purchase|trade|invest|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan)\b",
         title,
         re.I,
     ):

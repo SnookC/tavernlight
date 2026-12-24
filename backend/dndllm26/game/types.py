@@ -80,7 +80,7 @@ class WorldSnapshot:
     magic_at_work: tuple[str, ...] = ()
     just_cast: tuple[str, ...] = ()
     just_sold: tuple[str, ...] = ()  # goods and coin the game has moved for this move
-    just_rested: str = ""  # a rest the move itself asked for, already taken
+    just_played: str = ""  # a rest or a day's work the move asked for, already played
     bastion: str = ""
     trade_talk: str = ""  # what's cheap and dear where the party is trading
     for_sale: str = ""  # businesses in town, for when the player asks

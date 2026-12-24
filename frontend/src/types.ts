@@ -733,3 +733,20 @@ export type Fortune = {
   /** Owed to the moneylenders. */
   debt?: number;
 };
+
+/** The workbench: what can be made by hand, what is on it, and lessons in a trade. */
+export type Bench = {
+  trades: string[];
+  to_pick: number;
+  can_make: { item: string; takes: string; who: string; days: number; cost: string; makes: number; can: boolean; scroll: boolean }[];
+  making: { item: string; count: number; left: number; days: number; who: string } | null;
+  learning: { trade: string; left: number; name: string } | null;
+  lessons: { trade: string; name: string; does: string; free: boolean; weeks: number }[];
+  a_week: number;
+};
+export type BenchRequest = { do: "make" | "go_on" | "learn" | "pick"; item?: string; count?: number; trade?: string; weeks?: number };
+export type BenchApi = {
+  load: () => Promise<Bench>;
+  pick: (trade: string) => Promise<Bench>;
+  work: (request: BenchRequest) => Promise<void>;
+};
