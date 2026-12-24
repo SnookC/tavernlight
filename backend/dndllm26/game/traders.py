@@ -117,7 +117,7 @@ def _of_place(place: str) -> frozenset[str]:
 
 _WHOLESALE = re.compile(
     r"\b(?:market(?:place)?|bazaar|fair|trading (?:post|house|company)|general store|emporium|"
-    r"provisions|coster|warehouse|docks?|harbou?r|wharf|port|caravan\w*|traders?|merchants?)\b", re.I,
+    r"stalls?|booth|provisions|coster|warehouse|docks?|harbou?r|wharf|port|caravan\w*|traders?|merchants?)\b", re.I,
 )  # fmt: skip
 
 

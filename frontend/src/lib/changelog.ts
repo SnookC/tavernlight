@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.17.0",
+    title: "Fortunes",
+    items: [
+      "Fortune, in the Journal: a ladder of the land's rich, from Dobbin Marsh the rag-and-bone man to King Osmund the Gilded, the richest in history, with you on it. Coin, trade goods, your bastion's stores and money at work all count.",
+      "Pass somebody on the ladder and word gets round. The GM hears it too, and knows how each of them takes to somebody coming up.",
+      "Put your gold to work: every week in town three people have a plan and no money, one safe, one a fair risk and one a wild gamble. Twelve in all. Some weeks later a letter comes, and a d20 has decided what's in it.",
+      "When it goes as badly as it can, finding out what became of your money is a job, with a secret behind it and your stake to win back.",
+      "How much you may put in grows with your level. Two ventures at a time.",
+      "A quest ends only in a scene that has to do with it: selling wine no longer finishes the business with the herbs. A stall is part of its market, so trade goods are there too.",
+      "The GM no longer sends you off to places you didn't mention."
+    ]
+  },
+  {
     version: "1.16.0",
     title: "Quick blades",
     items: [

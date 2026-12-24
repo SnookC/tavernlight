@@ -618,6 +618,13 @@ export function useCampaignPlay(
     }
   } : undefined, [campaignId, refreshDetail]);
 
+  const putIn = useCallback(async (venture: string, gold: number): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/ventures`, { venture, gold });
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
   const bastion = useMemo(() => campaignId ? {
     load: () => getJson<BastionView>(`/campaigns/${campaignId}/bastion`),
     /** "" founds it; "order", "room", "build", "answer" and "week" run it. */
@@ -858,6 +865,7 @@ export function useCampaignPlay(
     bastion,
     jobs,
     offers,
+    putIn,
     magic,
     loadHealing,
     heal,

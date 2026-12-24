@@ -67,6 +67,7 @@ class WorldSnapshot:
     just_sold: tuple[str, ...] = ()  # goods and coin the game has moved for this move
     bastion: str = ""
     trade_talk: str = ""  # what's cheap and dear where the party is trading
+    rich_talk: str = ""  # whom the hero has just become richer than
     stalled: int = 0  # moves in one place that nothing came of
     jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
 

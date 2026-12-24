@@ -272,6 +272,11 @@ class OfferRequest(BaseModel):
     item: str = Field(min_length=1, max_length=400)
 
 
+class StakeRequest(BaseModel):
+    venture: str = Field(max_length=40)
+    gold: int = Field(ge=1, le=1_000_000)
+
+
 class GiveRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
     to: int
@@ -543,6 +548,7 @@ class CampaignDetailOut(BaseModel):
     bastion: dict[str, object] | None = None
     jobs: dict[str, object] = {}
     offers: list[dict[str, object]] = []
+    fortune: dict[str, object] = {}
     rations: int = 0
     foraged_today: bool = False
     table_talk: list[dict[str, str]] = []

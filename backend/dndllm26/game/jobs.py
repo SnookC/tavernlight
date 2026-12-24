@@ -155,11 +155,18 @@ def ask_for_more(
 
 
 def take_job(session: Session, campaign_id: int, key: str) -> dict[str, Any]:
-    from dndllm26.game.campaigns import add_event
-
     offer = _find(session, campaign_id, key)
     if len(open_jobs(session, campaign_id)) >= MOST:
         raise ConflictError(f"{MOST} jobs at a time is plenty. Finish one first.")
+    note = give(session, campaign_id, offer, milestone=1 if BY_KEY[key].risk else 0)
+    session.commit()
+    return {"note": note, "title": offer["title"], "who": offer["who"], "spot": offer["spot"]}
+
+
+def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone: int) -> str:
+    """Put a job in the hero's hands: the quest, and what the GM and the paymaster know. No commit."""
+    from dndllm26.game.campaigns import add_event
+
     session.add(
         Quest(
             campaign_id=campaign_id,
@@ -167,7 +174,7 @@ def take_job(session: Session, campaign_id: int, key: str) -> dict[str, Any]:
             objective=f"{offer['pitch']} {offer['who']} pays {offer['pay']:,} gp when "
             f"{offer['done']}. Where: {offer['spot']}.",
             status="active",
-            milestone_reward=1 if BY_KEY[key].risk else 0,
+            milestone_reward=milestone,
         )
     )
     add_event(session, campaign_id, TAKEN, offer)
@@ -176,8 +183,7 @@ def take_job(session: Session, campaign_id: int, key: str) -> dict[str, Any]:
         f"when {offer['done']}. Where: {offer['spot']}."
     )
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
-    session.commit()
-    return {"note": note, "title": offer["title"], "who": offer["who"], "spot": offer["spot"]}
+    return note
 
 
 def pay_for(session: Session, campaign_id: int, title: str) -> str:

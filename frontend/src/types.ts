@@ -142,6 +142,7 @@ export type CampaignDetail = {
   jobs?: JobsView;
   /** What people here have offered for things in the pack. */
   offers?: Offer[];
+  fortune?: Fortune;
   rations?: number;
   foraged_today?: boolean;
   table_talk?: TableTalk[];
@@ -692,3 +693,20 @@ export type SpellCard = {
 };
 
 export type Offer = { item: string; who: string; price: string; count: number; haggled: boolean };
+
+export type RichPerson = { name: string; who: string; worth: number };
+/** What the party is worth, who is just above and below, and money at work. */
+export type Fortune = {
+  worth: number;
+  rank: number;
+  of: number;
+  above: RichPerson[];
+  below: RichPerson[];
+  ventures: {
+    in_town: boolean;
+    most: number;
+    full: boolean;
+    offers: { key: string; title: string; who: string; role: string; pitch: string; risk: string; weeks: number }[];
+    running: { title: string; who: string; stake: number; due: number }[];
+  };
+};

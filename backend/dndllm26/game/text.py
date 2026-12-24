@@ -100,6 +100,16 @@ _WANTS_OFF = re.compile(
     r"\b(?:leav\w*|away|back|return\w*|escap\w*|flee\w*|run|home|retreat\w*|withdraw\w*|slip|head|go|"
     r"then|until|off)\b", re.I,
 )  # fmt: skip
+# "With your arms full, you head towards the eastern stalls": where to go next is the player's.
+_HEADS_FOR = re.compile(
+    r"\byou (?:\w+ly )?(?:start to |begin to |turn and |then )?(?:head|walk|stroll|wander|set (?:off|out)|"
+    r"make your way|move on|continue|proceed) (?:on |over |off |back )?(?:towards?|to|into|for)\b"
+    r"(?P<where>[^.!?]{0,50})", re.I,
+)  # fmt: skip
+_ANYWHERE = re.compile(
+    r"\b(?:leav\w*|explor\w*|look (?:for|around)|search\w*|find|follow\w*|travel\w*|wander\w*|escap\w*|"
+    r"flee|run|lead|somewhere|anywhere|around|onward|on)\b", re.I,
+)  # fmt: skip
 # "You ask about the cheapest item he has": the player just wrote that.
 _RETELLS = re.compile(
     r"^(?:as |when )?you (?:\w+ly )?(?:ask|inquire|enquire|explain|repeat|mention|offer|tell (?:him|her|them))\b",
@@ -135,6 +145,15 @@ def _wants_off(action: str) -> bool:
     return not plain.endswith("?") and bool(_WANTS_OFF.search(_SENTENCE.split(plain)[-1]))
 
 
+def _goes_elsewhere(sentence: str, action: str) -> bool:
+    """The hero sets off for somewhere the move said nothing about."""
+    found = _HEADS_FOR.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
+    if not found or _ANYWHERE.search(action):
+        return False
+    where = set(re.findall(r"[a-z]{4,}", found["where"].casefold())) - {"your", "with", "that"}
+    return bool(where) and not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
+
+
 def leave_to_player(text: str, action: str) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
@@ -164,7 +183,13 @@ def leave_to_player(text: str, action: str) -> str:
         if kept and _NOTE_TO_SELF.match(paragraph.strip()):
             continue
         quiet = " ".join(_HERO_SPEAKS.sub(silence, paragraph).split())
-        kept.append(" ".join(one for one in _SENTENCE.split(quiet) if not decided(one)))
+        kept.append(
+            " ".join(
+                one
+                for number, one in enumerate(_SENTENCE.split(quiet))
+                if not decided(one) and not ((number or any(kept)) and _goes_elsewhere(one, action))
+            )
+        )
     told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
     last = _SENTENCE.split(told)[-1]
     if _GOES_OFF.search(last) and not re.search(r"[\"“]", last) and not _wants_off(action):

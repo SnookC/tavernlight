@@ -756,7 +756,8 @@ def _same_quest(first: str, second: str) -> bool:
 _LITTLE = frozenset(
     "about after again back before bring find from have help into investigate learn meet more must "
     "need some someone somewhere speak talk that their them then there these they this those with "
-    "your hero quest task truth what when where which who will".split()
+    "your hero quest task truth what when where which who will gold coin silver earn sell buy pays "
+    "money price".split()
 )
 
 
@@ -770,6 +771,14 @@ def _a_step_of(quest: Quest, title: str, objective: str, *, job: bool = False) -
     if job and _words(title) & _words(quest.title):  # "Cellar Investigation", for the cellar job
         return True
     return len(_words(f"{title} {objective}") & _words(f"{quest.title} {quest.objective}")) >= 2
+
+
+def _is_about(quest: Quest, told: str) -> bool:
+    """Whether a scene has anything to do with a quest: selling wine doesn't finish the business
+    with Varrick's herbs. The opening's own quest is too general to tell."""
+    if quest.title == "Answer the opening call" or len(told.split()) < 12:
+        return True
+    return bool(_words(f"{quest.title} {quest.objective}") & _words(told))
 
 
 _MEET = re.compile(
@@ -849,6 +858,8 @@ def _track_quests(
             None,
         )
         if done is not None and is_story_quest(session, campaign_id, done.title):
+            done = None
+        if done is not None and not _is_about(done, f"{world_update.said} {dm_text}"):
             done = None
         if done is not None and _quest_old_enough(session, campaign_id, done.title):
             finish_quest(session, campaign, done)
@@ -1034,12 +1045,12 @@ def persist_narrative(
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update, dm_text)
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
-    rolled = session.exec(
+    outcome = session.exec(
         select(DiceRoll.outcome).where(DiceRoll.pending_roll_id == request.pending_roll_id)
     ).first() if request.pending_roll_id else None  # fmt: skip
     asked_for = session.get(PendingRoll, request.pending_roll_id or 0)
     good_turn(session, request.campaign_id, asked_for.action_text if asked_for else
-              request.action_text, dm_text, failed="fail" in str(rolled or ""))  # fmt: skip
+              request.action_text, dm_text, failed="fail" in str(outcome or ""))  # fmt: skip
     from dndllm26.game.factions import record_factions
 
     record_factions(session, request.campaign_id, world_update.faction_standing)
@@ -1062,7 +1073,10 @@ def persist_narrative(
         advance_clock(session, request.campaign_id, world_update.time_of_day)
     if current_time(session, request.campaign_id) == was:
         day_wears_on(session, request.campaign_id)
-    if reason := earned_inspiration(world_update.inspiration_awarded, rolled):
+    from dndllm26.game.fortunes import climb
+
+    climb(session, request.campaign_id)
+    if reason := earned_inspiration(world_update.inspiration_awarded, outcome):
         award_inspiration(session, request.campaign_id, reason)
 
     request.dm_turn_id = dm_turn.id

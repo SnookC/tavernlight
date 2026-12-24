@@ -72,9 +72,21 @@ def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> boo
     }  # fmt: skip
 
 
-def _not_asked(context: CampaignContext) -> tuple[str, ...]:
+_COULD_COME_TO_BLOWS = re.compile(
+    r"\b(?:attack\w*|fight\w*|hit\w*|strik\w*|stab\w*|slash\w*|shoot\w*|shot|kill\w*|charg\w*|draw\w*|"
+    r"sword|blade|dagger|knife|bow|arrow|axe|weapons?|rapier|mace|club|spear|staff|punch\w*|kick\w*|"
+    r"ambush\w*|duel\w*|fire|throw\w*|push\w*|shov\w*|grab\w*|tackl\w*|wrestl\w*|jump\w*|leap\w*|cast\w*|"
+    r"spell|rush\w*|threat\w*|slay\w*|murder\w*|assault\w*|battle|beat|cut|smash\w*|swing\w*|thrust\w*|"
+    r"tak(?:e|ing) (?:him|her|them|it) (?:down|out)|finish (?:him|her|them)|defend\w*|stop (?:him|her|them)|"
+    r"arrest\w*|catch\w*|burn\w*|hurt\w*|poison\w*|chok\w*|knock\w* (?:him|her|them|out))\b", re.I,
+)  # fmt: skip
+
+
+def _not_asked(context: CampaignContext, *, blows: bool = True) -> tuple[str, ...]:
     """What the referee needn't answer: every field costs the player a moment of waiting."""
     out = ["narration", "formula", "action_summary"]  # the game writes these itself
+    if not blows:
+        out += ["encounter_enemies", "encounter_names"]
     if not context.lore_documents:
         out.append("lore_query")
     if not context.failed_checks:
@@ -184,7 +196,8 @@ async def decide_roll(
     fallback = fallback_roll_decision(action, context.world.npcs)
     if plainly_safe(action, context):
         return fallback
-    system, user = build_roll_decision_messages(context, action)
+    blows = bool(_COULD_COME_TO_BLOWS.search(action)) or context.world.trouble
+    system, user = build_roll_decision_messages(context, action, blows=blows)
     try:
         decision = await models.chat_structured(
             system,
@@ -193,7 +206,7 @@ async def decide_roll(
             model=models.utility_model,
             temperature=0.0,
             num_predict=260,
-            leave_out=_not_asked(context),
+            leave_out=_not_asked(context, blows=blows),
         )
     except (ModelUnavailableError, ModelResponseError) as exc:
         logger.warning("Utility roll decision fell back to deterministic rules: %s", exc)

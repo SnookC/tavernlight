@@ -81,8 +81,10 @@ import { useDocks } from "../../lib/useDocks";
 import { Dock } from "./Dock";
 import { AdventureDialog } from "./AdventureDialog";
 import { AdventureRow } from "./AdventureRow";
+import { FortunePanel } from "./FortunePanel";
 import { JobsPanel } from "./JobsPanel";
 import { OffersCard } from "./OffersCard";
+import { goldIn } from "../../lib/purse";
 import { BastionPanel } from "./BastionPanel";
 import type { BastionHandlers } from "./BastionDialog";
 import { MagicDialog, type CastRequest, type Caster } from "./MagicDialog";
@@ -131,6 +133,7 @@ export function PlayScreen({
   bastion,
   jobs,
   offers,
+  onPutIn,
   market,
   magic,
   onSetPlotPull,
@@ -210,6 +213,7 @@ export function PlayScreen({
   bastion?: BastionHandlers;
   jobs?: { take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string> };
   offers?: { accept: (item: string) => Promise<string>; haggle: (item: string) => Promise<string> };
+  onPutIn?: (venture: string, gold: number) => Promise<string>;
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
@@ -355,6 +359,9 @@ export function PlayScreen({
           {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {onPutIn && detail.fortune && <FortunePanel fortune={detail.fortune} onStake={onPutIn}
+            purse={goldIn(detail.characters.find((character) => character.role === "protagonist")?.inventory_json)}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {bastion && detail.bastion && <BastionPanel card={detail.bastion} handlers={bastion}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}

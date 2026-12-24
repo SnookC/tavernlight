@@ -354,6 +354,7 @@ def build_campaign_context(
             jobs=_jobs_for_the_gm(session, campaign_id),
             stalled=_stalled(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
+            rich_talk=_rich_talk(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -704,6 +705,7 @@ def campaign_detail(
         "bastion": _bastion(session, campaign_id),
         "jobs": _jobs(session, campaign_id),
         "offers": _offers(session, campaign_id),
+        "fortune": _fortune(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
@@ -832,6 +834,19 @@ def _just_cast(session: Session, campaign_id: int) -> tuple[str, ...]:
         )
     ).all()
     return tuple(cast_with(session, campaign_id, [int(one) for one in waiting if one])["told"])
+
+
+def _rich_talk(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.fortunes import talk_of_the_town
+
+    return talk_of_the_town(session, campaign_id)
+
+
+def _fortune(session: Session, campaign_id: int) -> dict[str, object]:
+    from dndllm26.game.fortunes import ladder_view
+    from dndllm26.game.ventures import ventures_view
+
+    return {**ladder_view(session, campaign_id), "ventures": ventures_view(session, campaign_id)}
 
 
 def _trade_talk(session: Session, campaign_id: int) -> str:

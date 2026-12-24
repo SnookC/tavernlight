@@ -121,6 +121,8 @@ def test_the_referee_is_asked_only_what_it_decides(engine) -> None:
         "action_summary",
         "lore_query",
         "repeat_of_failed",
+        "encounter_enemies",
+        "encounter_names",
     }
 
 
@@ -554,3 +556,36 @@ def test_the_gm_does_not_carry_the_hero_out() -> None:
     )
     move = "I search the passage. Is there anything worth money down here?"
     assert leave_to_player(told, move) == "You search the passage but find nothing of value."
+
+
+def test_where_to_go_next_is_the_player_s() -> None:
+    told = (
+        'Bertrand wraps the cloves. "Two boxes, as you asked." With your arms full, you head towards '
+        "the eastern stalls, eager for more. The air is thick with spices."
+    )
+    move = "I go back to Bertrand and buy two boxes of cloves from him for 48 gold."
+    kept = leave_to_player(told, move)
+    assert "eastern stalls" not in kept and kept.endswith("The air is thick with spices.")
+    assert leave_to_player(told, "I buy the cloves and explore the market.") == told
+    assert leave_to_player(told, "I buy the cloves, then go to the eastern stalls.") == told
+    walk = "You head to the harbor, where gulls cry. A sailor waves."
+    assert leave_to_player(walk, "I go down to the docks.") == walk
+
+
+def test_foes_are_only_asked_about_when_it_could_come_to_blows(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+    from dndllm26.game.prompts import build_roll_decision_messages
+    from dndllm26.game.rules import _COULD_COME_TO_BLOWS, _not_asked
+
+    with Session(engine) as session:
+        context = build_campaign_context(session, make_party(session, companions=0), turn_limit=5)
+    calm = "I hide behind the flour sacks, in case somebody comes for the silver."
+    assert not _COULD_COME_TO_BLOWS.search(calm)
+    for hot in ("I draw my sword.", "I attack the guard", "I throw my ale in his face"):
+        assert _COULD_COME_TO_BLOWS.search(hot)
+    _system, short = build_roll_decision_messages(context, calm, blows=False)
+    _system, full = build_roll_decision_messages(context, calm)
+    assert "encounter_enemies" in full and "encounter" not in short
+    assert len(full) - len(short) > 1500
+    assert "encounter_names" in _not_asked(context, blows=False)
+    assert "encounter_names" not in _not_asked(context)

@@ -132,3 +132,16 @@ def test_talking_a_job_over_with_the_employer_is_no_check() -> None:
     assert not _with_the_employer(ask, "I ask Kael to come with me.", context)
     assert not _with_the_employer(ask, "I tell Piet Harrow agreed.",
                                   replace(context, world=bare))  # fmt: skip
+
+
+def test_a_quest_ends_in_a_scene_that_has_to_do_with_it(engine) -> None:
+    from dndllm26.game.play import _is_about
+
+    herbs = Quest(campaign_id=1, title="Sell herbs for Varrick", status="active",
+                  milestone_reward=1, objective="Sell herbs for Varrick to earn gold")  # fmt: skip
+    wine = "Wenna Hale's eyes widen as you present the case of fine wine. I'll give you 100 gold for it."
+    assert not _is_about(herbs, wine)
+    assert _is_about(herbs, wine + " Varrick nods: every last bundle is gone.")
+    opening = Quest(campaign_id=1, title="Answer the opening call", status="active",
+                    milestone_reward=1, objective="Discover the threat.")  # fmt: skip
+    assert _is_about(opening, wine)

@@ -80,7 +80,12 @@ _ANY_MARKET = frozenset(
 )
 
 
+_A_STALL = re.compile(r"\b(?:stalls?|booth|cart|counter)\b", re.I)
+
+
 def _which(name: str) -> frozenset[str]:
+    if _A_STALL.search(name):  # "Bertrand's stall" stands in a market the party knows
+        return frozenset()
     words = re.findall(r"[a-z]+", name.casefold().replace("'s", "").replace("’s", ""))
     return frozenset(words) - _ANY_MARKET
 

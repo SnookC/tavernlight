@@ -1,0 +1,79 @@
+import { Gem } from "lucide-react";
+import { useState } from "react";
+import type { Fortune, RichPerson } from "../../types";
+
+const gold = (amount: number) => `${amount.toLocaleString("en-US")} gp`;
+const CHANCES: Record<string, string> = {
+  Safe: "Small and steady: a tenth more, seldom a loss.",
+  "A fair risk": "A fifth more is usual. One in four comes back smaller.",
+  "A wild gamble": "Lost or halved four times in ten, doubled one in four, and once in a while four times as much."
+};
+
+/** The stakes on offer: round sums up to what the hero has and is trusted with. */
+export function stakes(purse: number, most: number): number[] {
+  const top = Math.min(purse, most);
+  const sums = [10, 25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000, 40000, 60000, 100000];
+  return sums.filter((sum) => sum <= top);
+}
+
+/** Where the hero stands among the rich, and money put to work in somebody's plan. */
+export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
+  fortune: Fortune;
+  /** Gold in the hero's own purse. */
+  purse: number;
+  disabled?: boolean;
+  onStake: (venture: string, gold: number) => Promise<string>;
+}) {
+  const [sums, setSums] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const { ventures } = fortune;
+  const choices = stakes(purse, ventures.most);
+  const put = async (key: string, sum: number) => {
+    setBusy(true);
+    setError("");
+    try { setNote(await onStake(key, sum)); } catch (reason: unknown) { setNote(""); setError(String((reason as Error)?.message ?? reason)); }
+    setBusy(false);
+  };
+  const rung = (one: RichPerson) => <li key={one.name}><span>{one.name.charAt(0).toUpperCase() + one.name.slice(1)}<small>{one.who}</small></span><b>{gold(one.worth)}</b></li>;
+  return (
+    <section className="rail-panel fortune-panel">
+      <div className="rail-title"><Gem size={16} aria-hidden="true" /><span>Fortune</span></div>
+      <ol className="fortune-ladder" aria-label="The rich, and you">
+        {[...fortune.above].reverse().map(rung)}
+        <li className="you"><span>You<small>{fortune.rank === 1 ? "The richest in history" : `Number ${fortune.rank} on the list`}</small></span><b>{gold(fortune.worth)}</b></li>
+        {fortune.below.map(rung)}
+      </ol>
+      <p className="panel-help">Coin, trade goods, what lies in your bastion and money at work all count.</p>
+      {ventures.running.length > 0 && <ul className="job-list" aria-label="Money at work">
+        {ventures.running.map((one) => <li key={one.title} className="taken"><strong>{one.title}</strong>
+          <small>{gold(one.stake)} with {one.who}. News around day {one.due}.</small></li>)}
+      </ul>}
+      {ventures.in_town && !ventures.full && <>
+        <p className="panel-help">People with a plan and no money:</p>
+        <ul className="job-list" aria-label="Ventures">
+          {ventures.offers.map((one) => {
+            const sum = sums[one.key] ?? choices[Math.max(0, choices.length - 2)] ?? 0;
+            return <li key={one.key}>
+              <strong>{one.title}</strong>
+              <p>“{one.pitch}”</p>
+              <small>{one.who}, {one.role}. {one.risk}, {one.weeks} {one.weeks === 1 ? "week" : "weeks"}. {CHANCES[one.risk]}</small>
+              {choices.length > 0 ? <span className="job-actions">
+                <select aria-label={`Gold for ${one.title}`} value={sum} disabled={disabled || busy}
+                  onChange={(event) => setSums({ ...sums, [one.key]: Number(event.target.value) })}>
+                  {choices.map((choice) => <option key={choice} value={choice}>{gold(choice)}</option>)}
+                </select>
+                <button type="button" className="secondary" disabled={disabled || busy} aria-label={`Put it in: ${gold(sum)}, ${one.title}`}
+                  onClick={() => void put(one.key, sum)}>Put it in</button>
+              </span> : <small>You need 10 gp to join.</small>}
+            </li>;
+          })}
+        </ul>
+      </>}
+      {ventures.full && <p className="panel-help">Two ventures at a time. Others will come up when one is back.</p>}
+      <p className="market-note" role="status">{note}</p>
+      {error && <p className="error-text" role="alert">{error}</p>}
+    </section>
+  );
+}

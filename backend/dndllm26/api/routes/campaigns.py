@@ -47,6 +47,7 @@ from dndllm26.api.schemas import (
     FoundBastionRequest,
     JobRequest,
     OfferRequest,
+    StakeRequest,
     AskRequest,
     FactsEdit,
     ForgetPerson,
@@ -370,6 +371,16 @@ def haggle_for_job(
     from dndllm26.game.jobs import ask_for_more
 
     return ask_for_more(session, campaign_id, payload.job)
+
+
+@router.post("/{campaign_id}/ventures")
+def put_in_money(
+    campaign_id: int, payload: StakeRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Put gold into somebody's plan and wait some weeks."""
+    from dndllm26.game.ventures import stake
+
+    return {"note": stake(session, campaign_id, payload.venture, payload.gold)}
 
 
 @router.post("/{campaign_id}/offers/accept")

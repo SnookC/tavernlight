@@ -186,6 +186,9 @@ def test_a_place_keeps_its_prices_whatever_the_story_calls_it(engine) -> None:
         _move(session, cid, "Neverwinter docks")
         neverwinter = {name: lot.buy for name, lot in prices(session, cid).items()}
         assert neverwinter != bazaar
+        _move(session, cid, "Bertrand's stall")
+        assert {name: lot.buy for name, lot in prices(session, cid).items()} == neverwinter
+        assert any(one["shelf"] == "Trade goods" for one in market_view(session, cid)["stock"])
         _move(session, cid, "market")  # of the last town
         assert {name: lot.buy for name, lot in prices(session, cid).items()} == neverwinter
         assert {line.split(":")[0] for line in market_view(session, cid)["road"]} <= {

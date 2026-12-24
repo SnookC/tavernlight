@@ -245,6 +245,10 @@ def award_deeds(
         )
         if announce:
             session.add(Turn(campaign_id=campaign_id, speaker="System", content=deed_line(deed)))
+    if announce:
+        from dndllm26.game.fortunes import climb
+
+        climb(session, campaign_id)
     return new
 
 
