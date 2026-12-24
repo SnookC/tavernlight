@@ -45,6 +45,18 @@ test("a new pick pushes out an old one, and is only sent when kept", async () =>
   expect(onChoose).toHaveBeenCalledWith("maneuvers", ["trip_attack", "rally"]);
 });
 
+test("a long list can be narrowed, and what's chosen stays in sight", async () => {
+  const user = userEvent.setup();
+  const options = Array.from({ length: 30 }, (_, at) => ({ key: `s${at}`, name: `Spell ${at}`, text: at === 7 ? "Fire falls" : "Something" }));
+  const long: HeroPath = { ...card, choices: [{ ...card.choices[0]!, key: "discoveries", label: "Magical Discoveries", options, chosen: ["s0", "s1"] }] };
+  const { container } = render(<PathCard name="Ash" card={long} inFight={false} mine onChoose={vi.fn()} />);
+  container.querySelector("details")!.open = true;
+  await user.type(screen.getByRole("searchbox", { name: "Narrow the list" }), "fire");
+  const boxes = screen.getAllByRole("checkbox");
+  expect(boxes).toHaveLength(3);
+  expect(boxes[0]).toBeChecked();
+});
+
 test("choices wait until the fight is over, and companions choose for themselves", () => {
   const { rerender, container } = render(<PathCard name="Ash" card={card} inFight mine onChoose={vi.fn()} />);
   container.querySelector("details")!.open = true;

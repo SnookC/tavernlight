@@ -391,6 +391,7 @@ async def resolve_roll_stream(
             idempotency_key=key,
             use_inspiration=bool(payload and payload.use_inspiration),
             manual_rolls=payload.manual_rolls if payload else None,
+            portent=payload.portent if payload else None,
         )
 
     correlation_id = request.state.request_id

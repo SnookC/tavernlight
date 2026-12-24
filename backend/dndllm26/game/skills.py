@@ -122,6 +122,10 @@ def _path_edge(character: Character, wanted: str, action: str) -> str | None:
     path = subclass_of(character.resources_json)
     if path == "champion" and wanted == "athletics":
         return "Remarkable Athlete"
+    if path == "dance" and wanted == "performance":
+        return "Dazzling Footwork"
+    if path == "trickery" and wanted == "stealth":
+        return "Blessing of the Trickster"
     if path == "glory" and wanted in {"athletics", "acrobatics"}:
         return "Peerless Athlete"
     if path == "thief" and wanted in {"athletics", "acrobatics"} and _SCRAMBLING.search(action):

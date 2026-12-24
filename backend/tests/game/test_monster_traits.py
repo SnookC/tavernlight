@@ -131,20 +131,6 @@ def test_a_monks_stunning_strike_can_cost_a_foe_its_turn() -> None:
     assert stunning_strike(5, 16, _c("bandit"), [], dice=Rolls(15)) is False  # saved
 
 
-def test_a_druid_in_wolf_form_takes_hits_on_the_wolf_first() -> None:
-    from dndllm26.game.combat import WILD_SHAPE_HP, start_wild_shape, wild_shape_absorb
-
-    druid = _c("druid", side="party", hp=12)
-    events: list[str] = []
-    start_wild_shape(druid, events)
-    assert "wild_shape" in json.loads(druid.conditions_json) and WILD_SHAPE_HP == 11
-    assert wild_shape_absorb(druid, 6, events) == 0  # wolf takes it all
-    assert wild_shape_absorb(druid, 8, events) == 3  # 5 left on the wolf, 3 spill over
-    assert "wild_shape" not in json.loads(druid.conditions_json)
-    assert any("wolf form" in e for e in events)
-    assert wild_shape_absorb(druid, 4, []) == 4  # back in own shape
-
-
 def test_druids_can_wild_shape_from_level_two(engine) -> None:
     from sqlmodel import Session
 
@@ -155,17 +141,3 @@ def test_druids_can_wild_shape_from_level_two(engine) -> None:
         encounter, _me = _fight(session, "Druid", level=2)
         ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
         assert "wild_shape" in ids
-
-
-def test_wild_shape_beasts_grow_with_the_druid() -> None:
-    from dndllm26.game.combat import _weapon_formula, start_wild_shape, wild_shape_beast
-
-    assert wild_shape_beast(2) == ("wolf", 11, "2d4+2")
-    assert wild_shape_beast(4) == ("black bear", 19, "2d6+2")
-    assert wild_shape_beast(8) == ("brown bear", 34, "2d6+4")
-    druid = _c("druid", side="party", hp=40)
-    events: list[str] = []
-    start_wild_shape(druid, events, level=8)
-    assert json.loads(druid.resources_json)["wild_hp"] == 34
-    assert _weapon_formula(druid) == "2d6+4"
-    assert "brown bear" in events[0]

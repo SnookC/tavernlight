@@ -1,5 +1,6 @@
-"""What warriors' paths do in a fight: the blows they strengthen, the ones they turn aside, and what
-happens as turns come round. The moves a player chooses are in path_acts.py.
+"""What paths do in a fight: the blows they strengthen, the ones they turn aside, and what happens as
+turns come round. Warriors' paths are worked out here; for casters' it asks caster_paths.py. The
+moves a player chooses are in path_acts.py.
 
 The fight engine (combat.py) calls these at fixed moments, for the hero and for companions alike:
 
@@ -58,7 +59,7 @@ ELEMENTS = ("acid", "cold", "fire", "lightning", "thunder")
 SPIRIT = frozenset({"necrotic", "psychic", "radiant"})
 FEAR = ("frightened", "terrified")
 # States that end as the hero's next turn begins.
-UNTIL_NEXT_TURN = ("zealous", "footwork", "smite_guard")
+UNTIL_NEXT_TURN = ("zealous", "footwork", "smite_guard", "vanished", "plant")
 
 
 @dataclass
@@ -239,8 +240,12 @@ def blow(
     """What the attacker's path adds to a weapon hit, already past the foe's defences. Dice that
     are counted are kept when the blow so far fells the foe anyway."""
     states = conditions_of(actor)
-    if character is None or "wild_shape" in states:
+    if character is None:
         return 0
+    if "wild_shape" in states:
+        from dndllm26.game.caster_paths import beast_blow
+
+        return beast_blow(scene, actor, character, foe, critical=critical)
     path, level = subclass_of(actor.resources_json), character.level
     weapon = blow_types(action if action != "weapon_attack" else "", character)
     needed = so_far < foe.current_hp
@@ -324,8 +329,14 @@ def landed(
     rider: str = "",
 ) -> None:
     """What a weapon hit sets off once its damage is done. `total` is what the attack rolled."""
+    from dndllm26.game.caster_paths import beast_landed, hurled
+
     states = conditions_of(actor)
-    if character is None or "wild_shape" in states:
+    if character is None:
+        return
+    hurled(scene, actor, character, foe)
+    if "wild_shape" in states:
+        beast_landed(scene, actor, foe)
         return
     path, level = subclass_of(actor.resources_json), character.level
     alive = not foe.defeated
@@ -518,8 +529,20 @@ def rescues(
     defense: int,
     natural: int,
 ) -> bool:
-    """Whether the attacker's path turns a miss into a hit."""
-    if character is None or natural == 1:
+    """Whether the attacker's path, or a friend's, turns a miss into a hit."""
+    from dndllm26.game.caster_paths import nudged
+
+    if natural == 1:
+        return False
+    return _own_rescue(scene, actor, character, total=total, defense=defense) or nudged(
+        scene, actor, foe, total=total, defense=defense, natural=natural
+    )
+
+
+def _own_rescue(
+    scene: Scene, actor: Combatant, character: Character | None, *, total: int, defense: int
+) -> bool:
+    if character is None:
         return False
     path, gap = subclass_of(actor.resources_json), defense - total
     if "legend" in conditions_of(actor) and first(actor, "legend"):
@@ -549,13 +572,16 @@ def rescues(
 
 def _ready(scene: Scene, item: Combatant) -> bool:
     """Still has a reaction this round, and the wits to use it."""
-    return (item.id or id(item)) not in scene.used and not (
-        {"paralyzed", "sleeping", "stunned"} & conditions_of(item)
+    return (
+        (item.id or id(item)) not in scene.used
+        and not marked(item, "reacted")
+        and not {"paralyzed", "sleeping", "stunned"} & conditions_of(item)
     )
 
 
 def _react(scene: Scene, item: Combatant) -> None:
     scene.used.add(item.id or id(item))
+    note_turn(item, "reacted")  # it counts for the foes' turns that follow too
 
 
 def spoils(scene: Scene, foe: Combatant, target: Combatant) -> str:
@@ -564,13 +590,20 @@ def spoils(scene: Scene, foe: Combatant, target: Combatant) -> str:
         _react(scene, target)
         scene.tell(f"{target.name} is a shadow among shadows (Shadowy Dodge).")
         return "Shadowy Dodge"
-    return ""
+    from dndllm26.game.caster_paths import flare
+
+    return flare(scene, target)
 
 
 def turned_aside(
     scene: Scene, foe: Combatant, target: Combatant, *, total: int, defense: int, natural: int
 ) -> bool:
-    """Glorious Defense: a paladin's presence turns a hit into a miss, and they strike back."""
+    """A hit that misses after all: casters' tricks first, then Glorious Defense, where a paladin's
+    presence turns the blow and they strike back."""
+    from dndllm26.game.caster_paths import turns_hit
+
+    if turns_hit(scene, foe, target, total=total, defense=defense, natural=natural):
+        return True
     if natural == 20:
         return False
     for item in scene.party():
@@ -592,6 +625,8 @@ def softened(
     scene: Scene, foe: Combatant, target: Combatant, damage: int, *, melee: bool
 ) -> int:  # fmt: skip
     """What reactions take off a blow that lands. Returns what's left of it."""
+    from dndllm26.game.caster_paths import blunted
+
     if damage < 4:  # not worth a die
         return damage
     character = on_path(scene, target, "battle_master")
@@ -620,7 +655,7 @@ def softened(
             who = "it" if item is target else f"the blow on {target.name}"
             scene.tell(f"{item.name}'s will catches {who}: {min(off, damage)} less.")
             damage = max(0, damage - off)
-    return damage
+    return blunted(scene, foe, target, damage)
 
 
 def answered(scene: Scene, foe: Combatant, target: Combatant, *, hit: bool, melee: bool) -> None:
@@ -683,9 +718,12 @@ def on_rage(
 
 def hero_turn(scene: Scene, item: Combatant) -> None:
     """As a hero's or companion's turn begins."""
+    from dndllm26.game.caster_paths import turn_begins
+
     character = scene.sheet(item)
     if character is None or not up(item):
         return
+    turn_begins(scene, item)
     path, level = subclass_of(item.resources_json), character.level
     states = conditions_of(item)
     if path == "world_tree" and "raging" in states:
@@ -763,7 +801,9 @@ def foe_turn(scene: Scene, foe: Combatant) -> bool:
 
 
 def keeps_up(scene: Scene, target: Combatant) -> None:
-    """Undying Sentinel and Rage of the Gods: a felling blow that doesn't."""
+    """Undying Sentinel, Rage of the Gods, Searing Vengeance: a felling blow that doesn't."""
+    from dndllm26.game.caster_paths import vengeance
+
     if target.current_hp > 0 or target.defeated or target.side != "party":
         return
     character = scene.sheet(target)
@@ -787,10 +827,13 @@ def keeps_up(scene: Scene, target: Combatant) -> None:
                 f"{item.name}'s god refuses to let {target.name} go: {target.current_hp} HP."
             )
             return
+    vengeance(scene, target)
 
 
 def shrugs(item: Combatant, element: str) -> bool:
     """Whether this fighter's path, or a rage it shapes, halves this kind of damage."""
+    from dndllm26.game.caster_paths import shrugs_off
+
     sheet, states = sheet_of(item), conditions_of(item)
     path, level = sheet.get("subclass"), int(sheet.get(LEVEL, 1))
     raging = "raging" in states
@@ -800,6 +843,7 @@ def shrugs(item: Combatant, element: str) -> bool:
         or (path == "psi_warrior" and level >= 10 and element == "psychic")
         or ("attuned" in states and level >= 17 and element in ELEMENTS)
         or (bool(sheet.get("warding")) and element in SPIRIT)
+        or shrugs_off(item, element)
     )
 
 
@@ -835,7 +879,9 @@ def starting_sheet(
     character: Character, party: Sequence[Character], *, dark: bool
 ) -> dict[str, Any]:
     """What the fighter carries into the fight because of paths, their own or a friend's."""
-    found: dict[str, Any] = {LEVEL: character.level}
+    from dndllm26.game.caster_paths import carried_in
+
+    found: dict[str, Any] = {LEVEL: character.level, **carried_in(character)}
     if dark:
         found["dark"] = True
     if any(
@@ -859,7 +905,11 @@ def initiative_lift(character: Character) -> int:
 def sees_by_path(character: Character) -> bool:
     """Darkvision from a path: owls' eyes, Umbral Sight, Shadow Arts."""
     path = subclass_of(character.resources_json)
-    return path in {"gloom_stalker", "shadow"} or (path == "bear" and character.level >= 6)
+    return (
+        path in {"gloom_stalker", "shadow"}
+        or (path == "bear" and character.level >= 6)
+        or (path == "divination" and character.level >= 10)  # The Third Eye
+    )
 
 
 def pay_any(item: Combatant, character: Character, key: str) -> bool:

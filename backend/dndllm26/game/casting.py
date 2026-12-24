@@ -103,6 +103,16 @@ def standing_casting(
     return c
 
 
+def free_casting(character: Character, hero: Combatant, key: str) -> tuple[str, int, str] | None:
+    """How the hero can cast this without a slot just now: (pool, how much, what to call it)."""
+    from dndllm26.game.path_magic import freely
+
+    sheet = sheet_of(hero)
+    slots = normalise_resources(character.character_class, character.level, sheet)["spell_slots"]
+    has_slot = slot_for(slots, str(SPELLS[key].level)) is not None and not sheet.get(SLOT_SPENT)
+    return freely(character, sheet, key, slot=has_slot)
+
+
 # --- The hero's buttons -----------------------------------------------------------------------
 
 
@@ -182,9 +192,14 @@ def spell_options(
                 key, character.level, int(facts.get("extra", 0)), int(facts.get("mod", mod)),
                 again=True) or spell.text, "No slot needed", bonus)
         )  # fmt: skip
+    from dndllm26.game.wild_shape import can_cast, shaped
+
+    beast = shaped(hero)
     for key in spells_of(character):
         spell = SPELLS[key]
         if not _worth_offering(key, character, hero, combatants):
+            continue
+        if beast and (spell.does == "smite" or not can_cast(character, key)):
             continue
         bonus = spell.bonus or spell.does == "smite"
         if bonus and bonus_spent:
@@ -198,6 +213,8 @@ def spell_options(
             if spell.level not in ready:
                 continue
             label = "Mystic Arcanum · once a day"
+        elif spell.level and (free := free_casting(character, hero, key)):
+            label = free[2]
         elif spell.level:
             slot = slot_for(slots, str(spell.level))
             if slot is None or sheet.get(SLOT_SPENT):
@@ -444,6 +461,7 @@ def companion_casts(
     target = actor if SPELLS[key].does in {"ward", "heal"} else big
     c = casting_by(session, encounter, actor, character, everyone, key, events, extra=extra,
                    roll=roll, acted=acted)  # fmt: skip
+    c.slot = 0 if key in arcana(character) else SPELLS[key].level + extra
     if SPELLS[key].does != "ward":
         events.append(f"{actor.name} casts {SPELLS[key].name}.")
     cast(c, target)

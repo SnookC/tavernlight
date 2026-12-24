@@ -522,6 +522,8 @@ export interface HeroPath {
   summary: string;
   features: { level: number; name: string; text: string; reached: boolean }[];
   pools: { name: string; left: number; most: number }[];
+  /** What the day has brought: portents, an omen, how much of a ward is left. */
+  notes?: string[];
   choices: PathChoiceGroup[];
 }
 export type FeatChoices = {

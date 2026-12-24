@@ -64,9 +64,50 @@ PATH_SPELLS: dict[str, tuple[tuple[int, tuple[str, ...]], ...]] = {
         (3, ("cure_wounds", "moonbeam", "starry_wisp")), (5, ("conjure_animals",)),
         (9, ("mass_cure_wounds",)),
     ),
-    "land": (
+    "arid": (
+        (3, ("blur", "burning_hands", "fire_bolt")), (5, ("fireball",)), (7, ("blight",)),
+    ),
+    "polar": (
+        (3, ("hold_person", "ray_of_frost")), (7, ("ice_storm",)), (9, ("cone_of_cold",)),
+    ),
+    "temperate": (
         (3, ("misty_step", "shocking_grasp", "sleep")), (5, ("lightning_bolt",)),
     ),
+    "tropical": (
+        (3, ("acid_splash", "ray_of_sickness", "web")), (5, ("stinking_cloud",)),
+        (7, ("polymorph",)), (9, ("insect_plague",)),
+    ),
+    "sea": (
+        (3, ("ray_of_frost", "shatter", "thunderwave")), (5, ("lightning_bolt",)),
+        (7, ("ice_storm",)), (9, ("hold_monster",)),
+    ),
+    "stars": ((3, ("guiding_bolt",)),),
+    "light": (
+        (3, ("burning_hands", "faerie_fire", "scorching_ray")), (5, ("fireball",)),
+        (7, ("wall_of_fire",)), (9, ("flame_strike",)),
+    ),
+    "trickery": (
+        (3, ("invisibility",)), (5, ("hypnotic_pattern",)), (7, ("confusion",)),
+        (9, ("dominate_person",)),
+    ),
+    "glamour": ((3, ("mirror_image",)),),
+    "aberrant": (
+        (3, ("arms_of_hadar", "dissonant_whispers", "mind_sliver")), (5, ("hunger_of_hadar",)),
+        (7, ("black_tentacles",)),
+    ),
+    "clockwork": (
+        (3, ("aid", "lesser_restoration", "protection_from_evil")),
+        (5, ("protection_from_energy",)),
+    ),
+    "celestial": (
+        (3, ("aid", "cure_wounds", "guiding_bolt", "lesser_restoration", "sacred_flame")),
+        (7, ("guardian_of_faith", "wall_of_fire")),
+    ),
+    "great_old_one": (
+        (3, ("dissonant_whispers", "hideous_laughter", "phantasmal_force")),
+        (5, ("hunger_of_hadar",)), (7, ("confusion",)), (10, ("hex",)),
+    ),
+    "abjuration": ((10, ("counterspell",)),),
     "draconic": ((3, ("chromatic_orb", "command")), (5, ("fear",))),
     "fiend": (
         (3, ("burning_hands", "command", "scorching_ray", "suggestion")),
@@ -200,10 +241,15 @@ def always_ready(character: Character) -> list[str]:
     """Spells the class or path keeps prepared on top of the rest."""
     level = character.level
     own = [key for key, at in ALWAYS.get(magic_of(character), ()) if level >= at]
+    from dndllm26.game.path_choices import picks
+
     path = str(_sheet(character).get("subclass") or "")
+    if path == "land":  # by the land they've chosen
+        path = next(iter(picks(character, "terrain")), "temperate")
     for at, keys in PATH_SPELLS.get(path, ()):
         if level >= at:
             own.extend(keys)
+    own.extend(picks(character, "discoveries"))
     return list(dict.fromkeys(own))
 
 

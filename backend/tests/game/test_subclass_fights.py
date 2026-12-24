@@ -9,7 +9,6 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Combatant, DiceRoll, Encounter
 from dndllm26.game.combat import (
     apply_combat_roll,
-    encounter_detail,
     prepare_combat_action,
     start_encounter,
 )
@@ -103,37 +102,6 @@ def test_a_champion_crits_on_nineteen_but_a_battle_master_does_not(engine) -> No
         assert "Critical hit!" not in events
 
 
-def test_paths_that_change_the_numbers_at_the_start_of_a_fight(engine) -> None:
-    with Session(engine) as session:
-        encounter, hero = _with_path(session, "Bard", 3, "valor")
-        assert _party(session, encounter).armor_class == hero.armor_class + 2
-    with Session(engine) as session:
-        encounter, hero = _with_path(session, "Wizard", 3, "abjuration")
-        ward = json.loads(_party(session, encounter).resources_json)["ward_hp"]
-        assert ward == 3 + (hero.intelligence - 10) // 2
-
-
-def test_wild_magic_brings_advantage(engine) -> None:
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Sorcerer", 3, "wild_magic")
-        foe = _foe(session, encounter)
-        foe.current_hp = foe.max_hp = 60
-        session.add(foe)
-        session.commit()
-        first, _ = _act(session, encounter, "fire_bolt", foe.id, 15, "w1")
-        assert json.loads(first.context_json)["helped_by"] == "Tides of Chaos"
-        second, _ = prepare_combat_action(
-            session,
-            campaign_id=encounter.campaign_id,
-            encounter_id=encounter.id,
-            idempotency_key="w2",
-            action_id="fire_bolt",
-            target_id=foe.id,
-            destination_lane=None,
-        )
-        assert "helped_by" not in json.loads(second.context_json)
-
-
 def test_life_clerics_heal_more(engine) -> None:
     from dndllm26.game.field_healing import field_heal
     from tests.game.party import make_party, protagonist
@@ -158,42 +126,6 @@ def test_life_clerics_heal_more(engine) -> None:
         assert hero.current_hp == 5 + healed
 
 
-def test_moon_druids_and_archfey_warlocks(engine, monkeypatch) -> None:
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Druid", 3, "moon")
-        _act(session, encounter, "wild_shape", None, 15, "m1")
-        assert json.loads(_party(session, encounter).resources_json)["wild_hp"] >= 1
-        assert json.loads(_party(session, encounter).resources_json).get("wild_beast") == "wolf"
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Warlock", 3, "archfey", foes=("bandit", "bandit"))
-        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
-        assert "fey_presence" in ids
-        from dndllm26.game import bosses, combat
-
-        monkeypatch.setattr(bosses, "_spell_save", lambda *_a, **_k: -99)  # nobody resists
-        monkeypatch.setattr(combat, "_run_automatic_turns", lambda *_a, **_k: None)
-        _, events = _act(session, encounter, "fey_presence", None, 15, "f1")
-        foes = [
-            c
-            for c in session.exec(
-                select(Combatant).where(Combatant.encounter_id == encounter.id)
-            ).all()
-            if c.side == "enemy" and not c.defeated
-        ]
-        assert foes and all("hindered" in json.loads(c.conditions_json) for c in foes)
-
-
-def test_moon_wild_shape_has_half_again_the_hp(engine) -> None:
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Druid", 3, "moon")
-        me = _party(session, encounter)
-        from dndllm26.game.combat import start_wild_shape
-
-        events: list[str] = []
-        start_wild_shape(me, events, level=3, subclass="moon")
-        assert json.loads(me.resources_json)["wild_hp"] == 16
-
-
 def test_a_fiend_warlock_drinks_from_a_kill(engine) -> None:
     with Session(engine) as session:
         encounter, hero = _with_path(session, "Warlock", 3, "fiend", foes=("bandit", "bandit"))
@@ -208,28 +140,6 @@ def test_a_fiend_warlock_drinks_from_a_kill(engine) -> None:
         assert any("Dark One's Blessing" in e for e in events)
 
 
-def test_cutting_words_blunt_an_enemy_hit(engine) -> None:
-    from dndllm26.game.combat import cutting_words
-
-    bard = Combatant(
-        id=5,
-        encounter_id=1,
-        name="Lyra",
-        side="party",
-        initiative=1,
-        max_hp=20,
-        current_hp=20,
-        armor_class=13,
-        resources_json=json.dumps({"subclass": "lore", "class_uses": {"bardic_inspiration": 1}}),
-    )
-    events: list[str] = []
-    used: set[str] = set()
-    assert cutting_words([bard], 10, used, events, dice=Fours()) == 6
-    assert json.loads(bard.resources_json)["class_uses"]["bardic_inspiration"] == 0
-    assert cutting_words([bard], 10, set(), [], dice=Fours()) == 10  # no inspiration left
-    assert any("Cutting Words" in e for e in events)
-
-
 def test_short_rests_refill_natural_recovery(engine) -> None:
     from dndllm26.game.catalog import normalise_resources
     from dndllm26.game.progression import rest_party
@@ -238,8 +148,8 @@ def test_short_rests_refill_natural_recovery(engine) -> None:
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
         hero = protagonist(session, campaign_id)
-        hero.character_class, hero.level = "Druid", 4
-        resources = normalise_resources("Druid", 4, {})
+        hero.character_class, hero.level = "Druid", 6
+        resources = normalise_resources("Druid", 6, {})
         resources["spell_slots"] = {key: 0 for key in resources["spell_slots"]}
         resources["subclass"] = "land"
         hero.resources_json = json.dumps(resources)
@@ -273,20 +183,6 @@ def test_draconic_hit_points_grow_with_each_level(engine) -> None:
         assert hero.max_hp == before + max(1, 4 + con) + 1
 
 
-def test_evocation_adds_intelligence_to_fire_bolt(engine, monkeypatch) -> None:
-    _fixed_dice(monkeypatch)
-    with Session(engine) as session:
-        encounter, hero = _with_path(session, "Wizard", 3, "evocation")
-        foe = _foe(session, encounter)
-        foe.current_hp = foe.max_hp = 60
-        session.add(foe)
-        session.commit()
-        _act(session, encounter, "fire_bolt", foe.id, 15, "e1")
-        session.refresh(foe)
-        int_mod = (hero.intelligence - 10) // 2
-        assert foe.current_hp == 60 - (4 + int_mod)  # 1d10 at 4, plus Intelligence
-
-
 def test_companions_pick_paths_when_a_fight_starts(engine) -> None:
     from tests.game.party import make_party, protagonist
 
@@ -309,35 +205,6 @@ def test_companions_pick_paths_when_a_fight_starts(engine) -> None:
         assert Encounter  # keep the import honest
 
 
-def test_companions_use_their_paths_in_their_own_attacks(engine, monkeypatch) -> None:
-    from dndllm26.game.combat import companion_path_bonus
-
-    _fixed_dice(monkeypatch)
-    with Session(engine):
-        ally = Combatant(
-            encounter_id=1,
-            name="Sera",
-            side="party",
-            initiative=1,
-            max_hp=20,
-            current_hp=20,
-            armor_class=12,
-            resources_json=json.dumps({"subclass": "war"}),
-        )
-        foe = Combatant(
-            encounter_id=1,
-            name="Orc",
-            side="enemy",
-            initiative=1,
-            max_hp=15,
-            current_hp=15,
-            armor_class=13,
-        )
-        assert companion_path_bonus(ally, foe, round_number=2, int_mod=0) == 4
-        ally.resources_json = json.dumps({"subclass": "life"})
-        assert companion_path_bonus(ally, foe, round_number=2, int_mod=0) == 0
-
-
 def test_the_arcane_ward_survives_the_heros_first_action(engine) -> None:
     with Session(engine) as session:
         encounter, hero = _with_path(session, "Wizard", 3, "abjuration")
@@ -354,4 +221,4 @@ def test_the_arcane_ward_survives_the_heros_first_action(engine) -> None:
             target_id=foe.id,
             destination_lane=None,
         )
-        assert json.loads(_party(session, encounter).resources_json).get("ward_hp", 0) > 0
+        assert json.loads(_party(session, encounter).resources_json).get("ward_most", 0) > 0

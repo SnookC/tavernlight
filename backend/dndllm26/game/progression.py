@@ -47,6 +47,7 @@ from dndllm26.game.weapons import BLADE
 from dndllm26.game.wondrous import regain_charges
 from dndllm26.game.path_choices import PICKS, SWAPS, learn
 from dndllm26.game.path_pools import short_rest as rest_pools
+from dndllm26.game.portents import foresee
 from dndllm26.game.paths import gained as path_gains
 from dndllm26.game.subclasses import SUBCLASS_LEVEL, assign_companion_subclasses, subclass_of
 
@@ -428,7 +429,11 @@ def rest_party(
             recharged.extend(name.casefold() for name in rest_pools(resources, character))
             if about_beast := tend_beast(character, resources):
                 events.append(about_beast)
-            if resources.get("subclass") == "land" and not resources.get("natural_recovery_used"):
+            if (
+                resources.get("subclass") == "land"
+                and character.level >= 6
+                and not resources.get("natural_recovery_used")
+            ):
                 budget = (character.level + 1) // 2
                 full = spell_slots(magic_of(character), character.level)
                 regained = 0
@@ -524,8 +529,11 @@ def rest_party(
             events.extend(regain_charges(character, dice=dice))
         events.extend(settle_at_rest(character))
         refresh_choices(character, kind)
+        if kind == "long" and (vision := foresee(character)):
+            events.append(vision)
         session.add(character)
     events.extend(party_comforts(characters, kind))
+    events.extend(celestial_comforts(characters))
     for character in [c for c in characters if c.name in hungry]:
         events.append(_go_hungry(session, character, dice))
     if not events:
@@ -539,6 +547,27 @@ def rest_party(
         sleep_until_morning(session, campaign_id)
     session.commit()
     return events
+
+
+def celestial_comforts(party: Sequence[Character]) -> list[str]:
+    """Celestial Resilience: a warlock's patron watches over the party's rests."""
+    awake = [member for member in party if member.current_hp > 0]
+    blessed = next(
+        (member for member in awake
+         if subclass_of(member.resources_json) == "celestial" and member.level >= 10),
+        None,
+    )  # fmt: skip
+    if blessed is None:
+        return []
+    lift = max(0, modifier(blessed, "charisma"))
+    mine, theirs = blessed.level + lift, blessed.level // 2 + lift
+    for member in awake[:6]:
+        sheet = json.loads(member.resources_json or "{}")
+        pool = mine if member is blessed else theirs
+        sheet[TEMP_HP] = max(int(sheet.get(TEMP_HP, 0) or 0), pool)
+        member.resources_json = json.dumps(sheet)
+    others = f", {theirs} for each friend" if len(awake) > 1 else ""
+    return [f"{blessed.name}'s patron watches over the rest: {mine} temporary HP{others}."]
 
 
 def party_comforts(party: Sequence[Character], kind: str) -> list[str]:

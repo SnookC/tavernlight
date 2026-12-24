@@ -830,13 +830,13 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "uses": 2,
     },
     "wild_shape": {
-        "label": "Wild Shape (wolf)",
+        "label": "Wild Shape",
         "kind": "condition",
         "target": "self",
         "condition": "wild_shape",
         "min_level": 2,
         "uses": 2,
-        "blurb": "Fight as a beast: its HP goes first, and you strike with its bite and claws",
+        "blurb": "Fight as a beast: its hide and claws, your own HP, and temporary HP on top",
     },
     "turn_undead": {
         "label": "Turn Undead",
@@ -898,15 +898,6 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "blurb": "Sneak Attack with 1d6 less; the foe makes a Con save or is poisoned (needs a poisoner's kit)",
     },
     "cunning_action": {"label": "Cunning Action", "kind": "move", "target": "none", "min_level": 2},
-    "fey_presence": {
-        "label": "Fey Presence",
-        "kind": "condition",
-        "target": "enemies",
-        "condition": "hindered",
-        "save": True,
-        "uses": 1,
-        "min_level": 3,
-    },
     "steady_aim": {
         "label": "Steady Aim",
         "kind": "condition",
@@ -1084,10 +1075,7 @@ def normalise_resources(character_class: str, level: int, stored: dict[str, Any]
     }
     resources.setdefault("class_uses", {})
     resources["class_uses"].pop("superiority", None)  # older saves: it's counted in path_pools now
-    from dndllm26.game.subclasses import SUBCLASS_ACTIONS
-
-    extra = SUBCLASS_ACTIONS.get(str(resources.get("subclass") or ""), ())
-    for action_id in (*CLASSES[character_class]["actions"], *extra):
+    for action_id in CLASSES[character_class]["actions"]:
         uses = uses_at(action_id, level)
         if uses:
             resources["class_uses"].setdefault(action_id, uses)

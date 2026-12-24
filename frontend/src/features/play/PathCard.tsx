@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { HeroPath, PathChoiceGroup } from "../../types";
 import type { PathOption } from "./SubclassChoice";
 
+const LONG_LIST = 12;
+
 /** Tick an option: it takes a place, or pushes out the one that has been there longest and may go. */
 export function togglePick(chosen: string[], key: string, count: number, fixed: string[]): string[] {
   if (chosen.includes(key)) return fixed.includes(key) || count === 1 ? chosen : chosen.filter((one) => one !== key);
@@ -22,9 +24,10 @@ export function PathCard({ name, card, inFight, mine, onChoose }: {
   const later = card.features.filter((feature) => !feature.reached);
   return (
     <details className="path-card"><summary>{card.name}</summary>
-      {card.pools.length > 0 && (
+      {(card.pools.length > 0 || (card.notes ?? []).length > 0) && (
         <ul className="path-pools" aria-label={`What ${name}'s path has left`}>
           {card.pools.map((pool) => <li key={pool.name}><strong>{pool.left}</strong> of {pool.most} {pool.name}</li>)}
+          {(card.notes ?? []).map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}
       {mine && onChoose && card.choices.map((group) => (
@@ -52,6 +55,15 @@ function PickGroup({ name, group, inFight, onChoose }: {
 }) {
   const [chosen, setChosen] = useState(group.chosen);
   const [busy, setBusy] = useState(false);
+  const [wanted, setWanted] = useState("");
+  const long = group.options.length > LONG_LIST;
+  const needle = wanted.trim().toLowerCase();
+  const kept = long && needle
+    ? group.options.filter((option) => chosen.includes(option.key) || `${option.name} ${option.text}`.toLowerCase().includes(needle))
+    : group.options;
+  const shown = long
+    ? [...kept].sort((a, b) => Number(group.chosen.includes(b.key)) - Number(group.chosen.includes(a.key)))
+    : kept;
   useEffect(() => setChosen(group.chosen), [group]);
   const one = group.count === 1;
   const changed = [...chosen].sort().join() !== [...group.chosen].sort().join();
@@ -59,13 +71,16 @@ function PickGroup({ name, group, inFight, onChoose }: {
     <fieldset className="path-choice" disabled={inFight || busy}>
       <legend>{group.label}{one ? "" : `: ${chosen.length} of ${group.count}`}</legend>
       <small>{inFight ? "You can change this between fights." : group.note}</small>
-      {group.options.map((option) => (
-        <label key={option.key}>
-          <input type={one ? "radio" : "checkbox"} name={`${name}-${group.key}`} checked={chosen.includes(option.key)}
-            onChange={() => setChosen((current) => togglePick(current, option.key, group.count, group.fixed))} />
-          <span><strong>{option.name}</strong> <small>{option.text}</small></span>
-        </label>
-      ))}
+      {long && <input type="search" aria-label="Narrow the list" placeholder="Narrow the list" value={wanted} onChange={(event) => setWanted(event.target.value)} />}
+      <div className={long ? "path-options long" : "path-options"} tabIndex={long ? 0 : undefined}>
+        {shown.map((option) => (
+          <label key={option.key}>
+            <input type={one ? "radio" : "checkbox"} name={`${name}-${group.key}`} checked={chosen.includes(option.key)}
+              onChange={() => setChosen((current) => togglePick(current, option.key, group.count, group.fixed))} />
+            <span><strong>{option.name}</strong> <small>{option.text}</small></span>
+          </label>
+        ))}
+      </div>
       {changed && (
         <button type="button" className="secondary" disabled={chosen.length === 0}
           onClick={async () => { setBusy(true); try { await onChoose(chosen); } finally { setBusy(false); } }}>

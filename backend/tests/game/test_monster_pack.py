@@ -202,7 +202,7 @@ def test_the_breathers_and_the_bosses() -> None:
         assert key in BLASTS and key in BLAST_ELEMENT
     assert {"hydra", "lich", "balor", "vampire", "purple_worm"} <= GREAT_FOES
     assert "lich" in FEARLESS and "knight" not in FEARLESS
-    assert shove_dc(_c("griffon")) is None and shove_dc(_c("imp")) is not None
+    assert shove_dc(_c("treant")) is None and shove_dc(_c("imp")) is not None
 
 
 def test_a_golem_saves_twice_against_spells() -> None:

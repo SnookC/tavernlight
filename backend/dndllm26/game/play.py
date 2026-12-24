@@ -18,6 +18,8 @@ from dndllm26.game.skills import (
     skill_bonus,
     tool_bonus,
 )
+from dndllm26.game.caster_paths import lifts
+from dndllm26.game.portents import use_portent
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.harm import apply_harm
@@ -40,7 +42,9 @@ from dndllm26.db.models import (
     ActionRequest,
     CampaignOpening,
     Character,
+    Combatant,
     DiceRoll,
+    Encounter,
     PendingRoll,
     Turn,
     WorldState,
@@ -897,6 +901,34 @@ def _lifted(dice: RollResult, extra: int) -> RollResult:
     return RollResult(dice.formula, dice.rolls, dice.modifier + extra, dice.total + extra)
 
 
+def _spend_portent(session: Session, campaign_id: int, value: int) -> bool:
+    """Take one of the hero's Portent dice, on their sheet and in the fight."""
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    if hero is None:
+        return False
+    fighter = session.exec(
+        select(Combatant)
+        .join(Encounter, Encounter.id == Combatant.encounter_id)
+        .where(Combatant.character_id == hero.id, Encounter.status == "active")
+    ).first()
+    spent = False
+    for holder in (hero, fighter):
+        if holder is None:
+            continue
+        sheet = json.loads(holder.resources_json or "{}")
+        if use_portent(sheet, value):
+            holder.resources_json = json.dumps(sheet)
+            session.add(holder)
+            spent = True
+    if not spent:
+        raise ValidationError("That vision has already come to pass.")
+    return True
+
+
 def prepare_roll_resolution(
     session: Session,
     *,
@@ -908,6 +940,7 @@ def prepare_roll_resolution(
     random_source: RandomSource | None = None,
     use_inspiration: bool = False,
     manual_rolls: Sequence[int] | None = None,
+    portent: int | None = None,
 ) -> RollPreparation:
     playable_campaign(session, campaign_id)
     pending = session.get(PendingRoll, pending_roll_id)
@@ -1046,13 +1079,24 @@ def prepare_roll_resolution(
             dice = roll_formula(pending.formula, random_source=random_source)
             roll_context = json.loads(pending.context_json or "{}")
             d20 = dice.formula.startswith("1d20")
+            foreseen = d20 and portent and _spend_portent(session, campaign_id, portent)
+            if foreseen:  # the die was cast this morning: nothing tilts it now
+                dice = RollResult(
+                    dice.formula,
+                    [int(portent or 0)],
+                    dice.modifier,
+                    int(portent or 0) + dice.modifier,
+                )
+                roll_context.pop("helped_by", None)
+                roll_context.pop("hindered_by", None)
+                use_inspiration = False
             helped = d20 and bool(roll_context.get("helped_by"))
             inspiration_spent = (
                 not helped and d20 and use_inspiration and spend_inspiration(session, campaign_id)
             )
             advantage = helped or bool(inspiration_spent)
             disadvantage = d20 and bool(roll_context.get("hindered_by"))
-            notes = []
+            notes = ["foreseen: Portent"] if foreseen else []
             if inspiration_spent:
                 notes.append(f"{inspiration_spent} spent: rolled with advantage")
             if helped:
@@ -1137,6 +1181,11 @@ def prepare_roll_resolution(
                     session.add(hero)
                     dice = _lifted(dice, lift)
                     roll_note += f" (Psi-Bolstered Knack: +{lift})"
+                lift, label = lifts(hero, dice.total, pending.dc)
+                if lift:
+                    session.add(hero)
+                    dice = _lifted(dice, lift)
+                    roll_note += f" ({label}: +{lift})"
             outcome = outcome_for(dice.total, pending.dc)
             if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:

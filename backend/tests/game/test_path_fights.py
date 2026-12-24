@@ -162,7 +162,7 @@ def test_the_ram_bowls_foes_over_but_not_giants(engine) -> None:
         landed(scene, mine, who, foe, action="weapon_attack", total=20)
         assert "prone" in conditions_of(foe)
     with Session(engine) as session:
-        scene, mine, who, foe = _set(session, ["ogre"], "Barbarian", "bear", 14, "greataxe")
+        scene, mine, who, foe = _set(session, ["hill_giant"], "Barbarian", "bear", 14, "greataxe")
         add_state(mine, "raging")
         landed(scene, mine, who, foe, action="weapon_attack", total=20)
         assert "prone" not in conditions_of(foe)
@@ -308,6 +308,7 @@ def test_parry_and_riposte(engine) -> None:
         )  # fmt: skip
         assert softened(scene, foe, mine, 10, melee=True) == 4  # a 3 and Strength
         scene.used.clear()
+        wipe_turn(scene.everyone)
         foe.lane = mine.lane = "front"
         answered(scene, foe, mine, hit=False, melee=True)
         assert any("Riposte" in line for line in scene.events)
@@ -329,7 +330,8 @@ def test_a_feint_gives_advantage_and_a_die_against_that_foe(engine) -> None:
         assert _hits(scene, mine, who, foe) == 0
 
 
-def test_footwork_rally_and_a_commanders_strike(engine) -> None:
+def test_footwork_rally_and_a_commanders_strike(engine, monkeypatch) -> None:
+    monkeypatch.setattr(combat, "roll_formula", Table(d20=15))
     with Session(engine) as session:
         scene, mine, who, foe = _set(
             session, ["ogre"], "Fighter", "battle_master", 5, "longsword", roll=Table(d20=15),

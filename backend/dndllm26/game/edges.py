@@ -49,10 +49,11 @@ ACTOR_SPOILED = {
 TARGET_WARDED = {
     "blurry": "Blurred", "invisible": "Can't see them", "unseen": "Can't see them",
     "foresight": "Foresight", "holy_aura": "Holy Aura", "shadowed": "Can't see them",
+    "vanished": "Can't see them",
 }  # fmt: skip
 ACTOR_FAVORED = {
     "invisible": "Unseen", "unseen": "Unseen", "foresight": "Foresight", "shadowed": "Unseen",
-    "zealous": "Zeal",
+    "zealous": "Zeal", "vanished": "Unseen",
 }  # fmt: skip
 OUTSIDERS = frozenset({"aberration", "celestial", "elemental", "fey", "fiend", "undead"})
 HELPLESS = frozenset({"paralyzed", "sleeping"})
@@ -137,8 +138,27 @@ def _path_edges(
     good, bad = [], []
     if "fended" in mine and _held_by(actor, "fended") == target.id:
         bad.append("Multiattack Defense")
+    if "taunted" in mine and _held_by(actor, "taunted") != target.id:
+        bad.append("Taunting Step")
+    if "read" in mine and _held_by(actor, "read") == target.id:
+        bad.append("Clairvoyant Combatant")
     if actor.side != "party":
         return good, bad
+    if "read" in theirs and _held_by(target, "read") == actor.id:
+        good.append("Clairvoyant Combatant")
+    if "poised" in mine:
+        good.append(str(((_sheet(actor).get("holds") or {}).get("poised") or {}).get("label")))
+    if target.lane == "front" and any(
+        "duplicity" in conditions_of(item)
+        and (item is actor or int(_sheet(item).get("hero_level", 1)) >= 17)
+        for item in everyone
+    ):
+        good.append("Invoke Duplicity")
+    if "wild_shape" in mine and _runs_in_packs(actor) and target.lane == "front" and any(
+        item is not actor and item.side == "party" and item.lane == "front" and item.current_hp > 0
+        for item in everyone
+    ):  # fmt: skip
+        good.append("Pack Tactics")
     if "vowed" in theirs and _held_by(target, "vowed") == actor.id:
         good.append("Vow of Enmity")
     if target.lane == "front" and any(
@@ -156,6 +176,13 @@ def _path_edges(
     if feint and feint[0] == target.id:
         good.append("Feint")
     return good, bad
+
+
+def _runs_in_packs(actor: Combatant) -> bool:
+    from dndllm26.game.wild_shape import form_of
+
+    form = form_of(actor)
+    return form is not None and form.pack
 
 
 def in_melee(actor: Combatant, target: Combatant) -> bool:

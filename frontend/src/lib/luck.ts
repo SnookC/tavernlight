@@ -12,6 +12,18 @@ export function luckPoints(hero?: Sheet): number {
   }
 }
 
+/** A Diviner's Portent dice still to be used, each a d20 that has already been rolled. */
+export function portents(hero?: Sheet): number[] {
+  if (!hero) return [];
+  try {
+    const sheet = JSON.parse(hero.resources_json || "{}") as { subclass?: string; portents?: unknown };
+    if (sheet.subclass !== "divination" || !Array.isArray(sheet.portents)) return [];
+    return sheet.portents.map(Number).filter((value) => value >= 1 && value <= 20).sort((a, b) => b - a);
+  } catch {
+    return [];
+  }
+}
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Why this roll has two dice, or why it doesn't after all. */

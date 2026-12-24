@@ -70,6 +70,18 @@ class Casting:
     acted: set[int] = field(default_factory=set)  # foes who have had their turn this round
     again: bool = False
     steady: bool = False  # a foe up close doesn't spoil the aim
+    slot: int = 0  # the level of the slot it cost, or 0 for one that cost none
+    steadfast: bool = False  # it lasts without being concentrated on
+    full: bool = False  # its dice show their highest
+    shot: int | None = None  # what the player's own attack roll came to
+
+    def d(self, dice: str, rolled: int | None = None) -> int:
+        """The spell's own dice: the player's roll if there was one, or all at their highest."""
+        from dndllm26.game.path_magic import highest
+
+        if self.full:
+            return highest(dice)
+        return rolled if rolled is not None else self.roll(dice).total
 
     @property
     def spell(self) -> Spell:
@@ -147,6 +159,13 @@ def best_type(key: str, foe: Combatant, session: Session | None = None) -> tuple
     weak = [kind for kind in spell.types if kind in weak_to(name)]
     fair = [kind for kind in spell.types if kind not in (*immune_to(name), *resists(name))]
     return ((weak or fair or list(spell.types))[0],)
+
+
+def types_of(c: Casting, foe: Combatant) -> tuple[str, ...]:
+    """What this casting deals to this foe, once the caster's path has had its say."""
+    from dndllm26.game.path_magic import kinds
+
+    return kinds(c, foe, best_type(c.key, foe))
 
 
 def spell_line(key: str, level: int, extra: int = 0, mod: int = 0, *, again: bool = False) -> str:
@@ -232,7 +251,7 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
     """Damage from the spell after the foe's defences. Returns what got through."""
     from dndllm26.game.combat import _add_condition, ignores_resistance, undead_fortitude
 
-    types = best_type(c.key, foe)
+    types = types_of(c, foe)
     through, verdict = temper(key_of(foe), amount, types)
     if verdict == "resists" and ignores_resistance(c.caster, c.key, types):
         through, verdict = amount, ""
@@ -263,8 +282,12 @@ def saves(c: Casting, foe: Combatant, ability: str) -> bool:
 
 def _off_balance(c: Casting, foe: Combatant) -> bool:
     """A foe that saves with disadvantage: struck by an Eldritch Knight, facing an Elder Champion,
-    or cast at by an Arcane Trickster it can't see."""
+    cast at by an Arcane Trickster it can't see, or rattled by a caster's path."""
+    from dndllm26.game.path_magic import rattles
+
     mine = conditions_of(c.caster)
+    if rattles(c, foe):
+        return True
     if "unguarded" in conditions_of(foe):
         by = (holds(foe).get("unguarded") or {}).get("by")
         if by in {None, c.caster.id}:
@@ -328,7 +351,7 @@ def _tell_harm(c: Casting, hurt: Sequence[tuple[Combatant, int, bool]]) -> None:
     clear = [foe for foe, amount, _half in hurt if amount <= 0]
     struck = [(foe, amount, half) for foe, amount, half in hurt if amount > 0]
     if struck:
-        kinds = " and ".join(best_type(c.key, struck[0][0]))
+        kinds = " and ".join(types_of(c, struck[0][0]))
         parts = [
             f"{foe.name} for {amount}{' (half)' if half else ''}" for foe, amount, half in struck
         ]
@@ -376,6 +399,9 @@ def _attack(
 ) -> tuple[list[Combatant], int]:
     """Spell attacks, ray by ray. The first roll may be the player's own. Returns who was held
     and how much damage got through."""
+    from dndllm26.game.path_magic import potent, rescued
+    from dndllm26.game.path_magic import struck as struck_by
+
     spell, held, dealt = c.spell, [], 0
     rays = 1 if c.again else ray_count(c.key, c.level, c.extra)
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
@@ -401,15 +427,21 @@ def _attack(
                 good.append("Innate Sorcery")
             shot = roll_swing(c.attack + attack_shift(c.caster, target, c.roll), good, bad,
                               roll=c.roll)  # fmt: skip
-            natural = shot.rolls[0]
-            hit = natural == 20 or (
-                natural != 1 and shot.total >= defense(target, target.armor_class)
-            )
+            natural, total = shot.rolls[0], shot.total
+            hit = natural == 20 or (natural != 1 and total >= defense(target, target.armor_class))
         else:
-            hit = landed
+            hit, total = landed, c.shot if c.shot is not None else defense(target, 0)
+        if not hit:
+            hit = rescued(c, target, total, defense(target, target.armor_class), natural)
         drop_state(target, "lit")
         if not hit:
-            if c.key == "acid_arrow":
+            if potent(c):
+                through = harm(c, target, max(1, c.d(dice) // 2))
+                c.events.append(
+                    f"{c.caster.name}'s {spell.name} only grazes {target.name} for {through}"
+                    + (", and it falls." if target.defeated else ".")
+                )
+            elif c.key == "acid_arrow":
                 through = harm(c, target, max(1, c.roll(dice).total // 2))
                 c.events.append(
                     f"The arrow bursts wide of {target.name}, but splashes it for {through}."
@@ -420,9 +452,9 @@ def _attack(
                 c.events.append(f"{c.caster.name}'s {spell.name} misses {target.name}.")
             continue
         critical = natural == 20 or helpless_hit(target, melee=melee)
-        amount = c.roll(dice).total
+        amount = c.d(dice)
         if critical:
-            amount += c.roll(dice_only(dice)).total
+            amount += c.d(dice_only(dice))
             c.events.append("Critical hit!")
         amount += _path_bonus(c, target) if not ray else 0
         amount += marked_bonus(c.caster, target, c.roll)
@@ -432,6 +464,8 @@ def _attack(
             f"{c.caster.name} hits {target.name} with {spell.name} for {through} damage"
             + (", and drops it." if target.defeated else ".")
         )
+        if not target.defeated:
+            struck_by(c, target)
         if target.defeated:
             dark_blessing(c.caster, c.character, c.events)
         elif spell.state and not c.again and take_hold(c, target):
@@ -456,16 +490,9 @@ def _ray_word(key: str) -> str:
 
 def _path_bonus(c: Casting, target: Combatant | None) -> int:
     """What the caster's path adds to a spell's damage, once a casting."""
-    from dndllm26.game.combat import _int_mod
-    from dndllm26.game.subclasses import hit_bonus, subclass_of
+    from dndllm26.game.path_magic import more_damage
 
-    bonus, _note = hit_bonus(
-        subclass_of(c.caster.resources_json), weapon=False, raging=False,
-        round_number=c.encounter.round_number,
-        target_hurt=target is not None and target.current_hp < target.max_hp,
-        spell_id=c.key, int_mod=_int_mod(c.session, c.caster), resources={},
-    )  # fmt: skip
-    return bonus
+    return more_damage(c, types_of(c, target) if target is not None else c.spell.types)
 
 
 def marked_bonus(caster: Combatant, target: Combatant, roll: Roller = roll_formula) -> int:
@@ -478,6 +505,8 @@ def marked_bonus(caster: Combatant, target: Combatant, roll: Roller = roll_formu
 
 def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:
     """Foes save, or suffer. Returns those the spell took hold of."""
+    from dndllm26.game.path_magic import potent
+
     spell = c.spell
     foes = caught(c, target)
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
@@ -485,19 +514,20 @@ def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list
         dice, total = dice.replace("d8", "d12"), None
     damage = 0
     if dice:
-        damage = max(1, (total if total is not None else c.roll(dice).total) + _path_bonus(c, None))
+        damage = max(1, c.d(dice, total) + _path_bonus(c, foes[0] if foes else None))
     failed: list[Combatant] = []
     hurt: list[tuple[Combatant, int, bool]] = []
+    half = spell.half or potent(c)
     for foe in foes:
         made = bool(spell.save) and saves(c, foe, spell.save)
         if not made:
             failed.append(foe)
-        dealt = 0 if made and not spell.half else damage // 2 if made else damage
+        dealt = 0 if made and not half else damage // 2 if made else damage
         if not dice:
             if made:
                 c.events.append(f"{foe.name} shakes off {spell.name}.")
             continue
-        hurt.append((foe, harm(c, foe, dealt) if dealt else 0, made and spell.half))
+        hurt.append((foe, harm(c, foe, dealt) if dealt else 0, made and half))
     _tell_harm(c, hurt)
     if not spell.state or (c.again and c.key != "eyebite" and c.key != "sunbeam"):
         return failed if not spell.state else []
@@ -510,7 +540,7 @@ def _bolt(c: Casting, target: Combatant | None, total: int | None) -> list[Comba
     """Damage with no roll to hit and no save."""
     foes = caught(c, target)
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
-    damage = max(1, (total if total is not None else c.roll(dice).total) + _path_bonus(c, None))
+    damage = max(1, c.d(dice, total) + _path_bonus(c, foes[0] if foes else None))
     _tell_harm(c, [(foe, harm(c, foe, damage), False) for foe in foes])
     if c.spell.state:
         return [foe for foe in foes if not foe.defeated and take_hold(c, foe)]
@@ -522,7 +552,7 @@ def _heal(c: Casting, target: Combatant | None, total: int | None) -> None:
 
     spell = c.spell
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
-    amount = total if total is not None else c.roll(dice).total
+    amount = c.d(dice, total)
     amount += heal_bonus(subclass_of(c.caster.resources_json), c.key, int(spell.level) + c.extra)
     pool = amount if c.key == "mass_heal" else None
     if spell.who == "party":
@@ -715,8 +745,12 @@ def cast(
     `total` (damage or healing dice); left out, the dice are rolled here."""
     from dndllm26.game.combat import _end_concentration, begin_concentration
 
+    from dndllm26.game.path_magic import after_cast, at_full
+
     spell = c.spell
-    if spell.focus and not c.again:
+    lasts_alone = c.steadfast or not spell.focus
+    c.full = at_full(c)
+    if not lasts_alone and not c.again:
         _end_concentration(
             c.caster, c.everyone, c.events, "{spell} ends as {name} turns to a new spell."
         )
@@ -751,12 +785,13 @@ def cast(
             c.session.add(item)
         return
     _keep_going(c, target, landed)
-    if spell.focus and (held or spell.again or spell.field):
+    if not lasts_alone and (held or spell.again or spell.field):
         begin_concentration(
             c.caster, spell.name, spell.state, held, c.everyone, c.events, spell=c.key
         )
     if spell.state != "sanctuary":
         drop_ward(c.caster, spell)
+    after_cast(c, target)
     for item in c.everyone:
         c.session.add(item)
 
@@ -764,7 +799,7 @@ def cast(
 def drop_ward(caster: Combatant, spell: Spell | None) -> None:
     """Sanctuary and Invisibility end when whoever wears them attacks or casts at a foe."""
     if spell is None or spell.does in {"attack", "save", "bolt", "smite"} or spell.who == "enemy":
-        for state in ("sanctuary", "invisible"):
+        for state in ("sanctuary", "invisible", "vanished"):
             if state in conditions_of(caster):
                 drop_state(caster, state)
 

@@ -11,7 +11,7 @@ from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import WorldState
 from dndllm26.game.path_choices import choose, learn, path_card, picks
 from dndllm26.game.path_moves import MOVES, moves_of
-from dndllm26.game.path_pools import POOLS, left, most, pools_of, short_rest, spend
+from dndllm26.game.path_pools import OWN_POOLS, POOLS, left, most, pools_of, short_rest, spend
 from dndllm26.game.paths import PATHS, features_at, gained
 from dndllm26.game.subclasses import SUBCLASSES, choose_subclass
 from tests.game.party import make_party, protagonist
@@ -42,11 +42,11 @@ def test_every_warrior_has_four_paths_with_features_at_every_step(klass) -> None
 
 
 def test_every_move_belongs_to_a_path_and_every_pool_it_costs_exists() -> None:
-    known = {key for paths in PATHS.values() for key in paths}
+    known = {key for paths in PATHS.values() for key in paths} | set(PATHS)
     for key, move in MOVES.items():
-        assert move.path in known, key
+        assert {move.path, *move.also} <= known, key
         for pool, _count in (*move.cost, *move.or_else):
-            assert pool in POOLS or pool in {"rage", "focus"}, key
+            assert pool in POOLS or pool in OWN_POOLS, key
 
 
 def test_features_and_moves_come_with_levels() -> None:

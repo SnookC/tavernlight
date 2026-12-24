@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from sqlmodel import Session, select
 
+from dndllm26.core.errors import ValidationError
 from dndllm26.db.models import CampaignOpening, Character, Turn
 from dndllm26.game.campaigns import build_campaign_context
 from dndllm26.game.inspiration import has_inspiration
@@ -57,7 +59,9 @@ def _turn(session: Session, campaign_id: int, key: str, award: str = "") -> None
     session.commit()
 
 
-def _roll(session: Session, campaign_id: int, key: str, dice: Dice, inspired: bool):
+def _roll(
+    session: Session, campaign_id: int, key: str, dice: Dice, inspired: bool, portent=None
+):  # fmt: skip
     action = prepare_action(
         session,
         campaign_id=campaign_id,
@@ -80,6 +84,7 @@ def _roll(session: Session, campaign_id: int, key: str, dice: Dice, inspired: bo
         idempotency_key=f"r-{key}",
         random_source=dice,
         use_inspiration=inspired,
+        portent=portent,
     )
 
 
@@ -161,3 +166,41 @@ def test_the_sheet_shows_inspiration(engine) -> None:
         _turn(session, campaign_id, "i-0001", "kind")
         session.refresh(hero)
         assert json.loads(hero.resources_json)["inspiration"] is True
+
+
+def test_a_portent_takes_the_place_of_the_roll(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, hero = _ready(session)
+        hero.character_class, hero.level = "Wizard", 3
+        hero.resources_json = json.dumps({"subclass": "divination", "portents": [19, 4]})
+        session.add(hero)
+        session.commit()
+        preparation = _roll(session, campaign_id, "seen", Dice(2), False, portent=19)
+        assert (
+            list(preparation.dice_roll.rolls) == [19] and preparation.dice_roll.outcome == "success"
+        )
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["portents"] == [4]
+        _finish(session, preparation)
+        with pytest.raises(ValidationError, match="already come to pass"):
+            _roll(session, campaign_id, "again", Dice(2), False, portent=19)
+
+
+def test_a_near_miss_draws_on_the_heros_path(engine, monkeypatch) -> None:
+    from dndllm26.game import caster_paths
+    from tests.game.test_spells_in_fights import Table
+
+    monkeypatch.setattr(caster_paths, "roll_formula", Table(rest=5))
+    with Session(engine) as session:
+        campaign_id, hero = _ready(session)
+        hero.character_class, hero.level, hero.charisma = "Warlock", 6, 16
+        hero.resources_json = json.dumps({"subclass": "fiend"})
+        session.add(hero)
+        session.commit()
+        first = _roll(session, campaign_id, "x", Dice(2), False)  # hopeless: the luck is kept
+        bonus = first.dice_roll.modifier
+        _finish(session, first)
+        found = _roll(session, campaign_id, "luck", Dice(12 - bonus), False)
+        assert found.dice_roll.total == 17 and found.dice_roll.outcome == "success"
+        session.refresh(hero)
+        assert json.loads(hero.resources_json)["path_used"] == {"own_luck": 1}

@@ -253,10 +253,11 @@ export function useCampaignPlay(
           : operation.kind === "combat"
             ? { action_id: operation.actionId, target_id: operation.targetId, destination_lane: operation.destinationLane,
                 ...(operation.slotLevel ? { slot_level: operation.slotLevel } : {}) }
-            : operation.kind === "roll" && (operation.useInspiration || operation.manualRolls)
+            : operation.kind === "roll" && (operation.useInspiration || operation.manualRolls || operation.portent)
               ? {
                   ...(operation.useInspiration ? { use_inspiration: true } : {}),
-                  ...(operation.manualRolls ? { manual_rolls: operation.manualRolls } : {})
+                  ...(operation.manualRolls ? { manual_rolls: operation.manualRolls } : {}),
+                  ...(operation.portent ? { portent: operation.portent } : {})
                 }
               : undefined;
         await streamRequest({
@@ -347,7 +348,7 @@ export function useCampaignPlay(
     );
   }, [campaignId, detail, runOperation, state.streaming]);
 
-  const resolvePendingRoll = useCallback(async (useInspiration = false, manualRolls?: number[]) => {
+  const resolvePendingRoll = useCallback(async (useInspiration = false, manualRolls?: number[], portent?: number) => {
     if (!campaignId || !state.pendingRoll || state.streaming) return;
     if (state.retry?.kind === "roll" && state.retry.pendingRollId === state.pendingRoll.id) {
       await runOperation(state.retry, false);
@@ -360,7 +361,8 @@ export function useCampaignPlay(
         pendingRollId: state.pendingRoll.id,
         idempotencyKey: createIdempotencyKey(),
         useInspiration,
-        ...(manualRolls ? { manualRolls } : {})
+        ...(manualRolls ? { manualRolls } : {}),
+        ...(portent ? { portent } : {})
       },
       false
     );

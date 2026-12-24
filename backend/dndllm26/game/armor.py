@@ -40,7 +40,11 @@ def training_of(character: Character) -> set[str]:
     """What this hero can wear well: their class's training, and what feats add."""
     from dndllm26.game.feats import feats_of
 
+    from dndllm26.game.subclasses import subclass_of
+
     trained = set(TRAINING.get(character.character_class, set()))
+    if subclass_of(character.resources_json) == "valor":
+        trained |= _MIDDLE
     feats = feats_of(character.resources_json)
     if "lightly_armored" in feats:
         trained |= {"light", "shield"}
@@ -84,7 +88,19 @@ def _unarmored(character: Character) -> int:
         )
     elif character.character_class == "Monk" and not any(map(is_shield, _names(character))):
         bare = max(bare, 10 + modifier(character, "dexterity") + modifier(character, "wisdom"))
+    elif _graceful(character):
+        bare = max(bare, 10 + modifier(character, "dexterity") + modifier(character, "charisma"))
     return bare
+
+
+def _graceful(character: Character) -> bool:
+    """A dancing bard without a shield, and a sorcerer with a dragon's hide."""
+    from dndllm26.game.subclasses import subclass_of
+
+    path = subclass_of(character.resources_json)
+    return path == "draconic" or (
+        path == "dance" and not any(map(is_shield, _names(character)))
+    )  # fmt: skip
 
 
 def _body(character: Character) -> tuple[str, str, int]:

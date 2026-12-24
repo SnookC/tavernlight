@@ -21,6 +21,7 @@ export type RetryOperation =
       idempotencyKey: string;
       useInspiration?: boolean;
       manualRolls?: number[];
+      portent?: number;
     }
   | {
       kind: "combat";

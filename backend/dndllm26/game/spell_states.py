@@ -165,6 +165,8 @@ def blow_weakened(actor: Combatant, damage: int, roll: Roller = roll_formula) ->
 def defense(item: Combatant, armor_class: int) -> int:
     """Armour class with the spells on this fighter counted."""
     states = conditions_of(item)
+    if "wild_shape" in states:  # a beast's hide in place of armour
+        armor_class = int(sheet_of(item).get("wild_ac", armor_class))
     if "mage_armor" in states:
         armor_class = max(armor_class, 13 + item.dexterity_modifier)
     if "barkskin" in states:

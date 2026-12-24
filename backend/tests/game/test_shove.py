@@ -26,7 +26,8 @@ def test_the_dc_follows_the_foes_toughness() -> None:
     assert shove_dc(_foe("goblin")) == 12  # nimble: Dex +2
     assert shove_dc(_foe("veteran")) == 13  # strong: Str +3
     assert shove_dc(_foe("zombie")) == 11  # Str +1, clumsy Dex -2
-    assert shove_dc(_foe("troll")) is None  # far too big to shove
+    assert shove_dc(_foe("ogre")) == 14  # one size larger than a hero: it can be done
+    assert shove_dc(_foe("hill_giant")) is None  # far too big to shove
 
 
 def test_a_fighter_shoves_a_bandit_down(engine) -> None:

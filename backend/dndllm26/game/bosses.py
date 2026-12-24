@@ -201,7 +201,21 @@ def legendary_strikes(enemies: Sequence[Combatant], party: Sequence[Combatant]) 
 def _foe_save_roll(
     foe: Combatant, dice: RandomSource | None = None, ability: str | None = None
 ) -> int:
+    foreseen = _foreseen(foe)
+    if foreseen:
+        return foreseen + foe_save_bonus(foe, ability)
     return _spell_save(foe, dice, ability)
+
+
+def _foreseen(foe: Combatant) -> int:
+    """The d20 a Diviner's Portent has settled for this foe's next save, now used up (or 0)."""
+    if "foretold" not in (foe.conditions_json or ""):
+        return 0
+    from dndllm26.game.spell_states import drop_state, holds
+
+    value = int((holds(foe).get("foretold") or {}).get("amount", 0))
+    drop_state(foe, "foretold")
+    return value
 
 
 def foes_saving_for_half(

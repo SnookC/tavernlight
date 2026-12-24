@@ -42,7 +42,6 @@ class Monster:
     fearless: bool = False
     archer: bool = False  # hits past the front line
     pack: bool = False  # better with a packmate standing
-    huge: bool = False  # too big to shove or grab
     magic_resist: bool = False  # advantage on saves against spells
     tough: bool = False  # ordinary weapons do half
     legendary: int = 0  # Legendary Resistances a fight
@@ -177,14 +176,14 @@ MONSTERS: dict[str, Monster] = {
         r"(?:giant )?constrictors?(?: snakes?)?|pythons?|anacondas?|giant (?:snakes?|serpents?)",
         "giant snakes, constrictors, great serpents", "giant snakes",
         "Coils around what it hits and squeezes (restrained).",
-        grabs="is wrapped in crushing coils", huge=True,
+        grabs="is wrapped in crushing coils", 
     ),
     "ankheg": Monster(
         "Ankheg", 39, 14, 5, "3d6+3", (3, 0, 1, -5, 1, -2), 4, "monstrosity",
         r"ankhegs?|giant (?:insects?|beetles?|mantis(?:es)?)",
         "ankhegs, giant burrowing insects", "ankhegs",
         "Bursts from the ground, bites with acid, and sprays it once down your front rank.",
-        huge=True, blast=("3d6", 13, 6, "sprays a line of acid", "acid", "front"),
+       blast=("3d6", 13, 6, "sprays a line of acid", "acid", "front"),
     ),
     "ochre_jelly": Monster(
         "Ochre Jelly", 45, 8, 4, "3d6+2", (2, -2, 2, -4, -2, -5), 4, "ooze",
@@ -213,7 +212,7 @@ MONSTERS: dict[str, Monster] = {
         r"griffons?|gryphons?|hippogriffs?|giant eagles?",
         "griffons, hippogriffs, giant eagles", "griffons",
         "Beak and claws, twice a turn, out of the sky.",
-        attacks=2, huge=True,
+        attacks=2, 
     ),
     "ettercap": Monster(
         "Ettercap", 44, 13, 4, "1d8+2", (2, 2, 1, -2, 1, -1), 4, "monstrosity",
@@ -244,14 +243,14 @@ MONSTERS: dict[str, Monster] = {
         "Winter Wolf", 75, 13, 6, "2d6+4", (4, 1, 2, -2, 1, -1), 5, "monstrosity",
         r"(?:winter|frost|ice|snow) wol(?:f|ves)", "winter wolves, frost wolves", "winter wolves",
         "Breathes killing cold over the party and drags down what it bites (Strength DC 14).",
-        pack=True, trips=14, huge=True, immune=("cold",),
+        pack=True, trips=14, immune=("cold",),
         blast=("4d8", 12, 5, "breathes a blast of freezing wind", "cold", None),
     ),
     "phase_spider": Monster(
         "Phase Spider", 32, 13, 4, "1d10+2", (2, 2, 1, -2, 0, -2), 5, "monstrosity",
         r"phase spiders?", "phase spiders, spiders that step between worlds", "phase spiders",
         "Steps out of nowhere to bite: 4d8 venom, half on a Constitution save (DC 11).",
-        archer=True, huge=True, toxin=("4d8", 11, True),
+        archer=True, toxin=("4d8", 11, True),
     ),
     "doppelganger": Monster(
         "Doppelganger", 52, 14, 6, "1d6+4", (0, 4, 2, 0, 1, 2), 5, "monstrosity",
@@ -273,13 +272,13 @@ MONSTERS: dict[str, Monster] = {
         r"nightmare (?:steeds?|horses?)|hell ?(?:horses?|steeds?)",
         "nightmares, burning horses from hell", "nightmare steeds",
         "Hooves of fire. Fire can't hurt it.",
-        huge=True, immune=("fire",),
+       immune=("fire",),
     ),
     "black_pudding": Monster(
         "Black Pudding", 85, 7, 5, "4d8+6", (3, -3, 3, -5, -2, -5), 7, "ooze",
         r"black puddings?", "black puddings, great acid oozes", "black puddings",
         "Acid that eats armour. Blades, cold, acid and lightning do nothing to it: use fire.",
-        fearless=True, corrodes=True, huge=True,
+        fearless=True, corrodes=True, 
         immune=("acid", "cold", "lightning", "slashing"),
     ),
     "ghost": Monster(
@@ -316,40 +315,39 @@ MONSTERS: dict[str, Monster] = {
         "Bulette", 94, 17, 7, "4d12+4", (4, 0, 5, -4, 0, -3), 9, "monstrosity",
         r"bulettes?|land ?sharks?", "bulettes, land sharks", "bulettes",
         "Erupts from the ground with one terrible bite.",
-        huge=True,
     ),
     "shambling_mound": Monster(
         "Shambling Mound", 136, 15, 7, "2d8+4", (4, -1, 3, -3, 0, -3), 9, "plant",
         r"shambling mounds?|shamblers?|vine horrors?|living vines?",
         "shambling mounds, walking rot and vines", "shambling mounds",
         "Engulfs what it hits. Lightning only feeds it; fire and cold do half.",
-        attacks=2, fearless=True, huge=True, grabs="is dragged into the rotting vines",
+        attacks=2, fearless=True, grabs="is dragged into the rotting vines",
         resists=("cold", "fire"), immune=("lightning",),
     ),
     "air_elemental": Monster(
         "Air Elemental", 90, 15, 8, "2d8+5", (2, 5, 2, -2, 0, -2), 9, "elemental",
         r"(?:air|wind|storm) elementals?|living whirlwinds?", "air elementals", "air elementals",
         "A living storm. Ordinary weapons, lightning and thunder do it half harm.",
-        attacks=2, fearless=True, huge=True, tough=True,
+        attacks=2, fearless=True, tough=True,
         resists=("lightning", "thunder"), immune=("poison",),
     ),
     "earth_elemental": Monster(
         "Earth Elemental", 126, 17, 8, "2d8+5", (5, -1, 5, -3, 0, -3), 9, "elemental",
         r"(?:earth|stone|rock) elementals?", "earth elementals", "earth elementals",
         "Walking bedrock. Thunder shatters it; ordinary weapons do half.",
-        attacks=2, fearless=True, huge=True, tough=True, immune=("poison",), weak=("thunder",),
+        attacks=2, fearless=True, tough=True, immune=("poison",), weak=("thunder",),
     ),
     "fire_elemental": Monster(
         "Fire Elemental", 102, 13, 6, "3d6+3", (0, 3, 3, -2, 0, -2), 9, "elemental",
         r"(?:fire|flame|magma) elementals?|living flames?", "fire elementals", "fire elementals",
         "Living flame. Fire does nothing to it and ordinary weapons do half.",
-        attacks=2, fearless=True, huge=True, tough=True, immune=("fire", "poison"),
+        attacks=2, fearless=True, tough=True, immune=("fire", "poison"),
     ),
     "water_elemental": Monster(
         "Water Elemental", 114, 14, 7, "2d8+4", (4, 2, 4, -3, 0, -1), 9, "elemental",
         r"(?:water|ice) elementals?|living waves?", "water elementals", "water elementals",
         "A wave that hits back, and pulls you under. Ordinary weapons do half.",
-        attacks=2, fearless=True, huge=True, tough=True, grabs="is pulled under the churning water",
+        attacks=2, fearless=True, tough=True, grabs="is pulled under the churning water",
         resists=("acid",), immune=("poison",),
     ),
     "flesh_golem": Monster(
@@ -357,7 +355,7 @@ MONSTERS: dict[str, Monster] = {
         r"flesh golems?|stitched (?:m[ae]n|horrors?)|patchwork (?:m[ae]n|monsters?)",
         "flesh golems, stitched monsters", "flesh golems",
         "Lightning only wakes it further. Spells slide off (advantage on its saves).",
-        attacks=2, fearless=True, huge=True, magic_resist=True, immune=("lightning", "poison"),
+        attacks=2, fearless=True, magic_resist=True, immune=("lightning", "poison"),
     ),
     "chimera": Monster(
         "Chimera", 114, 14, 7, "2d6+5", (4, 0, 4, -4, 2, 0), 10, "monstrosity",
@@ -389,7 +387,7 @@ MONSTERS: dict[str, Monster] = {
         "Giant Ape", 157, 12, 9, "3d10+6", (6, 2, 4, -2, 1, -2), 11, "beast",
         r"giant apes?|giant gorillas?", "giant apes", "giant apes",
         "Two crushing fists a turn, or a boulder.",
-        attacks=2, huge=True, great=True,
+        attacks=2, great=True,
     ),
     "oni": Monster(
         "Oni", 110, 16, 7, "2d10+4", (4, 3, 6, 2, 4, 5), 11, "giant",
@@ -584,6 +582,13 @@ def immune_to(key: str) -> tuple[str, ...]:
 
 def weak_to(key: str) -> tuple[str, ...]:
     return MONSTERS[key].weak if key in MONSTERS else OLD_WEAK.get(key, ())
+
+
+# More than one size larger than a hero: too big to shove, grab, trip or throw (2024 rules).
+HUGE = frozenset(
+    """adult_dragon balor cloud_giant fire_giant frost_giant giant_ape giant_constrictor hill_giant
+    hydra purple_worm remorhaz roc stone_giant storm_giant treant""".split()
+)
 
 
 def keys_where(flag: str) -> frozenset[str]:

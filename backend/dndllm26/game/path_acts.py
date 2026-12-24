@@ -10,6 +10,8 @@ from typing import Any
 
 from dndllm26.db.models import Character, Combatant
 from dndllm26.game.allies import call_fey, is_creature
+from dndllm26.game.caster_acts import CASTER_ACTS, caster_dice
+from dndllm26.game.caster_paths import STARS
 from dndllm26.game.casting import spell_numbers
 from dndllm26.game.damage_types import temper
 from dndllm26.game.edges import conditions_of, roll_swing, swing_edges
@@ -59,14 +61,28 @@ WORKING = {
     "elder_champion": "elder", "living_legend": "legend", "elemental_attunement": "attuned",
     "shadow_arts": "shadowed", "cloak_of_shadows": "unseen", "psychic_veil": "invisible",
     "bulwark_of_force": "bulwark", "zealous_presence": "zealous", "rage_wolf": "raging",
-    "evasive_footwork": "footwork",
+    "evasive_footwork": "footwork", "mantle_of_majesty": "majestic",
+    "unbreakable_majesty": "unbreakable", "corona_of_light": "corona",
+    "invoke_duplicity": "duplicity", "natures_sanctuary": "bulwark",
+    "wrath_of_the_sea": "seastorm", "turn_archer": "archer", "turn_chalice": "chalice",
+    "turn_dragon": "dragonstar", "dragon_wings": "flying", "revelation": "flying",
+    "tides_of_chaos": "poised", "trance_of_order": "trance", "hurl_through_hell": "hellbound",
+    "overchannel": "overchannel",
 }  # fmt: skip
+# Moves that go with a state: they need it to be there.
+ONLY_WITH = {
+    "majestic_command": {"majestic"}, "transposition": {"duplicity"}, "leave_shape": {"wild_shape"},
+    "sea_wave": {"seastorm"}, "starry_arrow": {"archer"}, "take_wing": {"flying"},
+    "turn_archer": set(STARS), "turn_chalice": set(STARS), "turn_dragon": set(STARS),
+}  # fmt: skip
+STARRY = frozenset({"starry_archer", "starry_chalice", "starry_dragon"})
+TURNING = frozenset({"turn_archer", "turn_chalice", "turn_dragon"})
 
 
 def known_moves(character: Character) -> list[str]:
     """The moves this hero's path has taught them, a Battle Master's as they chose them."""
     path = subclass_of(character.resources_json)
-    found = moves_of(path, character.level)
+    found = moves_of(path, character.level, character.character_class)
     if path == "battle_master":
         chosen = picks(character, "maneuvers")
         found = [key for key in found if MOVES[key].level > 3 or key in chosen]
@@ -123,6 +139,23 @@ def fitting(key: str, hero: Combatant, everyone: Sequence[Combatant]) -> list[in
             if item.side == "party" and item.current_hp <= 0 and not item.defeated
             and item.character_id
         ]  # fmt: skip
+    if key in {"wrath_of_the_sea", "sea_wave"}:
+        reach = foes if (sheet_of(hero).get("hero_level", 1)) >= 6 else in_reach(foes)
+        return [foe.id or 0 for foe in reach]
+    if key == "clairvoyant_combatant":
+        return [] if any("read" in conditions_of(foe) for foe in foes) else None
+    if key == "portent":
+        return [foe.id or 0 for foe in foes if "foretold" not in conditions_of(foe)]
+    if key == "implosion":
+        return None if any(foe.lane == "front" for foe in foes) else []
+    if key == "healing_light":
+        return [
+            item.id or 0 for item in everyone
+            if item.side == "party" and not item.defeated and item.current_hp < item.max_hp
+        ]  # fmt: skip
+    if key == "blessing_of_the_shield":
+        party = _standing(everyone, "party")
+        return [item.id or 0 for item in party if "aegis" not in conditions_of(item)]
     if key == "command_beast":
         beast = beast_of(hero, everyone)
         if beast is None:
@@ -153,7 +186,9 @@ def offered(
     move, sheet, states = MOVES[key], sheet_of(hero), conditions_of(hero)
     if WORKING.get(key) in states or fitting(key, hero, everyone) == []:
         return False
-    if key in STRIKES and "wild_shape" in states:
+    if (key in STRIKES or key == "war_priest") and "wild_shape" in states:
+        return False
+    if key in ONLY_WITH and not ONLY_WITH[key] & states:
         return False
     if move.path == "battle_master" and move.level == 3:
         if not has_superiority(hero, character):
@@ -178,6 +213,26 @@ def offered(
         return dark or (character.level >= 11 and left(sheet, character, "focus") >= 1)
     if key == "cunning_stealth":
         return bool({"hidden", "invisible"} & states)
+    if key in STARRY:
+        return not set(STARS) & states
+    if key in TURNING:
+        return not marked(hero, "turned")
+    if key == "take_wing":
+        return not marked(hero, "soared") and "restrained" not in states
+    if key == "preserve_life":
+        return any(
+            item.side == "party" and not item.defeated and item.current_hp * 2 < item.max_hp
+            for item in everyone
+        )
+    if key == "cavalcade":
+        return any(
+            item.side == "party" and not item.defeated and item.current_hp * 2 < item.max_hp
+            for item in everyone
+        )
+    if key == "blessing_of_the_blade":
+        return "spiritual_weapon" not in sheet.get("standing", {})
+    if key == "portent":
+        return bool(sheet.get("portents")) and not marked(hero, "portent")
     if key == "shadow_arts":
         return "unseen" not in states
     return True
@@ -193,7 +248,7 @@ def _friend(hero: Combatant, everyone: Sequence[Combatant]) -> Combatant | None:
 
 def resource_line(key: str, character: Character, hero: Combatant) -> str | None:
     """'3 of 5 superiority dice left', under the button."""
-    from dndllm26.game.path_pools import POOLS, most
+    from dndllm26.game.path_pools import OWN_NAMES, POOLS, most
 
     move, sheet = MOVES[key], sheet_of(hero)
     for cost in (move.cost, move.or_else):
@@ -201,19 +256,32 @@ def resource_line(key: str, character: Character, hero: Combatant) -> str | None
             continue
         pool, count = cost[0]
         have = left(sheet, character, pool)
-        name = {"rage": "Rage", "focus": "Focus"}.get(pool) or POOLS[pool].name
+        name = OWN_NAMES.get(pool) or POOLS[pool].name
         if most(character, pool) == 1 and count == 1:
-            return "Once a day"
-        price = f"{count} {name}" if pool in {"rage", "focus"} else name
+            quick = pool in POOLS and POOLS[pool].short
+            return "Once, until a short rest" if quick else "Once a day"
+        if pool == "sorcery":
+            price = f"{count} sorcery point{'s' if count > 1 else ''}"
+        else:
+            price = f"{count} {name}" if pool in {"rage", "focus"} else name
         return f"{price} · {have} left"
+    if key == "portent":
+        return f"You foresaw {' and '.join(map(str, sheet.get('portents', [])))}"
+    if key == "overchannel":
+        burn = int(sheet.get("overchanneled", 0)) + 1
+        return "Free the first time each day" if burn == 1 else f"{burn}d12 a slot level to you"
     if move.path == "battle_master" and move.level == 3:
         return "Relentless: a free d8 this turn"
     return None
 
 
-def move_dice(key: str, character: Character, hero: Combatant) -> str:
+def move_dice(
+    key: str, character: Character, hero: Combatant, everyone: Sequence[Combatant] = ()
+) -> str:  # fmt: skip
     """What the player rolls for the move, or '' when there's nothing to roll."""
     level = character.level
+    if key in CASTER_ACTS:
+        return caster_dice(key, character, hero, everyone)
     if key == "warrior_of_the_gods":
         lost = hero.max_hp - hero.current_hp
         count = min(left(sheet_of(hero), character, "gods_dice"), max(1, -(-lost * 2 // 13)))
@@ -251,9 +319,11 @@ def act(
         sheet = sheet_of(hero)
         spend(sheet, character, "gods_dice", int(move_dice(key, character, hero).split("d")[0]))
         write(hero, sheet)
-    elif not pay_any(hero, character, key):
+    elif key not in {"bastion_of_law", "healing_light"} and not pay_any(hero, character, key):
         scene.tell(f"{hero.name} has nothing left to spend on that.")
         return
+    if key in TURNING:
+        note_turn(hero, "turned")
     ACTS[key](scene, hero, character, target, total)
     for item in scene.everyone:
         scene.session.add(item)
@@ -584,6 +654,7 @@ ACTS: dict[str, Any] = {
     "misty_wanderer": _step("vanishes in silver mist and steps out in"),
     "mind_step": _step("throws a blade of thought and is suddenly in"),
     "psychic_veil": _veil,
+    **CASTER_ACTS,
 }
 
 

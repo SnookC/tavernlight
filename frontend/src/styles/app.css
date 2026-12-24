@@ -2177,7 +2177,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .roll-prompt .inspired-roll { grid-column: 1 / -1; justify-self: end; min-height: 44px; padding: 8px 16px; white-space: normal; }
 .roll-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; }
 .roll-prompt .roll-links .link-button { min-height: 32px; padding: 0; color: var(--text); border: 0; background: none; font-size: 14px; font-weight: 500; }
-.roll-prompt .own-dice .secondary { min-height: 44px; color: var(--text); background: rgba(255, 255, 255, .07); }
+.roll-prompt .foreseen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.foreseen .secondary { min-width: 44px; min-height: 40px; }
+.own-dice .secondary { min-height: 44px; color: var(--text); background: rgba(255, 255, 255, .07); }
 @media (max-width: 720px) { .roll-prompt .inspired-roll { justify-self: stretch; } }
 
 /* Adventure plot pull */
@@ -2320,6 +2322,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* Level 3 path picker on the Party sheet */
 .path-choice { border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; }
 .path-choice legend { padding: 0 4px; font-weight: 600; color: var(--gold); }
+.path-options { display: grid; gap: 8px; }
+.path-options.long { max-height: 300px; overflow-y: auto; padding-right: 6px; }
 .path-choice label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .path-choice label input { margin-top: 4px; }
 .path-choice small { display: block; opacity: 0.8; }

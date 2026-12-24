@@ -2,8 +2,8 @@
 times a day.
 
 The sheet keeps what has been *spent* ("path_used"), so a long rest only has to forget it and a
-hero who gains a level has the new uses at once. A barbarian's Rage and a monk's Focus are the
-class's own and stay where they were ("class_uses").
+hero who gains a level has the new uses at once. What belongs to the class (Rage, Focus, Bardic
+Inspiration, a cleric's Channel Divinity, Wild Shape) stays where it was ("class_uses").
 """
 
 from __future__ import annotations
@@ -16,7 +16,15 @@ from dndllm26.db.models import Character
 from dndllm26.game.scores import modifier
 
 USED = "path_used"
-OWN_POOLS = {"rage": "rage", "focus": "flurry_of_blows"}  # kept with the class's own uses
+# Kept with the class's own uses: the action that counts them.
+OWN_POOLS = {
+    "rage": "rage", "focus": "flurry_of_blows", "inspiration": "bardic_inspiration",
+    "divinity": "turn_undead", "shape": "wild_shape",
+}  # fmt: skip
+OWN_NAMES = {
+    "rage": "Rage", "focus": "Focus", "inspiration": "Bardic Inspiration",
+    "divinity": "Channel Divinity", "shape": "Wild Shape",
+}  # fmt: skip
 
 
 def _steps(*steps: tuple[int, int]) -> Callable[[Character], int]:
@@ -25,8 +33,8 @@ def _steps(*steps: tuple[int, int]) -> Callable[[Character], int]:
     )
 
 
-def _bonus(ability: str) -> Callable[[Character], int]:
-    return lambda character: max(1, modifier(character, ability))
+def _bonus(ability: str, level: int = 1) -> Callable[[Character], int]:
+    return lambda character: max(1, modifier(character, ability)) if character.level >= level else 0
 
 
 @dataclass(frozen=True)
@@ -35,6 +43,7 @@ class Pool:
     paths: tuple[str, ...]  # the paths (or the class) that have it
     most: Callable[[Character], int]
     short: str = ""  # what a short rest gives back: "all", "one" or nothing
+    short_from: int = 1  # the level from which it does
 
 
 ONCE = _steps((3, 1))
@@ -51,23 +60,58 @@ POOLS: dict[str, Pool] = {
                       _steps((3, 4), (6, 5), (12, 6), (17, 7))),
     "war_cry": Pool("Zealous Presence", ("zealot",), _steps((10, 1))),
     "wholeness": Pool("Wholeness of Body", ("open_hand",),
-                      lambda c: _bonus("wisdom")(c) if c.level >= 6 else 0),
+                      _bonus("wisdom", 6)),
     "mercy": Pool("Free Hands of Healing and Harm", ("mercy",),
-                  lambda c: _bonus("wisdom")(c) if c.level >= 11 else 0),
+                  _bonus("wisdom", 11)),
     "last_mercy": Pool("Hand of Ultimate Mercy", ("mercy",), _steps((17, 1))),
     "channel": Pool("Channel Divinity", ("Paladin",), _steps((3, 2), (11, 3)), "one"),
     "glory": Pool("Level 20 feature", ("devotion", "vengeance", "ancients", "glory"),
                   _steps((20, 1))),
     "undying": Pool("Undying Sentinel", ("ancients",), _steps((15, 1))),
     "defense": Pool("Glorious Defense", ("glory",),
-                    lambda c: _bonus("charisma")(c) if c.level >= 15 else 0),
+                    _bonus("charisma", 15)),
     "dread": Pool("Dread Ambusher", ("gloom_stalker",), _bonus("wisdom")),
     "fey_friend": Pool("Fey Reinforcements", ("fey_wanderer",), _steps((11, 1))),
     "misty": Pool("Misty Wanderer", ("fey_wanderer",),
-                  lambda c: _bonus("wisdom")(c) if c.level >= 15 else 0),
+                  _bonus("wisdom", 15)),
     "veil": Pool("Psychic Veil", ("soulknife",), _steps((13, 1))),
     "rend": Pool("Rend Mind", ("soulknife",), _steps((17, 1))),
     "spell_thief": Pool("Spell Thief", ("arcane_trickster",), _steps((17, 1))),
+    # --- Bards --------------------------------------------------------------------------------
+    "beguiling": Pool("Beguiling Magic", ("glamour",), ONCE),
+    "majesty": Pool("Mantle of Majesty", ("glamour",), _steps((6, 1))),
+    "unbreakable": Pool("Unbreakable Majesty", ("glamour",), _steps((14, 1)), "all"),
+    # --- Clerics ------------------------------------------------------------------------------
+    "war_priest": Pool("War Priest", ("war",), _bonus("wisdom", 3), "all"),
+    "flare": Pool("Warding Flare", ("light",), _bonus("wisdom", 3), "all", 6),
+    "corona": Pool("Corona of Light", ("light",), _bonus("wisdom", 17)),
+    # --- Druids -------------------------------------------------------------------------------
+    "moon_step": Pool("Moonlight Step", ("moon",), _bonus("wisdom", 10)),
+    "star_map": Pool("Free Guiding Bolts", ("stars",), _bonus("wisdom", 3)),
+    "omen": Pool("Cosmic Omen", ("stars",), _bonus("wisdom", 6)),
+    # --- Sorcerers ----------------------------------------------------------------------------
+    "sorcery": Pool("Sorcery points", ("Sorcerer",), lambda c: c.level if c.level >= 2 else 0),
+    "wings": Pool("Dragon Wings", ("draconic",), _steps((14, 1))),
+    "dragon": Pool("Dragon Companion", ("draconic",), _steps((18, 1))),
+    "tides": Pool("Tides of Chaos", ("wild_magic",), ONCE),
+    "tamed": Pool("Tamed Surge", ("wild_magic",), _steps((18, 1))),
+    "implosion": Pool("Warping Implosion", ("aberrant",), _steps((18, 1))),
+    "balance": Pool("Restore Balance", ("clockwork",), _bonus("charisma", 3)),
+    "trance": Pool("Trance of Order", ("clockwork",), _steps((14, 1))),
+    "cavalcade": Pool("Clockwork Cavalcade", ("clockwork",), _steps((18, 1))),
+    # --- Warlocks -----------------------------------------------------------------------------
+    "own_luck": Pool("Dark One's Own Luck", ("fiend",), _bonus("charisma", 6)),
+    "hurl": Pool("Hurl Through Hell", ("fiend",), _steps((14, 1))),
+    "fey_steps": Pool("Steps of the Fey", ("archfey",), _bonus("charisma", 3)),
+    "beguile": Pool("Beguiling Defenses", ("archfey",), _steps((10, 1))),
+    "healing_light": Pool("Healing Light (d6)", ("celestial",),
+                          lambda c: 1 + c.level if c.level >= 3 else 0),
+    "vengeance": Pool("Searing Vengeance", ("celestial",), _steps((14, 1))),
+    "clairvoyant": Pool("Clairvoyant Combatant", ("great_old_one",), _steps((6, 1)), "all"),
+    "thrall": Pool("Create Thrall", ("great_old_one",), _steps((14, 1))),
+    # --- Wizards ------------------------------------------------------------------------------
+    "phantasm": Pool("Phantasmal Creature", ("illusion",), _steps((6, 1))),
+    "illusory_self": Pool("Illusory Self", ("illusion",), _steps((10, 1)), "all"),
 }  # fmt: skip
 
 
@@ -76,12 +120,15 @@ def most(character: Character, pool: str) -> int:
     from dndllm26.game.subclasses import subclass_of
 
     if pool in OWN_POOLS:
-        from dndllm26.game.catalog import CLASSES, uses_at
+        from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, uses_at
 
         action = OWN_POOLS[pool]
         if action not in CLASSES.get(character.character_class, {}).get("actions", []):
             return 0
-        return int(uses_at(action, character.level) or 0)
+        entry = COMBAT_ACTIONS.get(action, {})
+        if character.level < int(entry.get("min_level") or 1):
+            return 0
+        return int(uses_at(action, character.level, int(character.charisma)) or 0)
     found = POOLS[pool]
     if not {subclass_of(character.resources_json), character.character_class} & set(found.paths):
         return 0
@@ -122,6 +169,8 @@ def short_rest(sheet: dict[str, Any], character: Character) -> list[str]:
     for pool, spent in list(used.items()):
         found = POOLS.get(pool)
         if found is None or not found.short or int(spent) <= 0:
+            continue
+        if character.level < found.short_from:
             continue
         used[pool] = 0 if found.short == "all" else int(spent) - 1
         back.append(found.name)

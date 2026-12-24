@@ -765,6 +765,24 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(onResolve).toHaveBeenCalledWith(false, [17]);
   });
 
+  test("a Diviner can put a foreseen die in place of a roll", async () => {
+    const onResolve = vi.fn(async () => undefined);
+    const pendingRoll = {
+      id: 5, campaign_id: 1, action_text: "Climb", formula: "1d20+3", ability: "Strength",
+      skill: "Athletics", dc: 15, reason: "Slick wall.", narration: "", status: "pending" as const
+    };
+    const hero = {
+      id: 3, campaign_id: 1, name: "Mei", role: "protagonist", character_class: "Wizard", ancestry: "Human", level: 3,
+      max_hp: 18, current_hp: 18, armor_class: 12, resources_json: JSON.stringify({ subclass: "divination", portents: [4, 18] }),
+      inventory_json: "[]", conditions_json: "[]"
+    } as unknown as CampaignDetail["characters"][number];
+    const seer = { ...detail, characters: [hero] };
+    renderScreen(null, false, { phase: "roll_required", pendingRoll }, null, seer, { onResolvePendingRoll: onResolve });
+    const group = screen.getByRole("group", { name: "Portent" });
+    await userEvent.click(within(group).getByRole("button", { name: "18" }));
+    expect(onResolve).toHaveBeenCalledWith(false, undefined, 18);
+  });
+
   test("after using real dice once, the boxes open by themselves next time", async () => {
     localStorage.setItem("tavernlight.ownDice", "1");
     const pendingRoll = {

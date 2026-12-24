@@ -16,41 +16,15 @@ from dndllm26.game.subclasses import (
     choose_subclass,
     crit_threshold,
     heal_bonus,
-    hit_bonus,
     needs_subclass,
     subclass_of,
-    ward_hp,
-    wild_shape_hp,
 )
 from tests.game.party import make_party, protagonist
 
 
-class Rolls:
-    def __init__(self, *values: int) -> None:
-        self.values = list(values)
-
-    def randint(self, _low: int, _high: int) -> int:
-        return self.values.pop(0)
-
-
-def _bonus(subclass, **kw):
-    base = dict(
-        weapon=True,
-        raging=False,
-        round_number=2,
-        target_hurt=False,
-        spell_id="",
-        int_mod=0,
-        resources={},
-        dice=Rolls(4, 4),
-    )
-    base.update(kw)
-    return hit_bonus(subclass, **base)
-
-
 def test_every_class_has_paths_to_choose_from() -> None:
     assert set(SUBCLASSES) == set(CLASSES)
-    assert all(len(paths) >= 2 for paths in SUBCLASSES.values())
+    assert all(len(paths) == 4 for paths in SUBCLASSES.values())
 
 
 def test_the_hero_chooses_a_path_at_level_three(engine) -> None:
@@ -135,14 +109,9 @@ def test_a_long_rest_keeps_the_path_and_any_waiting_ability_increase(engine) -> 
 
 
 def test_path_features_in_numbers() -> None:
-    assert _bonus("war") == (4, "War Priest")
-    assert _bonus("evocation", weapon=False, spell_id="fire_bolt", int_mod=3) == (3, "Evocation")
-    assert _bonus("evocation", weapon=True, spell_id="", int_mod=3) == (0, "")
     assert crit_threshold("champion") == 19 and crit_threshold("battle_master") == 20
     assert crit_threshold("champion", 15) == 18
     assert heal_bonus("life", "cure_wounds") == 3 and heal_bonus("war", "cure_wounds") == 0
-    assert ward_hp("abjuration", 5, 3) == 8 and ward_hp("evocation", 5, 3) == 0
-    assert wild_shape_hp("moon", 11) == 16 and wild_shape_hp("land", 11) == 11
 
 
 def test_reaching_level_three_asks_for_a_path_and_companions_take_theirs(engine) -> None:

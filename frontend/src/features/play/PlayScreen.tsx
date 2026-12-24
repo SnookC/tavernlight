@@ -36,7 +36,7 @@ import { RollResultCard } from "../../components/RollResultCard";
 import type { HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
-import { edgeNote, luckPoints } from "../../lib/luck";
+import { edgeNote, luckPoints, portents } from "../../lib/luck";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
 import { TravelMap } from "./TravelMap";
@@ -173,7 +173,7 @@ export function PlayScreen({
   onSubmitAction: (content: string) => Promise<void>;
   onSubmitCombatAction: (encounterId: number, actionId: string, targetId: number | null,
     destinationLane?: "front" | "back" | null, slotLevel?: number | null) => Promise<void>;
-  onResolvePendingRoll: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
+  onResolvePendingRoll: (useInspiration?: boolean, manualRolls?: number[], portent?: number) => Promise<void>;
   onGenerateOpening: () => Promise<void>;
   onRetry: () => Promise<void>;
   onCancel: () => void;
@@ -329,6 +329,7 @@ export function PlayScreen({
               streaming={state.streaming}
               inspired={heroInspired(detail.characters)}
               luck={luckPoints(detail.characters.find((character) => character.role === "protagonist"))}
+              foreseen={portents(detail.characters.find((character) => character.role === "protagonist"))}
               onResolve={onResolvePendingRoll}
               onSetAside={() => setSetAsideRollId(state.pendingRoll?.id ?? null)}
             />
@@ -754,6 +755,7 @@ function RollPrompt({
   streaming,
   inspired,
   luck = 0,
+  foreseen = [],
   onResolve,
   onSetAside
 }: {
@@ -761,7 +763,8 @@ function RollPrompt({
   streaming: boolean;
   inspired: boolean;
   luck?: number;
-  onResolve: (useInspiration?: boolean, manualRolls?: number[]) => Promise<void>;
+  foreseen?: number[];
+  onResolve: (useInspiration?: boolean, manualRolls?: number[], portent?: number) => Promise<void>;
   onSetAside?: () => void;
 }) {
   const resuming = pendingRoll.status === "resolved";
@@ -815,6 +818,16 @@ function RollPrompt({
             <Sparkles size={18} aria-hidden="true" />
             {inspired ? "Roll with Inspiration (advantage)" : `Spend a luck point (${luck} left): advantage`}
           </button>
+        )}
+        {foreseen.length > 0 && !resuming && d20 && (
+          <div className="foreseen" role="group" aria-label="Portent">
+            <span>Or use what you foresaw:</span>
+            {foreseen.map((value, index) => (
+              <button key={index} type="button" className="secondary" onClick={() => void onResolve(false, undefined, value)} disabled={streaming}>
+                {value}
+              </button>
+            ))}
+          </div>
         )}
         {!resuming && count > 0 && count <= 10 && ownDice && (
           <div className="own-dice">

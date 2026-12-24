@@ -1,5 +1,5 @@
 """Creatures that fight on the party's side without a character sheet: a Beast Master's beast, a
-fey spirit answering a call.
+spirit answering a call.
 
 They are fighters like any other, marked with "creature" on their sheet. A beast acts only at its
 master's command (path_acts.py); a spirit takes turns of its own. Either is gone, for this fight at
@@ -9,6 +9,8 @@ least, when it reaches 0 HP.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from sqlmodel import Session
 
@@ -86,16 +88,64 @@ def bring_beast(
     )  # fmt: skip
 
 
-def call_fey(
-    session: Session, encounter: Encounter, character: Character, caller: Combatant, *,
-    slot: int = 3,
+@dataclass(frozen=True)
+class Spirit:
+    """A summoned creature, as its spell makes it from a slot of this level."""
+
+    name: str
+    slot: int
+    hp: Callable[[int], int]
+    ac: Callable[[int], int]
+    damage: Callable[[int], str]
+    kind: str  # what its blows deal
+    shoots: bool = False  # it strikes the back lane too, from there
+
+
+SPIRITS: dict[str, Spirit] = {
+    "fey_spirit": Spirit("Fey Spirit", 3, lambda slot: 30 + 10 * (slot - 3), lambda slot: 12 + slot,
+                         lambda slot: f"2d6+{3 + slot}", "psychic"),
+    "draconic_spirit": Spirit("Draconic Spirit", 5, lambda slot: 50 + 10 * (slot - 5),
+                              lambda slot: 14 + slot, lambda slot: f"1d6+{4 + slot}", "piercing"),
+    "aberrant_spirit": Spirit("Aberrant Spirit", 5, lambda slot: 40 + 10 * (slot - 4),
+                              lambda slot: 11 + slot, lambda slot: f"1d8+{3 + slot}", "psychic",
+                              True),
+    # An Illusionist's phantom has half the usual hit points.
+    "phantom_beast": Spirit("Phantom Beast", 3, lambda slot: (30 + 10 * (slot - 3)) // 2,
+                            lambda slot: 12 + slot, lambda slot: f"2d6+{3 + slot}", "psychic"),
+}  # fmt: skip
+
+
+def call_spirit(
+    session: Session, encounter: Encounter, character: Character, caller: Combatant, kind: str,
 ) -> Combatant:  # fmt: skip
-    """The fey spirit of Summon Fey, as the spell makes it at this level."""
-    return _join(
-        session, encounter, caller, name="Fey Spirit", hp=30 + 10 * (slot - 3),
-        most=30 + 10 * (slot - 3), ac=12 + slot, attack=spell_numbers(character)[0],
-        damage=f"2d6+{3 + slot}", sheet={"creature": "fey_spirit", "swings": slot // 2},
+    spirit = SPIRITS[kind]
+    slot = spirit.slot
+    ally = _join(
+        session, encounter, caller, name=spirit.name, hp=spirit.hp(slot), most=spirit.hp(slot),
+        ac=spirit.ac(slot), attack=spell_numbers(character)[0], damage=spirit.damage(slot),
+        sheet={
+            "creature": kind, "swings": slot // 2, "deals": spirit.kind,
+            **({"gear": {"shoots": True}} if spirit.shoots else {}),
+        },
     )  # fmt: skip
+    if spirit.shoots:
+        ally.lane = "back"
+    return ally
+
+
+def call_flumph(session: Session, encounter: Encounter, caller: Combatant) -> Combatant:
+    """A small friend from a surge of wild magic."""
+    return _join(
+        session, encounter, caller, name="Flumph", hp=7, most=7, ac=12, attack=4, damage="1d4+2",
+        sheet={"creature": "flumph", "swings": 1, "deals": "acid"},
+    )  # fmt: skip
+
+
+def call_fey(
+    session: Session, encounter: Encounter, character: Character, caller: Combatant
+) -> Combatant:
+    """The fey spirit of Summon Fey."""
+    return call_spirit(session, encounter, character, caller, "fey_spirit")
 
 
 def keep_beasts(session: Session, everyone: list[Combatant]) -> None:

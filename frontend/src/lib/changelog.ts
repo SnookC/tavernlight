@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.7.0",
+    title: "Paths of the spell",
+    items: [
+      "Bards, clerics, druids, sorcerers, warlocks and wizards now have four paths each too, by the 2024 rules, with features up to level 18.",
+      "Bards: Lore, Valor, Dance and Glamour. Clerics: Life, War, Light and Trickery. Druids: Moon, Land, Sea and Stars.",
+      "Sorcerers: Draconic, Wild Magic, Aberrant and Clockwork. Warlocks: Fiend, Archfey, Celestial and Great Old One. Wizards: Evoker, Abjurer, Diviner and Illusionist.",
+      "Wild Shape is new. Choose your beast on the Party sheet, 18 of them from a wolf to a mammoth. You keep your own HP and get temporary HP on top, and you fight with the beast's armour and attacks. You can change back as a bonus action.",
+      "Wild Magic surges for real: 25 things that can happen, from a flumph who wants to help to a turn as a potted plant.",
+      "Diviners wake with d20s already rolled. The dice window offers them in place of your own roll, and in a fight one can settle a foe's next save.",
+      "Sorcerers have sorcery points, which their paths spend. More uses for them come with the next update.",
+      "Dragon spirits, phantoms and something with too many eyes can join the fight, each with a place on the map.",
+      "Changed: paths from before keep their name and now work as the book says. A bard of Valor wears medium armour and carries a shield instead of having +2 AC, an abjurer's ward lasts from one fight to the next, a warlock of the Archfey steps through mist instead of frightening everyone.",
+      "Fixed: ogres, trolls and other big foes can be shoved, grabbed and knocked down. Only the truly huge can't."
+    ]
+  },
+  {
     version: "1.6.0",
     title: "Paths of the blade",
     items: [

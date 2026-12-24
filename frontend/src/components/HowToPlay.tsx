@@ -134,12 +134,15 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Paths",
     points: [
-      "Fighters, rogues, barbarians, monks, paladins and rangers choose from four paths each. Tick one to see everything it gives, at level 3 and later. The choice is for good.",
+      "Every class has four paths. Tick one to see everything it gives, at level 3 and later. The choice is for good.",
       "The Party sheet shows your path: what it does, what you have left of it today, and what's still to come.",
       "Its moves have a part of their own in the fight panel: a Battle Master's maneuvers, a paladin's Channel Divinity, a monk's Hand of Healing. Moves that cost no action say so.",
       "Much of a path works by itself: extra damage once a turn, parries and ripostes, a reaction that softens a blow. The fight log says when it does.",
       "Some paths leave something to choose: maneuvers, a hunter's prey, a beast master's beast. The game picks for you until you do.",
-      "Eldritch Knights and Arcane Tricksters cast wizard spells, chosen in the Spells list like any caster's."
+      "Eldritch Knights and Arcane Tricksters cast wizard spells, chosen in the Spells list like any caster's.",
+      "Wild Shape: choose your beast on the Party sheet. In its shape you have its armour and attacks, your own HP and some temporary HP on top. Hands and most spells have to wait; Back to Your Own Shape is a bonus action.",
+      "A Diviner wakes with d20s already rolled. The dice window offers them in place of your own roll, and in a fight you can spring the lowest on a foe's next save.",
+      "Wild Magic: a spell cast with a slot surges on a 20, or for certain after Tides of Chaos. Anything may happen."
     ]
   },
   {

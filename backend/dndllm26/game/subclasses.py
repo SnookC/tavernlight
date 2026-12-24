@@ -1,4 +1,4 @@
-"""Subclasses: at level 3 every hero takes a path, each with one feature the engine applies.
+"""Subclasses: at level 3 every hero takes a path. What each one gives is in paths.py.
 
 The first path listed for a class is the one companions take. The choice is stored in the
 character's resources as "subclass", so it travels with the hero into every fight.
@@ -13,7 +13,6 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
-from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.paths import PATHS
 from dndllm26.game.spells import SPELLS
 
@@ -33,21 +32,14 @@ SUBCLASSES: dict[str, dict[str, dict[str, Any]]] = {
     for klass, paths in PATHS.items()
 }
 
-# Actions a path unlocks on top of the class's own (warriors' moves are in path_moves.py).
-SUBCLASS_ACTIONS: dict[str, tuple[str, ...]] = {"archfey": ("fey_presence",)}
 # Paths that teach a skill leave it to be chosen from their list.
 PATH_SKILLS = {
     "battle_master": ("Acrobatics", "Animal Handling", "Athletics", "History", "Insight",
                       "Intimidation", "Perception", "Persuasion", "Survival"),
     "fey_wanderer": ("Deception", "Performance", "Persuasion"),
 }  # fmt: skip
+FREE_SKILLS = {"lore": 3}  # paths that teach skills of any kind
 PATH_KIT = {"assassin": ("disguise kit", "poisoner's kit")}
-EVOCATION_SPELLS = frozenset(
-    """fire_bolt ray_of_frost magic_missile burning_hands chromatic_orb witch_bolt scorching_ray
-    shatter fireball lightning_bolt ice_storm wall_of_fire vitriolic_sphere fire_shield arcane_hand
-    cone_of_cold chain_lightning freezing_sphere sunbeam delayed_blast_fireball prismatic_spray
-    sunburst meteor_swarm thunderwave""".split()
-)
 
 
 def subclass_name(key: str | None) -> str:
@@ -88,7 +80,15 @@ def _apply(character: Character, key: str) -> None:
         resources[SKILL_PICKS] = waiting + 1
         if not waiting:  # a free choice still open stays a free choice
             resources[POOL] = list(PATH_SKILLS[key])
+    if key in FREE_SKILLS and character.role == "protagonist":
+        from dndllm26.game.feats import POOL, SKILL_PICKS
+
+        resources[SKILL_PICKS] = int(resources.get(SKILL_PICKS, 0) or 0) + FREE_SKILLS[key]
+        resources.pop(POOL, None)
     character.resources_json = json.dumps(resources)
+    from dndllm26.game.portents import foresee
+
+    foresee(character)
     if key in PATH_KIT:
         pack = [str(entry) for entry in json.loads(character.inventory_json or "[]")]
         character.inventory_json = json.dumps(
@@ -139,27 +139,6 @@ def assign_companion_subclasses(session: Session, campaign_id: int) -> list[str]
 # --- Effects used by the fight engine -------------------------------------------------------
 
 
-def hit_bonus(
-    subclass: str | None,
-    *,
-    weapon: bool,
-    raging: bool,
-    round_number: int,
-    target_hurt: bool,
-    spell_id: str,
-    int_mod: int,
-    resources: dict[str, Any],
-    dice: RandomSource | None = None,
-) -> tuple[int, str]:
-    """Extra damage a caster's path adds to a hit, and a short note for the fight log ('' if
-    none). What warriors' paths do is in path_fights.py."""
-    if subclass == "war" and (weapon or spell_id == "sacred_flame"):
-        return roll_formula("1d6", random_source=dice).total, "War Priest"
-    if subclass == "evocation" and spell_id in EVOCATION_SPELLS and int_mod > 0:
-        return int_mod, "Evocation"
-    return 0, ""
-
-
 def crit_threshold(subclass: str | None, level: int = 3) -> int:
     """What a weapon attack has to show on the die for a critical hit."""
     return (18 if level >= 15 else 19) if subclass == "champion" else 20
@@ -171,15 +150,3 @@ def heal_bonus(subclass: str | None, spell_id: str, slot: int = 1) -> int:
     if subclass != "life" or spell is None or spell.does != "heal":
         return 0
     return 2 + max(1, slot)
-
-
-def fight_armor_bonus(subclass: str | None) -> int:
-    return 2 if subclass in {"valor", "draconic"} else 0
-
-
-def ward_hp(subclass: str | None, level: int, int_mod: int) -> int:
-    return max(1, level + int_mod) if subclass == "abjuration" else 0
-
-
-def wild_shape_hp(subclass: str | None, hp: int) -> int:
-    return hp * 3 // 2 if subclass == "moon" else hp

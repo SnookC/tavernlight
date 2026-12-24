@@ -125,6 +125,10 @@ export const MONSTER_ART: Record<string, TokenArt> = {
   lich: ["crowned-skull", "#c39bff", "m"],
   hawk: ["eagle-head", "#9aa6bd", "s"],
   fey_spirit: ["fairy", "#c39bff", "s"],
+  draconic_spirit: ["dragon-head", "#f0cf65", "l"],
+  aberrant_spirit: ["floating-tentacles", "#c39bff", "m"],
+  phantom_beast: ["beast-eye", "#7fb2ff", "l"],
+  flumph: ["jellyfish", "#e8ecf5", "s"],
 };
 
 export const CLASS_ART: Record<string, TokenArt> = {
