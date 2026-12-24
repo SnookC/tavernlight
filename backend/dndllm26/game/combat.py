@@ -1025,8 +1025,8 @@ def _ambush(session: Session, campaign_id: int, encounter: Encounter, rng: Rando
         who = ", ".join(caught)
         return (
             f"Ambush! The foes' Stealth {stealth} beats {who}'s passive Perception: "
-            f"{who} {'is' if len(caught) == 1 else 'are'} surprised and rolls initiative with "
-            "disadvantage."
+            f"{who} {'is surprised and rolls' if len(caught) == 1 else 'are surprised and roll'} "
+            "initiative with disadvantage."
         )
     return f"The foes try an ambush (Stealth {stealth}), but the party spots them in time."
 
