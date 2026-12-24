@@ -79,8 +79,10 @@ def test_a_cleric_companion_blesses_the_party_in_round_one(engine) -> None:
         party = [c for c in fighters if c.side == "party"]
         assert all("blessed" in json.loads(c.conditions_json) for c in party)
         assert json.loads(me.resources_json)["concentrating"]["label"] == "Bless"
-        # Not again while it holds.
-        assert companion_tactics(session, encounter, me, fighters, []) is False
+        # Not again while it holds: a cantrip instead.
+        slots = json.loads(me.resources_json)["spell_slots"]
+        companion_tactics(session, encounter, me, fighters, [])
+        assert json.loads(me.resources_json)["spell_slots"] == slots
 
 
 def test_a_wizard_companion_opens_on_a_crowd_with_fireball(engine) -> None:
@@ -92,8 +94,9 @@ def test_a_wizard_companion_opens_on_a_crowd_with_fireball(engine) -> None:
         assert companion_tactics(session, encounter, me, fighters, events) is True
         assert any("Fireball" in e for e in events)
         assert json.loads(me.resources_json)["spell_slots"]["3"] == 1
-        # Once a fight is enough.
-        assert companion_tactics(session, encounter, me, fighters, []) is False
+        # Once a fight is enough: cantrips from here on.
+        companion_tactics(session, encounter, me, fighters, [])
+        assert json.loads(me.resources_json)["spell_slots"]["3"] == 1
 
 
 def test_paladins_smite_only_big_foes() -> None:
@@ -145,17 +148,19 @@ def test_a_wizard_companion_spends_a_slot_on_a_big_foe_once_a_fight(engine) -> N
         foe = _big_foe(fighters)
         events: list[str] = []
         assert companion_tactics(session, encounter, me, fighters, events) is True
-        assert any("Scorching Ray" in e for e in events), events
         # A spell attack can still miss (a natural 1); either way the slot is spent.
         assert foe.current_hp < 60 or any("misses" in e for e in events), events
-        assert json.loads(me.resources_json)["spell_slots"]["2"] == 2
-        assert companion_tactics(session, encounter, me, fighters, []) is False
+        slots = json.loads(me.resources_json)["spell_slots"]
+        assert sum(slots.values()) == 4 + 3 + 2 - 1
+        companion_tactics(session, encounter, me, fighters, [])
+        assert json.loads(me.resources_json)["spell_slots"] == slots
 
 
 def test_small_foes_get_cantrips_and_low_casters_use_what_they_have(engine) -> None:
     with Session(engine) as session:
         encounter, me, fighters = _party_with(session, "Wizard", 5)
-        assert companion_tactics(session, encounter, me, fighters, []) is False  # a bandit
+        companion_tactics(session, encounter, me, fighters, [])  # a bandit isn't worth a slot
+        assert sum(json.loads(me.resources_json)["spell_slots"].values()) == 4 + 3 + 2
     with Session(engine) as session:
         encounter, me, fighters = _party_with(session, "Cleric", 1)
         _big_foe(fighters)
@@ -176,4 +181,5 @@ def test_a_companion_told_to_hold_magic_spends_no_slot_on_a_big_foe(engine) -> N
         ally.resources_json = json.dumps(resources)
         session.add(ally)
         session.commit()
-        assert companion_tactics(session, encounter, me, fighters, []) is False
+        companion_tactics(session, encounter, me, fighters, [])
+        assert sum(json.loads(me.resources_json)["spell_slots"].values()) == 4 + 3 + 2

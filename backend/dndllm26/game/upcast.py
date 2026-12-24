@@ -9,28 +9,11 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from dndllm26.game.spells import SPELLS
+
 UPCAST: dict[str, str] = {
-    "magic_missile": "1d4+1",
-    "divine_smite": "1d8",
-    "cure_wounds": "1d8",
-    "healing_word": "1d4",
-    "mass_cure_wounds": "1d8",
-    "burning_hands": "1d6",
-    "thunderwave": "1d8",
-    "guiding_bolt": "1d6",
-    "dissonant_whispers": "1d6",
-    "hail_of_thorns": "1d10",
-    "scorching_ray": "2d6",
-    "shatter": "1d8",
-    "moonbeam": "1d10",
-    "fireball": "1d6",
-    "lightning_bolt": "1d6",
-    "call_lightning": "1d10",
-    "spirit_guardians": "1d8",
-    "ice_storm": "1d8",
-    "cone_of_cold": "1d8",
+    key: spell.up for key, spell in SPELLS.items() if spell.up and not spell.up.startswith("=")
 }
-SLEEP_PER_LEVEL = 2  # Sleep's pool grows by 2d8 per extra level
 _TERM = re.compile(r"([+-]?)\s*(\d+)(?:d(\d+))?")
 
 

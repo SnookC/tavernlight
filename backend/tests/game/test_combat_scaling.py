@@ -10,14 +10,9 @@ from dndllm26.game.combat import attack_damage_formula, natural_d20
 @pytest.mark.parametrize(
     ("action", "level", "expected"),
     [
-        ("fire_bolt", 4, "1d10"),
-        ("fire_bolt", 5, "2d10"),
-        ("sacred_flame", 7, "2d8"),
-        ("vicious_mockery", 5, "2d4"),
         ("sneak_attack", 1, "3d6"),  # on top of the 2d6 base given here
         ("sneak_attack", 5, "5d6"),
         ("sneak_attack", 9, "7d6"),
-        ("magic_missile", 9, "3d4+3"),
     ],
 )
 def test_damage_dice_scale_with_level(action: str, level: int, expected: str) -> None:

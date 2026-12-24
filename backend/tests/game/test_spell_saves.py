@@ -12,25 +12,22 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Combatant
 from dndllm26.game import combat
-from dndllm26.game.catalog import COMBAT_ACTIONS
-from dndllm26.game.combat import HALF_ON_SAVE
+from dndllm26.game.spells import SPELLS
 from tests.game.test_barbarian_paladin import _fight
 from tests.game.test_bonus_actions import _act
 
 
 def test_the_book_save_spells_are_listed() -> None:
+    halved = {key for key, spell in SPELLS.items() if spell.does == "save" and spell.half}
     assert {"fireball", "cone_of_cold", "lightning_bolt", "meteor_swarm", "finger_of_death",
-            "moonbeam", "spirit_guardians", "breath_weapon"} <= HALF_ON_SAVE  # fmt: skip
-    assert "magic_missile" not in HALF_ON_SAVE
-    assert all(
-        COMBAT_ACTIONS[key]["kind"] in {"area_damage", "auto_damage"} for key in HALF_ON_SAVE
-    )
+            "moonbeam", "spirit_guardians"} <= halved  # fmt: skip
+    assert not {"magic_missile", "disintegrate", "sacred_flame"} & halved
 
 
 def _blast(engine, monkeypatch, saved: bool, spell: str, klass: str, level: int):
-    from dndllm26.game import bosses
+    from dndllm26.game import spell_effects
 
-    monkeypatch.setattr(bosses, "_foe_save_roll", lambda *a, **k: 99 if saved else -99)
+    monkeypatch.setattr(spell_effects, "_foe_save_roll", lambda *a, **k: 99 if saved else -99)
     with Session(engine) as session:
         encounter, _hero = _fight(session, klass, level=level)
         foes = [
@@ -65,19 +62,11 @@ def test_magic_missile_never_halves(engine, monkeypatch) -> None:
     assert full == same
 
 
-def test_sacred_flame_and_vicious_mockery_are_saves_not_attack_rolls() -> None:
-    from dndllm26.game.combat import SAVE_NEGATES
-
-    for key in ("sacred_flame", "vicious_mockery"):
-        assert COMBAT_ACTIONS[key]["kind"] == "auto_damage"
-        assert key in SAVE_NEGATES
-
-
 def test_a_saved_sacred_flame_does_nothing(engine, monkeypatch) -> None:
     hit, _ = _blast(engine, monkeypatch, False, "sacred_flame", "Cleric", 5)
     missed, events = _blast(engine, monkeypatch, True, "sacred_flame", "Cleric", 5)
     assert hit > 0 and missed == 0, events
-    assert any("dodges" in e for e in events), events
+    assert any("gets clear" in e for e in events), events
 
 
 def test_sacred_flame_still_grows_at_level_five(engine) -> None:
@@ -95,10 +84,10 @@ def test_sacred_flame_still_grows_at_level_five(engine) -> None:
 
 def test_vicious_mockery_hinders_only_on_a_failed_save(engine, monkeypatch) -> None:
     for saved in (False, True):
-        from dndllm26.game import bosses
+        from dndllm26.game import spell_effects
 
         monkeypatch.setattr(
-            bosses, "_foe_save_roll", lambda *a, saved=saved, **k: 99 if saved else -99
+            spell_effects, "_foe_save_roll", lambda *a, saved=saved, **k: 99 if saved else -99
         )
         with Session(engine) as session:
             encounter, _hero = _fight(session, "Bard", level=3)

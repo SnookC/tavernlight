@@ -190,7 +190,10 @@ def proficient_with(character: Character, name: str) -> bool:
         return name in FINESSE or name in LIGHT or name == "hand crossbow"
     if klass == "Monk":
         return name in LIGHT
-    return True  # casters aim weapon attacks with their spellcasting, as before
+    from dndllm26.game.subclasses import subclass_of
+
+    # Other casters know simple weapons; clerics of war and bards of valor learn the rest.
+    return subclass_of(character.resources_json) in {"war", "valor"}
 
 
 def weapon_ability(character: Character, weapon: str | None = None) -> str:

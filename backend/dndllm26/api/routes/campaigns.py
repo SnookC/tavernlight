@@ -8,7 +8,10 @@ from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import (
+    CopyScrollRequest,
+    ReactionRequest,
     SkillPickRequest,
+    SpellChoiceRequest,
     AttuneRequest,
     MarketRequest,
     CampaignCreate,
@@ -63,6 +66,7 @@ from dndllm26.game.campaigns import (
 )
 from dndllm26.game.field_healing import field_heal, heal_options
 from dndllm26.game.feats import pick_skill, take_feat
+from dndllm26.game.spell_lists import copy_scroll, set_reaction, set_spells
 from dndllm26.game.fighting_styles import choose_style
 from dndllm26.game.weapons import wield
 from dndllm26.game.revivify import revivify, revivify_options
@@ -413,6 +417,49 @@ def feat(
     """Take a feat instead of the waiting ability increase."""
     character = take_feat(session, campaign_id, character_id, payload.feat, payload.ability)
     return {"character_id": character.id, "feat": payload.feat}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/spells")
+def choose_spells(
+    campaign_id: int,
+    character_id: int,
+    payload: SpellChoiceRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Choose the spells a caster has ready: cantrips, prepared spells, a wizard's new pages."""
+    character = set_spells(
+        session,
+        campaign_id,
+        character_id,
+        prepared=payload.prepared,
+        cantrips=payload.cantrips,
+        book=payload.book,
+        arcana=payload.arcana,
+    )
+    return {"character_id": character.id}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/reaction")
+def hold_reaction(
+    campaign_id: int,
+    character_id: int,
+    payload: ReactionRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Let Shield, Counterspell or Hellish Rebuke go off by itself, or hold it back."""
+    character = set_reaction(session, campaign_id, character_id, payload.spell, payload.on)
+    return {"character_id": character.id}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/copy-scroll")
+def copy_scroll_route(
+    campaign_id: int,
+    character_id: int,
+    payload: CopyScrollRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """A wizard copies a scroll into the spellbook."""
+    return {"message": copy_scroll(session, campaign_id, character_id, payload.spell)}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/skill")

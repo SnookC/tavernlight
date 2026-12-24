@@ -168,6 +168,22 @@ class FeatRequest(BaseModel):
     ability: str = Field(default="", max_length=20)
 
 
+class SpellChoiceRequest(BaseModel):
+    prepared: list[str] | None = Field(default=None, max_length=30)
+    cantrips: list[str] | None = Field(default=None, max_length=10)
+    book: list[str] | None = Field(default=None, max_length=60)
+    arcana: list[str] | None = Field(default=None, max_length=4)
+
+
+class ReactionRequest(BaseModel):
+    spell: str = Field(min_length=1, max_length=40)
+    on: bool = True
+
+
+class CopyScrollRequest(BaseModel):
+    spell: str = Field(min_length=1, max_length=40)
+
+
 class SkillPickRequest(BaseModel):
     skill: str = Field(min_length=1, max_length=40)
     expertise: bool = False
@@ -461,6 +477,7 @@ class CampaignDetailOut(BaseModel):
     magic_ac: dict[str, int] = {}
     magic: dict[str, dict[str, object]] = {}
     feat_choices: dict[str, dict[str, object]] = {}
+    spellcasting: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
     adventure: dict[str, str] | None = None

@@ -13,24 +13,13 @@ import re
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import COMBAT_ACTIONS, normalise_resources
 from dndllm26.game.inventory import parse_entry
+from dndllm26.game.spells import SPELLS
 
-# Spells that can turn up on scrolls (no weapon-based or self-centred class spells).
-SCROLLS: tuple[str, ...] = (
-    "magic_missile",
-    "cure_wounds",
-    "healing_word",
-    "guiding_bolt",
-    "burning_hands",
-    "thunderwave",
-    "sleep",
-    "shield",
-    "scorching_ray",
-    "web",
-    "hold_person",
-    "shatter",
-    "fireball",
-    "lightning_bolt",
-    "hypnotic_pattern",
+# Every spell can be on a scroll, save those that ride on a weapon and those cast in a blink.
+SCROLLS: tuple[str, ...] = tuple(
+    key
+    for key, spell in SPELLS.items()
+    if spell.level and spell.does != "smite" and (not spell.reaction or key == "shield")
 )
 PREFIX = "scroll_"
 SCROLL_CARRIERS = frozenset({"mage", "priest", "cultist"})

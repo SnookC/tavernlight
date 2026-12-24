@@ -171,6 +171,19 @@ def _restore_sample_armour(session: Session, campaign_id: int) -> bool:
     return True
 
 
+def _settle_actions(character: Character) -> bool:
+    """Older saves kept the class's old spell list among its actions. True if that changed."""
+    from dndllm26.game.catalog import CLASSES
+
+    sheet = json.loads(character.resources_json or "{}")
+    features = list(CLASSES.get(character.character_class, {}).get("actions", []))
+    if "class_actions" not in sheet or sheet["class_actions"] == features:
+        return False
+    sheet["class_actions"] = features
+    character.resources_json = json.dumps(sheet)
+    return True
+
+
 def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True) -> None:
     """Keep each hero's AC in step with what they carry (bought, found, given away)."""
     from dndllm26.game.combat import active_encounter
@@ -179,7 +192,7 @@ def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True)
     quiet = active_encounter(session, campaign_id) is None
     for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
         fresh = quiet and settle_origins(character)
-        if fresh | settle(character) | settle_hit_points(character):
+        if fresh | settle(character) | settle_hit_points(character) | _settle_actions(character):
             session.add(character)
             changed = True
             if commit and fresh and (news := origin_news(character)):

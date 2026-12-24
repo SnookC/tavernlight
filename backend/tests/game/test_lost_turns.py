@@ -10,6 +10,7 @@ from sqlmodel import Session
 
 from dndllm26.db.models import PendingRoll
 from dndllm26.game import combat
+from dndllm26.game.spell_states import hold
 from dndllm26.game.combat import _run_automatic_turns, prepare_combat_action
 from dndllm26.game.play import prepare_roll_resolution
 from tests.game.test_magic_in_fights import Fixed, begin, foe, held, me
@@ -98,7 +99,8 @@ def test_a_webbed_foe_tears_free_or_fights_on(engine) -> None:
     with Session(engine) as session:
         encounter, _who = begin(session, ["ogre"], "longsword")
         ogre = foe(session, encounter)
-        _state(session, ogre, "restrained", web_dc=13)
+        _state(session, ogre, "restrained")
+        hold(ogre, "restrained", dc=13, lasts="tear", label="Web")
         assert combat.webbed_turn(ogre, [], dice=Rolls(2)) is False  # fights where it stands
         events: list[str] = []
         assert combat.webbed_turn(ogre, events, dice=Rolls(1, 3)) is True

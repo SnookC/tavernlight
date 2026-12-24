@@ -69,16 +69,17 @@ def test_flurry_is_two_martial_arts_strikes_and_a_bonus_action() -> None:
     assert flurry_formula(3, -1) == "2d6"
 
 
-def test_divine_smite_rides_on_the_weapon_and_burns_undead() -> None:
-    from dndllm26.game.combat import smite_formula
-    from dndllm26.game.upcast import UPCAST
+def test_divine_smite_burns_the_undead_more() -> None:
+    from dndllm26.game.spell_effects import smite_dice
 
-    assert (
-        smite_formula("1d8+3", undead=False) == "1d8+2d8+3"
-        or smite_formula("1d8+3", undead=False) == "3d8+3"
-    )
-    assert smite_formula("2d6+3", undead=True) == "2d6+3d8+3"
-    assert "divine_smite" in UPCAST
+    def foe(key: str) -> Combatant:
+        return Combatant(
+            encounter_id=1, name=key, side="enemy", max_hp=9, current_hp=9, armor_class=10,
+            resources_json=json.dumps({"enemy_key": key}),
+        )  # fmt: skip
+
+    assert smite_dice("divine_smite", foe("bandit"), 0) == "2d8"
+    assert smite_dice("divine_smite", foe("zombie"), 1) == "4d8"
 
 
 def test_rage_grows_at_nine_and_the_shield_spell_gives_five() -> None:

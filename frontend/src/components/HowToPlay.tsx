@@ -60,14 +60,12 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight blind: disadvantage on their attacks, and foes who see in the dark have advantage on them.",
       "Ancestry counts. Halflings are Lucky: a natural 1 on your d20 is rolled again. A half-orc knocked to 0 HP stays up on 1 instead, once a long rest (Relentless Endurance). Tieflings take half damage from fire, dwarves from poison. Dragonborn have a Breath Weapon in fights (1d10 at every foe, growing at levels 5 and 11), as many times as their proficiency bonus between long rests. Elves, dwarves, half-elves, half-orcs, gnomes and tieflings see in the dark.",
       "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard: they roll initiative with disadvantage, and you start the fight unseen, with advantage on your first attack.",
-      "A Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball with Counterspell, spending a 3rd-level slot.",
       "From level 2 a Rogue can Hide (a Stealth roll against 15). While hidden, foes go for someone else and your next attack has advantage.",
       "On a keyboard, press 1 to 9 to pick a fight action (the number shows on each button).",
       "Your Weapon Attack uses your chosen weapon: its damage (a greataxe 1d12, a dagger 1d4) plus your Strength or Dexterity bonus. Carrying more than one? Pick with Fights with under Inventory on the Party tab, between fights. A versatile weapon (longsword, spear, quarterstaff...) does more damage in two hands, when you carry no shield. Bows use your Dexterity, finesse weapons like a dagger or rapier the better of Strength and Dexterity, other melee weapons Strength.",
       "Your AC comes from the armour you carry: light armour adds your Dexterity, medium up to +2, heavy none, and a shield adds 2, if your class is trained in it. With none, it's 10 + Dexterity (barbarians add Constitution, monks Wisdom). Heavy armour, and padded, scale or half plate, is noisy: disadvantage on Stealth.",
       "Between fights you can hand things to each other (a potion for the healer, coin for a friend) or leave junk behind, with Give or leave behind under Inventory.",
       "Fighters, barbarians, paladins, rangers and rogues (companions too) know their weapon's mastery. A longsword saps the foe (disadvantage on its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
-      "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
       "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
       "The battle map shows your party on the left and your foes on the right, back lanes at the edges. Click a token to target it. Rings show how hurt everyone is: exactly for your party, roughly for foes.",
@@ -82,8 +80,6 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Stepping back from the front line to the back gives a foe in the front line a parting swing at you. A rogue's Cunning Action and Misty Step slip away without it.",
       "Carrying a healing potion? Drink it mid-fight for 2d4+2 HP (stronger ones give more). Other potions work too: giant strength, heroism, speed and the rest, each a bonus action.",
       "Acid, alchemist's fire and holy water are thrown at one foe, who makes a Dexterity save to jump clear. Alchemist's fire keeps burning. Holy water only hurts fiends and the undead.",
-      "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too.",
-      "Lasting spells such as Bless, Hex, Hunter's Mark and Web need concentration. You hold one at a time, a hard hit may break it (a Constitution save), and dropping to 0 HP ends it. The fight panel shows what each hero is holding.",
       "Win and you search the fallen. People carry coin and now and then a potion of healing; beasts and the mindless dead carry nothing. Foes who ran took their purses with them."
     ]
   },
@@ -97,6 +93,19 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Wands and staffs cast from their own charges, with their own save DC. Some charges come back each long rest. Use the very last one and there's a small chance the wand crumbles.",
       "A potion's effect lasts until your next rest or until the time of day changes.",
       "Everyday magic (a bag of holding, an immovable rod, boots of levitation) works in the story: tell the GM how you use it."
+    ]
+  },
+  {
+    title: "Spells",
+    points: [
+      "There are 175 spells. A caster has a set number ready, and the Party sheet's Spells list shows them. Tick another and it takes an open place, or pushes out one the game had filled in for you.",
+      "Clerics, druids and wizards choose afresh after each long rest. Paladins and rangers swap one spell then. Bards, sorcerers and warlocks swap one with each new level.",
+      "Wizards prepare from their spellbook: six spells, two more with each level, and any they copy from scrolls (50 gp for each spell level, and an Arcana check).",
+      "In a fight, spells have a part of their own with a tab for each level. A Cast at picker casts one from a higher slot, which makes it stronger. You can spend one slot a turn.",
+      "Concentration: Bless, Web, Hold Person and many more last only while you hold them, one at a time. A hard hit may break it, and dropping to 0 HP does. The fight panel shows what each hero is holding.",
+      "Some spells strike again. A Flaming Sphere, a Spiritual Weapon or Call Lightning gets a button of its own on later turns, with no slot.",
+      "Shield and Counterspell go off by themselves when they help. Switch them off, or Hellish Rebuke on, under Reactions in the Spells list.",
+      "Found a spell scroll? A spellcaster who can cast spells of its level can read it in a fight to cast the spell once without a slot. Healing scrolls work in Patch up too."
     ]
   },
   {

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dndllm26.game.catalog import COMBAT_ACTIONS
-from dndllm26.game.spellcasting import CANTRIPS
+from dndllm26.game.flasks import FLASKS
+from dndllm26.game.spells import CLASS_LETTERS, SPELLS, again_action
 
 _ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
 _CONDITIONS = {
@@ -24,17 +25,10 @@ _CONDITIONS = {
 }
 _NOTES = {
     "reckless_attack": " Rolled with advantage, but foes have advantage against you until your next turn.",
-    "hypnotic_pattern": " Each foe may shake it off with a save; a hit wakes it.",
     "fey_presence": " Recharges on a short rest.",
     "action_surge": " Costs nothing itself: you then take two actions this turn.",
     "move_lane": " Stepping back out of the front line lets a foe there take a parting swing.",
     "cunning_action": " Slips away without drawing a parting swing.",
-    "sleep": " Only works on a foe with about 22 HP or less left (5d8). It sleeps until it is hurt or a friend shakes it awake, and a blow struck up close at a sleeper is a critical hit.",
-    "web": " The foe may jump clear with a save. Once stuck, it can spend its turn tearing free.",
-    "confusion": " Each foe rolls a d10 on its turn: 1 to 6 it does nothing, 7 or 8 it swings at whoever is nearest. A save each turn clears its head.",
-    "faerie_fire": " Each foe may dodge it with a save.",
-    "hold_person": " People only (not beasts or monsters); a held foe loses its turns, is hit "
-    "with advantage (and critically up close), and tries to break free each turn.",
     "wild_shape": " A wolf, then a black bear from level 4 and a brown bear from level 8.",
 }
 _TARGETS = {
@@ -46,22 +40,32 @@ _TARGETS = {
 }
 
 
-def _save_negates() -> frozenset[str]:
-    from dndllm26.game.combat import SAVE_NEGATES
+def describe_spell(key: str) -> str:
+    """A spell in plain words: its level, what it does, its numbers and who can learn it."""
+    from dndllm26.game.spell_effects import spell_line
 
-    return SAVE_NEGATES
-
-
-def _half_on_save() -> frozenset[str]:
-    from dndllm26.game.combat import HALF_ON_SAVE
-
-    return HALF_ON_SAVE
+    spell = SPELLS[key]
+    rank = (
+        "Cantrip"
+        if not spell.level
+        else f"{_ORDINAL.get(spell.level, f'{spell.level}th')}-level spell"
+    )
+    speed = " · bonus action" if spell.bonus else " · reaction" if spell.reaction else ""
+    grows = ""
+    if spell.up or spell.more:
+        grows = " Stronger from a higher slot."
+    elif not spell.level and spell.dice:
+        grows = " Stronger at levels 5, 11 and 17."
+    lists = ", ".join(name for name, letter in CLASS_LETTERS.items() if letter in spell.classes)
+    return f"{rank}{speed}. {spell_line(key, 1)}.{grows} ({lists})"
 
 
 def describe_action(key: str) -> str:
     entry = COMBAT_ACTIONS.get(key)
     if entry is None:
         return ""
+    if key in SPELLS or again_action(key):
+        return describe_spell(again_action(key) or key)
     kind = entry["kind"]
     target = _TARGETS.get(str(entry.get("target")), "")
     reach = " at any range" if entry.get("range") == "any" else ""
@@ -70,9 +74,8 @@ def describe_action(key: str) -> str:
         if entry.get("condition"):
             state = _CONDITIONS.get(str(entry["condition"]), str(entry["condition"]))
             effect = effect.rstrip(".") + f", and the target is {state}."
-    elif kind == "auto_damage" and key in _save_negates():
-        ability = "Wisdom" if key == "vicious_mockery" else "Dexterity"
-        effect = f"{target.capitalize()}{reach} makes a {ability} save or takes {entry['damage']} damage."
+    elif kind == "auto_damage" and key in FLASKS:
+        effect = f"{target.capitalize()}{reach} makes a Dexterity save or takes {entry['damage']} damage."
         if entry.get("condition"):
             state = _CONDITIONS.get(str(entry["condition"]), str(entry["condition"]))
             effect = effect.rstrip(".") + f" and is {state}."
@@ -105,19 +108,9 @@ def describe_action(key: str) -> str:
         effect = "At 0 HP: roll to cling to life."
     else:
         effect = str(entry.get("label", key))
-    if key in _half_on_save():
+    if key == "breath_weapon":
         effect = effect.rstrip(".") + " (a foe that makes its save takes half)."
-    level = int(entry.get("spell_level") or 0)
-    prefix = (
-        "Cantrip. "
-        if key in CANTRIPS
-        else f"{_ORDINAL.get(level, f'{level}th')}-level spell"
-        + (f" (from level {entry['min_level']})" if int(entry.get("min_level") or 1) > 1 else "")
-        + ". "
-        if level
-        else ""
-    )
-    if not level and int(entry.get("min_level") or 1) > 1:
+    if int(entry.get("min_level") or 1) > 1:
         effect = effect.rstrip(".") + f" (from level {entry['min_level']})."
     from dndllm26.game.catalog import USES_BY_LEVEL
 
@@ -131,11 +124,6 @@ def describe_action(key: str) -> str:
         f" {first} use{'s' if first > 1 else ''} per rest{shared}"
         + (", more as you level." if grows else ".")
         if entry.get("uses")
-        else ""
-    )
-    scaling = (
-        " Two damage dice from level 5."
-        if key in CANTRIPS and kind in {"attack", "auto_damage"}
         else ""
     )
     if key == "shove":
@@ -218,8 +206,7 @@ def describe_action(key: str) -> str:
             "A Sneak Attack that trades 1d6 of the sneak damage for a trick: "
             f"{trade}. Needs the same opening as a Sneak Attack."
         )
-    scaling += _NOTES.get(key, "")
-    return f"{prefix}{effect}{uses}{scaling}"
+    return f"{effect}{uses}{_NOTES.get(key, '')}"
 
 
 def all_action_help() -> dict[str, dict[str, str]]:

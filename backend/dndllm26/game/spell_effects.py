@@ -1,0 +1,948 @@
+"""Casting a spell in a fight, for the hero and for companions alike.
+
+`cast` works out one spell from its line in spells.py: attack rolls, saves, damage, healing, wards
+and the states it leaves behind. Spells that go on (a sphere of fire, guardian spirits, a cloud)
+are kept on the caster under STANDING, so that later turns can strike with them again.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+
+from sqlmodel import Session
+
+from dndllm26.db.models import Character, Combatant, Encounter
+from dndllm26.game.bosses import _foe_save_roll, legendary_resistance
+from dndllm26.game.damage_types import temper
+from dndllm26.game.dice import RollResult, roll_formula
+from dndllm26.game.edges import conditions_of, helpless_hit, roll_swing, swing_edges
+from dndllm26.game.elixirs import TEMP_HP
+from dndllm26.game.enchantments import dice_only
+from dndllm26.game.monsters import immune_to, kind_of, resists, weak_to
+from dndllm26.game.spell_states import (
+    CASTERS,
+    IMAGES,
+    KEEN,
+    OUTSIDERS,
+    WORSENS,
+    add_state,
+    attack_shift,
+    away,
+    defense,
+    drop_state,
+    hold,
+    holds,
+    immune_to_state,
+    key_of,
+    sheet_of,
+    strike,
+    write,
+)
+from dndllm26.game.spells import HAND_SPELLS, SPELLS, Spell, cantrip_steps
+from dndllm26.game.upcast import merge_dice
+
+Roller = Callable[..., RollResult]
+STANDING = "standing"
+STUCK = frozenset({"restrained", "paralyzed", "sleeping", "drowsy", "stunned_long", "petrifying"})
+# The most hit points a foe may have left for the words that need no save.
+STUN_HP, KILL_HP = 150, 100
+NO_REPEAT_UP = frozenset({"witch_bolt"})  # a higher slot only strengthens the first blow
+
+
+@dataclass
+class Casting:
+    """One spell being cast: who by, with what numbers, and where the story is told."""
+
+    session: Session
+    encounter: Encounter
+    caster: Combatant
+    character: Character | None
+    everyone: list[Combatant]
+    key: str
+    events: list[str]
+    extra: int = 0  # slot levels above the spell's own
+    dc: int = 10
+    attack: int = 0
+    mod: int = 0
+    level: int = 1
+    roll: Roller = roll_formula
+    acted: set[int] = field(default_factory=set)  # foes who have had their turn this round
+    again: bool = False
+    steady: bool = False  # a foe up close doesn't spoil the aim
+
+    @property
+    def spell(self) -> Spell:
+        return SPELLS[self.key]
+
+
+def fits(key: str, foe: Combatant) -> bool:
+    """Whether the spell can work on this foe at all."""
+    from dndllm26.game.combat import _PEOPLE
+
+    only = SPELLS[key].only
+    kind, name = kind_of(key_of(foe)), key_of(foe)
+    if only == "people":
+        return name in _PEOPLE
+    if only == "living":
+        return kind != "undead"
+    if only == "armed":
+        return name in _PEOPLE or name in {"skeleton", "wight"} or kind in {"giant", "construct"}
+    if only == "caster":
+        return name in CASTERS
+    return True
+
+
+# --- Dice -------------------------------------------------------------------------------------
+
+
+def _more(dice: str, extra: str, times: int) -> str:
+    if not extra or times <= 0:
+        return dice
+    if dice.startswith("="):
+        return f"={int(dice[1:]) + int(extra.lstrip('=')) * times}"
+    if extra.startswith("="):
+        return merge_dice(dice, extra[1:] if times == 1 else str(int(extra[1:]) * times))
+    for _ in range(times):
+        dice = merge_dice(dice, extra) if dice else extra
+    return dice
+
+
+def spell_dice(key: str, level: int, extra: int = 0, mod: int = 0, *, again: bool = False) -> str:
+    """The dice a casting rolls, with the slot, the hero's level and their ability counted."""
+    spell = SPELLS[key]
+    dice = spell.again_dice if again else spell.dice
+    if spell.level == 0 and spell.does != "smite" and key != "eldritch_blast" and dice:
+        count, _d, rest = dice.partition("d")
+        dice = f"{int(count or 1) * cantrip_steps(level)}d{rest}"
+    if not (again and key in NO_REPEAT_UP):
+        dice = _more(dice, spell.up, extra)
+    if spell.mod and mod and dice and not dice.startswith("="):
+        dice = merge_dice(dice, f"{mod:+d}".lstrip("+")) if mod > 0 else f"{dice}{mod:+d}"
+    return dice
+
+
+def ray_count(key: str, level: int, extra: int) -> int:
+    spell = SPELLS[key]
+    if key == "eldritch_blast":
+        return cantrip_steps(level)
+    return spell.rays + (spell.more * extra if spell.rays > 1 else 0)
+
+
+def reach_count(key: str, extra: int) -> int:
+    """How many the spell can take in."""
+    spell = SPELLS[key]
+    return spell.catches + spell.more * extra
+
+
+def best_type(key: str, foe: Combatant, session: Session | None = None) -> tuple[str, ...]:
+    """The element a caster would pick: what the foe is weak to, never what it shrugs off. They
+    only know that of a foe they've studied; otherwise it's thunder, which few things resist."""
+    spell = SPELLS[key]
+    if not spell.choose:
+        return spell.types
+    name = key_of(foe)
+    if not sheet_of(foe).get("studied"):
+        return ("thunder",)
+    weak = [kind for kind in spell.types if kind in weak_to(name)]
+    fair = [kind for kind in spell.types if kind not in (*immune_to(name), *resists(name))]
+    return ((weak or fair or list(spell.types))[0],)
+
+
+def spell_line(key: str, level: int, extra: int = 0, mod: int = 0, *, again: bool = False) -> str:
+    """The small print on a spell's button: dice, save, reach and whether it must be held."""
+    spell = SPELLS[key]
+    dice = spell_dice(key, level, extra, mod, again=again).lstrip("=")
+    bits = [spell.text.rstrip(".")] if not again else []
+    kinds = "any element" if spell.choose else " and ".join(spell.types)
+    if dice:
+        if spell.does == "heal":
+            bits.append(f"{dice} HP")
+        elif spell.does != "vigor":
+            rays = ray_count(key, level, extra) if not again else 1
+            bits.append(f"{f'{rays} × ' if rays > 1 else ''}{dice} {kinds} damage")
+    if spell.save and spell.does != "word":
+        saved = " for half" if spell.dice and spell.half and spell.does == "save" else ""
+        bits.append(f"{spell.save.title()} save{saved}")
+    if spell.does in {"save", "bolt"} and reach_count(key, extra) > 1:
+        bits.append(f"up to {reach_count(key, extra)} foes")
+    if spell.focus and not again:
+        bits.append("concentration")
+    if not spell.far:
+        bits.append("up close")
+    return " · ".join(bits)
+
+
+# --- Who it reaches ---------------------------------------------------------------------------
+
+
+def standing_foes(everyone: Sequence[Combatant]) -> list[Combatant]:
+    return [
+        item for item in everyone
+        if item.side == "enemy" and not item.defeated and not away(item)
+    ]  # fmt: skip
+
+
+def caught(c: Casting, target: Combatant | None) -> list[Combatant]:
+    """The foes an area takes in: the one aimed at, then its neighbours. How many fit is the
+    Dungeon Master's Guide's rule of thumb for fights without a grid."""
+    foes = [foe for foe in standing_foes(c.everyone) if fits(c.key, foe)]
+    if target is None:
+        target = foes[0] if foes else None
+    if target is None:
+        return []
+    if not c.spell.far and target.lane != "front":
+        foes = [foe for foe in foes if foe.lane == target.lane or foe is target]
+    near = sorted(
+        (foe for foe in foes if foe is not target),
+        key=lambda foe: (foe.lane != target.lane, foe.id or 0),
+    )
+    if not c.spell.far:
+        near = [foe for foe in near if foe.lane == target.lane]
+    return [target, *near][: 1 if c.again and c.spell.catches == 1 else reach_count(c.key, c.extra)]
+
+
+def _friends(c: Casting, target: Combatant | None) -> list[Combatant]:
+    party = [item for item in c.everyone if item.side == "party" and not item.defeated]
+    if c.spell.who == "self":
+        return [c.caster]
+    if c.spell.who == "ally":
+        first = target if target is not None and target.side == "party" else c.caster
+        rest = [item for item in party if item is not first]
+        return [first, *rest][: reach_count(c.key, c.extra) if c.spell.more else 1]
+    ordered = sorted(party, key=lambda item: item is not c.caster)
+    return ordered[: reach_count(c.key, c.extra)]
+
+
+# --- Harm and holds ---------------------------------------------------------------------------
+
+
+def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> int:
+    """Damage from the spell after the foe's defences. Returns what got through."""
+    from dndllm26.game.combat import _add_condition, ignores_resistance, undead_fortitude
+
+    types = best_type(c.key, foe)
+    through, verdict = temper(key_of(foe), amount, types)
+    if verdict == "resists" and ignores_resistance(c.caster, c.key, types):
+        through, verdict = amount, ""
+    if verdict in {"immune", "vulnerable", "resists"}:
+        from dndllm26.game.damage_types import temper_line
+
+        c.events.append(temper_line(foe.name, types, verdict))
+    strike(foe, through)
+    if foe.defeated and "radiant" not in types and undead_fortitude(
+        foe, through, critical=critical
+    ):  # fmt: skip
+        foe.current_hp, foe.defeated = 1, False
+        c.events.append(f"{foe.name} should be down, but staggers on.")
+    if not foe.defeated and through:
+        if {"fire", "acid"} & set(types):  # a troll can't knit a burned wound
+            _add_condition(foe, "burned")
+        if "radiant" in types:
+            _add_condition(foe, "seared")
+    return through
+
+
+def saves(c: Casting, foe: Combatant, ability: str) -> bool:
+    return _foe_save_roll(foe, None, ability) >= c.dc or legendary_resistance(foe, c.events)
+
+
+def take_hold(c: Casting, foe: Combatant, state: str = "") -> bool:
+    """Lay the spell's state on a foe. False when it can't take."""
+    spell = c.spell
+    state = state or spell.state
+    if not state or foe.defeated:
+        return False
+    if immune_to_state(foe, state):
+        c.events.append(f"{foe.name} isn't touched by {spell.name}.")
+        return False
+    if state == "driven":
+        if foe.lane == "front":
+            foe.lane = "back"
+            c.events.append(f"{foe.name} is driven to the back lane.")
+        return True
+    if state == "pulled":
+        if foe.lane != "front":
+            foe.lane = "front"
+            c.events.append(f"{foe.name} is dragged into the front lane.")
+        return True
+    if state in {"laughing", "commanded"}:
+        add_state(foe, "prone")
+    facts: dict[str, object] = {"label": spell.name, "by": c.caster.id}
+    if spell.lasts:
+        facts |= {"lasts": spell.lasts, "dc": c.dc, "ability": spell.save or "constitution"}
+    if spell.prick:
+        facts["prick"] = _more(spell.prick, spell.up if c.key == "acid_arrow" else "", c.extra)
+        if c.key == "searing_smite":
+            facts["prick"] = _more(spell.prick, spell.up, c.extra)
+    if (foe.id or 0) in c.acted:
+        facts["fresh"] = True
+    hold(foe, state, **facts)
+    return True
+
+
+def _listed(parts: Sequence[str]) -> str:
+    return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
+
+
+def _names(foes: Sequence[Combatant]) -> str:
+    return _listed([foe.name for foe in foes])
+
+
+# Names that read as many things: "Burning Hands hit", not "hits".
+MANY = frozenset({"burning_hands", "arms_of_hadar", "spirit_guardians", "black_tentacles",
+                  "conjure_animals", "conjure_woodland_beings"})  # fmt: skip
+
+
+def _tell_harm(c: Casting, hurt: Sequence[tuple[Combatant, int, bool]]) -> None:
+    """'Vex's Fireball hits Ogre for 28 and Orc for 14 (half) fire damage. Orc falls.'"""
+    clear = [foe for foe, amount, _half in hurt if amount <= 0]
+    struck = [(foe, amount, half) for foe, amount, half in hurt if amount > 0]
+    if struck:
+        kinds = " and ".join(best_type(c.key, struck[0][0]))
+        parts = [
+            f"{foe.name} for {amount}{' (half)' if half else ''}" for foe, amount, half in struck
+        ]
+        fallen = [foe for foe, _amount, _half in struck if foe.defeated]
+        c.events.append(
+            f"{c.caster.name}'s {c.spell.name} {'hit' if c.key in MANY else 'hits'} "
+            f"{_listed(parts)} {kinds} damage."
+            + (f" {_names(fallen)} fall{'s' if len(fallen) == 1 else ''}." if fallen else "")
+        )
+    if clear:
+        c.events.append(
+            f"{_names(clear)} get{'s' if len(clear) == 1 else ''} clear of "
+            f"{c.caster.name}'s {c.spell.name}."
+        )
+
+
+STATE_LINES = {
+    "restrained": "held fast", "blinded": "blinded", "baned": "shaken by the bane",
+    "prone": "thrown to the ground", "sleeping": "dazed", "drowsy": "sagging with sleep",
+    "paralyzed": "frozen in place", "frightened": "frightened", "fleeing": "running in terror",
+    "maddened": "mad-eyed, and turning on friends", "swayed": "listening, weapons lowered",
+    "sheep": "bleating: on four hooves and covered in wool", "banished": "gone from this world", "confused": "confused",
+    "sluggish": "slowed to a crawl", "exposed": "outlined in light", "laughing":
+    "helpless with laughter", "commanded": "grovelling", "retching": "retching",
+    "poisoned": "poisoned", "stunned_long": "stunned", "stunned": "stunned",
+    "weakened": "weakened", "cursed": "cursed", "dancing": "dancing", "petrifying":
+    "stiffening to stone", "phantom": "clawing at something that isn't there",
+    "nightmare": "face to face with its worst fear", "challenged": "bound to the duel",
+    "muddled": "muddled", "silenced": "silenced", "scalded": "scalded", "searing": "on fire",
+    "corroding": "dripping with acid",
+}  # fmt: skip
+
+
+def _tell_states(c: Casting, held: Sequence[Combatant]) -> None:
+    told = STATE_LINES.get(c.spell.state)
+    if held and told:
+        c.events.append(f"{_names(held)} {'is' if len(held) == 1 else 'are'} {told}.")
+
+
+# --- The kinds of spell -----------------------------------------------------------------------
+
+
+def _attack(
+    c: Casting, target: Combatant, landed: bool | None, natural: int
+) -> tuple[list[Combatant], int]:
+    """Spell attacks, ray by ray. The first roll may be the player's own. Returns who was held
+    and how much damage got through."""
+    spell, held, dealt = c.spell, [], 0
+    rays = 1 if c.again else ray_count(c.key, c.level, c.extra)
+    dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
+    if c.key == "eldritch_blast" and c.level >= 2 and c.mod > 0:
+        dice = merge_dice(dice, str(c.mod))  # Agonizing Blast
+    struck: set[int] = set()
+    melee = not spell.far or c.key in HAND_SPELLS
+    for ray in range(rays):
+        if target.defeated or (c.key == "steel_wind_strike" and target.id in struck):
+            left = [
+                foe for foe in standing_foes(c.everyone)
+                if c.key != "steel_wind_strike" or foe.id not in struck
+            ]  # fmt: skip
+            if not left:
+                break
+            target = left[0]
+        struck.add(target.id or 0)
+        if ray or landed is None:
+            good, bad = swing_edges(
+                c.caster, target, c.everyone, melee=melee, ranged=not melee and not c.steady
+            )
+            if "innate_sorcery" in conditions_of(c.caster):
+                good.append("Innate Sorcery")
+            shot = roll_swing(c.attack + attack_shift(c.caster, target, c.roll), good, bad,
+                              roll=c.roll)  # fmt: skip
+            natural = shot.rolls[0]
+            hit = natural == 20 or (
+                natural != 1 and shot.total >= defense(target, target.armor_class)
+            )
+        else:
+            hit = landed
+        drop_state(target, "lit")
+        if not hit:
+            if c.key == "acid_arrow":
+                through = harm(c, target, max(1, c.roll(dice).total // 2))
+                c.events.append(
+                    f"The arrow bursts wide of {target.name}, but splashes it for {through}."
+                )
+            elif rays > 1:
+                c.events.append(f"A {_ray_word(c.key)} misses {target.name}.")
+            else:
+                c.events.append(f"{c.caster.name}'s {spell.name} misses {target.name}.")
+            continue
+        critical = natural == 20 or helpless_hit(target, melee=melee)
+        amount = c.roll(dice).total
+        if critical:
+            amount += c.roll(dice_only(dice)).total
+            c.events.append("Critical hit!")
+        amount += _path_bonus(c, target) if not ray else 0
+        amount += marked_bonus(c.caster, target, c.roll)
+        through = harm(c, target, max(1, amount), critical=critical)
+        dealt += through
+        c.events.append(
+            f"{c.caster.name} hits {target.name} with {spell.name} for {through} damage"
+            + (", and drops it." if target.defeated else ".")
+        )
+        if target.defeated:
+            dark_blessing(c.caster, c.character, c.events)
+        elif spell.state and not c.again and take_hold(c, target):
+            held.append(target)
+    return held, dealt
+
+
+def dark_blessing(caster: Combatant, character: Character | None, events: list[str]) -> None:
+    """Dark One's Blessing: a fiend's warlock draws strength from a foe they fell."""
+    from dndllm26.game.scores import modifier
+    from dndllm26.game.subclasses import subclass_of
+
+    if subclass_of(caster.resources_json) != "fiend" or character is None:
+        return
+    pool = give_vigor(caster, max(1, modifier(character, "charisma") + character.level))
+    events.append(f"Dark One's Blessing: {caster.name} has {pool} temporary HP.")
+
+
+def _ray_word(key: str) -> str:
+    return {"eldritch_blast": "beam", "scorching_ray": "ray"}.get(key, "blow")
+
+
+def _path_bonus(c: Casting, target: Combatant | None) -> int:
+    """What the caster's path adds to a spell's damage, once a casting."""
+    from dndllm26.game.combat import _int_mod
+    from dndllm26.game.subclasses import hit_bonus, subclass_of
+
+    bonus, _note = hit_bonus(
+        subclass_of(c.caster.resources_json), weapon=False, raging=False,
+        round_number=c.encounter.round_number,
+        target_hurt=target is not None and target.current_hp < target.max_hp,
+        spell_id=c.key, int_mod=_int_mod(c.session, c.caster), resources={},
+    )  # fmt: skip
+    return bonus
+
+
+def marked_bonus(caster: Combatant, target: Combatant, roll: Roller = roll_formula) -> int:
+    """Hex and Hunter's Mark: a die more each time the one who laid it hits."""
+    if "marked" not in conditions_of(target):
+        return 0
+    by = (holds(target).get("marked") or {}).get("by")
+    return roll("1d6").total if by in {None, caster.id} else 0
+
+
+def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:
+    """Foes save, or suffer. Returns those the spell took hold of."""
+    spell = c.spell
+    foes = caught(c, target)
+    dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
+    if c.key == "toll_the_dead" and foes and foes[0].current_hp < foes[0].max_hp:
+        dice, total = dice.replace("d8", "d12"), None
+    damage = 0
+    if dice:
+        damage = max(1, (total if total is not None else c.roll(dice).total) + _path_bonus(c, None))
+    failed: list[Combatant] = []
+    hurt: list[tuple[Combatant, int, bool]] = []
+    for foe in foes:
+        made = bool(spell.save) and saves(c, foe, spell.save)
+        if not made:
+            failed.append(foe)
+        dealt = 0 if made and not spell.half else damage // 2 if made else damage
+        if not dice:
+            if made:
+                c.events.append(f"{foe.name} shakes off {spell.name}.")
+            continue
+        hurt.append((foe, harm(c, foe, dealt) if dealt else 0, made and spell.half))
+    _tell_harm(c, hurt)
+    if not spell.state or (c.again and c.key != "eyebite" and c.key != "sunbeam"):
+        return failed if not spell.state else []
+    held = [foe for foe in failed if not foe.defeated and take_hold(c, foe)]
+    _tell_states(c, held)
+    return held
+
+
+def _bolt(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:
+    """Damage with no roll to hit and no save."""
+    foes = caught(c, target)
+    dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
+    damage = max(1, (total if total is not None else c.roll(dice).total) + _path_bonus(c, None))
+    _tell_harm(c, [(foe, harm(c, foe, damage), False) for foe in foes])
+    if c.spell.state:
+        return [foe for foe in foes if not foe.defeated and take_hold(c, foe)]
+    return []
+
+
+def _heal(c: Casting, target: Combatant | None, total: int | None) -> None:
+    from dndllm26.game.subclasses import heal_bonus, subclass_of
+
+    spell = c.spell
+    dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
+    amount = total if total is not None else c.roll(dice).total
+    amount += heal_bonus(subclass_of(c.caster.resources_json), c.key, int(spell.level) + c.extra)
+    pool = amount if c.key == "mass_heal" else None
+    if spell.who == "party":
+        party = [item for item in c.everyone if item.side == "party" and not item.defeated]
+        hurt = sorted(party, key=lambda item: item.current_hp / max(1, item.max_hp))
+        patients = hurt[: reach_count(c.key, 0)]
+    else:
+        patients = [target if target is not None and target.side == "party" else c.caster]
+    for patient in patients:
+        give = min(pool, patient.max_hp - patient.current_hp) if pool is not None else amount
+        healed = min(patient.max_hp - patient.current_hp, max(0, give))
+        if pool is not None:
+            pool -= healed
+        if healed <= 0 and len(patients) > 1:
+            continue
+        patient.current_hp += healed
+        patient.death_successes = patient.death_failures = 0
+        c.events.append(f"{c.caster.name} restores {healed} HP to {patient.name} ({spell.name}).")
+    if c.key == "heal":
+        _mend(patients[0])
+
+
+def _mend(patient: Combatant) -> list[str]:
+    """End what Lesser Restoration can end."""
+    ended = [
+        state for state in ("poisoned", "blinded", "paralyzed", "deafened")
+        if state in conditions_of(patient)
+    ]  # fmt: skip
+    for state in ended:
+        drop_state(patient, state)
+    return ended
+
+
+def give_vigor(item: Combatant, amount: int) -> int:
+    """Temporary hit points don't add up: the bigger pool counts."""
+    sheet = sheet_of(item)
+    pool = max(int(sheet.get(TEMP_HP, 0) or 0), amount)
+    sheet[TEMP_HP] = pool
+    write(item, sheet)
+    return pool
+
+
+def _vigor(c: Casting, target: Combatant | None) -> None:
+    amount = c.roll(spell_dice(c.key, c.level, c.extra, 0)).total
+    friends = _friends(c, target)
+    for friend in friends:
+        give_vigor(friend, amount)
+    if c.spell.state == "frost_armor":
+        hold(c.caster, "frost_armor", amount=5 * (1 + c.extra), label=c.spell.name)
+    c.events.append(f"{_names(friends)} gain{'s' if len(friends) == 1 else ''} {amount} temporary "
+                    f"HP ({c.spell.name}).")  # fmt: skip
+
+
+def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
+    """A state laid with no roll: on friends, or a mark on a foe."""
+    spell = c.spell
+    if spell.who == "enemy":
+        if target is None:
+            return []
+        if c.key == "maze":
+            take_hold(c, target)
+            _tell_states(c, [target])
+        else:
+            hold(target, spell.state, by=c.caster.id, label=spell.name)
+            c.events.append(f"{c.caster.name} lays {spell.name} on {target.name}.")
+        return [target]
+    friends = _friends(c, target)
+    for friend in friends:
+        add_state(friend, spell.state)
+        sheet = sheet_of(friend)
+        if spell.state == "keen":
+            slot = spell.level + c.extra
+            steps = (
+                (slot >= 3) + (slot >= 6) if c.key == "magic_weapon" else (slot >= 5) + (slot >= 7)
+            )
+            sheet[KEEN] = {
+                "bonus": 1 + steps,
+                "die": f"{1 + steps}d4" if c.key == "elemental_weapon" else "",
+            }
+        if spell.state == "mirrored":
+            sheet[IMAGES] = 3
+        write(friend, sheet)
+        if spell.state == "heroic":
+            hold(friend, "heroic", amount=max(1, c.mod), label=spell.name)
+            give_vigor(friend, max(1, c.mod))
+    c.events.append(
+        f"{c.caster.name} casts {spell.name}"
+        + ("" if friends == [c.caster] else f" on {_names(friends)}")
+        + "."
+    )
+    return friends
+
+
+def _word(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:
+    """Spells with a rule of their own."""
+    caster, events = c.caster, c.events
+    if c.key == "misty_step":
+        caster.lane = "back" if caster.lane == "front" else "front"
+        drop_state(caster, "restrained")
+        events.append(
+            f"{caster.name} vanishes in silver mist and steps out in the {caster.lane} lane."
+        )
+    elif c.key == "lesser_restoration":
+        patient = target if target is not None and target.side == "party" else caster
+        ended = _mend(patient)
+        events.append(
+            f"{caster.name} lays a hand on {patient.name}: no longer {' or '.join(ended)}."
+            if ended
+            else f"{patient.name} has nothing for {c.spell.name} to mend."
+        )
+    elif c.key == "power_word_heal":
+        patient = target if target is not None and target.side == "party" else caster
+        patient.current_hp = patient.max_hp
+        patient.death_successes = patient.death_failures = 0
+        for state in ("frightened", "paralyzed", "poisoned", "stunned", "prone"):
+            drop_state(patient, state)
+        events.append(f"{caster.name} speaks a word, and {patient.name} is whole again.")
+    elif c.key == "power_word_kill" and target is not None:
+        if target.current_hp <= KILL_HP:
+            strike(target, target.current_hp)
+            events.append(f"{caster.name} speaks a word, and {target.name} falls dead.")
+        else:
+            hurt = harm(c, target, total if total is not None else c.roll(c.spell.dice).total)
+            events.append(f"{target.name} reels under the word for {hurt} damage.")
+    elif c.key == "power_word_stun" and target is not None:
+        if target.current_hp > STUN_HP:
+            events.append(f"{target.name} is too strong for the word.")
+            return []
+        hold(target, "stunned_long", lasts="save", dc=c.dc, ability="constitution",
+             label=c.spell.name, by=caster.id)  # fmt: skip
+        events.append(f"{caster.name} speaks a word, and {target.name} stands stunned.")
+    elif c.key == "divine_word":
+        _divine_word(c)
+    return []
+
+
+def _divine_word(c: Casting) -> None:
+    c.events.append(f"{c.caster.name} utters a word the world remembers.")
+    for foe in standing_foes(c.everyone):
+        if saves(c, foe, "charisma"):
+            continue
+        if foe.current_hp <= 20:
+            strike(foe, foe.current_hp)
+            c.events.append(f"{foe.name} falls dead.")
+        elif foe.current_hp <= 40 or kind_of(key_of(foe)) in OUTSIDERS:
+            if kind_of(key_of(foe)) in OUTSIDERS:
+                hold(foe, "banished", by=c.caster.id, label=c.spell.name)
+                c.events.append(f"{foe.name} is thrown back where it came from.")
+            elif foe.current_hp <= 30:
+                hold(foe, "stunned_long", lasts="save", dc=c.dc, ability="charisma",
+                     label=c.spell.name)  # fmt: skip
+                c.events.append(f"{foe.name} is stunned.")
+            else:
+                hold(foe, "blinded", label=c.spell.name)
+                c.events.append(f"{foe.name} is struck blind.")
+
+
+# --- The whole casting ------------------------------------------------------------------------
+
+
+def cast(
+    c: Casting,
+    target: Combatant | None,
+    *,
+    landed: bool | None = None,
+    natural: int = 0,
+    total: int | None = None,
+) -> None:
+    """Cast the spell. The hero's own roll comes in as `landed` and `natural` (an attack) or as
+    `total` (damage or healing dice); left out, the dice are rolled here."""
+    from dndllm26.game.combat import _end_concentration, begin_concentration
+
+    spell = c.spell
+    if spell.focus and not c.again:
+        _end_concentration(
+            c.caster, c.everyone, c.events, "{spell} ends as {name} turns to a new spell."
+        )
+    held: list[Combatant] = []
+    dealt = 0
+    if spell.does == "attack" and c.again and c.key == "witch_bolt" and target is not None:
+        dealt = harm(c, target, c.roll(spell.again_dice).total)
+        c.events.append(f"Lightning crackles between {c.caster.name} and {target.name}: {dealt}.")
+    elif spell.does == "attack" and target is not None:
+        held, dealt = _attack(c, target, landed, natural)
+        if c.key == "ice_knife":
+            _burst(c, target)
+        if c.key == "vampiric_touch" and dealt:
+            healed = min(dealt // 2, c.caster.max_hp - c.caster.current_hp)
+            c.caster.current_hp += healed
+            if healed:
+                c.events.append(f"{c.caster.name} drinks in {healed} HP.")
+    elif spell.does == "save":
+        held = _save_spell(c, target, total)
+    elif spell.does == "bolt":
+        held = _bolt(c, target, total)
+    elif spell.does == "heal":
+        _heal(c, target, total)
+    elif spell.does == "vigor":
+        _vigor(c, target)
+    elif spell.does == "ward":
+        held = _ward(c, target)
+    elif spell.does == "word":
+        held = _word(c, target, total)
+    if c.again:
+        for item in c.everyone:
+            c.session.add(item)
+        return
+    _keep_going(c, target, landed)
+    if spell.focus and (held or spell.again or spell.field):
+        begin_concentration(
+            c.caster, spell.name, spell.state, held, c.everyone, c.events, spell=c.key
+        )
+    if spell.state != "sanctuary":
+        drop_ward(c.caster, spell)
+    for item in c.everyone:
+        c.session.add(item)
+
+
+def drop_ward(caster: Combatant, spell: Spell | None) -> None:
+    """Sanctuary and Invisibility end when whoever wears them attacks or casts at a foe."""
+    if spell is None or spell.does in {"attack", "save", "bolt", "smite"} or spell.who == "enemy":
+        for state in ("sanctuary", "invisible"):
+            if state in conditions_of(caster):
+                drop_state(caster, state)
+
+
+def _burst(c: Casting, target: Combatant) -> None:
+    """Ice Knife's shard explodes, hit or miss."""
+    dice = _more("2d6", "1d6", c.extra)
+    cold = c.roll(dice).total
+    foes = [target, *(foe for foe in standing_foes(c.everyone)
+                      if foe is not target and foe.lane == target.lane)][:2]  # fmt: skip
+    parts = []
+    for foe in foes:
+        if foe.defeated:
+            continue
+        if saves(c, foe, "dexterity"):
+            parts.append(f"{foe.name} ducks")
+            continue
+        through, _verdict = temper(key_of(foe), cold, ("cold",))
+        strike(foe, through)
+        parts.append(f"{foe.name} {through}" + (" and falls" if foe.defeated else ""))
+    if parts:
+        c.events.append(f"The shard bursts ({cold} cold): {', '.join(parts)}.")
+
+
+def _keep_going(c: Casting, target: Combatant | None, landed: bool | None) -> None:
+    """Remember a spell that strikes again on later turns."""
+    spell = c.spell
+    if not (spell.again or spell.field or c.key in {"hex", "hunters_mark"}):
+        return
+    if c.key == "witch_bolt" and (target is None or target.defeated or landed is False):
+        return
+    sheet = sheet_of(c.caster)
+    zone = [foe.id for foe in caught(c, target)] if spell.field else []
+    sheet.setdefault(STANDING, {})[c.key] = {
+        "dc": c.dc, "attack": c.attack, "mod": c.mod, "extra": c.extra, "level": c.level,
+        "foes": zone or ([target.id] if target is not None else []),
+    }  # fmt: skip
+    write(c.caster, sheet)
+
+
+def standing_spells(caster: Combatant) -> dict[str, dict]:
+    return dict(sheet_of(caster).get(STANDING, {}))
+
+
+def end_standing(caster: Combatant, key: str) -> None:
+    sheet = sheet_of(caster)
+    if key in sheet.get(STANDING, {}):
+        sheet[STANDING].pop(key)
+        if not sheet[STANDING]:
+            sheet.pop(STANDING)
+        write(caster, sheet)
+
+
+def again_target(caster: Combatant, key: str, everyone: Sequence[Combatant]) -> list[int] | None:
+    """Foes a standing spell can strike this turn: None for any, [] for none at all."""
+    foes = standing_foes(everyone)
+    if key in {"witch_bolt", "heat_metal"}:  # bound to the one it began on
+        bound = standing_spells(caster).get(key, {}).get("foes", [])
+        return [foe.id or 0 for foe in foes if foe.id in bound]
+    if key in {"hex", "hunters_mark"}:
+        marked = any(
+            "marked" in conditions_of(foe)
+            and (holds(foe).get("marked") or {}).get("by") == caster.id
+            for foe in foes
+        )
+        return [] if marked or not foes else None
+    return None if foes or SPELLS[key].does == "heal" else []
+
+
+def strike_again(
+    c: Casting,
+    target: Combatant | None,
+    *,
+    landed: bool | None = None,
+    natural: int = 0,
+    total: int | None = None,
+) -> None:
+    """Use a standing spell again: no slot."""
+    c.again = True
+    if c.key in {"hex", "hunters_mark"} and target is not None:
+        hold(target, "marked", by=c.caster.id, label=c.spell.name)
+        sheet = sheet_of(c.caster)
+        if held := sheet.get("concentrating"):
+            held["targets"] = [target.id]
+            write(c.caster, sheet)
+        c.events.append(f"{c.caster.name} moves {c.spell.name} to {target.name}.")
+        return
+    cast(c, target, landed=landed, natural=natural, total=total)
+
+
+def field_harm(make: Callable[..., Casting], foe: Combatant, everyone: list[Combatant]) -> bool:
+    """At a foe's turn: guardian spirits, clouds and walls of fire. True if it falls.
+
+    `make(caster, key, facts)` builds the casting that laid the field."""
+    for caster in everyone:
+        if caster.side != "party" or caster.current_hp <= 0:
+            continue
+        for key, facts in standing_spells(caster).items():
+            where = SPELLS[key].field
+            if not where:
+                continue
+            zone = facts.get("foes", [])
+            if where == "aura" and foe.lane != "front":
+                continue
+            if where == "lingers" and foe.id not in zone:
+                continue
+            c = make(caster, key, facts)
+            spell = c.spell
+            damage = max(1, c.roll(spell_dice(key, c.level, c.extra, c.mod)).total)
+            made = bool(spell.save) and saves(c, foe, spell.save)
+            dealt = 0 if made and not spell.half else damage // 2 if made else damage
+            _tell_harm(c, [(foe, harm(c, foe, dealt) if dealt else 0, made)])
+            if where == "lingers" and not STUCK & conditions_of(foe):
+                sheet = sheet_of(caster)
+                sheet[STANDING][key]["foes"] = [one for one in zone if one != foe.id]
+                write(caster, sheet)
+            if foe.defeated:
+                return True
+    return False
+
+
+# --- Smites -----------------------------------------------------------------------------------
+
+
+def smite_dice(key: str, foe: Combatant, extra: int) -> str:
+    """The dice a smite adds to the weapon's own (none for those that only leave a state)."""
+    dice = _more(SPELLS[key].dice, SPELLS[key].up, extra) if SPELLS[key].dice else ""
+    if key == "divine_smite" and kind_of(key_of(foe)) in {"undead", "fiend"}:
+        dice = merge_dice(dice, "1d8")
+    return dice
+
+
+def smite_lands(c: Casting, foe: Combatant, *, critical: bool) -> int:
+    """The magic in a smite as the weapon hits: extra damage already past the foe's defences.
+    What it leaves behind is laid by smite_after, once the blow itself is counted."""
+    from dndllm26.game.combat import ignores_resistance
+
+    dice = smite_dice(c.key, foe, c.extra)
+    if not dice:
+        return 0
+    amount = c.roll(dice).total + (c.roll(dice_only(dice)).total if critical else 0)
+    through, verdict = temper(key_of(foe), amount, c.spell.types)
+    if verdict == "resists" and ignores_resistance(c.caster, c.key, c.spell.types):
+        return amount
+    return through
+
+
+def smite_after(c: Casting, foe: Combatant) -> None:
+    """The state a smite lays, and the thorns or lightning that spill over to a neighbour."""
+    from dndllm26.game.combat import _end_concentration, begin_concentration
+
+    spell = c.spell
+    if spell.focus:
+        _end_concentration(
+            c.caster, c.everyone, c.events, "{spell} ends as {name} turns to a new spell."
+        )
+    if c.key == "hail_of_thorns":
+        _splash(c, foe, _more("1d10", "1d10", c.extra), 2, itself=True)
+    if c.key == "lightning_arrow":
+        _splash(c, foe, _more("2d8", "1d8", c.extra), 2, itself=False)
+    if not spell.state or foe.defeated:
+        return
+    if c.key == "banishing_smite" and foe.current_hp > 50:
+        return
+    if c.key != "banishing_smite" and spell.save and saves(c, foe, spell.save):
+        c.events.append(f"{foe.name} shakes off {spell.name}.")
+        return
+    if take_hold(c, foe):
+        _tell_states(c, [foe])
+        if spell.focus:
+            begin_concentration(
+                c.caster, spell.name, spell.state, [foe], c.everyone, c.events, spell=c.key
+            )
+
+
+def _splash(c: Casting, foe: Combatant, dice: str, count: int, *, itself: bool) -> None:
+    near = [item for item in standing_foes(c.everyone) if item is not foe and item.lane == foe.lane]
+    foes = [*([foe] if itself and not foe.defeated else []), *near][:count]
+    if not foes:
+        return
+    damage = c.roll(dice).total
+    parts = []
+    for item in foes:
+        made = saves(c, item, "dexterity")
+        through, _verdict = temper(key_of(item), damage // 2 if made else damage, c.spell.types)
+        strike(item, through)
+        parts.append(f"{item.name} {through}" + (" and falls" if item.defeated else ""))
+        c.session.add(item)
+    c.events.append(f"{c.spell.name} bursts ({damage}): {', '.join(parts)}.")
+
+
+# --- Reactions --------------------------------------------------------------------------------
+
+
+def retort(target: Combatant, attacker: Combatant, events: list[str], roll: Roller) -> None:
+    """Fire Shield and Armor of Agathys answer a blow struck up close."""
+    if attacker.lane != "front" or attacker.defeated:
+        return
+    states = conditions_of(target)
+    if "fire_shield" in states:
+        hurt, _verdict = temper(key_of(attacker), roll("2d8").total, ("fire",))
+        strike(attacker, hurt)
+        events.append(f"Flames lash back at {attacker.name} for {hurt} (Fire Shield).")
+    if "frost_armor" in states:
+        cold = int((holds(target).get("frost_armor") or {}).get("amount", 5))
+        hurt, _verdict = temper(key_of(attacker), cold, ("cold",))
+        strike(attacker, hurt)
+        events.append(f"Frost bites {attacker.name} for {hurt} (Armor of Agathys).")
+        if not sheet_of(target).get(TEMP_HP):
+            drop_state(target, "frost_armor")
+            events.append(f"The frost on {target.name} shatters.")
+
+
+def image_takes_it(target: Combatant, events: list[str], roll: Roller) -> bool:
+    """Mirror Image: a die for each copy, and a 3 or better means the blow found a copy."""
+    sheet = sheet_of(target)
+    images = int(sheet.get(IMAGES, 0)) if "mirrored" in conditions_of(target) else 0
+    if images <= 0 or not any(roll("1d6").total >= 3 for _ in range(images)):
+        return False
+    sheet[IMAGES] = images - 1
+    write(target, sheet)
+    if images == 1:
+        drop_state(target, "mirrored")
+    events.append(f"The blow bursts one of {target.name}'s mirror images.")
+    return True
+
+
+def concentration_states(state: str) -> set[str]:
+    """What ends with a spell that is no longer held: its state and what it grew into."""
+    return {state, WORSENS.get(state, state)}

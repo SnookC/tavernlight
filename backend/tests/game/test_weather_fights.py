@@ -91,11 +91,13 @@ def test_call_lightning_in_a_storm_adds_a_die(engine, monkeypatch) -> None:
         def randint(self, _low: int, high: int) -> int:
             return min(4, high)
 
-    from dndllm26.game import bosses
+    from dndllm26.game import spell_effects
 
     real = combat.roll_formula
     monkeypatch.setattr(combat, "roll_formula", lambda f, *a, **k: real(f, random_source=Fours()))
-    monkeypatch.setattr(bosses, "_foe_save_roll", lambda *a, **k: -99)  # the foe fails its save
+    monkeypatch.setattr(
+        spell_effects, "_foe_save_roll", lambda *a, **k: -99
+    )  # the foe fails its save
     with Session(engine) as session:
         first, me = _fight(session, "Druid", level=5)
         first.status = "victory"

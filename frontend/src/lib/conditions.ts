@@ -1,6 +1,57 @@
 import { actionName } from "./resources";
 
 const EFFECTS: Record<string, string> = {
+  aegis: "Shield of Faith: +2 AC.",
+  baned: "−1d4 to its attacks and saves.",
+  banished: "Gone from this world while the spell is held.",
+  barkskin: "AC of at least 17.",
+  blighted: "Can't be healed until the caster's next turn ends.",
+  blinking: "Half the time, somewhere else when a foe strikes.",
+  blurry: "Attacks against you have disadvantage.",
+  challenged: "Bound to a duel: disadvantage against anyone but its challenger.",
+  commanded: "Grovels and loses its next turn.",
+  corroding: "Acid goes on burning on its next turn.",
+  cursed: "Disadvantage on its attacks.",
+  dancing: "Dancing: disadvantage on its attacks, and attacks against it have advantage. It saves again each turn.",
+  death_ward: "The first blow that would drop you leaves you on 1 HP. Lasts until a long rest.",
+  drowsy: "Loses its turn; if it fails its next save it falls fast asleep.",
+  enlarged: "Weapon hits deal 1d4 more.",
+  favored: "Weapon hits deal 1d4 radiant more.",
+  fire_shield: "Half damage from fire and cold, and 2d8 fire to whoever hits you up close.",
+  fleeing: "Running in terror: it loses its turns until it masters its fear.",
+  foresight: "Advantage on attacks and saves, and attacks against you have disadvantage.",
+  frost_armor: "Whoever hits you up close takes cold damage, while the temporary HP last.",
+  good_ward: "Fiends, fey, the undead and their like have disadvantage against you.",
+  heroic: "Can't be frightened, and gains temporary HP each turn.",
+  holy_aura: "Attacks against you have disadvantage, and your saves have advantage.",
+  insulated: "Half damage from breath and spells.",
+  invisible: "Unseen: advantage on your attacks, disadvantage against you. Attacking or casting at a foe ends it.",
+  jolted: "No parting swings until its next turn.",
+  keen: "A magic weapon: it hits more surely and harder.",
+  laughing: "Helpless with laughter: it loses its turns until it saves.",
+  lit: "The next attack against it has advantage.",
+  maddened: "Turns on its own friends.",
+  marked: "Takes extra damage from the one who marked it.",
+  mirrored: "Copies of you that may take a blow in your place.",
+  muddled: "−1d6 to its attacks until it saves.",
+  nightmare: "Its worst fear hurts it each turn and spoils its attacks, until it saves.",
+  petrifying: "Turning to stone: three failed saves and it's a statue.",
+  phantom: "A nightmare claws at it each turn until it sees through it.",
+  rattled: "−1d4 to its next save.",
+  retching: "Loses its next turn.",
+  sanctuary: "Foes must make a Wisdom save to attack you. Ends if you attack or cast at a foe.",
+  scalded: "Its own metal burns it: disadvantage on its attacks.",
+  searing: "On fire: burned each turn until it saves.",
+  sheep: "A sheep, until something hurts it.",
+  silenced: "Can't cast spells.",
+  sluggish: "Slowed: −2 AC and one attack a turn, until it saves.",
+  stoneskin: "Half damage from weapons, claws and fangs.",
+  stunned_long: "Stunned: it loses its turns, and attacks against it have advantage, until it saves.",
+  swayed: "Has stopped fighting, until something hurts it.",
+  swift: "Two more weapon attacks each turn.",
+  unseen: "Invisible even while fighting: advantage on your attacks, disadvantage against you.",
+  warded: "Foes take 1d4 off their attack rolls against you.",
+  weakened: "Its blows deal 1d8 less until it saves.",
   poisoned: "Disadvantage on your attacks and checks. A short rest ends it.",
   frightened: "Disadvantage on your attacks and checks. A short rest ends it.",
   raging: "+2 weapon damage and half damage from blows until the fight ends.",
@@ -38,6 +89,12 @@ const EFFECTS: Record<string, string> = {
   grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 
+/** States whose plain name reads better than their key. */
+const NAMES: Record<string, string> = {
+  aegis: "Shield of Faith", blurry: "Blurred", corroding: "Burning with acid", good_ward: "Warded against evil", heroic: "Heroism", keen: "Magic weapon",
+  jolted: "Shocked", lit: "Lit up", mirrored: "Mirror images", nightmare: "Haunted", phantom: "Haunted", searing: "On fire", sheep: "A sheep", frost_armor: "Armor of Agathys",
+  sluggish: "Slowed", stunned_long: "Stunned", swift: "Swift quiver", unseen: "Invisible", insulated: "Protected from energy", favored: "Divine favor", warded: "Blade ward"
+};
 /** Exhaustion has levels 1 to 6, kept in the hero's resources; old saves count as level 1. */
 export function exhaustionLevel(resourcesJson: string, conditionsJson: string): number {
   if (!readConditions(conditionsJson).includes("exhausted")) return 0;
@@ -50,7 +107,7 @@ export function exhaustionLevel(resourcesJson: string, conditionsJson: string): 
 }
 
 export function conditionName(condition: string, level = 0): string {
-  return condition === "exhausted" ? `Exhausted ${Math.max(1, level)}` : actionName(condition);
+  return condition === "exhausted" ? `Exhausted ${Math.max(1, level)}` : NAMES[condition] ?? actionName(condition);
 }
 
 /** "Poisoned: Disadvantage on your attacks and checks." — or just the name for conditions with no rule. */
@@ -59,7 +116,7 @@ export function describeCondition(condition: string, level = 0): string {
     const steps = Math.max(1, level);
     return `${conditionName(condition, steps)}: −${steps * 2} to checks, saves and attacks. A long rest takes one level away; level 6 is death.`;
   }
-  const name = actionName(condition);
+  const name = conditionName(condition);
   const effect = EFFECTS[condition];
   return effect ? `${name}: ${effect}` : name;
 }

@@ -9,10 +9,8 @@ from dndllm26.db.models import Combatant
 from dndllm26.game.bosses import (
     legendary_resistance,
     legendary_strikes,
-    sleep_takes,
     spell_save_targets,
 )
-from dndllm26.game.catalog import COMBAT_ACTIONS as ACTIONS
 from dndllm26.game.combat import stunning_strike
 
 
@@ -63,16 +61,6 @@ def test_a_made_save_does_not_spend_legendary_resistance() -> None:
     assert spell_save_targets([dragon], 15, "Web", events, dice=Rolls(18)) == []
     assert any("shakes off Web" in e for e in events)
     assert legendary_resistance(dragon, []) and legendary_resistance(dragon, [])
-
-
-def test_sleep_only_takes_foes_its_5d8_pool_can_cover() -> None:
-    # 5d8 at 4s = 20
-    assert sleep_takes(_c("goblin", hp=7), dice=Rolls(4, 4, 4, 4, 4)) is True
-    assert sleep_takes(_c("troll", hp=84), dice=Rolls(4, 4, 4, 4, 4)) is False
-
-
-def test_web_now_allows_a_save() -> None:
-    assert ACTIONS["web"].get("save") is True
 
 
 def test_a_legendary_foe_strikes_after_each_other_creatures_turn() -> None:

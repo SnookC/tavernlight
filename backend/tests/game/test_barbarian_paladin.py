@@ -68,7 +68,7 @@ def _fight(session: Session, character_class: str, level: int = 1):
     return encounter, me
 
 
-def _resolve(session, encounter, action_id, target_id, rolls=(15,), total=20):
+def _resolve(session, encounter, action_id, target_id, rolls=(15,), total=20, hit=True):
     pending, _ = prepare_combat_action(
         session,
         campaign_id=encounter.campaign_id,
@@ -86,7 +86,7 @@ def _resolve(session, encounter, action_id, target_id, rolls=(15,), total=20):
         modifier=0,
         total=total,
         dc=pending.dc,
-        outcome="success",
+        outcome="success" if hit else "failure",
         reason=pending.reason,
     )
     session.add(roll)

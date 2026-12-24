@@ -50,6 +50,7 @@ from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import encounter_detail
 from dndllm26.game.feats import waiting_choices
+from dndllm26.game.spell_lists import spell_card
 from dndllm26.game.hoard import fitting_treasure
 from dndllm26.game.magic_card import magic_card, magic_line
 from dndllm26.game.scores import score
@@ -674,6 +675,9 @@ def campaign_detail(
         "untrained_weapons": _untrained(session, campaign_id),
         "magic_ac": _magic_ac(session, campaign_id),
         "magic": {str(character.id): magic_card(character) for character in characters},
+        "spellcasting": {
+            str(character.id): card for character in characters if (card := spell_card(character))
+        },
         "feat_choices": {
             str(character.id): choices
             for character in characters

@@ -11,10 +11,9 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources
+from dndllm26.game.spell_lists import spells_of
+from dndllm26.game.spells import SPELLS
 
-CANTRIPS = frozenset(
-    {"sacred_flame", "fire_bolt", "vicious_mockery", "eldritch_blast", "produce_flame"}
-)
 _ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
 
 
@@ -23,16 +22,8 @@ def _ordinal(level: int) -> str:
 
 
 def known_spells(character: Character) -> list[tuple[str, int]]:
-    """(name, level) for each spell the character can cast now; cantrips are level 0."""
-    spells = []
-    for action in CLASSES.get(character.character_class, {}).get("actions", []):
-        entry = COMBAT_ACTIONS.get(action, {})
-        if action not in CANTRIPS and "spell_level" not in entry:
-            continue
-        if int(entry.get("min_level") or 1) > character.level:
-            continue
-        spells.append((str(entry["label"]), int(entry.get("spell_level") or 0)))
-    return spells
+    """(name, level) for each spell the character has ready; cantrips are level 0."""
+    return [(SPELLS[key].name, SPELLS[key].level) for key in spells_of(character)]
 
 
 def _resources(character: Character) -> dict:
@@ -118,7 +109,7 @@ def feature_list(character: Character) -> list[str]:
     features = []
     for action in CLASSES.get(character.character_class, {}).get("actions", []):
         entry = COMBAT_ACTIONS.get(action, {})
-        if action == "weapon_attack" or action in CANTRIPS or "spell_level" in entry:
+        if action == "weapon_attack":
             continue
         if int(entry.get("min_level") or 1) > character.level:
             continue

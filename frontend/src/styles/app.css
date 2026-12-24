@@ -2613,3 +2613,32 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .magic-list button, .magic-list .primary, .magic-list .secondary { flex: none; width: auto; min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
 .ability-grid > div[data-boosted] dd { color: var(--teal); }
 .market-magic { display: block; color: var(--muted); line-height: 1.35; }
+
+/* Spells: their own part of the fight panel, and the list on the Party sheet */
+.action-row { display: flex; flex-wrap: wrap; flex: 1 1 100%; gap: 8px; }
+.spell-actions { display: grid; gap: 8px; flex: 1 1 100%; }
+.spell-actions + .action-row, .action-row + .spell-actions { padding-top: 10px; border-top: 1px dashed var(--line); }
+.spell-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.spell-tabs strong { margin-right: 4px; color: var(--lavender); }
+.combat-actions .spell-tabs button { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); }
+.combat-actions .spell-tabs button[aria-pressed="true"] { border-color: var(--lavender); color: var(--crust); background: var(--lavender); font-weight: 700; }
+.combat-actions .spell-actions .combat-action-control > button { border-color: rgba(180, 190, 254, .32); background: rgba(69, 71, 122, .38); }
+.spell-book fieldset { min-width: 0; margin: 10px 0 0; padding: 0; border: 0; }
+.spell-book legend { margin-bottom: 4px; color: var(--lavender); font-weight: 700; }
+.spell-book ul { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
+.spell-book li label, .spell-page { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.spell-book li label { cursor: pointer; }
+.spell-book li[data-on] label { border-color: var(--lavender); background: rgba(180, 190, 254, .08); }
+.spell-book li input { flex: none; margin-top: 3px; accent-color: var(--lavender); }
+.spell-words { display: grid; flex: 1; gap: 1px; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.spell-words strong { color: var(--text); }
+.spell-words em { color: var(--teal); font-style: normal; font-size: 12px; }
+.spell-page { opacity: .85; }
+.spell-page .secondary { flex: none; min-height: 32px; padding: 4px 10px; }
+.spell-count { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; color: var(--muted); }
+.spell-count strong { color: var(--text); }
+.party .spell-count span, .spell-count span { color: var(--muted); }
+.action-row .combat-action-control > button { align-content: start; }
+.spell-book > small, .spell-scrolls small { color: var(--muted); line-height: 1.4; }
+.spell-save { position: sticky; bottom: 8px; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--gold); border-radius: 9px; color: var(--crust); background: var(--gold); font-weight: 750; cursor: pointer; }
+.spell-scrolls { display: grid; gap: 6px; margin-top: 10px; }

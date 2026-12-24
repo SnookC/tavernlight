@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.5.0",
+    title: "The spellbook",
+    items: [
+      "There are now 175 spells; there used to be 47. Every one follows the 2024 rules: its own dice, the right saving throw, how many foes it takes in, and what a higher slot does.",
+      "Casters choose their spells. The Party sheet has a Spells list with everything your class can learn. If you don't want to choose, the game keeps a good list ready for you.",
+      "Wizards keep a spellbook, add two spells a level, and can copy scrolls into it.",
+      "Spells go on working. Spirit Guardians burn the front line every turn, a Flaming Sphere rolls again as a bonus action, a foe on fire keeps burning until it saves.",
+      "New ways to win: turn an ogre into a sheep, banish it, make it dance, put it to sleep, or talk it into going home.",
+      "Shield goes up by itself when it turns a hit aside, and Counterspell answers a foe's spell. You can switch either off.",
+      "Paladins have eleven smites, and a smite that misses keeps its slot.",
+      "Scrolls can hold any of the new spells.",
+      "Companions use their whole spell list, and their cantrips now do what the spell says.",
+      "Changed: healing spells heal more (Cure Wounds is 2d8 plus your ability bonus), Sleep and Shield work as in the 2024 book, you can spend one slot a turn, and a warlock's Fireball belongs to the Fiend.",
+      "Changed: a caster swinging a mace now uses Strength, like everyone else. Spells keep their own bonus."
+    ]
+  },
+  {
     version: "1.4.0",
     title: "Feats",
     items: [

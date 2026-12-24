@@ -7,27 +7,28 @@ from __future__ import annotations
 import pytest
 from sqlmodel import Session
 
-from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS
+from dndllm26.game.catalog import COMBAT_ACTIONS
 from dndllm26.game.combat import encounter_detail
 from dndllm26.game.dice import roll_formula
+from dndllm26.game.spell_effects import spell_dice, spell_line
+from dndllm26.game.spells import CLASS_LETTERS, SPELLS, on_list
 from tests.game.test_barbarian_paladin import _fight
 
-SPELLS = {
-    "chain_lightning": (6, 11, {"Wizard", "Sorcerer"}),
-    "sunbeam": (6, 11, {"Druid"}),
-    "heal": (6, 11, {"Cleric", "Druid"}),
-    "fire_storm": (7, 13, {"Cleric", "Druid"}),
-    "meteor_swarm": (9, 17, {"Wizard", "Sorcerer"}),
+BOOK = {
+    "chain_lightning": (6, {"Wizard", "Sorcerer"}),
+    "sunbeam": (6, {"Cleric", "Druid", "Sorcerer", "Wizard"}),
+    "heal": (6, {"Cleric", "Druid"}),
+    "fire_storm": (7, {"Cleric", "Druid", "Sorcerer"}),
+    "meteor_swarm": (9, {"Wizard", "Sorcerer"}),
 }
 
 
-@pytest.mark.parametrize("key", SPELLS)
-def test_each_spell_is_defined_for_its_classes(key: str) -> None:
-    spell_level, min_level, classes = SPELLS[key]
-    spell = COMBAT_ACTIONS[key]
-    assert spell["spell_level"] == spell_level and spell["min_level"] == min_level
-    assert {klass for klass in CLASSES if key in CLASSES[klass]["actions"]} == classes
-    roll_formula(str(spell.get("damage") or spell.get("effect")))  # dice the roller accepts
+@pytest.mark.parametrize("key", BOOK)
+def test_each_spell_is_on_the_right_lists(key: str) -> None:
+    level, classes = BOOK[key]
+    assert SPELLS[key].level == level
+    assert {klass for klass in CLASS_LETTERS if on_list(key, klass)} == classes
+    roll_formula(spell_dice(key, 20))  # dice the roller accepts
 
 
 def test_heal_restores_exactly_seventy_as_in_the_book() -> None:
@@ -40,9 +41,7 @@ def test_meteor_swarm_is_forty_d_six_as_in_the_book() -> None:
 
 
 def test_a_flat_amount_reads_plainly() -> None:
-    from dndllm26.game.combat import _action_description
-
-    assert "70 healing" in _action_description(COMBAT_ACTIONS["heal"])
+    assert "70 HP" in spell_line("heal", 11)
 
 
 def _offered(engine, klass: str, level: int) -> set[str]:
@@ -57,18 +56,7 @@ def test_meteor_swarm_waits_for_level_seventeen(engine) -> None:
 
 
 def test_fire_storm_and_heal_for_a_level_thirteen_cleric(engine) -> None:
-    assert {"fire_storm", "heal"} <= _offered(engine, "Cleric", 13)
-
-
-def test_warlocks_get_mystic_arcanum_once_a_long_rest() -> None:
-    from dndllm26.game.catalog import uses_at
-
-    for key, level in (("circle_of_death", 11), ("finger_of_death", 13)):
-        spell = COMBAT_ACTIONS[key]
-        assert key in CLASSES["Warlock"]["actions"]
-        assert spell["min_level"] == level and "spell_level" not in spell
-        assert uses_at(key, 20) == 1
-        roll_formula(str(spell["damage"]))
+    assert "fire_storm" in _offered(engine, "Cleric", 13)  # Heal waits until someone is hurt
 
 
 def test_a_level_thirteen_warlock_is_offered_both(engine) -> None:

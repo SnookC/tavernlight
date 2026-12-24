@@ -36,6 +36,7 @@ from dndllm26.game.attunement import settle_at_rest
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.elixirs import TEMP_HP, wear_off
 from dndllm26.game.feats import has_feat
+from dndllm26.game.spell_lists import refresh_choices
 from dndllm26.game.fighting_styles import assign_companion_styles
 from dndllm26.game.magic_items import wears
 from dndllm26.game.scores import modifier
@@ -363,6 +364,13 @@ def rest_party(
                 "set_aside",
                 "item_hp",
                 "wand_charges",
+                "prepared",
+                "cantrips",
+                "spellbook",
+                "copied",
+                "arcana",
+                "spell_changes",
+                "reactions_off",
             ):
                 if kept in resources:
                     refreshed[kept] = resources[kept]
@@ -509,6 +517,7 @@ def rest_party(
         if kind == "long":
             events.extend(regain_charges(character, dice=dice))
         events.extend(settle_at_rest(character))
+        refresh_choices(character, kind)
         session.add(character)
     events.extend(party_comforts(characters, kind))
     for character in [c for c in characters if c.name in hungry]:
@@ -617,6 +626,8 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
             )
         resources["class_actions"] = CLASSES[character.character_class]["actions"]
         character.resources_json = json.dumps(resources)
+        for _level in range(previous_level, character.level):
+            refresh_choices(character, "level")
         session.add(character)
         if character.level > previous_level:
             news = new_at_level(character.character_class, previous_level, character.level)
@@ -650,7 +661,9 @@ _ORDINALS = {1: "1st", 2: "2nd", 3: "3rd"}
 
 def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
     """What a level-up unlocks, in a short sentence (empty when nothing new to report)."""
-    gained: list[str] = []
+    from dndllm26.game.spell_lists import level_news
+
+    gained: list[str] = level_news(character_class, old_level, new_level)
     for action_id in CLASSES.get(character_class, {}).get("actions", []):
         definition = COMBAT_ACTIONS.get(action_id, {})
         unlock = int(definition.get("min_level") or 1)
@@ -712,7 +725,7 @@ def _capstone(character: Character) -> None:
 
 def _past_ten(character_class: str, old_level: int, new_level: int) -> list[str]:
     """What levels 11 to 20 bring beyond spell slots."""
-    from dndllm26.game.spellcasting import CANTRIPS
+    from dndllm26.game.spell_lists import CANTRIPS_KNOWN
 
     def reached(level: int) -> bool:
         return old_level < level <= new_level
@@ -722,9 +735,7 @@ def _past_ten(character_class: str, old_level: int, new_level: int) -> list[str]
         gained.append("Extra Attack (three swings)")
     if character_class == "Fighter" and reached(20):
         gained.append("Extra Attack (four swings)")
-    if set(CLASSES.get(character_class, {}).get("actions", [])) & set(CANTRIPS) and (
-        reached(11) or reached(17)
-    ):
+    if character_class in CANTRIPS_KNOWN and (reached(5) or reached(11) or reached(17)):
         gained.append("stronger cantrips (another damage die)")
     if character_class == "Monk" and reached(11):
         gained.append("Martial Arts d10")

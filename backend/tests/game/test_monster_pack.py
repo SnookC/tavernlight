@@ -213,11 +213,11 @@ def test_a_golem_saves_twice_against_spells() -> None:
 
 
 def test_the_dead_and_the_made_never_sleep() -> None:
-    from dndllm26.game.bosses import sleep_takes
+    from dndllm26.game.spell_states import immune_to_state
 
-    assert sleep_takes(_c("skeleton", hp=5), dice=Rolls(8, 8, 8, 8, 8)) is False
-    assert sleep_takes(_c("animated_armor", hp=5), dice=Rolls(8, 8, 8, 8, 8)) is False
-    assert sleep_takes(_c("bandit", hp=5), dice=Rolls(8, 8, 8, 8, 8)) is True
+    assert immune_to_state(_c("skeleton"), "drowsy")
+    assert immune_to_state(_c("animated_armor"), "drowsy")
+    assert not immune_to_state(_c("bandit"), "drowsy")
 
 
 @pytest.mark.parametrize("key", list(MONSTERS))

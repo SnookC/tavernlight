@@ -33,7 +33,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, StoryHit, Turn } from "../../types";
+import type { CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints } from "../../lib/luck";
@@ -47,6 +47,8 @@ import { TallyPanel } from "./TallyPanel";
 import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { MagicItems, type MagicCard } from "./MagicItems";
+import { FightActions } from "./FightActions";
+import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
 import { WeaponPicker } from "./WeaponPicker";
 import { ForageNudge, MarketNudge, RestNudge, WieldNudge } from "./RestNudge";
@@ -117,6 +119,9 @@ export function PlayScreen({
   onHeal,
   onLoadSubclasses,
   onPickSkill,
+  onChooseSpells,
+  onSetReaction,
+  onCopyScroll,
   onTakeFeat,
   onLoadStyles,
   onChooseStyle,
@@ -182,6 +187,9 @@ export function PlayScreen({
   onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   onPickSkill?: PickSkill;
+  onChooseSpells?: (characterId: number, choice: SpellChoice) => Promise<void>;
+  onSetReaction?: (characterId: number, spell: string, on: boolean) => Promise<void>;
+  onCopyScroll?: (characterId: number, spell: string) => Promise<void>;
   onTakeFeat?: TakeFeat;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
@@ -404,7 +412,8 @@ export function PlayScreen({
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass}
-          featChoices={detail.feat_choices} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
+          featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
+          onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} magic={detail.magic} />
@@ -863,7 +872,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, featChoices = {}, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -880,6 +889,10 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   featChoices?: Record<string, FeatChoices>;
   onPickSkill?: PickSkill;
+  spellcasting?: Record<string, SpellCard>;
+  onChooseSpells?: (characterId: number, choice: SpellChoice) => Promise<void>;
+  onSetReaction?: (characterId: number, spell: string, on: boolean) => Promise<void>;
+  onCopyScroll?: (characterId: number, spell: string) => Promise<void>;
   onTakeFeat?: TakeFeat;
   onLoadStyles?: () => Promise<PathOption[]>;
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
@@ -970,6 +983,11 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 <option value="hold_magic">Hold their magic (heal only the fallen)</option>
               </select>
             </label>}
+            {spellcasting[String(character.id)] && onChooseSpells && onSetReaction && onCopyScroll && (
+              <SpellBook name={character.name} characterClass={character.character_class} card={spellcasting[String(character.id)]!} inFight={Boolean(inFight)}
+                onChoose={(choice) => onChooseSpells(character.id, choice)} onReaction={(spell, on) => onSetReaction(character.id, spell, on)}
+                onCopy={(spell) => onCopyScroll(character.id, spell)} />
+            )}
             {magic[String(character.id)] && onAttune && onUseItem && <MagicItems name={character.name} card={magic[String(character.id)]!} inFight={Boolean(inFight)}
               onAttune={(item, on) => onAttune(character.id, item, on)} onUse={(item) => onUseItem(character.id, item)} />}
             <details><summary>Inventory & resources</summary>
@@ -1335,37 +1353,20 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
   );
   const [allyTargetId, setAllyTargetId] = useState<number | null>(encounter.protagonist_combatant_id);
   const [selectedSide, setSelectedSide] = useState<"party" | "enemy">("enemy");
-  const [destinationLane, setDestinationLane] = useState<"front" | "back">("front");
-  const [slotChoice, setSlotChoice] = useState<Record<string, number>>({});
   const [view, setView] = useState<"map" | "list">(readFightView);
   const switchView = () => {
     const next = view === "map" ? "list" : "map";
     setView(next);
     try { localStorage.setItem(FIGHT_VIEW, next); } catch { /* the choice lasts until the page closes */ }
   };
-  const actionButtons = useRef<(HTMLButtonElement | null)[]>([]);
-  useEffect(() => {
-    // Number keys 1-9 pick fight actions, unless you are typing somewhere.
-    const pick = (event: globalThis.KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || !/^[1-9]$/.test(event.key)) return;
-      const place = event.target;
-      if (place instanceof Element && place.closest("input, textarea, select, [contenteditable=true]")) return;
-      const button = actionButtons.current[Number(event.key) - 1];
-      if (button && !button.disabled) { event.preventDefault(); button.click(); }
-    };
-    window.addEventListener("keydown", pick);
-    return () => window.removeEventListener("keydown", pick);
-  }, []);
-  const enemies = encounter.combatants.filter((combatant) => combatant.side === "enemy" && !combatant.defeated);
+  const enemies = encounter.combatants.filter((combatant) => combatant.side === "enemy" && !combatant.defeated && !combatant.conditions.includes("banished"));
   const protagonist = encounter.combatants.find((combatant) => combatant.id === encounter.protagonist_combatant_id);
   const allies = encounter.combatants.filter((combatant) => combatant.side === "party" && !combatant.defeated);
   useEffect(() => {
     setTargetId((current) => enemies.some((combatant) => combatant.id === current) ? current : enemies[0]?.id ?? null);
     setAllyTargetId((current) => allies.some((combatant) => combatant.id === current) ? current : allies[0]?.id ?? null);
-    setDestinationLane(protagonist?.lane === "front" ? "back" : "front");
-  }, [encounter.id, encounter.round_number, encounter.combatants, protagonist?.lane]);
+  }, [encounter.id, encounter.round_number, encounter.combatants]);
   const selectedTargetId = selectedSide === "enemy" ? targetId : allyTargetId;
-  const movementActions = new Set(["move_lane", "cunning_action", "misty_step", "step_of_the_wind"]);
   const pick = (combatant: Combatant) => {
     setSelectedSide(combatant.side);
     if (combatant.side === "enemy") setTargetId(combatant.id);
@@ -1427,7 +1428,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
                   : <small>HP {combatant.current_hp}/{combatant.max_hp} · AC {combatant.armor_class}</small>}
                 {combatant.current_hp === 0 && combatant.side === "party" &&
                   <small>Death saves {combatant.death_successes}✓ / {combatant.death_failures}✕</small>}
-                {combatant.conditions.length > 0 && <small>{combatant.conditions.join(", ")}</small>}
+                {combatant.conditions.length > 0 && <small>{combatant.conditions.map((condition) => conditionName(condition)).join(", ")}</small>}
                 {combatant.concentrating && <small className="holding" title="A hard hit can break it">Holding {combatant.concentrating}</small>}
               </button>;
             })}</div>
@@ -1456,48 +1457,8 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
           ? "Your shot is at disadvantage with a foe this close. Cunning Action slips you to the back lane as a bonus action, and you can still shoot this turn."
           : "Your shot is at disadvantage with a foe this close. Disengage to the back lane (no parting swing), then shoot from there next turn."}</p>
       )}
-      <div className="combat-actions">
-        {encounter.legal_actions.map((action, index) => {
-          const isMovement = movementActions.has(action.id);
-          const actionTarget = action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null;
-          const targetName = encounter.combatants.find((combatant) => combatant.id === actionTarget)?.name;
-          const choosesSlot = Boolean(action.slot_levels && action.slot_levels.length > 1);
-          const wrongTarget = Boolean(action.only_targets && actionTarget !== null &&
-            !action.only_targets.includes(actionTarget));
-          const edge = (actionTarget !== null ? action.edges?.[String(actionTarget)] : undefined) ?? action.edge;
-          return <div className={`combat-action-control${isMovement || choosesSlot ? " movement" : ""}`} key={action.id}>
-            {isMovement && <label className="lane-choice"><span>Destination</span><select value={destinationLane}
-              disabled={disabled} onChange={(event) => setDestinationLane(event.target.value as "front" | "back")}
-              aria-label={`${action.label} destination`}>
-              <option value="front">Front lane</option><option value="back">Back lane</option>
-            </select></label>}
-            {action.slot_levels && action.slot_levels.length > 1 && <label className="lane-choice"><span>Cast at</span><select
-              value={slotChoice[action.id] ?? action.slot_levels[0]} disabled={disabled}
-              onChange={(event) => setSlotChoice((current) => ({ ...current, [action.id]: Number(event.target.value) }))}
-              aria-label={`${action.label} slot level`}>
-              {action.slot_levels.map((level) => <option key={level} value={level}>Level {level}</option>)}
-            </select></label>}
-            <button type="button" ref={(element) => { actionButtons.current[index] = element; }}
-              aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-              disabled={disabled || wrongTarget || (action.requires_target &&
-            (action.target_type === "ally" ? !allyTargetId : !targetId))}
-              title={`${action.description}${action.resource ? ` · ${action.resource}` : ""}`}
-              onClick={() => void onAct(encounter.id, action.id,
-                action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null,
-                isMovement
-                ? destinationLane : null,
-                action.slot_levels && action.slot_levels.length > 1 ? (slotChoice[action.id] ?? null) : null)}>
-              <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
-              <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
-              {edge && <small className="action-edge" data-good={edge.startsWith("Advantage:") ? "yes" : undefined}>{edge}</small>}
-              {targetName && (wrongTarget
-                ? <small className="action-target">Won't work on {targetName}: pick another foe</small>
-                : <small className="action-target">Target: {targetName}</small>)}
-            </button>
-          </div>;
-        })}
-        {!encounter.legal_actions.length && enemies.length > 0 && <span className="hint">The party is resolving its turn.</span>}
-      </div>
+      <FightActions encounter={encounter} disabled={disabled} targetId={targetId} allyTargetId={allyTargetId}
+        heroLane={protagonist?.lane} waiting={enemies.length > 0} onAct={onAct} />
     </section>
   );
 }

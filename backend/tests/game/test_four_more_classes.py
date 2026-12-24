@@ -1,4 +1,4 @@
-"""Sorcerer, Warlock, Druid and Monk; and casters attack with their casting ability."""
+"""Sorcerer, Warlock, Druid and Monk; and what a hero swings a weapon with."""
 
 from __future__ import annotations
 
@@ -16,33 +16,29 @@ from dndllm26.game.catalog import (
     spell_slots,
 )
 from dndllm26.game.combat import encounter_detail
-from dndllm26.game.spellcasting import CANTRIPS
+from dndllm26.game.spells import CANTRIPS
 from tests.game.test_barbarian_paladin import _fight
 
 
 @pytest.mark.parametrize(
     ("character_class", "ability"),
     [
-        ("Wizard", "intelligence"),
-        ("Cleric", "wisdom"),
-        ("Sorcerer", "charisma"),
-        ("Warlock", "charisma"),
-        ("Druid", "wisdom"),
-        ("Monk", "dexterity"),
-        ("Fighter", "strength"),
-        ("Rogue", "dexterity"),
+        ("Wizard", "strength"), ("Cleric", "strength"), ("Druid", "strength"),
+        ("Sorcerer", "dexterity"), ("Warlock", "dexterity"), ("Monk", "dexterity"),
+        ("Fighter", "strength"), ("Rogue", "dexterity"),
     ],
-)
-def test_each_class_attacks_with_its_main_ability(engine, character_class, ability) -> None:
+)  # fmt: skip
+def test_a_weapon_decides_which_ability_swings_it(engine, character_class, ability) -> None:
+    """A mace takes Strength whoever holds it; spells have their own bonus (spell_numbers)."""
+    kit = {"Wizard": "quarterstaff", "Cleric": "mace", "Druid": "quarterstaff", "Rogue": "rapier",
+           "Sorcerer": "light crossbow", "Warlock": "light crossbow", "Monk": "shortsword",
+           "Fighter": "longsword"}  # fmt: skip
     with Session(engine) as session:
         encounter, me = _fight(session, character_class)
-        if (
-            character_class == "Rogue"
-        ):  # a rogue's rapier; bare-handed, anyone punches with Strength
-            me.inventory_json = json.dumps(["rapier"])
-            session.add(me)
-            session.commit()
-            encounter_detail(session, encounter.campaign_id)
+        me.inventory_json = json.dumps([kit[character_class]])
+        session.add(me)
+        session.commit()
+        encounter_detail(session, encounter.campaign_id)
         party = session.exec(
             select(Combatant).where(
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
@@ -82,17 +78,3 @@ def test_new_cantrips_scale_and_sheets_build() -> None:
     for name in ("Sorcerer", "Warlock", "Druid", "Monk"):
         assert name in CLASSES
         assert build_hero_sheet("Human", name)["max_hp"] > 0
-
-
-def test_a_warlock_adds_charisma_to_eldritch_blast_from_level_two() -> None:
-    from dndllm26.game.combat import attack_damage_formula, agonizing_blast
-
-    assert agonizing_blast("eldritch_blast", "Warlock", 2, 16, "1d10") == "1d10+3"
-    assert agonizing_blast("eldritch_blast", "Warlock", 1, 16, "1d10") == "1d10"
-    assert agonizing_blast("fire_bolt", "Warlock", 5, 16, "1d10") == "1d10"
-    assert (
-        agonizing_blast(
-            "eldritch_blast", "Warlock", 5, 16, attack_damage_formula("eldritch_blast", "1d10", 5)
-        )
-        == "2d10+3"
-    )

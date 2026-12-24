@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 
 from dndllm26.db.models import Combatant
+from dndllm26.game.spells import SPELLS
 from dndllm26.game.combat import (
-    CONCENTRATION,
     begin_concentration,
     concentration_check,
 )
@@ -34,8 +34,9 @@ def _c(cid: int, name: str, side: str = "party", hp: int = 20) -> Combatant:
 
 
 def test_lasting_spells_need_concentration() -> None:
-    assert {"bless", "hex", "hunters_mark", "web", "faerie_fire", "confusion"} <= CONCENTRATION
-    assert "sleep" not in CONCENTRATION and "shield" not in CONCENTRATION
+    held = {key for key, spell in SPELLS.items() if spell.focus}
+    assert {"bless", "hex", "hunters_mark", "web", "faerie_fire", "confusion", "sleep"} <= held
+    assert not {"shield", "mage_armor", "divine_favor", "blindness"} & held  # 2024 rules
 
 
 def test_a_new_lasting_spell_ends_the_old_one() -> None:

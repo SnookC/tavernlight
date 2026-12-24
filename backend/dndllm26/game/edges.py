@@ -24,6 +24,10 @@ TARGET_OPEN = {
     "exposed": "Outlined in light",
     "opened": "Knocked open",
     "reckless": "Reckless",
+    "stunned_long": "Stunned",
+    "petrifying": "Turning to stone",
+    "dancing": "Dancing",
+    "lit": "Lit up",
 }
 # Conditions on the attacker that give them disadvantage.
 ACTOR_SPOILED = {
@@ -35,7 +39,19 @@ ACTOR_SPOILED = {
     "blinded": "Blinded",
     "sapped": "Reeling",
     "hindered": "Hindered",
+    "cursed": "Cursed",
+    "scalded": "Scalded",
+    "nightmare": "Terrified",
+    "petrifying": "Turning to stone",
+    "dancing": "Dancing",
 }
+# Wards on the target that spoil every attack on them.
+TARGET_WARDED = {
+    "blurry": "Blurred", "invisible": "Can't see them", "unseen": "Can't see them",
+    "foresight": "Foresight", "holy_aura": "Holy Aura",
+}  # fmt: skip
+ACTOR_FAVORED = {"invisible": "Unseen", "unseen": "Unseen", "foresight": "Foresight"}
+OUTSIDERS = frozenset({"aberration", "celestial", "elemental", "fey", "fiend", "undead"})
 HELPLESS = frozenset({"paralyzed", "sleeping"})
 PACK = frozenset({"wolf", "dire_wolf", "kobold"}) | keys_where("pack")
 # People without darkvision: in the dark they're as lost as the hero.
@@ -88,6 +104,14 @@ def _grips(actor: Combatant, target: Combatant) -> bool:
     return "grappler" in mine.get("feats", []) and theirs.get("grappled_by") == actor.name
 
 
+def _challenger(actor: Combatant) -> int | None:
+    """Who a foe under Compelled Duel has to fight."""
+    try:
+        return json.loads(actor.resources_json or "{}")["holds"]["challenged"]["by"]
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
 def in_melee(actor: Combatant, target: Combatant) -> bool:
     """Close enough to strike by hand."""
     return actor.lane == "front" and target.lane == "front"
@@ -118,6 +142,12 @@ def swing_edges(
     mine, theirs = conditions_of(actor), conditions_of(target)
     good = [label for state, label in TARGET_OPEN.items() if state in theirs]
     bad = [label for state, label in ACTOR_SPOILED.items() if state in mine]
+    good += [label for state, label in ACTOR_FAVORED.items() if state in mine]
+    bad += [label for state, label in TARGET_WARDED.items() if state in theirs]
+    if "good_ward" in theirs and _key(actor) and kind_of(_key(actor)) in OUTSIDERS:
+        bad.append("Warded against its kind")
+    if "challenged" in mine and _challenger(actor) not in {None, target.id}:
+        bad.append("Bound to a duel")
     if "hidden" in mine:
         good.append("Hidden")
     if "distracted" in theirs and actor.side == "party":

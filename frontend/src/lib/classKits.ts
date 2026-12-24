@@ -11,5 +11,5 @@ export const CLASS_KITS: Record<string, string[]> = {
   Warlock: ["light crossbow", "leather armor", "arcane focus", "dagger (2)"],
   Druid: ["quarterstaff", "leather armor", "wooden shield", "druidic focus"],
   Monk: ["shortsword", "dart (10)"],
-  Bard: ["rapier", "leather armor", "lute", "healing potion"]
+  Bard: ["dagger (2)", "leather armor", "lute", "healing potion"]
 };

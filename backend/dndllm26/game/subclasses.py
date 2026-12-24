@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.spells import SPELLS
 
 SUBCLASS_LEVEL = 3
 
@@ -41,7 +42,7 @@ SUBCLASSES: dict[str, dict[str, dict[str, str]]] = {
     "Cleric": {
         "life": {
             "name": "Life Domain",
-            "summary": "Disciple of Life: your healing spells restore 3 more HP.",
+            "summary": "Disciple of Life: your healing spells restore 2 more HP, plus 1 for each level of the slot.",
         },
         "war": {
             "name": "War Domain",
@@ -147,20 +148,10 @@ SUBCLASS_ACTIONS: dict[str, tuple[str, ...]] = {
 }
 SUPERIORITY_DICE = 4
 EVOCATION_SPELLS = frozenset(
-    {
-        "fire_bolt",
-        "magic_missile",
-        "burning_hands",
-        "scorching_ray",
-        "fireball",
-        "ice_storm",
-        "cone_of_cold",
-        "thunderwave",
-        "shatter",
-        "lightning_bolt",
-        "chain_lightning",
-        "meteor_swarm",
-    }
+    """fire_bolt ray_of_frost magic_missile burning_hands chromatic_orb witch_bolt scorching_ray
+    shatter fireball lightning_bolt ice_storm wall_of_fire vitriolic_sphere fire_shield arcane_hand
+    cone_of_cold chain_lightning freezing_sphere sunbeam delayed_blast_fireball prismatic_spray
+    sunburst meteor_swarm thunderwave""".split()
 )
 
 
@@ -281,12 +272,12 @@ def crit_threshold(subclass: str | None) -> int:
     return 19 if subclass == "champion" else 20
 
 
-def heal_bonus(subclass: str | None, spell_id: str) -> int:
-    return (
-        3
-        if subclass == "life" and spell_id in {"cure_wounds", "healing_word", "mass_cure_wounds"}
-        else 0
-    )
+def heal_bonus(subclass: str | None, spell_id: str, slot: int = 1) -> int:
+    """Disciple of Life: healing spells cast with a slot restore 2 + the slot's level more."""
+    spell = SPELLS.get(spell_id)
+    if subclass != "life" or spell is None or spell.does != "heal":
+        return 0
+    return 2 + max(1, slot)
 
 
 def fight_armor_bonus(subclass: str | None) -> int:

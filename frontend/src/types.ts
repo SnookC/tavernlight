@@ -150,6 +150,7 @@ export type CampaignDetail = {
   magic_ac?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   feat_choices?: Record<string, FeatChoices>;
+  spellcasting?: Record<string, SpellCard>;
   notes?: string;
 };
 
@@ -395,6 +396,9 @@ export type CombatActionOption = {
   description: string;
   resource: string | null;
   slot_levels?: number[];
+  /** Spells have their own part of the fight panel. Level 0 is a cantrip. */
+  group?: "spells";
+  spell_level?: number;
   bonus?: boolean;
   edge?: string;
   /** What tilts this attack, by foe, when they differ. */
@@ -508,4 +512,23 @@ export type FeatChoices = {
   skills: string[];
   expertise_picks: number;
   expertise: string[];
+};
+
+/** A caster's magic on the Party sheet: what's ready, what could be, and what a change costs. */
+export type SpellCard = {
+  cantrips: string[];
+  cantrip_limit: number;
+  prepared: string[];
+  prepared_limit: number;
+  always: string[];
+  arcana: string[];
+  chosen: string[];
+  changes: number;
+  when: string;
+  reactions: Record<string, boolean>;
+  book: string[];
+  book_size: number;
+  book_chosen: string[];
+  scrolls: { key: string; name: string; price: number }[];
+  options: { key: string; name: string; level: number; text: string; tags: string[] }[];
 };

@@ -15,9 +15,8 @@ def test_dice_merge_by_size_and_constants_add_up() -> None:
 def test_each_extra_slot_level_adds_the_spells_bonus() -> None:
     assert upcast_formula("3d4+3", "magic_missile", 1) == "4d4+4"
     assert upcast_formula("8d6", "fireball", 2) == "10d6"
-    assert upcast_formula("1d8+3", "cure_wounds", 3) == "4d8+3"
-    assert upcast_formula("6d6", "scorching_ray", 1) == "8d6"
-    assert upcast_formula("1d8+3", "cure_wounds", 0) == "1d8+3"
+    assert upcast_formula("2d8+3", "cure_wounds", 3) == "8d8+3"
+    assert upcast_formula("2d8+3", "cure_wounds", 0) == "2d8+3"
     assert upcast_formula("1d8+2", "weapon_attack", 2) == "1d8+2"
     assert {"magic_missile", "cure_wounds", "fireball", "healing_word"} <= set(UPCAST)
 
@@ -81,7 +80,7 @@ def test_patch_up_with_a_higher_slot_heals_more(engine) -> None:
         session.add_all([hero, cleric])
         session.commit()
         message = field_heal(session, cid, cleric.id, "cure_wounds", hero.id, dice=Fixed())
-    assert "+8 HP" in message or "+11 HP" in message  # 2d8 at 4s (+ the cleric's bonus, if any)
+    assert "+19 HP" in message  # 4d8 at 4s, and the cleric's Wisdom
 
 
 def test_the_player_can_choose_to_cast_with_a_higher_slot(engine) -> None:

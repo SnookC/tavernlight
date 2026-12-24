@@ -120,7 +120,12 @@ def test_surprise_is_disadvantage_on_initiative() -> None:
     assert foe_initiative(Rolls(15, 4), surprised=False) == 17
 
 
-def test_a_level_five_wizard_counters_the_fireball_with_a_third_level_slot(engine) -> None:
+def test_a_level_five_wizard_counters_the_fireball_with_a_third_level_slot(
+    engine, monkeypatch
+) -> None:
+    from dndllm26.game import combat
+
+    monkeypatch.setattr(combat, "foe_save_bonus", lambda *_a: -30)  # the mage fails its save
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
         hero = protagonist(session, campaign_id)
@@ -139,13 +144,15 @@ def test_a_level_five_wizard_counters_the_fireball_with_a_third_level_slot(engin
             resources_json=json.dumps(normalise_resources("Wizard", 5, {})),
         )
         events: list[str] = []
-        assert counterspell(session, [wizard], events) is True
+        mage = Combatant(encounter_id=1, name="Mage", side="enemy", max_hp=40, current_hp=40,
+                         armor_class=15, resources_json='{"enemy_key": "mage"}')  # fmt: skip
+        assert counterspell(session, [wizard], events, mage, set()) is True
         assert json.loads(wizard.resources_json)["spell_slots"]["3"] == 1
         assert any("Counterspell" in e for e in events)
         spent = json.loads(wizard.resources_json)
         spent["spell_slots"]["3"] = 0
         wizard.resources_json = json.dumps(spent)
-        assert counterspell(session, [wizard], []) is False
+        assert counterspell(session, [wizard], [], mage, set()) is False
         hero.level = 4
         session.add(hero)
         session.commit()
@@ -160,7 +167,7 @@ def test_a_level_five_wizard_counters_the_fireball_with_a_third_level_slot(engin
             armor_class=12,
             resources_json=json.dumps(normalise_resources("Wizard", 5, {})),
         )
-        assert counterspell(session, [fresh], []) is False  # level 4 is too soon
+        assert counterspell(session, [fresh], [], mage, set()) is False  # level 4 is too soon
 
 
 def test_a_sneak_long_ago_does_not_surprise_anyone(engine) -> None:

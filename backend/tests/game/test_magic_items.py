@@ -85,7 +85,8 @@ def test_a_wizard_gains_armour_but_not_sword_skill(engine) -> None:
                 Combatant.encounter_id == encounter.id, Combatant.side == "party"
             )
         ).one()
-        assert me.damage_formula == "1d10+3"  # two hands, the better of Str/Dex (+3), no magic
+        assert me.damage_formula == "1d10+4"  # two hands, Strength +3, and the magic
+        assert me.attack_bonus == 4  # no training with it: Strength and the magic only
 
 
 def test_great_foes_sometimes_carry_a_magic_item() -> None:

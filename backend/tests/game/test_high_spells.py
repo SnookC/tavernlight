@@ -7,25 +7,19 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Combatant, DiceRoll, Hero
 from dndllm26.game.action_help import describe_action
 from dndllm26.game.campaigns import create_campaign
-from dndllm26.game.catalog import ABILITIES, CLASSES, build_hero_sheet
+from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import apply_combat_roll, prepare_combat_action, start_encounter
 from dndllm26.game.spellcasting import known_spells
 
 
 def test_casters_learn_their_high_level_spells_on_time() -> None:
-    assert {"ice_storm", "cone_of_cold"} <= set(CLASSES["Wizard"]["actions"])
-    assert {"guardian_of_faith", "mass_cure_wounds"} <= set(CLASSES["Cleric"]["actions"])
-    assert {"confusion", "mass_cure_wounds"} <= set(CLASSES["Bard"]["actions"])
-    assert "lightning_arrow" in CLASSES["Ranger"]["actions"]
     wizard = Character(campaign_id=1, name="Iris", character_class="Wizard", level=6)
-    assert "Ice Storm" not in [name for name, _level in known_spells(wizard)]
+    assert max(level for _name, level in known_spells(wizard)) == 3
     wizard.level = 9
     names = [name for name, _level in known_spells(wizard)]
     assert "Ice Storm" in names and "Cone of Cold" in names
-    assert (
-        describe_action("mass_cure_wounds")
-        == "5th-level spell (from level 9). Heal the whole party: 3d8+3 HP."
-    )
+    line = describe_action("mass_cure_wounds")
+    assert line.startswith("5th-level spell. Healing for the whole party") and "5d8" in line
 
 
 def test_mass_cure_wounds_heals_everyone_in_a_fight(engine) -> None:
@@ -96,8 +90,8 @@ def test_mass_cure_wounds_heals_everyone_in_a_fight(engine) -> None:
         session.flush()
         events = apply_combat_roll(session, pending.id or 0, roll)
         # Everyone is healed before the enemies' turn (which may hit back).
-        assert "Tobin restores 18 HP to Tobin." in events
-        assert "Tobin restores 18 HP to Wren." in events
+        assert "Tobin restores 18 HP to Tobin (Mass Cure Wounds)." in events
+        assert "Tobin restores 18 HP to Wren (Mass Cure Wounds)." in events
 
 
 def test_a_spell_can_use_a_higher_slot_when_its_own_are_gone() -> None:
@@ -138,7 +132,7 @@ def test_fights_offer_and_spend_a_higher_slot(engine) -> None:
             lore_document_ids=[],
         )
         tobin = session.exec(select(Character).where(Character.campaign_id == campaign.id)).one()
-        tobin.level = 3
+        tobin.level, tobin.current_hp = 3, 4
         tobin.resources_json = json.dumps({"spell_slots": {"1": 0, "2": 1}})
         session.add(tobin)
         session.flush()

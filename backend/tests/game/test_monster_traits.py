@@ -157,23 +157,6 @@ def test_druids_can_wild_shape_from_level_two(engine) -> None:
         assert "wild_shape" in ids
 
 
-def test_companion_casters_fight_with_their_cantrips() -> None:
-    from dndllm26.game.combat import companion_cantrip_hit
-
-    troll = _c("troll", hp=84)
-    troll.current_hp = 60
-    events: list[str] = []
-    assert companion_cantrip_hit("Wizard", "Bryn", troll, 7, events) is True
-    assert events == ["Bryn hits Troll with Fire Bolt for 7 damage."]
-    assert "burned" in json.loads(troll.conditions_json)  # fire stops the troll healing
-    other: list[str] = []
-    bandit = _c("bandit")
-    assert companion_cantrip_hit("Cleric", "Ana", bandit, 5, other) is True
-    assert other == ["Ana hits Bandit with Sacred Flame for 5 damage."]
-    assert "burned" not in json.loads(bandit.conditions_json or "[]")
-    assert companion_cantrip_hit("Fighter", "Gar", bandit, 5, []) is False
-
-
 def test_wild_shape_beasts_grow_with_the_druid() -> None:
     from dndllm26.game.combat import _weapon_formula, start_wild_shape, wild_shape_beast
 

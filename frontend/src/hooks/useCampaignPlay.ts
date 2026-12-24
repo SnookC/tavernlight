@@ -484,7 +484,7 @@ export function useCampaignPlay(
   const loadSubclasses = useCallback(async (): Promise<PathCatalog> => getJson<PathCatalog>("/subclasses"), []);
   const loadStyles = useCallback(async (): Promise<PathOption[]> => getJson<PathOption[]>("/fighting-styles"), []);
 
-  const characterChoice = useCallback(async (characterId: number, path: string, body: Record<string, string | number | boolean>) => {
+  const characterChoice = useCallback(async (characterId: number, path: string, body: object) => {
     if (!campaignId) return;
     try {
       await postJson(`/campaigns/${campaignId}/characters/${characterId}/${path}`, body);
@@ -527,6 +527,9 @@ export function useCampaignPlay(
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string, ability: string) => characterChoice(characterId, "feat", { feat, ability }), [characterChoice]);
   const pickSkill = useCallback((characterId: number, skill: string, expertise: boolean) => characterChoice(characterId, "skill", { skill, expertise }), [characterChoice]);
+  const chooseSpells = useCallback((characterId: number, choice: object) => characterChoice(characterId, "spells", choice), [characterChoice]);
+  const setReaction = useCallback((characterId: number, spell: string, on: boolean) => characterChoice(characterId, "reaction", { spell, on }), [characterChoice]);
+  const copyScroll = useCallback((characterId: number, spell: string) => characterChoice(characterId, "copy-scroll", { spell }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
   const attune = useCallback((characterId: number, item: string, on: boolean) => characterChoice(characterId, "attune", { item, on }), [characterChoice]);
   const applyItem = useCallback((characterId: number, item: string) => characterChoice(characterId, "use", { item }), [characterChoice]);
@@ -786,6 +789,9 @@ export function useCampaignPlay(
     loadSubclasses,
     chooseSubclass,
     pickSkill,
+    chooseSpells,
+    setReaction,
+    copyScroll,
     takeFeat,
     loadStyles,
     chooseStyle,

@@ -40,11 +40,9 @@ def test_ability_increases_at_twelve_sixteen_and_nineteen() -> None:
 
 
 def test_cantrips_grow_again_at_eleven_and_seventeen() -> None:
-    from dndllm26.game.combat import attack_damage_formula
+    from dndllm26.game.spell_effects import spell_dice
 
-    assert attack_damage_formula("fire_bolt", "1d10", 5) == "2d10"
-    assert attack_damage_formula("fire_bolt", "1d10", 11) == "3d10"
-    assert attack_damage_formula("fire_bolt", "1d10", 17) == "4d10"
+    assert [spell_dice("fire_bolt", level) for level in (5, 11, 17)] == ["2d10", "3d10", "4d10"]
 
 
 def test_fighters_swing_three_and_four_times() -> None:

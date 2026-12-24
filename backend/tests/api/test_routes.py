@@ -10,8 +10,18 @@ from dndllm26.game.schemas import WorldUpdateOutput
 from dndllm26.main import create_app
 
 
-def _create_campaign(client: TestClient) -> dict[str, object]:
+def _create_campaign(client: TestClient, klass: str = "") -> dict[str, object]:
     hero = client.get("/api/heroes").json()[0]
+    if klass:
+        hero = client.post(
+            "/api/heroes",
+            json={
+                "name": "Ana",
+                "ancestry": "Dwarf",
+                "character_class": klass,
+                "backstory": "Sworn to a quiet god.",
+            },
+        ).json()
     response = client.post(
         "/api/campaigns",
         json={
@@ -464,3 +474,25 @@ def test_every_way_to_heal_reaches_the_rules(settings) -> None:
                 json={"healer_id": hero["id"], "target_id": hero["id"], "method": method},
             ).json()
             assert "contract" not in answer["message"], (method, answer)
+
+
+def test_a_caster_chooses_spells_through_the_app(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client, "Cleric")
+        here = f"/api/campaigns/{campaign['id']}"
+        party = client.get(here).json()
+        caster = next(c for c in party["characters"] if str(c["id"]) in party["spellcasting"])
+        card = party["spellcasting"][str(caster["id"])]
+        assert len(card["prepared"]) == card["prepared_limit"]
+        path = f"{here}/characters/{caster['id']}"
+        spare = next(
+            o["key"]
+            for o in card["options"]
+            if o["level"] == 1 and o["key"] not in card["prepared"]
+        )
+        assert client.post(f"{path}/spells", json={"prepared": [spare]}).status_code == 200
+        after = client.get(here).json()["spellcasting"][str(caster["id"])]
+        assert spare in after["prepared"] and spare in after["chosen"]
+        assert client.post(f"{path}/spells", json={"prepared": ["wish"]}).status_code == 422
+        assert client.post(f"{path}/reaction", json={"spell": "bless"}).status_code == 422

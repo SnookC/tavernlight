@@ -13,7 +13,8 @@ from collections.abc import Sequence
 
 from dndllm26.db.models import Combatant
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.monsters import MONSTERS, keys_where, kind_of
+from dndllm26.game.spells import SPELLS
+from dndllm26.game.monsters import MONSTERS, keys_where
 
 SLEEP_POOL = "5d8"
 FOE_SAVE = "1d20+1"
@@ -65,20 +66,14 @@ FOE_SAVES: dict[str, tuple[int, int, int, int, int, int]] = {
 FOE_SAVE_KEYS = frozenset(FOE_SAVES)
 # The save each spell or effect calls for.
 SPELL_SAVE_ABILITY: dict[str, str] = {
-    **{key: "dexterity" for key in (
-        "fireball", "burning_hands", "lightning_bolt", "ice_storm", "call_lightning",
-        "chain_lightning", "fire_storm", "meteor_swarm", "breath_weapon", "guardian_of_faith",
-        "sacred_flame", "web", "faerie_fire", "cunning_trip", "throw_acid", "throw_alchemists_fire",
-        "throw_holy_water",
-    )},
-    **{key: "constitution" for key in (
-        "thunderwave", "shatter", "cone_of_cold", "sunbeam", "circle_of_death", "moonbeam",
-        "finger_of_death", "cunning_poison", "stunning_strike", "topple",
-    )},
-    **{key: "wisdom" for key in (
-        "spirit_guardians", "vicious_mockery", "hold_person", "hypnotic_pattern", "turn_undead",
-        "confusion", "fey_presence",
-    )},
+    **{key: spell.save for key, spell in SPELLS.items() if spell.save},
+    **dict.fromkeys(
+        ("breath_weapon", "cunning_trip", "throw_acid", "throw_alchemists_fire",
+         "throw_holy_water"),
+        "dexterity",
+    ),
+    **dict.fromkeys(("cunning_poison", "stunning_strike", "topple"), "constitution"),
+    **dict.fromkeys(("turn_undead", "fey_presence"), "wisdom"),
 }  # fmt: skip
 
 
@@ -98,8 +93,10 @@ MAGIC_RESISTANT = keys_where("magic_resist")
 
 def _spell_save(foe: Combatant, dice: RandomSource | None, ability: str | None) -> int:
     """The foe's save against a spell: twice, keeping the better, with Magic Resistance."""
+    from dndllm26.game.spell_states import save_shift
+
     states = set(_conditions(foe))
-    if ability in {"strength", "dexterity"} and states & {"paralyzed", "stunned", "sleeping"}:
+    if ability in {"strength", "dexterity"} and states & HELPLESS:
         return HOPELESS  # someone who can't move can't jump clear
     better = _key(foe) in MAGIC_RESISTANT
     worse = ability == "dexterity" and "restrained" in states
@@ -107,13 +104,17 @@ def _spell_save(foe: Combatant, dice: RandomSource | None, ability: str | None) 
     if better != worse:
         second = roll_formula("1d20", random_source=dice).total
         roll = max(roll, second) if better else min(roll, second)
-    return roll + foe_save_bonus(foe, ability)
+    return roll + foe_save_bonus(foe, ability) + save_shift(foe, ability)
 
 
 MAX_STRIKES = 3
 HOPELESS = -99
+HELPLESS = frozenset({"paralyzed", "stunned", "stunned_long", "sleeping"})
 LEGENDARY_ACTORS = frozenset({"adult_dragon", "vampire", "lich", "mummy_lord"})
-DISABLED = frozenset({"sleeping", "stunned", "paralyzed", "surprised"})
+DISABLED = frozenset(
+    {"sleeping", "stunned", "paralyzed", "surprised", "banished", "sheep", "laughing", "drowsy",
+     "swayed", "fleeing", "stunned_long", "retching", "commanded"}
+)  # fmt: skip
 
 
 def _key(foe: Combatant) -> str:
@@ -172,17 +173,6 @@ def spell_save_targets(
         elif not legendary_resistance(item, events):
             caught.append(item)
     return caught
-
-
-def sleep_takes(
-    target: Combatant, *, extra_levels: int = 0, dice: RandomSource | None = None
-) -> bool:
-    """Sleep rolls 5d8 (2d8 more per slot level above 1st); the foe drops only if its current
-    hit points fit inside the total. The undead and made things never sleep."""
-    if kind_of(_key(target)) in {"undead", "construct"}:
-        return False
-    pool = f"{5 + 2 * max(0, extra_levels)}d8"
-    return target.current_hp <= roll_formula(pool, random_source=dice).total
 
 
 def legendary_actor(enemies: Sequence[Combatant]) -> Combatant | None:

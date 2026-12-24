@@ -216,14 +216,16 @@ def test_life_clerics_heal_more_and_thieves_drink_deep(engine) -> None:
         session.commit()
         field_heal(session, campaign_id, hero.id, "cure_wounds", hero.id, dice=Ones())
         session.refresh(hero)
-        assert hero.current_hp == 5 + (1 + 3) + 3
+        # 2d8 and Wisdom, and Disciple of Life: 2 + the slot's level
+        healed = 2 + (hero.wisdom - 10) // 2 + 3
+        assert hero.current_hp == 5 + healed
         hero.character_class = "Rogue"
         hero.resources_json = json.dumps({"subclass": "thief"})
         session.add(hero)
         session.commit()
         field_heal(session, campaign_id, hero.id, "potion", hero.id, dice=Ones())
         session.refresh(hero)
-        assert hero.current_hp == 12 + 10
+        assert hero.current_hp == 5 + healed + 10
 
 
 def test_moon_druids_and_shadow_monks_and_archfey_warlocks(engine, monkeypatch) -> None:
@@ -462,11 +464,9 @@ def test_companions_use_their_paths_in_their_own_attacks(engine, monkeypatch) ->
             current_hp=15,
             armor_class=13,
         )
-        assert companion_path_bonus(ally, "Cleric", foe, round_number=2, int_mod=0) == 4
-        ally.resources_json = json.dumps({"subclass": "evocation"})
-        assert companion_path_bonus(ally, "Wizard", foe, round_number=2, int_mod=3) == 3
+        assert companion_path_bonus(ally, foe, round_number=2, int_mod=0) == 4
         ally.resources_json = json.dumps({"subclass": "life"})
-        assert companion_path_bonus(ally, "Cleric", foe, round_number=2, int_mod=0) == 0
+        assert companion_path_bonus(ally, foe, round_number=2, int_mod=0) == 0
 
 
 def test_the_arcane_ward_survives_the_heros_first_action(engine) -> None:

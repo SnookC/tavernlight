@@ -25,6 +25,7 @@ from typing import Iterable
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
+from dndllm26.game.spellcasting import known_spells
 from dndllm26.db.models import (
     Campaign,
     Character,
@@ -341,7 +342,7 @@ class CampaignVault:
 
         for character in characters:
             inventory = json.loads(character.inventory_json or "[]")
-            spells = json.loads(character.spells_json or "[]")
+            spells = [name for name, _level in known_spells(character)]
             conditions = json.loads(character.conditions_json or "[]")
             scores = {
                 k: getattr(character, k)
@@ -395,7 +396,7 @@ class CampaignVault:
                 + (f"**Conditions:** {', '.join(map(str, conditions))}\n\n" if conditions else "")
                 + "## Gear\n\n"
                 + _bullets(map(str, inventory))
-                + ("\n\n## Spells and actions\n\n" + _bullets(map(str, spells)) if spells else "")
+                + ("\n\n## Spells\n\n" + _bullets(map(str, spells)) if spells else "")
                 + "\n\n## Backstory\n\n"
                 + (character.backstory or "_None written._")
                 + "\n"

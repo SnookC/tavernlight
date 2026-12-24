@@ -21,14 +21,17 @@ from dndllm26.game.catalog import (
 from dndllm26.game.combat import active_encounter, potions_in_pack
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.elixirs import HEALING
+from dndllm26.game.casting import spell_numbers
 from dndllm26.game.feats import has_feat
+from dndllm26.game.spell_effects import spell_dice
+from dndllm26.game.spell_lists import spells_of
+from dndllm26.game.spells import SPELLS
 from dndllm26.game.treasury import carried
 from dndllm26.game.inventory import apply_inventory_changes
-from dndllm26.game.upcast import upcast_formula
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.subclasses import heal_bonus, subclass_of
 
-SPELLS = ("cure_wounds", "healing_word", "heal")
+HEALING_SPELLS = ("cure_wounds", "healing_word", "heal", "regenerate")
 SCROLL_METHODS = tuple(f"scroll_{spell}" for spell in ("cure_wounds", "healing_word"))
 KIT = "healers_kit"
 KIT_NAMES = frozenset({"healer's kit", "healers kit"})
@@ -37,7 +40,7 @@ METHODS = (
     "greater_potion",
     "superior_potion",
     "supreme_potion",
-    *SPELLS,
+    *HEALING_SPELLS,
     "lay_on_hands",
     KIT,
     *SCROLL_METHODS,
@@ -65,6 +68,13 @@ def _resources(character: Character) -> dict:
     )
 
 
+def _own_ways(character: Character) -> list[str]:
+    """Class features and spells this healer has."""
+    return [
+        *CLASSES.get(character.character_class, {}).get("actions", []), *spells_of(character)
+    ]  # fmt: skip
+
+
 def _can(character: Character, method: str) -> str | None:
     """What the method would cost this healer, or None if they can't use it now."""
     if character.current_hp <= 0:
@@ -82,7 +92,7 @@ def _can(character: Character, method: str) -> str | None:
             if held and can_read(character, spell)
             else None
         )
-    if method not in CLASSES.get(character.character_class, {}).get("actions", []):
+    if method not in _own_ways(character):
         return None
     definition = COMBAT_ACTIONS[method]
     if int(definition.get("min_level") or 1) > character.level:
@@ -156,9 +166,7 @@ def field_heal(
     if _can(healer, method) is None:
         if method in POTIONS:
             raise ValidationError("There is no such potion in that pack.")
-        if "spell_level" in COMBAT_ACTIONS.get(method, {}) and method in CLASSES.get(
-            healer.character_class, {}
-        ).get("actions", []):
+        if method in SPELLS and method in _own_ways(healer):
             raise ValidationError("No spell slot remains for that spell.")
         raise ValidationError(f"{healer.name} can't do that right now.")
 
@@ -204,9 +212,15 @@ def field_heal(
             extra = int(slot or 0) - int(definition["spell_level"])
         elif method != "lay_on_hands":
             resources["class_uses"][method] -= 1
-        effect = upcast_formula(str(definition["effect"]), method, extra)
+        effect = (
+            spell_dice(method, healer.level, extra, spell_numbers(healer)[2])
+            if method in SPELLS
+            else str(definition["effect"])
+        )
         amount = roll_formula(effect, random_source=dice).total
-        amount += heal_bonus(subclass_of(healer.resources_json), method)
+        amount += heal_bonus(
+            subclass_of(healer.resources_json), method, int(slot or 0) if method in SPELLS else 0
+        )
         if method == "lay_on_hands":
             pool = int(resources["class_uses"].get(method, 0))
             amount = min(pool, target.max_hp - target.current_hp)

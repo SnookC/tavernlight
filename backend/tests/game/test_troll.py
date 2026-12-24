@@ -6,7 +6,7 @@ import json
 
 
 from dndllm26.db.models import Combatant
-from dndllm26.game.combat import FIRE_ACTIONS, regenerate
+from dndllm26.game.combat import regenerate
 
 
 def _troll(conditions=()):
@@ -41,10 +41,3 @@ def test_other_monsters_do_not_regenerate_and_fire_spells_are_known() -> None:
     bandit.resources_json = json.dumps({"enemy_key": "bandit"})
     regenerate(bandit, [])
     assert bandit.current_hp == 40
-    assert {
-        "fire_bolt",
-        "fireball",
-        "burning_hands",
-        "produce_flame",
-        "scorching_ray",
-    } <= FIRE_ACTIONS

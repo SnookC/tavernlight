@@ -11,31 +11,13 @@ from __future__ import annotations
 import json
 
 from dndllm26.db.models import Character
+from dndllm26.game.spells import SPELLS
 from dndllm26.game.monsters import immune_to, resists, weak_to
 from dndllm26.game.weapons import main_weapon, offhand_weapon
 
 ACTION_TYPES: dict[str, tuple[str, ...]] = {
-    **dict.fromkeys(
-        ("fire_bolt", "produce_flame", "burning_hands", "scorching_ray", "fireball", "fire_storm",
-         "breath_weapon"),
-        ("fire",),
-    ),
-    "meteor_swarm": ("fire", "bludgeoning"),
-    "ice_storm": ("bludgeoning", "cold"),
-    "cone_of_cold": ("cold",),
-    **dict.fromkeys(
-        ("lightning_bolt", "call_lightning", "lightning_arrow", "chain_lightning"), ("lightning",)
-    ),
-    **dict.fromkeys(("thunderwave", "shatter"), ("thunder",)),
-    **dict.fromkeys(
-        ("sacred_flame", "guiding_bolt", "sunbeam", "moonbeam", "spirit_guardians",
-         "guardian_of_faith"),
-        ("radiant",),
-    ),
-    **dict.fromkeys(("eldritch_blast", "magic_missile", "spiritual_weapon"), ("force",)),
-    **dict.fromkeys(("vicious_mockery", "dissonant_whispers"), ("psychic",)),
-    **dict.fromkeys(("hail_of_thorns", "spike_growth"), ("piercing",)),
-    **dict.fromkeys(("circle_of_death", "finger_of_death"), ("necrotic",)),
+    **{key: spell.types for key, spell in SPELLS.items() if spell.types and spell.does != "smite"},
+    "breath_weapon": ("fire",),
     "flurry_of_blows": ("bludgeoning",),
     "throw_acid": ("acid",),
     "pole_strike": ("bludgeoning",),

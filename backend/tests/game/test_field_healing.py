@@ -47,10 +47,12 @@ def test_a_cleric_can_cast_cure_wounds_after_a_fight(engine) -> None:
         methods = {(o["healer_id"], o["method"]) for o in heal_options(session, campaign_id)}
         assert (cleric.id, "cure_wounds") in methods
         slots_before = sum(_slots(cleric).values())
-        message = field_heal(session, campaign_id, cleric.id, "cure_wounds", hero.id, dice=Rolls(5))
+        message = field_heal(
+            session, campaign_id, cleric.id, "cure_wounds", hero.id, dice=Rolls(2, 3)
+        )
         session.refresh(hero)
         session.refresh(cleric)
-        assert hero.current_hp == 10  # 2 + (5 + 3)
+        assert hero.current_hp == 10  # 2 + (2 + 3 + Wisdom)
         assert sum(_slots(cleric).values()) == slots_before - 1
         assert "Cure Wounds" in message and "8 HP" in message
         last = session.exec(
@@ -66,7 +68,7 @@ def test_healing_never_goes_past_full(engine) -> None:
         hero.current_hp = hero.max_hp - 1
         session.add(hero)
         session.commit()
-        field_heal(session, campaign_id, cleric.id, "cure_wounds", hero.id, dice=Rolls(8))
+        field_heal(session, campaign_id, cleric.id, "cure_wounds", hero.id, dice=Rolls(8, 8))
         session.refresh(hero)
         assert hero.current_hp == hero.max_hp
 
