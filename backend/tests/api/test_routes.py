@@ -418,3 +418,15 @@ def test_a_hero_can_wield_another_weapon_between_fights(settings) -> None:
         after = client.get(f"/api/campaigns/{campaign['id']}").json()["characters"][0]
         assert json.loads(after["inventory_json"])[0] == weapon
         assert client.post(path, json={"item": "moonbeam"}).status_code == 422
+
+
+def test_readiness_says_how_much_of_the_model_is_on_the_graphics_card(settings) -> None:
+    app = create_app(settings)
+    with TestClient(app) as client:
+
+        async def share():
+            return {app.state.resources.models.chat_model: 0}
+
+        app.state.resources.models.gpu_share = share
+        body = client.get("/api/health/ready").json()
+        assert body["gpu_share"] == {app.state.resources.models.chat_model: 0}

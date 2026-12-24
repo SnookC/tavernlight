@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.98.5",
+    title: "Is your graphics card doing the work?",
+    items: [
+      "Tavernlight now asks Ollama where the Game Master's model is running. If it's on your processor instead of your graphics card, the status badge at the top says \"Running on processor (slow)\", and the status panel explains what to do. A model on the processor answers many times slower, and newer AMD cards are the usual cause.",
+      "Fixed: a halfling who typed in a real-dice 1 got an error instead of their Lucky reroll. The app now rolls the reroll for you."
+    ]
+  },
+  {
     version: "0.98.4",
     title: "Massive damage",
     items: [

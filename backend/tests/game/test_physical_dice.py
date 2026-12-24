@@ -82,3 +82,22 @@ def test_impossible_numbers_are_refused_and_nothing_is_rolled(engine, rolls) -> 
             manual_rolls=[12],
         )
         assert list(again.dice_roll.rolls) == [12]
+
+
+def test_a_lucky_halfling_who_types_a_one_still_gets_the_reroll(engine) -> None:
+    """A typed 1 lets a halfling roll again; the app rolls that one instead of crashing."""
+    with Session(engine) as session:
+        campaign_id, hero = _ready(session)
+        hero.ancestry = "Halfling"
+        session.add(hero)
+        session.commit()
+        pending = _pending(session, campaign_id, "lucky")
+        result = prepare_roll_resolution(
+            session,
+            campaign_id=campaign_id,
+            pending_roll_id=pending.id,
+            idempotency_key="r-lucky",
+            manual_rolls=[1],
+        )
+        assert len(result.dice_roll.rolls) == 1
+        assert 1 <= result.dice_roll.rolls[0] <= 20

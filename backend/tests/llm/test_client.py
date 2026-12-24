@@ -203,3 +203,51 @@ def test_a_near_miss_structured_reply_is_mended() -> None:
             await service.close()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("size", "vram", "expected"),
+    [
+        (9_000_000_000, 9_000_000_000, 100),
+        (9_000_000_000, 0, 0),
+        (9_000_000_000, 4_500_000_000, 50),
+    ],
+)
+def test_it_reports_how_much_of_the_model_sits_on_the_graphics_card(size, vram, expected) -> None:
+    """A model Ollama runs on the processor is many times slower: say so."""
+
+    def endpoint(request):
+        assert request.url.path == "/api/ps"
+        return httpx.Response(
+            200,
+            json={
+                "models": [
+                    {"model": "qwen2.5:14b", "name": "qwen2.5:14b", "size": size, "size_vram": vram}
+                ]
+            },
+        )
+
+    async def run():
+        service = ModelService(
+            Settings(ollama_chat_model="qwen2.5:14b"), transport=httpx.MockTransport(endpoint)
+        )
+        try:
+            assert await service.gpu_share() == {"qwen2.5:14b": expected}
+        finally:
+            await service.close()
+
+    asyncio.run(run())
+
+
+def test_no_answer_about_the_card_is_no_problem() -> None:
+    def endpoint(request):
+        return httpx.Response(404)
+
+    async def run():
+        service = ModelService(Settings(), transport=httpx.MockTransport(endpoint))
+        try:
+            assert await service.gpu_share() == {}
+        finally:
+            await service.close()
+
+    asyncio.run(run())

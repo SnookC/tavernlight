@@ -156,7 +156,12 @@ class _GivenDice:
     def __init__(self, values: Sequence[int]) -> None:
         self.values = list(values)
 
-    def randint(self, _low: int, _high: int) -> int:
+    def randint(self, low: int, high: int) -> int:
+        # A reroll the player didn't type (a lucky halfling's) is rolled by the app.
+        if not self.values:
+            import secrets
+
+            return low + secrets.randbelow(high - low + 1)
         return self.values.pop(0)
 
 

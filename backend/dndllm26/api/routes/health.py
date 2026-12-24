@@ -81,6 +81,7 @@ async def _health_payload(resources: AppResources, session: Session) -> HealthOu
         utility_model=resources.models.utility_model,
         embed_model=resources.models.embed_model,
         request_max_chars=resources.settings.request_max_chars,
+        gpu_share=await service.gpu_share(),
     )
 
 

@@ -1,6 +1,7 @@
 import {
   AlertTriangle, Archive, BookOpen, BrainCircuit, Check, Download, Menu,
   RefreshCw, ScrollText, Settings, Trash2, UserRound, Users, X, CircleHelp } from "lucide-react";
+import { gpuNote } from "./lib/gpu";
 import { AmbienceToggle, DiceSoundToggle, ReadingSize } from "./components/ReadingSize";
 import { useTurnReadyTitle } from "./hooks/useTurnReadyTitle";
 import { BackupsPanel, type Backup } from "./components/BackupsPanel";
@@ -323,7 +324,8 @@ function runtimeLabel(health: Health | null): string {
   if (health.model_runtime.narrator.status === "failed") return "Narrator needs attention";
   if (health.status === "error") return "Runtime unavailable";
   if (!health.chat_model || health.connection.status !== "ok") return "Check model";
-  return health.provider.remote ? health.provider.label + " · Hosted" : "Local model ready";
+  if (health.provider.remote) return health.provider.label + " · Hosted";
+  return gpuNote(health.gpu_share)?.short ?? "Local model ready";
 }
 
 function RuntimeDetails({ health, onRefresh }: { health: Health | null; onRefresh: () => Promise<void> }) {
@@ -333,6 +335,7 @@ function RuntimeDetails({ health, onRefresh }: { health: Health | null; onRefres
     <strong>{health?.status === "ok" ? "Everything is ready" : health ? "Some services need attention" : "Checking local services"}</strong><span>{health?.provider.remote ? "Hosted inference is enabled." : "Campaigns are stored on this device."}</span></div></div>
     {components.map(([label, component]) => <article className="runtime-component" key={label}><span className={`status-dot ${component.status}`} /><div><strong>{label}</strong><span>{component.detail ?? component.status}</span></div><b>{component.status}</b></article>)}
     {health && Object.entries(health.model_runtime).map(([role, component]) => <article className="runtime-component" key={role}><span className={`status-dot ${component.status}`} /><div><strong>{role === "narrator" ? "Narrator generation" : role === "utility" ? "Rules and memory" : "Lore embeddings"}</strong><span>{component.detail ?? (component.status === "unverified" ? "Waiting for first use" : component.status)}</span></div><b>{component.status}</b></article>)}
+    {health && gpuNote(health.gpu_share) && <article className="runtime-component"><span className="status-dot degraded" /><div><strong>Graphics card</strong><span>{gpuNote(health.gpu_share)?.detail}</span></div><b>slow</b></article>}
     {health && <dl className="model-list"><dt>Dungeon Master</dt><dd>{health.chat_model}</dd><dt>Rules utility</dt><dd>{health.utility_model}</dd><dt>Embeddings</dt><dd>{health.embed_model}</dd></dl>}
     <div className="worker-note"><span className={`status-dot ${worker?.running ? "ok" : "error"}`} />{worker?.running ? worker.active_document_id ? `Indexing lore document ${worker.active_document_id}` : `${worker.queued_count} lore documents queued` : "Lore indexer unavailable"}</div>
     <button type="button" className="secondary" onClick={() => void onRefresh()}><RefreshCw size={16} />Refresh status</button></div>;

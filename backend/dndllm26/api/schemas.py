@@ -527,6 +527,7 @@ class HealthOut(BaseModel):
     utility_model: str
     embed_model: str
     request_max_chars: int
+    gpu_share: dict[str, int] = {}
 
 
 class ModelOptionOut(BaseModel):

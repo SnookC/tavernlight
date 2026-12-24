@@ -286,6 +286,37 @@ class ModelService:
             self._catalog[cache_key] = (monotonic(), models)
             return models
 
+    async def gpu_share(self) -> dict[str, int]:
+        """How much of each loaded model sits on the graphics card, in percent (Ollama only).
+
+        A model on the processor answers many times slower, which is the usual reason
+        a local Game Master feels sluggish on a new or unsupported card.
+        """
+        endpoint = self.endpoint
+        if endpoint is None or endpoint.protocol != "ollama":
+            return {}
+        try:
+            result = await self._json(endpoint, "/api/ps", timeout=self.catalog_timeout)
+        except Exception:
+            return {}
+        shares: dict[str, int] = {}
+        for entry in (result.get("models") or [])[:20] if isinstance(result, dict) else []:
+            if not isinstance(entry, dict):
+                continue
+            name, size, vram = (
+                entry.get("model") or entry.get("name"),
+                entry.get("size"),
+                entry.get("size_vram"),
+            )
+            if (
+                isinstance(name, str)
+                and isinstance(size, int)
+                and size > 0
+                and isinstance(vram, int)
+            ):
+                shares[name] = max(0, min(100, round(vram * 100 / size)))
+        return shares
+
     async def list_models(self) -> list[str]:
         return [item["name"] for item in await self.model_catalog()]
 

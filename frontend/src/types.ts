@@ -238,6 +238,7 @@ export type Health = {
   utility_model: string;
   embed_model: string;
   request_max_chars: number;
+  gpu_share?: Record<string, number>;
 };
 
 export type ModelRuntimeComponent = {
