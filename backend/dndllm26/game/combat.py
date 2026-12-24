@@ -1011,8 +1011,11 @@ def run_opening_turns(session: Session, encounter: Encounter) -> list[str]:
         attack = roll_formula(f"1d20{actor.attack_bonus:+d}")
         if attack.total >= _effective_defense(target):
             damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
+            killed = massive_damage_kills(target, damage)
             target.current_hp = max(0, target.current_hp - damage)
             events.append(hit_line(actor.name, target.name, damage))
+            if killed:
+                _killed_outright(session, encounter, target, actor.name, events)
             relentless_endurance(session, target, events)
             session.add(target)
             if target.character_id:
@@ -2197,7 +2200,10 @@ def _run_automatic_turns(session: Session, encounter: Encounter, events: list[st
                         damage,
                     )
                     damage -= deflected
+                killed = actor.side == "enemy" and massive_damage_kills(target, damage)
                 target.current_hp = max(0, target.current_hp - damage)
+                if killed:
+                    _killed_outright(session, encounter, target, actor.name, events)
                 _remove_condition(target, "sleeping")
                 if target.side == "enemy":
                     target.defeated = target.current_hp == 0
@@ -4412,10 +4418,13 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
             attack = roll_formula(f"1d20{actor.attack_bonus:+d}")
             if attack.total >= _effective_defense(target):
                 damage = _after_resistance(target, roll_formula(actor.damage_formula).total)
+                killed = actor.side == "enemy" and massive_damage_kills(target, damage)
                 target.current_hp = max(0, target.current_hp - damage)
+                if killed:
+                    _killed_outright(session, encounter, target, actor.name, events)
                 if target.side == "enemy":
                     target.defeated = target.current_hp == 0
-                elif target.current_hp == 0:
+                elif target.current_hp == 0 and not target.defeated:
                     target.death_successes = target.death_failures = 0
                 events.append(hit_line(actor.name, target.name, damage))
                 relentless_endurance(session, target, events)
@@ -4792,3 +4801,25 @@ def cunning_strike(
 
 def flee_line(name: str, *, alone: bool) -> str:
     return f"{name} gets away safely." if alone else f"{name} leads the party to safety."
+
+
+def massive_damage_kills(target: Combatant, damage: int) -> bool:
+    """Real rules: a blow that takes a hero to 0 HP with damage left over equal to their hit
+    point maximum kills them outright."""
+    return target.side == "party" and damage - target.current_hp >= target.max_hp > 0
+
+
+def _killed_outright(
+    session: Session, encounter: Encounter, target: Combatant, killer: str, events: list[str]
+) -> None:
+    from dndllm26.game.history import record_fallen
+
+    if not style.is_true() or target.defeated:
+        return  # the easy style keeps its knock-outs
+    target.defeated = True
+    target.current_hp = 0
+    session.add(target)
+    events.append(f"The blow is too much: {target.name} is killed outright.")
+    character = session.get(Character, target.character_id) if target.character_id else None
+    if character:
+        record_fallen(session, character, f"Killed outright by {killer}.")

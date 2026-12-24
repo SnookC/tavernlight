@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.98.4",
+    title: "Massive damage",
+    items: [
+      "Real rules for a crushing blow in a fight: if a hit takes a hero to 0 HP and the damage left over is at least their hit point maximum, they die outright, with no death saves. A level-1 hero with 9 HP who is down to 4 dies to a 13-damage blow. The story already worked this way; fights now do too.",
+      "Relentless Endurance doesn't save a half-orc from a blow that kills outright, as in the book."
+    ]
+  },
+  {
     version: "0.98.3",
     title: "Monsters save like their stat blocks",
     items: [

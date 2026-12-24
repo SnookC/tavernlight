@@ -116,8 +116,13 @@ def lucky(
 
 def relentless_endurance(session: Session, target: Combatant, events: list[str]) -> None:
     """A half-orc knocked to 0 HP stays up on 1, once until a long rest."""
-    if target.side != "party" or target.current_hp > 0 or not target.character_id:
-        return
+    if (
+        target.side != "party"
+        or target.current_hp > 0
+        or target.defeated
+        or not target.character_id
+    ):
+        return  # (no help against a blow that kills outright)
     character = session.get(Character, target.character_id)
     if character is None or (character.ancestry or "").casefold() != "half-orc":
         return
