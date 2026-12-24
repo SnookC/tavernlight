@@ -120,3 +120,13 @@ def test_concentration_ends_with_the_fight(engine) -> None:
         session.add(me)
         _clear_encounter_conditions(session, session.get(Encounter, encounter.id))
         assert "concentrating" not in json.loads(session.get(Character, me.id).resources_json)
+
+
+def test_the_save_never_needs_more_than_30() -> None:
+    """2024 rules: DC 10 or half the damage, up to 30. A 70-damage blow needs 30, not 35."""
+    caster, ally = _c(1, "Wren"), _c(2, "Ash")
+    events: list[str] = []
+    begin_concentration(caster, "Bless", "blessed", [ally], [caster, ally], events)
+    caster.current_hp = 200
+    caster.max_hp = 200
+    assert concentration_check(caster, 70, 10, [caster, ally], events, dice=Rolls(20))

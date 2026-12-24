@@ -171,12 +171,26 @@ def _feed_party(characters: list[Character]) -> tuple[set[str], list[str]]:
         lines.append(f"{characters[0].name} eats a ration ({left} left).")
     elif eaten:
         lines.append(f"The party eats {eaten} rations ({left} left).")
-    for name in sorted(hungry):
-        lines.append(
-            f"{name} has nothing to eat and wakes with only half their hit points back. "
-            "Buy rations before the next night in the wild."
-        )
     return hungry, lines
+
+
+def _go_hungry(session: Session, character: Character, dice: RandomSource | None) -> str:
+    """2024 rules: a day without enough food is a DC 10 Constitution save or a level of
+    exhaustion."""
+    from dndllm26.game.exhaustion import add_exhaustion
+    from dndllm26.game.fatigue import _con_save
+
+    name = character.name
+    total = roll_formula("1d20", random_source=dice).total + _con_save(character)
+    if total >= 10:
+        outcome = "holds up"
+    else:
+        level = add_exhaustion(session, character, cause="going hungry")
+        outcome = "dies of exhaustion" if level >= 6 else f"exhaustion level {level}"
+    return (
+        f"{name} has nothing to eat: Constitution save {total} vs DC 10, {outcome}. "
+        "Buy rations or forage before the next night in the wild."
+    )
 
 
 def _perception(character: Character) -> int:
@@ -307,11 +321,7 @@ def rest_party(
         )
         if kind == "long":
             character.max_hp += int(resources.pop("drained", 0) or 0)
-            character.current_hp = (
-                max(character.current_hp, character.max_hp // 2)
-                if character.name in hungry
-                else character.max_hp
-            )
+            character.current_hp = character.max_hp
             refreshed = normalise_resources(character.character_class, character.level, {})
             if "bardic_inspiration" in refreshed["class_uses"]:
                 refreshed["class_uses"]["bardic_inspiration"] = uses_at(
@@ -342,10 +352,15 @@ def rest_party(
                 refreshed.setdefault("class_uses", {})["superiority"] = SUPERIORITY_DICE
             from dndllm26.game.exhaustion import ease_after_long_rest
 
-            resources, still = ease_after_long_rest(
-                refreshed
-                | ({"exhaustion": resources["exhaustion"]} if "exhaustion" in resources else {}),
-                [c for c in json.loads(character.conditions_json or "[]") if c == "exhausted"],
+            carried = refreshed | (
+                {"exhaustion": resources["exhaustion"]} if "exhaustion" in resources else {}
+            )
+            tired = [c for c in json.loads(character.conditions_json or "[]") if c == "exhausted"]
+            # A hungry night takes no exhaustion away (2024: not until you've eaten).
+            resources, still = (
+                (carried, tired)
+                if character.name in hungry
+                else ease_after_long_rest(carried, tired)
             )
             character.conditions_json = json.dumps(still)
             events.append(
@@ -440,6 +455,8 @@ def rest_party(
                 )
         character.resources_json = json.dumps(resources)
         session.add(character)
+    for character in [c for c in characters if c.name in hungry]:
+        events.append(_go_hungry(session, character, dice))
     if not events:
         return ["No injured party member could spend a hit die."]
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=" ".join(events)))

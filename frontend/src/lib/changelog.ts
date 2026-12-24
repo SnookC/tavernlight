@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.99.1",
+    title: "Going hungry by the book",
+    items: [
+      "Going hungry now follows the 2024 rules. If a hero has no ration for a night in the wild, they make a DC 10 Constitution save or gain a level of exhaustion. A night without food also takes no exhaustion away. Before, a hungry hero woke with only half their hit points; now the rest restores them all.",
+      "A spell you're concentrating on can't need a save above DC 30, however hard the hit, as in the book.",
+      "Exhaustion now also counts against the Constitution save to keep concentrating."
+    ]
+  },
+  {
     version: "0.99.0",
     title: "Exhaustion by the book",
     items: [

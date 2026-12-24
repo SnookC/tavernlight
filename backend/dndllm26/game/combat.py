@@ -3594,7 +3594,7 @@ def _con_save(session: Session, combatant: Combatant) -> int:
     party = session.exec(
         select(Character).where(Character.campaign_id == character.campaign_id)
     ).all()
-    return bonus + aura_bonus(party)
+    return bonus + aura_bonus(party) - exhaustion_penalty(character)
 
 
 def begin_concentration(
@@ -3625,14 +3625,15 @@ def concentration_check(
     *,
     dice: RandomSource | None = None,
 ) -> bool:
-    """After a hit, a Con save (DC 10 or half the damage) keeps a held spell. True if it holds."""
+    """After a hit, a Con save (DC 10 or half the damage, at most 30) keeps a held spell. True if
+    it holds."""
     if not _resources_of(caster).get("concentrating"):
         return True
     if caster.current_hp > 0 and damage > 0:
         save = roll_formula(f"1d20{con_save:+d}", random_source=dice).total
         if "war_caster" in feats_of(caster.resources_json):
             save = max(save, roll_formula(f"1d20{con_save:+d}", random_source=dice).total)
-        if save >= max(10, damage // 2):
+        if save >= min(30, max(10, damage // 2)):
             return True
     elif caster.current_hp > 0:
         return True
