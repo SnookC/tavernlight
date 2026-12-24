@@ -9,7 +9,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "When the encounter roll finds trouble on the road and a fight breaks out, the foes may be lying in wait. Their Stealth roll goes against each hero's passive Perception (10 + Perception). Anyone who doesn't notice them is surprised and rolls initiative with disadvantage. The story says who was caught out, or that the party spotted them in time.",
       "Fixed, from 0.99.3: after sneaking up, companions stayed hidden for the whole fight, so foes never went for them. Now they get advantage on their first attack like you do, and acting gives them away.",
       "Attacking someone who is hidden now has disadvantage, as in the book. That helps Mira when she hides alone and a foe swings at her anyway.",
-      "Heroes with the Alert feat can't be caught by an ambush."
+      "Heroes with the Alert feat can't be caught by an ambush.",
+      "Fixed: if the Game Master wrote \"evening\" just after \"night\", the game counted a whole day as gone. With the new sleep rules that could have cost you a saving throw you didn't deserve."
     ]
   },
   {

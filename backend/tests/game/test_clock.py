@@ -140,3 +140,18 @@ def test_each_day_has_steady_weather_the_gm_and_journal_see(engine) -> None:
         _system, story = build_dm_prompt(context, "I step outside.", [])
         assert f"Weather today: {today}" in story and "only when outdoors" in story
         assert campaign_detail(session, campaign_id, turn_limit=10)["clock"]["weather"] == today
+
+
+def test_a_wobble_back_one_step_is_not_a_new_day(engine) -> None:
+    """The model sometimes writes "evening" just after "night". That mustn't cost a day (and
+    with it a sleepless night); a real new day jumps back further, like night to dawn."""
+    with Session(engine) as session:
+        campaign_id = _ready(session)
+        for said in ("night", "evening", "night", "evening"):
+            advance_clock(session, campaign_id, said)
+        assert current_time(session, campaign_id) == (1, "night")
+        advance_clock(session, campaign_id, "dawn")
+        assert current_time(session, campaign_id) == (2, "dawn")
+        advance_clock(session, campaign_id, "evening")
+        advance_clock(session, campaign_id, "morning")
+        assert current_time(session, campaign_id) == (3, "morning")

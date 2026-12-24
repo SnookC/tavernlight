@@ -50,7 +50,10 @@ def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
     day, now = current_time(session, campaign_id)
     if time == now:
         return
-    if TIMES.index(time) < TIMES.index(now):
+    back = TIMES.index(now) - TIMES.index(time)
+    if back == 1:
+        return  # "evening" just after "night" is the GM's slip, not a whole day going by
+    if back > 1:
         from dndllm26.game.fatigue import new_day_without_rest
 
         new_day_without_rest(session, campaign_id, day, day + 1)
