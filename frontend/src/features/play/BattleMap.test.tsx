@@ -43,6 +43,11 @@ test("clicking a token makes it the target, and the line below says how it is", 
   expect(screen.getByRole("status", { name: "Selected fighter" })).toHaveTextContent(/Grey.*Unhurt.*back lane.*Prone/);
 });
 
+test("conditions are read out with the name", () => {
+  render(show());
+  expect(screen.getByRole("button", { name: "Grey, Prone, unhurt" })).toBeInTheDocument();
+});
+
 test("a hit shakes the token and floats the damage", () => {
   const { container, rerender } = render(show());
   expect(container.querySelector(".token-float")).toBeNull();

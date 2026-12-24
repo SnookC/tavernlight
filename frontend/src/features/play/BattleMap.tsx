@@ -44,7 +44,7 @@ export function BattleMap({ encounter, scene, classes, portraits, selectedId, on
               combatant.conditions.includes("prone") && "prone"].filter(Boolean).join(" ")}
             style={{ left: `${spot.x}%`, top: `${spot.y}%`, zIndex: Math.round(spot.y), "--tint": tint,
               "--life": `${healthShare(combatant)}%` } as CSSProperties}
-            aria-label={label(combatant, acting)} aria-pressed={selected} aria-current={acting ? "true" : undefined}
+            aria-label={spokenAs(label(combatant, acting), combatant)} aria-pressed={selected} aria-current={acting ? "true" : undefined}
             onClick={() => onSelect(combatant)}>
             <span className="token-disc" aria-hidden="true">
               {portrait ? <img src={portrait} alt="" />
@@ -56,7 +56,7 @@ export function BattleMap({ encounter, scene, classes, portraits, selectedId, on
                 {combatant.conditions.slice(0, 2).map((condition) => (
                   <i key={condition} title={describeCondition(condition)}>{conditionName(condition)}</i>
                 ))}
-                {combatant.conditions.length > 2 && <i>+{combatant.conditions.length - 2}</i>}
+                {combatant.conditions.length > 2 && <i data-more={`+${combatant.conditions.length - 2}`} />}
               </span>
             )}
             {mine.map((float) => (
@@ -67,6 +67,12 @@ export function BattleMap({ encounter, scene, classes, portraits, selectedId, on
       })}
     </div>
   );
+}
+
+/** The label with the fighter's conditions right after their name, as they show on the token. */
+function spokenAs(label: string, combatant: Combatant): string {
+  if (!combatant.conditions.length || combatant.defeated) return label;
+  return label.replace(combatant.name, `${combatant.name}, ${combatant.conditions.map((condition) => conditionName(condition)).join(", ")}`);
 }
 
 /** The numbers that rise off a token when it is hurt or healed. */
