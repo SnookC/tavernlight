@@ -2800,7 +2800,7 @@ def _action_description(definition: dict[str, object]) -> str:
     if definition.get("damage"):
         pieces.append(f"{definition['damage']} damage")
     if definition.get("effect"):
-        pieces.append(f"{definition['effect']} healing")
+        pieces.append(f"{str(definition['effect']).lstrip('=')} healing")
     if definition.get("condition"):
         pieces.append(str(definition["condition"]))
     return " · ".join(pieces).capitalize()

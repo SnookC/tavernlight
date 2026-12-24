@@ -30,11 +30,19 @@ def test_each_spell_is_defined_for_its_classes(key: str) -> None:
     roll_formula(str(spell.get("damage") or spell.get("effect")))  # dice the roller accepts
 
 
-def test_heal_restores_about_seventy() -> None:
-    low, high = 10 * 1 + 45, 10 * 4 + 45
-    assert all(
-        low <= roll_formula(COMBAT_ACTIONS["heal"]["effect"]).total <= high for _ in range(20)
-    )
+def test_heal_restores_exactly_seventy_as_in_the_book() -> None:
+    assert all(roll_formula(COMBAT_ACTIONS["heal"]["effect"]).total == 70 for _ in range(5))
+
+
+def test_meteor_swarm_is_forty_d_six_as_in_the_book() -> None:
+    assert COMBAT_ACTIONS["meteor_swarm"]["damage"] == "40d6"
+    assert all(40 <= roll_formula("40d6").total <= 240 for _ in range(5))
+
+
+def test_a_flat_amount_reads_plainly() -> None:
+    from dndllm26.game.combat import _action_description
+
+    assert "70 healing" in _action_description(COMBAT_ACTIONS["heal"])
 
 
 def _offered(engine, klass: str, level: int) -> set[str]:

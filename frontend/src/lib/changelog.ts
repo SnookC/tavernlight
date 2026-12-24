@@ -3,6 +3,13 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.97.1",
+    title: "By the book",
+    items: [
+      "Heal now restores exactly 70 hit points, and Meteor Swarm rolls 40d6, as in the Player's Handbook. The dice roller used to stop at 20 dice and couldn't hand out a set amount, so both had been approximated."
+    ]
+  },
+  {
     version: "0.97.0",
     title: "Changing weapons",
     items: [

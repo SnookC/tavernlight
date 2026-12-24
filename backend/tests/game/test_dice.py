@@ -18,7 +18,7 @@ def test_normalize_formula() -> None:
     assert normalize_formula("2d6-1") == "2d6-1"
 
 
-@pytest.mark.parametrize("formula", ["", "0d20", "21d6", "1d1", "1d20+101", "drop table"])
+@pytest.mark.parametrize("formula", ["", "0d20", "41d6", "1d1", "1d20+101", "drop table", "=1000"])
 def test_invalid_formulas_are_rejected(formula: str) -> None:
     with pytest.raises(ValueError):
         normalize_formula(formula)
