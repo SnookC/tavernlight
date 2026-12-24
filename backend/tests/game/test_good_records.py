@@ -166,6 +166,30 @@ def test_going_somewhere_opens_the_scene_there(engine) -> None:
     assert moves_on("I walk to the harbor") and not moves_on("I walk over to her stall")
 
 
+def test_when_nothing_comes_of_it_something_gives(engine) -> None:
+    from dndllm26.game.campaigns import add_event
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+
+        def scenes(*places: str) -> int:
+            for place in places:
+                add_event(session, cid, "choices_updated", {"location": place, "choices": []})
+            session.flush()
+            return build_campaign_context(session, cid, turn_limit=5).world.stalled
+
+        assert scenes("Grand Bazaar", "Grand Bazaar") == 2
+        assert scenes("Grand Bazaar") == 3
+        told = build_dm_prompt(build_campaign_context(session, cid, turn_limit=5), "I wait", [])[1]
+        assert "Now something gives" in told
+        assert scenes("Harbor") == 1
+        assert scenes("Harbor", "Harbor", "Harbor") == 4
+        add_event(session, cid, "inventory_changed", {"gained": ["5 gp"]})
+        assert scenes("Harbor") == 1
+        told = build_dm_prompt(build_campaign_context(session, cid, turn_limit=5), "I wait", [])[1]
+        assert "Now something gives" not in told
+
+
 def test_questions_get_answers(engine) -> None:
     context = _context(engine)
     told = build_dm_prompt(context, "I smile. What do people here want? Is it far?", [])[1]

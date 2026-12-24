@@ -202,6 +202,18 @@ def test_nor_agree_for_them() -> None:
     assert "you agree" in leave_to_player('"So you agree," she says. She smiles at the coin.', "hm")
 
 
+def test_nor_tell_the_move_back() -> None:
+    said = (
+        "Kael looks up from his ledger. You ask about the cheapest item he has. \"Buttons,\" he says. "
+        "You realize you need to offer more. Rain drums on the awning."
+    )  # fmt: skip
+    assert leave_to_player(said, "I ask Kael what is cheap") == (
+        'Kael looks up from his ledger. "Buttons," he says. Rain drums on the awning.'
+    )
+    kept = "You ask about the ring, and Kael's face closes like a door. He puts the tray away."
+    assert leave_to_player(kept, "I ask about the ring") == kept
+
+
 def test_people_may_call_the_hero_by_name() -> None:
     from dndllm26.game.prompts import (
         needs_rewriting, protagonist_identity_violations, safe_second_person_narration,

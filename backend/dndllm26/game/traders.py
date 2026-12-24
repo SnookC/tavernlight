@@ -113,6 +113,11 @@ def _of_place(place: str) -> frozenset[str]:
     return frozenset() if _SHUT.search(place) else _kinds(place, PLACES)
 
 
+def trades_goods(place: str) -> bool:
+    """A market or a general store by its name: somewhere with buyers for goods by the bale."""
+    return "general" in _of_place(place)
+
+
 def _name(kinds: frozenset[str]) -> str:
     return next(NAMES[kind] for kind in ("general", *NAMES) if kind in kinds)
 

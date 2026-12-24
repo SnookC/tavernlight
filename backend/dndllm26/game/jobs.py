@@ -200,6 +200,10 @@ def pay_for(session: Session, campaign_id: int, title: str) -> str:
     if hero is None:
         return ""
     add_event(session, campaign_id, PAID, {"title": title, "pay": job["pay"]})
+    if job["who"] in WOMEN + MEN:
+        from dndllm26.game.influence import grateful
+
+        grateful(session, campaign_id, job["who"], "you did a good job for them")
     # The story may just have counted the same money into the hero's hand.
     last = session.exec(
         select(GameEvent)
@@ -229,7 +233,8 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
         foes = f" Foes there, exactly these: {one['foes']}." if one["foes"] else ""
         lines.append(
             f"{one['title']}: {one['who']}, {one['role']}, pays {one['pay']} gp when {one['done']}. "
-            f"Where: {one['spot']}.{foes} Only you know: {one['twist']} When it's done, {one['who']} "
+            f"Where: {one['spot']}.{foes} The secret behind it, the "
+            f"only one (invent no other): {one['twist']} When it's done, {one['who']} "
             f"pays exactly {one['pay']} gp."
         )
     return tuple(lines)

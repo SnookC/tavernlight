@@ -2472,6 +2472,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .market-dialog select { min-width: 0; width: 100%; }
 .market-dialog .rest-dice-field { grid-template-columns: auto minmax(9rem, 12rem); justify-content: start; }
 .market-modes button[aria-pressed="true"] { border-color: rgba(203, 166, 247, 0.8); background: rgba(203, 166, 247, 0.16); }
+.market-pick { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; }
+.market-pick .rest-dice-field + .rest-dice-field { grid-template-columns: auto minmax(5rem, 6rem); }
+.market-road { margin: 0.5rem 0; color: var(--muted); }
+.market-road summary { cursor: pointer; color: var(--text); }
+.market-road ul { margin: 0.35rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
 .market-purse { margin: 0.6rem 0 0.2rem; font-weight: 600; color: #f9e2af; }
 .market-closed { color: #fab387; }
 .market-list { list-style: none; margin: 0.6rem 0; padding: 0; max-height: 46vh; overflow-y: auto; display: grid; gap: 0.3rem; }

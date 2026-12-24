@@ -66,9 +66,11 @@ def campaign_tally(session: Session, campaign_id: int) -> dict[str, int]:
                 copper += COIN_VALUES[parsed[0]] * parsed[1]
     from dndllm26.game.bastions.house import read, worth
     from dndllm26.game.market import purse_copper
+    from dndllm26.game.trade_goods import worth_of
 
     party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
-    purse = sum(purse_copper(member) for member in party) // 100
+    packs = [str(entry) for member in party for entry in json.loads(member.inventory_json or "[]")]
+    purse = (sum(purse_copper(member) for member in party) + worth_of(packs)) // 100
     return {
         "moves": int(moves),
         "fights_won": len(won),

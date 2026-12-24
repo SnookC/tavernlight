@@ -86,8 +86,14 @@ _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“])|(?<=[.!?][\"”])\s+(?=[A-Z
 _DECIDES = re.compile(
     r"\byou (?:\w+ly |then |finally |now )?(?:decide|choose|resolve|opt|make up your mind|"
     r"set your mind|settle on|determine) (?:to|on|that)\b|"
-    r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)", re.I,
+    r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)|"
+    r"\byou (?:realize|realise|know|understand) (?:that )?you(?:'ll)? (?:need|must|should|have) to\b", re.I,
 )  # fmt: skip
+# "You ask about the cheapest item he has": the player just wrote that.
+_RETELLS = re.compile(
+    r"^(?:as |when )?you (?:\w+ly )?(?:ask|inquire|enquire|explain|repeat|mention|offer|tell (?:him|her|them))\b",
+    re.I,
+)
 _SAYS = (
     r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
     r"offer|venture|announce|declare|explain|inquire|exclaim|continue|tell (?:him|her|them))\b"
@@ -118,7 +124,10 @@ def leave_to_player(text: str, action: str) -> str:
     def decided(sentence: str) -> bool:
         found = _DECIDES.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
         verb = found.group(0).split()[-1].casefold() if found else ""
-        return bool(found) and not re.search(rf"\b{re.escape(verb[:5])}", action, re.I)
+        if found:
+            return not re.search(rf"\b{re.escape(verb[:5])}", action, re.I)
+        # Only when nobody answers in the same breath.
+        return bool(_RETELLS.search(sentence)) and not re.search(r"[\"“,;]", sentence)
 
     kept = []
     for paragraph in text.split("\n"):

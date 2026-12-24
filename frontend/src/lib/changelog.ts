@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.0",
+    title: "The merchant's road",
+    items: [
+      "Markets and general stores have a Trade goods shelf: salt, iron, ginger, silk, saffron, gold bars. Prices follow the rule book, but differ from place to place and change every week. Buy where it's cheap, sell where it's dear.",
+      "Goods sell for what they're worth there, not for half like used gear. Each place only has, and only wants, so much in a week; more as your level grows. Word from the road, in the Market, tells what other markets you know are paying.",
+      "Buy or sell several at once: How many, beside the shelf.",
+      "How people feel about you now counts on the dice, by the 2024 rules: someone friendly gives you Advantage when you try to sway them, someone hostile Disadvantage.",
+      "A good turn warms people a step, once a day: mend a fence, carry a load, bring something back. Whoever you finish a job for becomes a friend.",
+      "Jobs: the GM keeps to the job's own secret and tells all of it once you've earned it, talking the job over with whoever hired you takes no roll, and \"find the witness\" no longer becomes a second quest. A quest to find somebody is done when you find them.",
+      "Three moves in the same place without getting anywhere, and the GM puts something real on the table: a name, a price, a way in. It also stopped telling you your own question back.",
+      "The Update button shows up when you come back to the window, without a restart."
+    ]
+  },
+  {
     version: "1.13.0",
     title: "Work for hire",
     items: [

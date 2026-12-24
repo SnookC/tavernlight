@@ -194,7 +194,7 @@ JOBS: tuple[Job, ...] = (
         "nobody owns", "the charcoal burners' camp"), (
             "She robs the reeve's tax carts and gives the money back to those who paid it.",
             "She has a sick child with her, and will bargain."), "raiders", 2),
-    Job("beast", "Bigger Than a Horse", "a village headman",
+    Job("beast", "Bigger Than a Horse", "the head of a village",
         "It took a cow over a fence. Not through: over. We've put together what we have.",
         "the beast is dead or gone from here", ("the beech woods", "the gravel hills"), (
             "It has young, and hunts for them.",

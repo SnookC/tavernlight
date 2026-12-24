@@ -65,6 +65,8 @@ class WorldSnapshot:
     magic_at_work: tuple[str, ...] = ()
     just_cast: tuple[str, ...] = ()
     bastion: str = ""
+    trade_talk: str = ""  # what's cheap and dear where the party is trading
+    stalled: int = 0  # moves in one place that nothing came of
     jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
 
 

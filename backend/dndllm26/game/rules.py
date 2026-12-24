@@ -122,6 +122,29 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     return bool(asks) or (skill == "persuasion" and bool(_KIND_DEED.search(action)))
 
 
+_AGAINST_THEM = re.compile(
+    r"\b(?:pay|paid|gold|gp|coins?|money|raise|advance|more|extra|lie|lying|bluff\w*|trick\w*|"
+    r"pretend\w*|threat\w*|demand\w*|blackmail\w*|steal\w*|keep)\b", re.I,
+)  # fmt: skip
+
+
+def _with_the_employer(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """Talking over a job with whoever wants it done: they're on the hero's side in this, so there
+    is nothing to win from them but better pay."""
+    if (decision.skill or "").casefold() not in {"persuasion", "insight", ""}:
+        return False
+    if _AGAINST_THEM.search(action):
+        return False
+    employers = [job.partition(": ")[2].partition(",")[0].strip() for job in context.world.jobs]
+    return any(
+        re.search(rf"\b{re.escape(part)}\b", action, re.I)
+        for who in employers
+        if who
+        for part in {who, who.split()[0]}
+        if part[0].isupper()
+    )
+
+
 _RISKY = re.compile(
     r"\b(?:sneak\w*|hid(?:e|ing)|climb\w*|jump\w*|leap\w*|swim\w*|chas\w*|follow\w*|break\w*|forc\w*|"
     r"steal\w*|pick\w*|grab\w*|search\w*|look for|listen\w*|watch\w*|inspect\w*|examin\w*|check\w*|"
@@ -189,6 +212,8 @@ async def decide_roll(
     if normalised.requires_roll and _momentum(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _with_the_employer(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _just_casting(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

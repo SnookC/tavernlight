@@ -114,3 +114,29 @@ test("gear the shopper isn't trained for is marked and asks twice", async () => 
   await userEvent.click(screen.getByRole("button", { name: /Yes, buy longsword/ }));
   expect(onBuy).toHaveBeenCalledWith(1, "longsword", 1);
 });
+
+test("trade goods are bought by the lot, with word of prices elsewhere", async () => {
+  const bazaar: MarketView = { ...view(20000), place: "The Grand Bazaar", buys: true,
+    stock: [...view().stock, { item: "bag of ginger", price: "8 gp", price_cp: 800, shelf: "Trade goods", bundle: 1, available: true }],
+    notes: { "bag of ginger": "cheap here this week, they have 4" },
+    road: ["Neverwinter Market: ginger is dear there, 11 gp"] };
+  const onBuy = vi.fn().mockResolvedValue("Mira buys bag of ginger (3) for 24 gp.");
+  render(<MarketDialog load={vi.fn().mockResolvedValue(bazaar)} onBuy={onBuy} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByText("The Grand Bazaar");
+  await userEvent.selectOptions(screen.getByLabelText("Shelf"), "Trade goods");
+  expect(screen.getByText(/cheap here this week, they have 4/)).toBeInTheDocument();
+  expect(screen.getByText(/ginger is dear there/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("How many"), "3");
+  await userEvent.click(screen.getByRole("button", { name: "Buy 3 bag of ginger, 8 gp each" }));
+  expect(onBuy).toHaveBeenCalledWith(1, "bag of ginger", 3);
+});
+
+test("selling several stops at what the hero has", async () => {
+  const onSell = vi.fn().mockResolvedValue("Mira sells dagger (2) for 2 gp.");
+  render(<MarketDialog load={vi.fn().mockResolvedValue(view())} onBuy={vi.fn()} onSell={onSell} onClose={vi.fn()} />);
+  await screen.findByText("Mira's purse: 14 gp");
+  await userEvent.click(screen.getByRole("button", { name: "Sell" }));
+  await userEvent.selectOptions(screen.getByLabelText("How many"), "10");
+  await userEvent.click(screen.getByRole("button", { name: "Sell 2 dagger for 1 gp each" }));
+  expect(onSell).toHaveBeenCalledWith(1, "dagger", 2);
+});

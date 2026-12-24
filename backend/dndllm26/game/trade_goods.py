@@ -1,0 +1,183 @@
+"""Trade goods: what a merchant lives on. The book's prices, by the bale and the barrel, a little
+cheaper in one place and dearer in another, and different again next week. They sell for what they
+are worth here (less the buyer's tenth), not for half like used gear; each place only wants so much
+of anything in a week, more for a trader with a name. Prices are a town's, not a stall's: what was
+bought in the last two days fetches no more around the corner."""
+
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import dataclass
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character, GameEvent, WorldState
+from dndllm26.game.inventory import parse_entry
+from dndllm26.game.places import place_key
+
+SHELF = "Trade goods"
+EVENT = "goods_traded"
+# By the lot, in copper: the 2024 price for the pound or the yard, times what a lot holds.
+GOODS: dict[str, int] = {
+    "barrel of salt": 500,
+    "bolt of canvas": 500,
+    "bar of iron": 1000,
+    "bolt of cotton": 1000,
+    "bag of ginger": 1000,
+    "bag of cinnamon": 2000,
+    "bag of pepper": 2000,
+    "box of cloves": 3000,
+    "bolt of linen": 5000,
+    "silver bar": 5000,
+    "bolt of silk": 10000,
+    "case of fine wine": 10000,
+    "jar of saffron": 15000,
+    "gold bar": 50000,
+}
+_LEVELS = (0.75, 0.8, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2, 1.3)
+_BUYERS_TENTH = 0.9
+_SAME_TOWN = 2  # days before the price somewhere else counts
+_A_WEEK = 4000  # copper's worth of one good a place takes or has in a week, for each level
+
+
+@dataclass(frozen=True)
+class Lot:
+    name: str
+    buy: int  # copper to pay for one
+    sell: int  # copper for one of yours
+    word: str  # "cheap here this week", "dear here this week" or ""
+    stock: int  # how many more they have
+    wanted: int  # how many more they'd take
+
+
+def _one(name: str) -> str:
+    """A name without its plurals, so "boxes of cloves" is "box of cloves"."""
+    words = name.casefold().replace("boxes", "box").split()
+    return " ".join(word.removesuffix("s") for word in words)
+
+
+_BY_NAME = {_one(good): good for good in GOODS}
+
+
+def good_named(name: str) -> str:
+    """The trade good an entry means, or ''."""
+    parsed = parse_entry(name)
+    return _BY_NAME.get(_one(parsed[0] if parsed else name), "")
+
+
+def _where(session: Session, campaign_id: int) -> tuple[str, int, int]:
+    """The place, the day and the best level in the party."""
+    from dndllm26.game.clock import current_time
+
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
+    return (
+        place_key(state.current_location if state else ""),
+        current_time(session, campaign_id)[0],
+        max((one.level for one in party), default=1),
+    )
+
+
+def _rate(campaign_id: int, place: str, week: int, good: str) -> float:
+    return random.Random(f"trade:{campaign_id}:{place}:{week}:{good}").choice(_LEVELS)
+
+
+def prices(session: Session, campaign_id: int) -> dict[str, Lot]:
+    """What every good costs and fetches here, this week."""
+    place, day, level = _where(session, campaign_id)
+    week = day // 7
+    just_paid: dict[str, int] = {}
+    done: dict[tuple[str, str], int] = {}
+    for payload in session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == EVENT
+        )
+    ).all():
+        deal = json.loads(payload)
+        if deal["way"] == "bought" and day - deal["day"] < _SAME_TOWN:
+            just_paid[deal["good"]] = deal["price"]
+        if deal["place"] == place and deal["day"] // 7 == week:
+            key = (deal["good"], deal["way"])
+            done[key] = done.get(key, 0) + int(deal["count"])
+    lots = {}
+    for name, worth in GOODS.items():
+        rate = _rate(campaign_id, place, week, name)
+        sold_at = min(worth * rate, just_paid.get(name, worth * rate))
+        most = max(1, level * _A_WEEK // worth)
+        lots[name] = Lot(
+            name,
+            buy=round(worth * rate),
+            sell=round(sold_at * _BUYERS_TENTH),
+            word="cheap here this week" if rate <= 0.8 else "dear here this week"
+            if rate >= 1.2 else "",
+            stock=max(0, most - done.get((name, "bought"), 0)),
+            wanted=max(0, most - done.get((name, "sold"), 0)),
+        )  # fmt: skip
+    return lots
+
+
+def traded(session: Session, campaign_id: int, good: str, way: str, count: int, price: int) -> None:
+    from dndllm26.game.campaigns import add_event
+
+    place, day, _level = _where(session, campaign_id)
+    add_event(
+        session,
+        campaign_id,
+        EVENT,
+        {"place": place, "day": day, "good": good, "way": way, "count": count, "price": price},
+    )
+
+
+def talk_of_the_market(session: Session, campaign_id: int) -> str:
+    """For the GM, when the party is among general traders: what's cheap and what's dear."""
+    from dndllm26.game.traders import shop_here
+
+    shop = shop_here(session, campaign_id)
+    if shop is None or "general" not in shop.kinds:
+        return ""
+    lots = prices(session, campaign_id).values()
+    cheap = [f"{one.name} {one.buy // 100} gp" for one in lots if one.word.startswith("cheap")]
+    dear = [f"{one.name} {one.sell // 100} gp" for one in lots if one.word.startswith("dear")]
+    said = []
+    if cheap:
+        said.append(f"cheap this week: {', '.join(cheap)}")
+    if dear:
+        said.append(f"dear, so people here pay well for it: {', '.join(dear)}")
+    return f"Trade goods here ({'; '.join(said)})." if said else ""
+
+
+def word_from_the_road(session: Session, campaign_id: int) -> list[str]:
+    """What traders say about this week's prices in other places the party has traded or shopped."""
+    from dndllm26.game.places import travel_map
+    from dndllm26.game.traders import trades_goods
+
+    here, day, _level = _where(session, campaign_id)
+    lines = []
+    for place in reversed(travel_map(session, campaign_id)["places"]):  # type: ignore[call-overload]
+        name = str(place["name"])
+        key = place_key(name)
+        if key == here or not trades_goods(name):
+            continue
+        rates = {good: _rate(campaign_id, key, day // 7, good) for good in GOODS}
+        dear = [f"{good} {round(GOODS[good] * rate * _BUYERS_TENTH) // 100} gp"
+                for good, rate in rates.items() if rate >= 1.2]  # fmt: skip
+        cheap = [f"{good} {round(GOODS[good] * rate) // 100} gp"
+                 for good, rate in rates.items() if rate <= 0.8]  # fmt: skip
+        said = [f"they pay well for {', '.join(dear)}"] if dear else []
+        said += [f"cheap there: {', '.join(cheap)}"] if cheap else []
+        if said:
+            lines.append(f"{name}: {'; '.join(said)}")
+        if len(lines) == 3:
+            break
+    return lines
+
+
+def worth_of(entries: list[str]) -> int:
+    """The book value of the trade goods in a pack, in copper."""
+    total = 0
+    for entry in entries:
+        parsed = parse_entry(entry)
+        if parsed and (good := good_named(parsed[0])):
+            total += GOODS[good] * parsed[1]
+    return total

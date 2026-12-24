@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 import json
 import logging
+import re
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine
@@ -24,6 +25,7 @@ from dndllm26.game.caster_paths import lifts
 from dndllm26.game.class_fights import lifts as class_lifts
 from dndllm26.game.class_fights import mighty
 from dndllm26.game.portents import use_portent
+from dndllm26.game.influence import good_turn
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.story_magic import least_on, party_stealth
@@ -170,6 +172,13 @@ SAVE_CAUSES = {
     "poison": ("poison", "venom", "toxin", "toxic"),
     "spells": ("spell", "magic", "enchant", "curse", "charm", "arcane", "hex"),
 }
+
+
+def _plain(hindrance: str) -> str:
+    """Conditions in lower case; "Kael is hostile" keeps its name."""
+    return hindrance if " is " in hindrance else hindrance.casefold()
+
+
 CHECK_DISADVANTAGE = frozenset({"poisoned", "frightened"})  # exhaustion: -2 a level instead
 
 
@@ -519,6 +528,13 @@ def create_pending_roll(
         from dndllm26.game.armor import stealth_hindrance
 
         hindrance = stealth_hindrance(protagonist, decision.skill)
+    if not saving:
+        from dndllm26.game.influence import edge_from_feelings
+
+        likes, dislikes = edge_from_feelings(
+            session, request.campaign_id, skill_name, request.action_text
+        )
+        helper, hindrance = helper or likes or None, hindrance or dislikes or None
     boosts: dict[str, str] = {}
     if protagonist and not saving:
         from dndllm26.game.story_magic import help_on_check
@@ -545,7 +561,7 @@ def create_pending_roll(
         context_json=json.dumps(
             {
                 **({"helped_by": helper} if helper else {}),
-                **({"hindered_by": str(hindrance).casefold()} if hindrance else {}),
+                **({"hindered_by": _plain(str(hindrance))} if hindrance else {}),
                 **({"bonus_dice": boosts} if boosts else {}),
             }
         ),
@@ -715,6 +731,37 @@ def _same_quest(first: str, second: str) -> bool:
     return bool(a and b) and (a == b or a in b or b in a or is_similar_choice(first, second))
 
 
+_LITTLE = frozenset(
+    "about after again back before bring find from have help into investigate learn meet more must "
+    "need some someone somewhere speak talk that their them then there these they this those with "
+    "your hero quest task truth what when where which who will".split()
+)
+
+
+def _words(text: str) -> set[str]:
+    found = re.findall(r"[a-z]{4,}", text.casefold().replace("'s", ""))
+    return {word.removesuffix("s") for word in found} - _LITTLE
+
+
+def _a_step_of(quest: Quest, title: str, objective: str) -> bool:
+    """ "Find Old Man Harrow" is a step of the job about Harrow Bridge, not a quest of its own."""
+    return len(_words(f"{title} {objective}") & _words(f"{quest.title} {quest.objective}")) >= 2
+
+
+_MEET = re.compile(
+    r"^(?:find|locate|meet|see|visit|speak (?:with|to)|talk (?:with|to))\s+(?P<who>.+)$", re.I
+)
+
+
+def _met(title: str, told: str) -> bool:
+    """A quest to find somebody is done once they are there, talking."""
+    found = _MEET.match(title.strip(" ."))
+    if not found or not found["who"][:1].isupper():
+        return False
+    spoken = re.search(r"[\"“”]", told)
+    return bool(spoken and re.search(rf"\b{re.escape(found['who'])}\b", told, re.I))
+
+
 QUEST_COOLDOWN_TURNS = 3
 
 
@@ -759,7 +806,9 @@ def _quest_old_enough(session: Session, campaign_id: int, title: str) -> bool:
     return len(since) >= QUEST_MIN_TURNS
 
 
-def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate) -> None:
+def _track_quests(
+    session: Session, campaign_id: int, world_update: WorldUpdate, dm_text: str = ""
+) -> None:
     """The GM opens and completes quests from the story; the player never awards themselves."""
     campaign = session.get(Campaign, campaign_id)
     if campaign is None:
@@ -767,6 +816,9 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
     active = session.exec(
         select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
     ).all()
+    if not world_update.quest_completed and dm_text:
+        met = next((quest.title for quest in active if _met(quest.title, dm_text)), "")
+        world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
         done = next(
             (quest for quest in active if _same_quest(quest.title, world_update.quest_completed)),
@@ -798,6 +850,8 @@ def _track_quests(session: Session, campaign_id: int, world_update: WorldUpdate)
             add_event(session, campaign_id, "quest_failed", {"title": lost.title})
             active = [quest for quest in active if quest.id != lost.id]
     title = world_update.quest_started.strip()
+    if title and any(_a_step_of(one, title, world_update.quest_objective) for one in active):
+        title = ""
     if (
         title
         and _quest_cooldown_over(session, campaign_id)
@@ -944,8 +998,14 @@ def persist_narrative(
 
     came_home(session, request.campaign_id)
     _track_adventure(session, request.campaign_id, world_update)
-    _track_quests(session, request.campaign_id, world_update)
+    _track_quests(session, request.campaign_id, world_update, dm_text)
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
+    rolled = session.exec(
+        select(DiceRoll.outcome).where(DiceRoll.pending_roll_id == request.pending_roll_id)
+    ).first() if request.pending_roll_id else None  # fmt: skip
+    asked_for = session.get(PendingRoll, request.pending_roll_id or 0)
+    good_turn(session, request.campaign_id, asked_for.action_text if asked_for else
+              request.action_text, dm_text, failed="fail" in str(rolled or ""))  # fmt: skip
     from dndllm26.game.factions import record_factions
 
     record_factions(session, request.campaign_id, world_update.faction_standing)
@@ -965,9 +1025,6 @@ def persist_narrative(
     apply_recruits(session, request.campaign_id, world_update)
     if world_update.time_of_day:
         advance_clock(session, request.campaign_id, world_update.time_of_day)
-    rolled = session.exec(
-        select(DiceRoll.outcome).where(DiceRoll.pending_roll_id == request.pending_roll_id)
-    ).first() if request.pending_roll_id else None  # fmt: skip
     if reason := earned_inspiration(world_update.inspiration_awarded, rolled):
         award_inspiration(session, request.campaign_id, reason)
 
@@ -1221,7 +1278,9 @@ def prepare_roll_resolution(
                 helper = roll_context["helped_by"]
                 notes.append(
                     f"{helper}: advantage"
-                    if helper in SAVE_TRAITS or pending.purpose == "combat_action"
+                    if helper in SAVE_TRAITS
+                    or pending.purpose == "combat_action"
+                    or helper.endswith((" is friendly", " is loyal"))
                     else f"{helper} helped: advantage"
                 )
             if disadvantage:

@@ -352,6 +352,8 @@ def build_campaign_context(
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
+            stalled=_stalled(session, campaign_id),
+            trade_talk=_trade_talk(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -829,6 +831,18 @@ def _just_cast(session: Session, campaign_id: int) -> tuple[str, ...]:
         )
     ).all()
     return tuple(cast_with(session, campaign_id, [int(one) for one in waiting if one])["told"])
+
+
+def _trade_talk(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.trade_goods import talk_of_the_market
+
+    return talk_of_the_market(session, campaign_id)
+
+
+def _stalled(session: Session, campaign_id: int) -> int:
+    from dndllm26.game.stalls import moves_without_progress
+
+    return moves_without_progress(session, campaign_id)
 
 
 def _jobs(session: Session, campaign_id: int) -> dict[str, object]:

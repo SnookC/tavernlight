@@ -21,6 +21,7 @@ from dndllm26.game.inventory import (
     apply_inventory_changes,
     parse_entry,
 )
+from dndllm26.game import trade_goods
 from dndllm26.game.traders import Shop, buys, sells, shop_here
 
 # name as it goes in the pack, price in copper, shelf, how many come in one purchase
@@ -292,16 +293,23 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
     )
     shop = _open(session, campaign_id)
     character = _shopper(session, campaign_id, character_id)
+    lot = None
+    if entry is None and (good := trade_goods.good_named(item)):
+        lot = trade_goods.prices(session, campaign_id)[good]
+        entry = (good, lot.buy, trade_goods.SHELF, 1)
+        if 1 <= quantity <= MAX_QUANTITY and quantity > lot.stock:
+            left = f"only {lot.stock} left" if lot.stock else "none left"
+            raise ConflictError(f"There's {left} of that this week.")
     if entry is None:
         raise ValidationError("The market doesn't sell that. Ask around in the story instead.")
-    if not sells(shop, entry[0], entry[2]):
+    if not (sells(shop, entry[0], entry[2]) if lot is None else "general" in shop.kinds):
         raise ConflictError(f"{shop.name} doesn't sell that. Try another shop.")
     if not 1 <= quantity <= MAX_QUANTITY:
         raise ValidationError(f"Buy between 1 and {MAX_QUANTITY} at a time.")
     name, price, shelf, bundle = entry
     if name in SERVICES:
         price *= _travellers(session, campaign_id)  # lodging is per person, as in the book
-    if shelf != CURIO_SHELF and has_feat(character, "crafter"):
+    if shelf not in {CURIO_SHELF, trade_goods.SHELF} and has_feat(character, "crafter"):
         price = price * 4 // 5 or price  # a Crafter knows what things are worth
     cost = price * quantity
     if cost > purse_copper(character):
@@ -321,6 +329,8 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
         f"{character.name} buys {_label(name, count)} for {price_text(cost)}. "
         f"Purse: {purse_text(character)}."
     )
+    if lot:
+        trade_goods.traded(session, campaign_id, name, "bought", quantity, price)
     _note(session, campaign_id, line)
     _refresh_armour(session, campaign_id, name)
     session.commit()
@@ -369,6 +379,12 @@ def sell(
     if not buys(shop):
         raise ConflictError(f"{shop.name} isn't buying gear. Find a shop or a trader.")
     character = _shopper(session, campaign_id, character_id)
+    if good := trade_goods.good_named(item):
+        if "general" not in shop.kinds:
+            raise ConflictError(
+                f"{shop.name} doesn't deal in that. Find a market or a general trader."
+            )
+        return _sell_goods(session, campaign_id, character, good, quantity)
     entry = stocked(item) or _magic_entry(item)
     if entry is None:
         raise ValidationError(
@@ -400,6 +416,43 @@ def sell(
     )
     _note(session, campaign_id, line)
     _refresh_armour(session, campaign_id, name)
+    session.commit()
+    return line
+
+
+def _sell_goods(
+    session: Session, campaign_id: int, character: Character, good: str, quantity: int
+) -> str:
+    """Trade goods go for what they're worth here."""
+    lot = trade_goods.prices(session, campaign_id)[good]
+    pack = json.loads(character.inventory_json or "[]")
+    held_name, held = next(
+        (
+            parsed
+            for raw in pack
+            if (parsed := parse_entry(str(raw))) and trade_goods.good_named(parsed[0]) == good
+        ),
+        ("", 0),
+    )
+    if not 1 <= quantity <= held:
+        raise ConflictError(f"{character.name} doesn't have that many to sell.")
+    if quantity > lot.wanted:
+        more = f"only {lot.wanted} more" if lot.wanted else "no more"
+        raise ConflictError(f"They'll take {more} of that this week. Try another place.")
+    paid = lot.sell * quantity
+    character.inventory_json = json.dumps(
+        apply_inventory_changes(pack, _coins(paid), [_label(held_name, quantity)])
+    )
+    session.add(character)
+    trade_goods.traded(session, campaign_id, good, "sold", quantity, lot.sell)
+    line = (
+        f"{character.name} sells {_label(good, quantity)} for {price_text(paid)}. "
+        f"Purse: {purse_text(character)}."
+    )
+    _note(session, campaign_id, line)
+    from dndllm26.game.deeds import award_deeds
+
+    award_deeds(session, campaign_id)
     session.commit()
     return line
 
@@ -440,6 +493,8 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     roomed = room_tonight(session, campaign_id)
     goods = [entry for entry in (*STOCK, *curios(session, campaign_id))
              if shop and sells(shop, entry[0], entry[2])]  # fmt: skip
+    lots = trade_goods.prices(session, campaign_id)
+    trading = bool(shop and "general" in shop.kinds)
     party = session.exec(
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()
@@ -459,6 +514,14 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
         for raw in json.loads(character.inventory_json or "[]"):
             parsed = parse_entry(str(raw))
             if not parsed or parsed[0] in COIN_VALUES:
+                continue
+            if good := trade_goods.good_named(parsed[0]):
+                lot = lots[good]
+                if trading:
+                    wants = f"they'll take {lot.wanted} more" if lot.wanted else "no more this week"
+                    note = f"{lot.word}, {wants}" if lot.word else wants
+                    sellable.append({"item": parsed[0], "count": parsed[1], "in_use": False,
+                                     "each": price_text(lot.sell), "note": note})  # fmt: skip
                 continue
             entry = stocked(parsed[0]) or _magic_entry(parsed[0])
             if entry is None:
@@ -499,7 +562,25 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "available": name not in SERVICES or not roomed,
             }
             for name, price, shelf, bundle in goods
+        ]
+        + [
+            {
+                "item": lot.name,
+                "price": price_text(lot.buy),
+                "price_cp": lot.buy,
+                "shelf": trade_goods.SHELF,
+                "bundle": 1,
+                "available": lot.stock > 0,
+            }
+            for lot in lots.values()
+            if trading
         ],
-        "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)},
+        "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)}
+        | {
+            lot.name: f"{lot.word + ', ' if lot.word else ''}they have {lot.stock}"
+            for lot in lots.values()
+            if trading
+        },
+        "road": trade_goods.word_from_the_road(session, campaign_id) if trading else [],
         "heroes": heroes,
     }

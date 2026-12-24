@@ -43,6 +43,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning. One a day: you can't sleep again until evening. In a safe place you can also take Downtime: a few days spent working, brewing healing potions, carousing or researching, ending fully rested. With companions along, one of them may open up by the campfire. They take turns.",
       "The Market button (beside Journal, and in the World panel) shows when you're somewhere that trades: a shop, a market, an inn, or with a peddler on the road. Go there in the story first. It sells at Player's Handbook prices to whichever hero you pick, and buys gear back at half price.",
       "Each shop has its own goods: a smithy has weapons and armour, an apothecary has potions, and a market or general store has everything, with a few enchanted things on the Magic shelf that change every week. Gems and unusual goods are still bought and sold through the story.",
+      "Trade goods (salt, silk, saffron, gold bars) are for making money: markets and general stores sell them, prices differ from town to town and change every week, and they sell for what they're worth there, not for half. Each place only has, and wants, so much in a week. Word from the road tells what other markets you know are paying.",
       "Shops are shut at night, but an inn always has a room: 5 sp per traveller makes that night's long rest safe and lets the party take Downtime there.",
       "Hurt but no time to rest? Patch up on the Party tab: drink a potion, or let a healer spend a spell slot or Lay on Hands.",
       "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted. Whoever has the sharpest eyes keeps watch and may spot trouble in time."
@@ -182,6 +183,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Take it makes the job a quest. Set out and Report back fill in your next move; when the GM sees it done, the game pays you what was promised.",
       "Every job has something about it you aren't told. Ask around before you do as you're asked.",
       "Ask for more is a Persuasion check, once for each job.",
+      "Whoever you finish a job for becomes a friend. Somebody friendly gives you Advantage when you try to sway them; somebody hostile, Disadvantage. A good turn (mend a fence, carry a load) warms people a step, once a day.",
       "No coin at all? Downtime in town earns a little every day."
     ]
   },

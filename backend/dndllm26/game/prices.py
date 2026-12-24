@@ -83,7 +83,7 @@ _SHOPPING = re.compile(
 )
 
 
-def price_guide(action: str) -> str:
+def price_guide(action: str, trade_talk: str = "") -> str:
     """The price list when the action is about buying or selling; empty otherwise."""
     if _PROPERTY.search(action):
         listed = "; ".join(f"{what}: {price}" for what, price in PROPERTY.items())
@@ -100,4 +100,5 @@ def price_guide(action: str) -> str:
         f"these prices but buy for about half): {listed}. When the hero deals with someone who sells, "
         "say plainly who or where it is (the smith, the general store, a peddler): that opens the "
         "game's Market screen."
+        + (f" {trade_talk} Whoever knows the trade can say so." if trade_talk else "")
     )

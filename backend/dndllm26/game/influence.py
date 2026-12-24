@@ -1,0 +1,134 @@
+"""How people's feelings weigh on the dice, by the 2024 rules: somebody friendly gives Advantage on
+checks to sway them, somebody hostile Disadvantage. Feelings are earned: a good turn done for
+somebody warms them a step, once a day."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from sqlmodel import Session, col, select
+
+from dndllm26.db.models import GameEvent, NpcMemory, Turn, now_utc
+from dndllm26.game.npc_memory import ATTITUDES, MAX_NOTES, _remembered
+
+GOODWILL = "goodwill"
+SWAYING = {"deception", "intimidation", "performance", "persuasion", "animal handling"}
+_DEED = re.compile(
+    r"\b(?:i|we)\s+(?:\w+ly\s+|also\s+|then\s+|will\s+|go(?:\s+and)?\s+)?(?:help|mend|fix|repair|carry|clean|"
+    r"chop|heal|bandage|tend|nurse|rescue|save|protect|defend|shield|feed|cook|comfort|free|untie|"
+    r"give|return|bring back|pay back|share|offer (?:him|her|them) (?:my|some))\b"
+    r"|\b(?:help(?:ing)?|fixing|mending|repairing) (?:him|her|them|the|his|their)\b",
+    re.I,
+)
+_NOT_KIND = re.compile(
+    r"\b(?:steal|stole|threat\w*|attack\w*|kill\w*|rob\w*|punch\w*|stab\w*|poison\w*|fake|trick\w*|"
+    r"pretend\w*|lie to|blackmail\w*|myself|me escape)\b", re.I,
+)  # fmt: skip
+
+
+def _named(name: str, text: str) -> bool:
+    """Their name, or a part of it nobody would mistake: "Harrow" for Old Man Harrow."""
+    parts = [name, *(part for part in name.split() if len(part) > 3 and part[0].isupper())]
+    plain = {"old", "young", "lady", "lord", "captain", "sister", "brother", "father", "mother"}
+    return any(
+        re.search(rf"\b{re.escape(part)}\b", text, re.I)
+        for part in parts
+        if part.casefold() not in plain
+    )
+
+
+def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | None:
+    """Whoever the hero is dealing with: named in the move, or else in the last scene."""
+    known = _remembered(session, campaign_id)
+    if named := [one for one in known if _named(one.name, action)]:
+        # "Piet hired me, Harrow": the one who is here counts, not everyone who is mentioned.
+        here = [one for one in named if _named(one.name, _last_scene(session, campaign_id))]
+        return (here or named)[0]
+    scene = _last_scene(session, campaign_id)
+    return next((one for one in known if _named(one.name, scene)), None)
+
+
+def _last_scene(session: Session, campaign_id: int) -> str:
+    return (
+        session.exec(
+            select(Turn.content)
+            .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+            .order_by(col(Turn.id).desc())
+        ).first()
+        or ""
+    )
+
+
+def edge_from_feelings(
+    session: Session, campaign_id: int, skill: str | None, action: str
+) -> tuple[str, str]:
+    """(what helps, what hinders) on a check to sway somebody, by how they feel about the hero."""
+    if (skill or "").casefold() not in SWAYING:
+        return "", ""
+    person = _talking_to(session, campaign_id, action)
+    if person is None:
+        return "", ""
+    if person.attitude in {"friendly", "loyal"}:
+        return f"{person.name} is {person.attitude}", ""
+    if person.attitude == "hostile":
+        return "", f"{person.name} is hostile"
+    return "", ""
+
+
+def warm(session: Session, campaign_id: int, person: NpcMemory, why: str) -> str:
+    """One step kinder, once a day. Returns the line for the story, or ''. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.clock import current_time
+
+    step = ATTITUDES.index(person.attitude)
+    if step >= ATTITUDES.index("friendly"):
+        return ""
+    day = current_time(session, campaign_id)[0]
+    done = session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == GOODWILL
+        )
+    ).all()
+    if {"name": person.name, "day": day} in [json.loads(one) for one in done]:
+        return ""
+    person.attitude = ATTITUDES[step + 1]
+    person.notes_json = json.dumps([*json.loads(person.notes_json), why][-MAX_NOTES:])
+    person.updated_at = now_utc()
+    session.add(person)
+    add_event(session, campaign_id, GOODWILL, {"name": person.name, "day": day})
+    helps = ": Advantage on checks to sway them" if person.attitude == "friendly" else ""
+    line = f"{person.name} thinks better of you ({person.attitude}{helps})."
+    session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+    return line
+
+
+def good_turn(session: Session, campaign_id: int, action: str, told: str, failed: bool) -> str:
+    """After a scene: did the hero do somebody a good turn? No commit."""
+    if failed or not _DEED.search(action) or _NOT_KIND.search(action):
+        return ""
+    known = _remembered(session, campaign_id)
+    person = next(
+        (one for one in known if _named(one.name, action) and _named(one.name, told)), None
+    )
+    person = person or next((one for one in known if _named(one.name, told)), None)
+    return warm(session, campaign_id, person, "you did them a good turn") if person else ""
+
+
+def grateful(session: Session, campaign_id: int, name: str, why: str) -> None:
+    """Somebody the hero has done a job for is a friend from then on. No commit."""
+    person = next(
+        (
+            one
+            for one in session.exec(
+                select(NpcMemory).where(NpcMemory.campaign_id == campaign_id)
+            ).all()
+            if one.name.casefold() == name.casefold()
+        ),
+        None,
+    ) or NpcMemory(campaign_id=campaign_id, name=name[:60])
+    if person.attitude not in {"friendly", "loyal"}:
+        person.attitude = "friendly"
+    person.notes_json = json.dumps([*json.loads(person.notes_json or "[]"), why][-MAX_NOTES:])
+    person.updated_at = now_utc()
+    session.add(person)

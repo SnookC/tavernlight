@@ -1,0 +1,130 @@
+"""Feelings weigh on the dice, good turns warm people, and a step of a quest isn't a quest."""
+
+from __future__ import annotations
+
+from sqlmodel import Session, select
+
+from dndllm26.db.models import NpcMemory, Quest, Turn
+from dndllm26.game.influence import edge_from_feelings, good_turn, grateful
+from dndllm26.game.npc_memory import record_attitudes
+from dndllm26.game.play import _a_step_of, _met
+from tests.game.party import make_party
+from tests.game.test_gm_quests import _quests, _ready, _turn
+
+
+def _meets(session: Session, *lines: str) -> int:
+    cid = make_party(session, companions=0)
+    session.add(Turn(campaign_id=cid, speaker="DM",
+                     content='Old Man Harrow leans on his cane. "What do you want?"'))  # fmt: skip
+    record_attitudes(session, cid, lines)
+    session.commit()
+    return cid
+
+
+def _feeling(session: Session, name: str) -> str:
+    session.commit()
+    return session.exec(select(NpcMemory.attitude).where(NpcMemory.name == name)).one()
+
+
+def test_a_friend_is_easier_to_sway_and_an_enemy_harder(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Old Man Harrow: friendly - you mended his fence", "Kael: hostile")
+        ask = "Would you come to town with me?"
+        assert edge_from_feelings(session, cid, "Persuasion", ask) == (
+            "Old Man Harrow is friendly", "")  # fmt: skip
+        assert edge_from_feelings(session, cid, "Deception", "I tell Kael it's gold") == (
+            "", "Kael is hostile")  # fmt: skip
+        assert edge_from_feelings(session, cid, "Stealth", ask) == ("", "")
+        assert edge_from_feelings(session, cid, None, ask) == ("", "")
+        # Whoever is here counts, not everyone the hero mentions.
+        assert edge_from_feelings(session, cid, "Persuasion", "Mister Harrow, Kael sent me")[0]
+
+
+def test_wary_and_neutral_people_change_nothing(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Old Man Harrow: wary - strangers")
+        assert edge_from_feelings(session, cid, "Persuasion", "Please?") == ("", "")
+
+
+def test_a_good_turn_warms_somebody_a_step_a_day(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Old Man Harrow: wary - strangers")
+        told = "Old Man Harrow watches from the doorway as you mend his fence."
+        line = good_turn(session, cid, "I fix the broken part of his fence.", told, False)
+        assert line == "Old Man Harrow thinks better of you (neutral)."
+        assert _feeling(session, "Old Man Harrow") == "neutral"
+        assert not good_turn(session, cid, "I help him chop wood.", told, False)  # once a day
+        from dndllm26.game.clock import sleep_until_morning
+
+        sleep_until_morning(session, cid)
+        line = good_turn(session, cid, "I help him chop wood.", told, False)
+        assert "friendly: Advantage" in line
+        sleep_until_morning(session, cid)
+        assert not good_turn(session, cid, "I help him again.", told, False)  # no further than that
+
+
+def test_a_failed_or_unkind_deed_warms_nobody(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Old Man Harrow: wary - strangers")
+        told = "Old Man Harrow frowns."
+        for action, failed in (
+            ("I fix his fence.", True),
+            ("I pretend to help him and steal his purse.", False),
+            ("I ask him about the bridge.", False),
+        ):
+            assert not good_turn(session, cid, action, told, failed)
+        assert _feeling(session, "Old Man Harrow") == "wary"
+
+
+def test_somebody_you_worked_for_is_a_friend(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Piet Oster: wary")
+        grateful(session, cid, "Piet Oster", "you did a good job for them")
+        grateful(session, cid, "Wenna Hale", "you did a good job for them")
+        assert _feeling(session, "Piet Oster") == _feeling(session, "Wenna Hale") == "friendly"
+
+
+def test_a_step_of_a_quest_is_not_a_quest_of_its_own(engine) -> None:
+    song = Quest(campaign_id=1, title="A Song for a Hard Man", status="active", milestone_reward=0,
+                 objective="They say I ran at Harrow Bridge. Find me somebody who was there.")  # fmt: skip
+    assert _a_step_of(song, "Find Old Man Harrow", "Speak with Old Man Harrow about Harrow Bridge.")
+    assert not _a_step_of(song, "Rescue Sildar", "Free Sildar from the goblins.")
+    with Session(engine) as session:
+        cid = _ready(session)
+        _turn(session, cid, "s-0001", quest_started="Rescue Sildar Hallwinter",
+              quest_objective="Free Sildar from the goblins of Cragmaw Hideout.")  # fmt: skip
+        for number in range(4):
+            _turn(session, cid, f"s-01{number}0")
+        _turn(session, cid, "s-0201", quest_started="Reach Cragmaw Hideout",
+              quest_objective="Find where the goblins sleep.")  # fmt: skip
+        assert [title for title, _status in _quests(session, cid)][1:] == [
+            "Rescue Sildar Hallwinter"
+        ]
+
+
+def test_finding_somebody_is_done_when_they_talk_to_you() -> None:
+    told = 'An old man opens the door. "I\'m Old Man Harrow," he says.'
+    assert _met("Find Old Man Harrow", told)
+    assert _met("Speak with Old Man Harrow.", told)
+    assert not _met("Find Old Man Harrow", "People here speak of Old Man Harrow in whispers.")
+    assert not _met("Find a way into the vault", told)
+    assert not _met("Rescue Old Man Harrow", told)
+
+
+def test_talking_a_job_over_with_the_employer_is_no_check() -> None:
+    from dataclasses import replace
+
+    from dndllm26.game.rules import _with_the_employer
+    from dndllm26.game.schemas import RollDecisionOutput
+    from dndllm26.game.types import CampaignContext, WorldSnapshot
+
+    bare = WorldSnapshot("Grand Bazaar", "", "", ())
+    world = replace(bare, jobs=("A Song for a Hard Man: Piet Oster, a retired mercenary, pays 10 gp "
+                                "when somebody has told the truth in public. Where: a farm.",))  # fmt: skip
+    context = CampaignContext(1, "", "", "", (), (), world, ())
+    ask = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion", dc=15)
+    assert _with_the_employer(ask, "I tell Piet that Harrow will come if he agrees.", context)
+    assert not _with_the_employer(ask, "I ask Piet to pay me half the gold now.", context)
+    assert not _with_the_employer(ask, "I ask Kael to come with me.", context)
+    assert not _with_the_employer(ask, "I tell Piet Harrow agreed.",
+                                  replace(context, world=bare))  # fmt: skip

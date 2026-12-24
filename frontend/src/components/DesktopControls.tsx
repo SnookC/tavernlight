@@ -5,6 +5,8 @@ import { getJson, postJson } from "../lib/api";
 type Alive = { app: string; version: string; vault_dir: string | null; can_quit: boolean; update_error?: string | null };
 type UpdateStatus = { current: string; latest: string; available: boolean; notes?: string; error?: string };
 
+const LOOK_AGAIN = 10 * 60_000;
+
 /**
  * Desktop-only controls. Keeps the local app awake while this window is open
  * (it closes itself a while after the window is closed), shows where the
@@ -33,12 +35,19 @@ export function DesktopControls({ onNotice }: { onNotice: (message: string) => v
   useEffect(() => {
     if (!alive?.can_quit) return;
     let cancelled = false;
-    const check = () => getJson<UpdateStatus>("/desktop/update")
-      .then((value) => { if (!cancelled) setUpdate(value); })
-      .catch(() => {});
+    let asked = 0;
+    const check = (fresh = false) => {
+      asked = Date.now();
+      return getJson<UpdateStatus>(`/desktop/update${fresh ? "?force=true" : ""}`)
+        .then((value) => { if (!cancelled) setUpdate(value); })
+        .catch(() => {});
+    };
+    // Coming back to the window looks again, so a new version shows without a restart.
+    const back = () => { if (Date.now() - asked > LOOK_AGAIN) void check(true); };
     void check();
-    const timer = window.setInterval(check, 3_600_000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const timer = window.setInterval(() => void check(), 3_600_000);
+    window.addEventListener("focus", back);
+    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener("focus", back); };
   }, [alive?.can_quit]);
 
   if (!alive) return null;
