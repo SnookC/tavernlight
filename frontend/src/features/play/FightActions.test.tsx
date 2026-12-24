@@ -43,3 +43,16 @@ test("a fighter without spells sees one plain list, with number keys", async () 
   await user.keyboard("2");
   expect(onAct).toHaveBeenCalledWith(7, "dodge", null, null, null);
 });
+
+test("a path's moves stand under its name, and what anyone can do comes last", async () => {
+  const user = userEvent.setup();
+  const onAct = vi.fn(async () => undefined);
+  render(<FightActions encounter={fight([act("dodge", "Dodge", { group: "tactics" }), act("weapon_attack", "Weapon Attack"),
+    act("trip_attack", "Trip Attack", { group: "path" })])} disabled={false} targetId={2} allyTargetId={1} pathName="Battle Master" onAct={onAct} />);
+  expect(within(screen.getByRole("group", { name: "Battle Master" })).getByText("Trip Attack")).toBeInTheDocument();
+  expect(within(screen.getByRole("group", { name: "Anyone can" })).getByText("Dodge")).toBeInTheDocument();
+  await user.keyboard("1");
+  expect(onAct).toHaveBeenLastCalledWith(7, "weapon_attack", null, null, null);
+  await user.keyboard("3");
+  expect(onAct).toHaveBeenLastCalledWith(7, "dodge", null, null, null);
+});

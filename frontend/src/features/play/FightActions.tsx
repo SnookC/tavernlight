@@ -10,13 +10,16 @@ function readTab(): string {
   try { return localStorage.getItem(SPELL_TAB) ?? "all"; } catch { return "all"; }
 }
 
-/** What the hero can do this turn. Spells get a part of their own, sorted by level. */
-export function FightActions({ encounter, disabled, targetId, allyTargetId, heroLane, waiting = false, onAct }: {
+/** What the hero can do this turn: their own attacks and features first, then their path's moves,
+ *  spells by level, and what anyone can do last. A spellcaster's spells come first. */
+export function FightActions({ encounter, disabled, targetId, allyTargetId, heroLane, pathName = "Your path", waiting = false, onAct }: {
   encounter: Encounter;
   disabled: boolean;
   targetId: number | null;
   allyTargetId: number | null;
   heroLane?: string;
+  /** What the hero's path is called: "Battle Master". */
+  pathName?: string;
   waiting?: boolean;
   onAct: Act;
 }) {
@@ -42,7 +45,9 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
     try { localStorage.setItem(SPELL_TAB, value); } catch { /* it lasts until the page closes */ }
   };
   const spells = encounter.legal_actions.filter((action) => action.group === "spells");
-  const others = encounter.legal_actions.filter((action) => action.group !== "spells");
+  const moves = encounter.legal_actions.filter((action) => action.group === "path");
+  const tactics = encounter.legal_actions.filter((action) => action.group === "tactics");
+  const others = encounter.legal_actions.filter((action) => !action.group);
   const going = spells.filter((action) => action.id.startsWith("again_"));
   const fresh = spells.filter((action) => !action.id.startsWith("again_"));
   const levels = [...new Set(fresh.map((action) => action.spell_level ?? 0))].sort((a, b) => a - b);
@@ -50,7 +55,7 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
   const shown = [...going, ...fresh.filter((action) => open === "all" || String(action.spell_level ?? 0) === open)];
   const casterFirst = fresh.some((action) => action.spell_level === 0);
   // Keys follow what's on the screen from the top.
-  const ordered = casterFirst ? [...shown, ...others] : [...others, ...shown];
+  const ordered = casterFirst ? [...shown, ...moves, ...others, ...tactics] : [...others, ...moves, ...shown, ...tactics];
   buttons.current = [];
   const control = (action: CombatActionOption) => {
     const index = ordered.indexOf(action);
@@ -99,9 +104,17 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
     </div>
   );
   const otherPart = others.length > 0 && <div className="action-row" key="others">{others.map(control)}</div>;
+  const named = (key: string, title: string, actions: CombatActionOption[]) => actions.length > 0 && (
+    <div className="spell-actions" role="group" aria-label={title} key={key}>
+      <div className="spell-tabs"><strong>{title}</strong></div>
+      <div className="action-row">{actions.map(control)}</div>
+    </div>
+  );
+  const pathPart = named("path", pathName, moves);
+  const tacticsPart = named("tactics", "Anyone can", tactics);
   return (
     <div className="combat-actions">
-      {casterFirst ? [spellPart, otherPart] : [otherPart, spellPart]}
+      {casterFirst ? [spellPart, pathPart, otherPart, tacticsPart] : [otherPart, pathPart, spellPart, tacticsPart]}
       {encounter.legal_actions.length === 0 && waiting && <span className="hint">The party is resolving its turn.</span>}
     </div>
   );

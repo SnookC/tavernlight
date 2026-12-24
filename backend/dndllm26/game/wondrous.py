@@ -118,6 +118,14 @@ def spend_charge(
     character: Character, name: str, count: int = 1, *, dice: RandomSource | None = None
 ) -> str:
     """Use up charges. Returns a line if that was the end of the item."""
+    from dndllm26.game.subclasses import subclass_of
+
+    if (
+        subclass_of(character.resources_json) == "thief"
+        and character.level >= 13
+        and roll_formula("1d6", random_source=dice).total == 6
+    ):
+        return f"{character.name} coaxes the {name} without using it up (Use Magic Device)."
     item = identify(name)
     left = charges_left(character, name) - count
     held = _held(character)

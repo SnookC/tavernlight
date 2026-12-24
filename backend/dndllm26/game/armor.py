@@ -272,6 +272,8 @@ def speed_for(character: Character) -> int:
             speed += 10
     if has_feat(character, "speedy"):
         speed += 10
+    if level >= 7 and json.loads(character.resources_json or "{}").get("subclass") == "glory":
+        speed += 10  # Aura of Alacrity
     if has_feat(character, "boon_speed"):
         speed += 30
     return max([speed, *(item.min_speed for item in active_items(character))])

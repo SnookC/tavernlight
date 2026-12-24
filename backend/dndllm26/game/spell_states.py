@@ -173,6 +173,10 @@ def defense(item: Combatant, armor_class: int) -> int:
         armor_class += 5
     if "aegis" in states:
         armor_class += 2
+    if {"bulwark", "smite_guard"} & states:  # cover doesn't add up
+        armor_class += 2
+    if "footwork" in states:
+        armor_class += int((holds(item).get("footwork") or {}).get("amount", 0))
     if "hasted" in states:
         armor_class += 2
     if "sluggish" in states:

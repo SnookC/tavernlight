@@ -39,7 +39,7 @@ def weapon_roll(
     formula: str,
     *,
     feats: Collection[str] = (),
-    style: str | None = None,
+    steady: bool = False,
     grip: Grip = Grip(),
     critical: bool = False,
     first: bool = True,
@@ -53,7 +53,7 @@ def weapon_roll(
     total = int(bonus.group(1)) if bonus else 0
     if not groups:
         return roll(formula, random_source=dice).total
-    steady = style == "great_weapon_fighting" and grip.two_handed and grip.melee
+    steady = steady and grip.two_handed and grip.melee
     count, sides = groups[0]
     own = _dice(count, sides, roll, dice, floor=steady)
     if first and "savage_attacker" in feats:

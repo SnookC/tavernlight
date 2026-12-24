@@ -11,7 +11,7 @@ import json
 import re
 
 from dndllm26.db.models import Character
-from dndllm26.game.catalog import COMBAT_ACTIONS, normalise_resources
+from dndllm26.game.catalog import COMBAT_ACTIONS, magic_class, spell_slots
 from dndllm26.game.inventory import parse_entry
 from dndllm26.game.spells import SPELLS
 
@@ -61,9 +61,12 @@ def spell_of_item(name: str) -> str | None:
 
 def can_read(character: Character, spell: str) -> bool:
     """A spellcaster who can cast spells of this level (slots or not left today)."""
-    slots = normalise_resources(character.character_class, character.level, {}).get(
-        "spell_slots", {}
-    )
+    from dndllm26.game.subclasses import subclass_of
+
+    path = subclass_of(character.resources_json)
+    if path == "thief" and character.level >= 13:
+        return True  # Use Magic Device
+    slots = spell_slots(magic_class(character.character_class, path), character.level)
     best = max((int(level) for level, count in slots.items() if count > 0), default=0)
     return best >= spell_level(spell)
 

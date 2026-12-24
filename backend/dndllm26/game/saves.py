@@ -27,8 +27,13 @@ INDOMITABLE_LEVEL = 9
 
 def trained_saves(character: Character) -> set[str]:
     """The saves a hero adds proficiency to: their class's, and any from Resilient."""
+    from dndllm26.game.subclasses import subclass_of
+
     own = {str(name).casefold() for name in json.loads(character.saves_json or "[]")}
-    return own or set(CLASSES.get(character.character_class, {}).get("saves", []))
+    own = own or set(CLASSES.get(character.character_class, {}).get("saves", []))
+    if subclass_of(character.resources_json) == "gloom_stalker" and character.level >= 7:
+        own = own | {"wisdom"}  # Iron Mind
+    return own
 
 
 def aura_bonus(party: Iterable[Character]) -> int:
@@ -52,6 +57,13 @@ def _evasion_charges(character: Character) -> int:
     return charges_left(character, ring) if ring else 0
 
 
+def _fanatical(character: Character) -> bool:
+    """Fanatical Focus: a zealot's rage rerolls a failed save."""
+    from dndllm26.game.subclasses import subclass_of
+
+    return subclass_of(character.resources_json) == "zealot" and character.level >= 6
+
+
 def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
     trained = "dexterity" in trained_saves(character)
     bonus = modifier(character, "dexterity") + aura + save_bonus(character)
@@ -66,7 +78,8 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         and character.level >= EVASION_LEVEL,
         "advantage": character.character_class == "Barbarian"
         and character.level >= DANGER_SENSE_LEVEL,
-        "reroll": character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL,
+        "reroll": (character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL)
+        or _fanatical(character),
         **(
             {"resist": sorted(resist)}
             if (resist := resistances(character.ancestry) | resisted(character))

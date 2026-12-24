@@ -121,7 +121,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Companions",
     points: [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
-      "At level 3 your hero takes a path (a subclass) on the Party sheet: two to choose from for each class, each with its own feature. Companions take theirs on their own.",
+      "At level 3 your hero takes a path (a subclass) on the Party sheet. Companions take theirs on their own. See Paths, below.",
       "At levels 4, 8, 12, 16 and 19 (fighters also at 6 and 14, rogues also at 10) you choose your own ability increase on the Party sheet, or one of about 40 feats instead, each of which also raises an ability by 1. Heroes can reach level 20; past level 10 each level takes three milestones.",
       "Your background brings an origin feat from level 1, and a human chooses a second one and an extra skill. Epic boons open at level 19.",
       "Lucky heroes have luck points: on a dice check, press Spend a luck point for advantage. They come back with a long rest.",
@@ -129,6 +129,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action.",
       "Each companion's Party card has Orders for fights: Go all out, or Hold their magic to save spell slots for later.",
       "Add a portrait to any hero's card: a PNG, JPEG or WebP picture of up to 5 MB."
+    ]
+  },
+  {
+    title: "Paths",
+    points: [
+      "Fighters, rogues, barbarians, monks, paladins and rangers choose from four paths each. Tick one to see everything it gives, at level 3 and later. The choice is for good.",
+      "The Party sheet shows your path: what it does, what you have left of it today, and what's still to come.",
+      "Its moves have a part of their own in the fight panel: a Battle Master's maneuvers, a paladin's Channel Divinity, a monk's Hand of Healing. Moves that cost no action say so.",
+      "Much of a path works by itself: extra damage once a turn, parries and ripostes, a reaction that softens a blow. The fight log says when it does.",
+      "Some paths leave something to choose: maneuvers, a hunter's prey, a beast master's beast. The game picks for you until you do.",
+      "Eldritch Knights and Arcane Tricksters cast wizard spells, chosen in the Spells list like any caster's."
     ]
   },
   {

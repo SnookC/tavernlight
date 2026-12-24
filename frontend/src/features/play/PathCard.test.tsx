@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import type { HeroPath } from "../../types";
+import { PathCard, PathsAhead, togglePick } from "./PathCard";
+
+afterEach(cleanup);
+
+const card: HeroPath = {
+  name: "Battle Master", summary: "A thinking fighter.",
+  features: [
+    { level: 3, name: "Combat Superiority", text: "Four dice.", reached: true },
+    { level: 7, name: "Know Your Enemy", text: "Size them up.", reached: false }
+  ],
+  pools: [{ name: "Superiority dice", left: 3, most: 4 }],
+  choices: [{
+    key: "maneuvers", label: "Maneuvers", note: "Spend dice on these.", count: 2, fixed: [],
+    chosen: ["trip_attack", "riposte"],
+    options: [
+      { key: "trip_attack", name: "Trip Attack", text: "Knock it down" },
+      { key: "riposte", name: "Riposte", text: "Strike back" },
+      { key: "rally", name: "Rally", text: "Lift a friend" }
+    ]
+  }]
+};
+
+test("shows what the path gives now, what's left, and what's to come", () => {
+  render(<PathCard name="Ash" card={card} inFight={false} mine onChoose={vi.fn()} />);
+  expect(screen.getByLabelText("What Ash's path has left")).toHaveTextContent("3 of 4 Superiority dice");
+  expect(within(screen.getByLabelText("Ash's path features")).getByText("Combat Superiority")).toBeInTheDocument();
+  expect(screen.getByText("Level 7: Know Your Enemy")).toBeInTheDocument();
+});
+
+test("a new pick pushes out an old one, and is only sent when kept", async () => {
+  const user = userEvent.setup();
+  const onChoose = vi.fn().mockResolvedValue(undefined);
+  const { container } = render(<PathCard name="Ash" card={card} inFight={false} mine onChoose={onChoose} />);
+  container.querySelector("details")!.open = true;
+  expect(screen.queryByRole("button", { name: "Keep these" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("checkbox", { name: /Rally/ }));
+  expect(screen.getByRole("checkbox", { name: /Riposte/ })).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Keep these" }));
+  expect(onChoose).toHaveBeenCalledWith("maneuvers", ["trip_attack", "rally"]);
+});
+
+test("choices wait until the fight is over, and companions choose for themselves", () => {
+  const { rerender, container } = render(<PathCard name="Ash" card={card} inFight mine onChoose={vi.fn()} />);
+  container.querySelector("details")!.open = true;
+  expect(screen.getByRole("group", { name: /Maneuvers/ })).toBeDisabled();
+  rerender(<PathCard name="Ash" card={card} inFight={false} mine={false} onChoose={vi.fn()} />);
+  expect(screen.queryByRole("group", { name: /Maneuvers/ })).not.toBeInTheDocument();
+});
+
+test("a maneuver that can't be swapped yet stays put", () => {
+  expect(togglePick(["a", "b"], "a", 2, ["a"])).toEqual(["a", "b"]);
+  expect(togglePick(["a", "b"], "c", 2, ["b"])).toEqual(["b", "c"]);
+  expect(togglePick(["a", "b"], "c", 2, ["a", "b"])).toEqual(["a", "b"]);
+  expect(togglePick(["a"], "b", 1, [])).toEqual(["b"]);
+  expect(togglePick(["a"], "a", 1, [])).toEqual(["a"]);
+});
+
+test("a hero below level 3 can look ahead", () => {
+  render(<PathsAhead options={[{ key: "thief", name: "Thief", summary: "The quickest hands." }]} />);
+  expect(screen.getByText("Paths at level 3")).toBeInTheDocument();
+  expect(screen.getByText("The quickest hands.")).toBeInTheDocument();
+});

@@ -389,7 +389,9 @@ def test_paths_are_listed_and_can_be_chosen(settings) -> None:
     app = create_app(settings)
     with TestClient(app) as client:
         paths = client.get("/api/subclasses").json()
-        assert [p["key"] for p in paths["Fighter"]] == ["champion", "battle_master"]
+        assert [p["key"] for p in paths["Fighter"]] == [
+            "champion", "battle_master", "eldritch_knight", "psi_warrior",
+        ]  # fmt: skip
         campaign = _create_campaign(client)
         hero = client.get(f"/api/campaigns/{campaign['id']}").json()["characters"][0]
         early = client.post(
@@ -397,6 +399,33 @@ def test_paths_are_listed_and_can_be_chosen(settings) -> None:
             json={"subclass": paths[hero["character_class"]][0]["key"]},
         )
         assert early.status_code == 409  # level 1 is too soon
+
+
+def test_what_a_path_leaves_open_is_chosen_over_the_api(settings) -> None:
+    import json as _json
+    import sqlite3
+
+    app = create_app(settings)
+    with TestClient(app) as client:
+        campaign = _create_campaign(client)
+        base = f"/api/campaigns/{campaign['id']}"
+        hero = client.get(base).json()["characters"][0]
+        path = settings.database_url.removeprefix("sqlite:///")
+        with sqlite3.connect(path) as database:
+            database.execute(
+                "update character set character_class='Fighter', level=3, resources_json=? "
+                "where id=?",
+                (_json.dumps({"subclass": "battle_master"}), hero["id"]),
+            )
+        card = client.get(base).json()["paths"][str(hero["id"])]
+        assert card["name"] == "Battle Master" and card["choices"][0]["count"] == 3
+        body = {"choice": "maneuvers", "picks": ["rally", "parry", "riposte"]}
+        done = client.post(f"{base}/characters/{hero['id']}/path-choice", json=body)
+        assert done.status_code == 200
+        assert done.json()["path"]["choices"][0]["chosen"] == ["rally", "parry", "riposte"]
+        body["picks"] = ["fireball"]
+        refused = client.post(f"{base}/characters/{hero['id']}/path-choice", json=body)
+        assert refused.status_code == 422 or refused.status_code == 400
 
 
 def test_feats_are_listed_and_need_a_waiting_increase(settings) -> None:

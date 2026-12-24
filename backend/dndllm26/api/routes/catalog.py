@@ -17,8 +17,8 @@ def actions() -> dict[str, dict[str, str]]:
 
 
 @router.get("/subclasses")
-def subclasses() -> dict[str, list[dict[str, str]]]:
-    """The two paths each class can take at level 3, companions' default first."""
+def subclasses() -> dict[str, list[dict[str, object]]]:
+    """The paths each class can take at level 3, companions' default first."""
     return {
         klass: [{"key": key, **info} for key, info in paths.items()]
         for klass, paths in SUBCLASSES.items()

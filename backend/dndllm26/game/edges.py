@@ -48,9 +48,12 @@ ACTOR_SPOILED = {
 # Wards on the target that spoil every attack on them.
 TARGET_WARDED = {
     "blurry": "Blurred", "invisible": "Can't see them", "unseen": "Can't see them",
-    "foresight": "Foresight", "holy_aura": "Holy Aura",
+    "foresight": "Foresight", "holy_aura": "Holy Aura", "shadowed": "Can't see them",
 }  # fmt: skip
-ACTOR_FAVORED = {"invisible": "Unseen", "unseen": "Unseen", "foresight": "Foresight"}
+ACTOR_FAVORED = {
+    "invisible": "Unseen", "unseen": "Unseen", "foresight": "Foresight", "shadowed": "Unseen",
+    "zealous": "Zeal",
+}  # fmt: skip
 OUTSIDERS = frozenset({"aberration", "celestial", "elemental", "fey", "fiend", "undead"})
 HELPLESS = frozenset({"paralyzed", "sleeping"})
 PACK = frozenset({"wolf", "dire_wolf", "kobold"}) | keys_where("pack")
@@ -110,6 +113,49 @@ def _challenger(actor: Combatant) -> int | None:
         return json.loads(actor.resources_json or "{}")["holds"]["challenged"]["by"]
     except (TypeError, ValueError, KeyError):
         return None
+
+
+def _sheet(item: Combatant) -> dict:
+    try:
+        return dict(json.loads(item.resources_json or "{}"))
+    except (TypeError, ValueError):
+        return {}
+
+
+def _held_by(item: Combatant, state: str) -> int | None:
+    """Who laid this state on the fighter."""
+    facts = (_sheet(item).get("holds") or {}).get(state) or {}
+    return facts.get("by")
+
+
+def _path_edges(
+    actor: Combatant, target: Combatant, everyone: Sequence[Combatant],
+    mine: set[str], theirs: set[str],
+) -> tuple[list[str], list[str]]:  # fmt: skip
+    """What paths bring to an attack: an assassin's first strike, a paladin's vow, the pack
+    behind a wolf-hearted barbarian (paths.py)."""
+    good, bad = [], []
+    if "fended" in mine and _held_by(actor, "fended") == target.id:
+        bad.append("Multiattack Defense")
+    if actor.side != "party":
+        return good, bad
+    if "vowed" in theirs and _held_by(target, "vowed") == actor.id:
+        good.append("Vow of Enmity")
+    if target.lane == "front" and any(
+        item is not actor and item.side == "party" and item.current_hp > 0
+        and "wolf_rage" in conditions_of(item)
+        for item in everyone
+    ):  # fmt: skip
+        good.append("The pack")
+    if "avenger" in mine and {"frightened", "fleeing"} & theirs:
+        good.append("Avenging Angel")
+    sheet = _sheet(actor)
+    if sheet.get("subclass") == "assassin" and not _sheet(target).get("has_acted"):
+        good.append("Assassinate")
+    feint = (sheet.get("path_turn") or {}).get("feint")
+    if feint and feint[0] == target.id:
+        good.append("Feint")
+    return good, bad
 
 
 def in_melee(actor: Combatant, target: Combatant) -> bool:
@@ -180,7 +226,8 @@ def swing_edges(
         bad.append("Blurred")
     if ranged and crowded(actor, everyone):
         bad.append("Shooting in melee")
-    return good, bad
+    more, less = _path_edges(actor, target, everyone, mine, theirs)
+    return [*good, *more], [*bad, *less]
 
 
 def roll_swing(

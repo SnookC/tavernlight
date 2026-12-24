@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from dndllm26.db.models import Character
-from dndllm26.game.attunement import MOST, attuned
+from dndllm26.game.attunement import attuned, most_items
 from dndllm26.game.elixirs import HEALING, KEY, TEMP_HP
 from dndllm26.game.scores import boosted
 from dndllm26.game.treasury import describe, drunk, may_attune, pack_items
@@ -38,7 +38,7 @@ def magic_card(character: Character) -> dict[str, object]:
         items[item.name] = entry
     return {
         "attuned": held,
-        "most": MOST,
+        "most": most_items(character),
         "items": items,
         "boosted": boosted(character),
         "working": [{"name": item.name, "note": item.note} for item in drunk(character)],

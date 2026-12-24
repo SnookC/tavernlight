@@ -34,7 +34,8 @@ export const WEAPONS: readonly string[] = [
   "lance",
   "greataxe",
   "greatsword",
-  "maul"
+  "maul",
+  "psychic blade"
 ];
 
 const PLUS = /^(?:\+[1-3]\s+|silver(?:ed)?\s+)+/;

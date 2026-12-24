@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 
 from dndllm26.game.skills import (
     feat_edge,
+    psi_knack,
     ability_check_bonus,
     reliable_talent,
     skill_bonus,
@@ -1130,6 +1131,12 @@ def prepare_roll_resolution(
                 dice = _lifted(dice, spark)
                 roll_note += f" (Bardic Inspiration: +{spark})"
                 pending.context_json = json.dumps({**roll_context, "inspiration_used": True})
+            if pending.purpose != "combat_action" and natural != 1 and hero is not None:
+                lift = psi_knack(hero, pending.skill, dice.total, pending.dc)
+                if lift:
+                    session.add(hero)
+                    dice = _lifted(dice, lift)
+                    roll_note += f" (Psi-Bolstered Knack: +{lift})"
             outcome = outcome_for(dice.total, pending.dc)
             if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:

@@ -9,7 +9,6 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Combatant, DiceRoll, Encounter
 from dndllm26.game.combat import (
     apply_combat_roll,
-    dragon_breath,
     encounter_detail,
     prepare_combat_action,
     start_encounter,
@@ -41,8 +40,6 @@ def _with_path(session, character_class: str, level: int, path: str, foes=("band
     hero = session.get(Character, me.id)
     resources = json.loads(hero.resources_json or "{}")
     resources["subclass"] = path
-    if path == "battle_master":
-        resources.setdefault("class_uses", {})["superiority"] = 4
     hero.resources_json = json.dumps(resources)
     session.add(hero)
     session.commit()
@@ -106,31 +103,7 @@ def test_a_champion_crits_on_nineteen_but_a_battle_master_does_not(engine) -> No
         assert "Critical hit!" not in events
 
 
-def test_a_battle_master_spends_a_superiority_die_on_a_hit(engine, monkeypatch) -> None:
-    _fixed_dice(monkeypatch)
-    with Session(engine) as session:
-        encounter, hero = _with_path(session, "Fighter", 3, "battle_master")
-        foe = _foe(session, encounter)
-        foe.current_hp = foe.max_hp = 40
-        session.add(foe)
-        session.commit()
-        _act(session, encounter, "weapon_attack", foe.id)
-        session.refresh(foe)
-        assert foe.current_hp == 40 - (7 + 4)  # 1d8+3 at all 4s, plus a d8 superiority die
-        session.refresh(hero)
-        assert json.loads(hero.resources_json)["class_uses"]["superiority"] == 3
-
-
 def test_paths_that_change_the_numbers_at_the_start_of_a_fight(engine) -> None:
-    with Session(engine) as session:
-        encounter, hero = _with_path(session, "Paladin", 3, "devotion")
-        plain_attack = hero.strength  # just to touch the sheet
-        assert plain_attack
-        devotion = _party(session, encounter)
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Paladin", 3, "vengeance")
-        vengeance = _party(session, encounter)
-        assert devotion.attack_bonus == vengeance.attack_bonus + 2
     with Session(engine) as session:
         encounter, hero = _with_path(session, "Bard", 3, "valor")
         assert _party(session, encounter).armor_class == hero.armor_class + 2
@@ -140,43 +113,7 @@ def test_paths_that_change_the_numbers_at_the_start_of_a_fight(engine) -> None:
         assert ward == 3 + (hero.intelligence - 10) // 2
 
 
-def test_an_assassin_crits_in_the_first_round(engine) -> None:
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Rogue", 3, "assassin")
-        _, events = _act(session, encounter, "weapon_attack", _foe(session, encounter).id, 12)
-        assert "Critical hit!" in events
-
-
-def test_vengeance_and_wild_magic_bring_advantage(engine) -> None:
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Paladin", 3, "vengeance")
-        foe = _foe(session, encounter)
-        pending, _ = prepare_combat_action(
-            session,
-            campaign_id=encounter.campaign_id,
-            encounter_id=encounter.id,
-            idempotency_key="v1",
-            action_id="weapon_attack",
-            target_id=foe.id,
-            destination_lane=None,
-        )
-        assert "helped_by" not in json.loads(pending.context_json)  # the foe is unhurt
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Paladin", 3, "vengeance")
-        foe = _foe(session, encounter)
-        foe.current_hp = 2
-        session.add(foe)
-        session.commit()
-        pending, _ = prepare_combat_action(
-            session,
-            campaign_id=encounter.campaign_id,
-            encounter_id=encounter.id,
-            idempotency_key="v2",
-            action_id="weapon_attack",
-            target_id=foe.id,
-            destination_lane=None,
-        )
-        assert json.loads(pending.context_json)["helped_by"] == "Vow of Enmity"
+def test_wild_magic_brings_advantage(engine) -> None:
     with Session(engine) as session:
         encounter, _ = _with_path(session, "Sorcerer", 3, "wild_magic")
         foe = _foe(session, encounter)
@@ -197,7 +134,7 @@ def test_vengeance_and_wild_magic_bring_advantage(engine) -> None:
         assert "helped_by" not in json.loads(second.context_json)
 
 
-def test_life_clerics_heal_more_and_thieves_drink_deep(engine) -> None:
+def test_life_clerics_heal_more(engine) -> None:
     from dndllm26.game.field_healing import field_heal
     from tests.game.party import make_party, protagonist
 
@@ -219,25 +156,14 @@ def test_life_clerics_heal_more_and_thieves_drink_deep(engine) -> None:
         # 2d8 and Wisdom, and Disciple of Life: 2 + the slot's level
         healed = 2 + (hero.wisdom - 10) // 2 + 3
         assert hero.current_hp == 5 + healed
-        hero.character_class = "Rogue"
-        hero.resources_json = json.dumps({"subclass": "thief"})
-        session.add(hero)
-        session.commit()
-        field_heal(session, campaign_id, hero.id, "potion", hero.id, dice=Ones())
-        session.refresh(hero)
-        assert hero.current_hp == 5 + healed + 10
 
 
-def test_moon_druids_and_shadow_monks_and_archfey_warlocks(engine, monkeypatch) -> None:
+def test_moon_druids_and_archfey_warlocks(engine, monkeypatch) -> None:
     with Session(engine) as session:
         encounter, _ = _with_path(session, "Druid", 3, "moon")
         _act(session, encounter, "wild_shape", None, 15, "m1")
         assert json.loads(_party(session, encounter).resources_json)["wild_hp"] >= 1
         assert json.loads(_party(session, encounter).resources_json).get("wild_beast") == "wolf"
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Monk", 3, "shadow")
-        ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
-        assert "cunning_hide" in ids
     with Session(engine) as session:
         encounter, _ = _with_path(session, "Warlock", 3, "archfey", foes=("bandit", "bandit"))
         ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
@@ -268,19 +194,6 @@ def test_moon_wild_shape_has_half_again_the_hp(engine) -> None:
         assert json.loads(me.resources_json)["wild_hp"] == 16
 
 
-def test_open_hand_flurry_knocks_foes_prone(engine) -> None:
-    with Session(engine) as session:
-        encounter, _ = _with_path(session, "Monk", 3, "open_hand")
-        foe = _foe(session, encounter)
-        foe.current_hp = foe.max_hp = 60
-        session.add(foe)
-        session.commit()
-        _act(session, encounter, "flurry_of_blows", foe.id, 15, "o1")
-        session.refresh(foe)
-        events = encounter_detail(session, encounter.campaign_id)["recent_events"]
-        assert any("knocked prone" in e for e in events)
-
-
 def test_a_fiend_warlock_drinks_from_a_kill(engine) -> None:
     with Session(engine) as session:
         encounter, hero = _with_path(session, "Warlock", 3, "fiend", foes=("bandit", "bandit"))
@@ -293,38 +206,6 @@ def test_a_fiend_warlock_drinks_from_a_kill(engine) -> None:
         session.commit()
         _, events = _act(session, encounter, "eldritch_blast", foe.id, 15, "d1")
         assert any("Dark One's Blessing" in e for e in events)
-
-
-def test_bear_totem_halves_dragon_fire_while_raging(engine) -> None:
-    from dndllm26.game.combat import bear_totem_refund
-
-    hero = Combatant(
-        encounter_id=1,
-        name="Gor",
-        side="party",
-        initiative=1,
-        max_hp=60,
-        current_hp=60,
-        armor_class=14,
-        conditions_json=json.dumps(["raging"]),
-        resources_json=json.dumps({"subclass": "bear"}),
-    )
-    assert bear_totem_refund(hero, 20) == 10
-    hero.conditions_json = "[]"
-    assert bear_totem_refund(hero, 20) == 0
-    other = Combatant(
-        encounter_id=1,
-        name="Ann",
-        side="party",
-        initiative=1,
-        max_hp=60,
-        current_hp=60,
-        armor_class=14,
-        conditions_json=json.dumps(["raging"]),
-        resources_json=json.dumps({"subclass": "berserker"}),
-    )
-    assert bear_totem_refund(other, 20) == 0
-    assert dragon_breath  # imported for the real fight wiring
 
 
 def test_cutting_words_blunt_an_enemy_hit(engine) -> None:
@@ -349,23 +230,11 @@ def test_cutting_words_blunt_an_enemy_hit(engine) -> None:
     assert any("Cutting Words" in e for e in events)
 
 
-def test_short_rests_refill_superiority_and_natural_recovery(engine) -> None:
+def test_short_rests_refill_natural_recovery(engine) -> None:
     from dndllm26.game.catalog import normalise_resources
     from dndllm26.game.progression import rest_party
     from tests.game.party import make_party, protagonist
 
-    with Session(engine) as session:
-        campaign_id = make_party(session, companions=0)
-        hero = protagonist(session, campaign_id)
-        hero.level = 3
-        hero.resources_json = json.dumps(
-            {"subclass": "battle_master", "class_uses": {"superiority": 0}}
-        )
-        session.add(hero)
-        session.commit()
-        rest_party(session, campaign_id, "short", 0)
-        session.refresh(hero)
-        assert json.loads(hero.resources_json)["class_uses"]["superiority"] == 4
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
         hero = protagonist(session, campaign_id)

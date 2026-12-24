@@ -24,6 +24,7 @@ from dndllm26.api.schemas import (
     NotesRequest,
     PlotPullRequest,
     HealRequest,
+    PathChoiceRequest,
     SubclassRequest,
     FeatRequest,
     StyleRequest,
@@ -70,6 +71,8 @@ from dndllm26.game.spell_lists import copy_scroll, set_reaction, set_spells
 from dndllm26.game.fighting_styles import choose_style
 from dndllm26.game.weapons import wield
 from dndllm26.game.revivify import revivify, revivify_options
+from dndllm26.game.path_choices import choose as choose_for_path
+from dndllm26.game.path_choices import path_card
 from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
 from dndllm26.game.recap import recap_for
@@ -405,6 +408,20 @@ def subclass(
     """Choose the hero's path at level 3."""
     character = choose_subclass(session, campaign_id, character_id, payload.subclass)
     return {"character_id": character.id, "subclass": payload.subclass}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/path-choice")
+def path_choice(
+    campaign_id: int,
+    character_id: int,
+    payload: PathChoiceRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Choose what the hero's path leaves open: maneuvers, prey, a beast."""
+    character = choose_for_path(
+        session, campaign_id, character_id, payload.choice, list(payload.picks)
+    )
+    return {"character_id": character.id, "path": path_card(character)}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/feat")

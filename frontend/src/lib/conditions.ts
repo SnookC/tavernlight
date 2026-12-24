@@ -1,6 +1,23 @@
 import { actionName } from "./resources";
 
 const EFFECTS: Record<string, string> = {
+  attuned: "Fists of fire, frost and stone: your blows reach the back lane and strike with an element.",
+  avenger: "Wings and dread: foes in the front line may be frightened, and you have advantage against the frightened.",
+  awed: "Has faced the angel's wings.",
+  bulwark: "A wall of force: +2 AC.",
+  elder: "Regains 10 HP each turn, and foes have disadvantage on saves against your spells.",
+  fended: "Disadvantage on its other attacks against whoever it just hit, this turn.",
+  footwork: "Hard to pin down: extra AC until your next turn.",
+  legend: "Once a turn a weapon miss hits after all.",
+  nimbus: "Shining: foes in the front line burn each turn.",
+  quivering: "Vibrations from a monk's fists run through it, waiting to be set loose.",
+  sacred: "A blessed weapon: your Charisma bonus is added to your attack rolls.",
+  shadowed: "In magical darkness only you see through: advantage on your attacks, disadvantage against you.",
+  smite_guard: "The light of a smite: +2 AC until the paladin's next turn.",
+  unguarded: "Struck by an Eldritch Knight: disadvantage on its next save against their spells.",
+  vowed: "Under a paladin's vow: they have advantage on attacks against it.",
+  wolf_rage: "Leading the pack: friends have advantage against foes in the front line.",
+  zealous: "Advantage on attacks and saves until the zealot's next turn.",
   aegis: "Shield of Faith: +2 AC.",
   baned: "−1d4 to its attacks and saves.",
   banished: "Gone from this world while the spell is held.",
@@ -8,7 +25,7 @@ const EFFECTS: Record<string, string> = {
   blighted: "Can't be healed until the caster's next turn ends.",
   blinking: "Half the time, somewhere else when a foe strikes.",
   blurry: "Attacks against you have disadvantage.",
-  challenged: "Bound to a duel: disadvantage against anyone but its challenger.",
+  challenged: "Goaded, or bound to a duel: disadvantage against anyone but its challenger.",
   commanded: "Grovels and loses its next turn.",
   corroding: "Acid goes on burning on its next turn.",
   cursed: "Disadvantage on its attacks.",
@@ -91,6 +108,8 @@ const EFFECTS: Record<string, string> = {
 
 /** States whose plain name reads better than their key. */
 const NAMES: Record<string, string> = {
+  attuned: "Elemental fists", avenger: "Avenging Angel", awed: "Awed", bulwark: "Bulwark of Force", elder: "Elder Champion", fended: "Fended off", footwork: "Evasive Footwork",
+  legend: "Living Legend", nimbus: "Holy Nimbus", sacred: "Sacred Weapon", shadowed: "Cloaked in darkness", smite_guard: "Smite of Protection", vowed: "Vow of Enmity", wolf_rage: "Wolf's rage", zealous: "Zeal",
   aegis: "Shield of Faith", blurry: "Blurred", corroding: "Burning with acid", good_ward: "Warded against evil", heroic: "Heroism", keen: "Magic weapon",
   jolted: "Shocked", lit: "Lit up", mirrored: "Mirror images", nightmare: "Haunted", phantom: "Haunted", searing: "On fire", sheep: "A sheep", frost_armor: "Armor of Agathys",
   sluggish: "Slowed", stunned_long: "Stunned", swift: "Swift quiver", unseen: "Invisible", insulated: "Protected from energy", favored: "Divine favor", warded: "Blade ward"

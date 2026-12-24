@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    title: "Paths of the blade",
+    items: [
+      "Fighters, rogues, barbarians, monks, paladins and rangers now choose from four paths each at level 3, by the 2024 rules, with features all the way to level 20. The old ones gave a single feature.",
+      "Rogues: Thief, Assassin, Arcane Trickster and Soulknife. Fighters: Champion, Battle Master, Eldritch Knight and Psi Warrior. Barbarians: Berserker, Wild Heart, World Tree and Zealot.",
+      "Monks: Open Hand, Shadow, Mercy and Elements. Paladins: Devotion, Vengeance, Ancients and Glory. Rangers: Hunter, Gloom Stalker, Beast Master and Fey Wanderer.",
+      "Your path has a card on the Party sheet: what it does, what you have left of it today and what's still to come. Below level 3 you can read ahead.",
+      "A path's moves have a part of their own in the fight panel. Battle Masters choose their maneuvers, hunters their prey, beast masters a wolf or a hawk that fights beside them on the map.",
+      "Eldritch Knights and Arcane Tricksters cast wizard spells, chosen in the Spells list.",
+      "The fight panel is tidier: your own attacks first, then your path, your spells, and what anyone can do last.",
+      "Heroes who already have one of the old paths keep it, and it now works as the book says. An assassin has advantage on foes that haven't acted yet instead of automatic critical hits, and a thief throws flasks and uses wands as a bonus action instead of getting the most from potions.",
+      "Foes no longer always strike the same hero in the front line. They go for whoever is nearest at the time."
+    ]
+  },
+  {
     version: "1.5.0",
     title: "The spellbook",
     items: [

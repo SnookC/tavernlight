@@ -202,10 +202,21 @@ def caught(c: Casting, target: Combatant | None) -> list[Combatant]:
     return [target, *near][: 1 if c.again and c.spell.catches == 1 else reach_count(c.key, c.extra)]
 
 
+def _shares(c: Casting) -> list[Combatant]:
+    """Share Spells: a Beast Master's own wards fall on their beast too."""
+    if c.level < 15 or sheet_of(c.caster).get("subclass") != "beast_master":
+        return []
+    return [
+        item for item in c.everyone
+        if sheet_of(item).get("beast") and sheet_of(item).get("of") == c.caster.id
+        and item.current_hp > 0
+    ]  # fmt: skip
+
+
 def _friends(c: Casting, target: Combatant | None) -> list[Combatant]:
     party = [item for item in c.everyone if item.side == "party" and not item.defeated]
     if c.spell.who == "self":
-        return [c.caster]
+        return [c.caster, *_shares(c)]
     if c.spell.who == "ally":
         first = target if target is not None and target.side == "party" else c.caster
         rest = [item for item in party if item is not first]
@@ -244,7 +255,25 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
 
 
 def saves(c: Casting, foe: Combatant, ability: str) -> bool:
-    return _foe_save_roll(foe, None, ability) >= c.dc or legendary_resistance(foe, c.events)
+    rolled = _foe_save_roll(foe, None, ability)
+    if _off_balance(c, foe):
+        rolled = min(rolled, _foe_save_roll(foe, None, ability))
+    return rolled >= c.dc or legendary_resistance(foe, c.events)
+
+
+def _off_balance(c: Casting, foe: Combatant) -> bool:
+    """A foe that saves with disadvantage: struck by an Eldritch Knight, facing an Elder Champion,
+    or cast at by an Arcane Trickster it can't see."""
+    mine = conditions_of(c.caster)
+    if "unguarded" in conditions_of(foe):
+        by = (holds(foe).get("unguarded") or {}).get("by")
+        if by in {None, c.caster.id}:
+            drop_state(foe, "unguarded")
+            return True
+    sneaky = sheet_of(c.caster).get("subclass") == "arcane_trickster" and c.level >= 9
+    return ("elder" in mine and foe.lane == "front") or (
+        sneaky and bool({"hidden", "invisible", "unseen"} & mine)
+    )
 
 
 def take_hold(c: Casting, foe: Combatant, state: str = "") -> bool:
@@ -511,7 +540,13 @@ def _heal(c: Casting, target: Combatant | None, total: int | None) -> None:
             continue
         patient.current_hp += healed
         patient.death_successes = patient.death_failures = 0
-        c.events.append(f"{c.caster.name} restores {healed} HP to {patient.name} ({spell.name}).")
+        c.events.append(
+            f"{patient.name} is already whole ({spell.name})."
+            if healed <= 0
+            else f"{c.caster.name} recovers {healed} HP ({spell.name})."
+            if patient is c.caster
+            else f"{c.caster.name} restores {healed} HP to {patient.name} ({spell.name})."
+        )
     if c.key == "heal":
         _mend(patients[0])
 
@@ -559,6 +594,8 @@ def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
         else:
             hold(target, spell.state, by=c.caster.id, label=spell.name)
             c.events.append(f"{c.caster.name} lays {spell.name} on {target.name}.")
+            if c.key == "hunters_mark" and sheet_of(c.caster).get("subclass") == "hunter":
+                _hunters_lore(c, target)
         return [target]
     friends = _friends(c, target)
     for friend in friends:
@@ -585,6 +622,18 @@ def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
         + "."
     )
     return friends
+
+
+def _hunters_lore(c: Casting, foe: Combatant) -> None:
+    """A Hunter knows what the foe under their mark is made of."""
+    from dndllm26.game.combat import foe_notes
+
+    sheet = sheet_of(foe)
+    if sheet.get("studied"):
+        return
+    sheet["studied"] = True
+    write(foe, sheet)
+    c.events.append(f"{c.caster.name} reads it like a trail (Hunter's Lore): {foe_notes(foe)}")
 
 
 def _word(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:

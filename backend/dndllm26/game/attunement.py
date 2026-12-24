@@ -17,6 +17,16 @@ from dndllm26.db.models import Character, Turn
 from dndllm26.game.treasury import Item, carried, identify, may_attune
 
 MOST = 3
+
+
+def most_items(character: Character) -> int:
+    """Three items; four for a Thief who has learnt to Use Magic Device."""
+    from dndllm26.game.subclasses import subclass_of
+
+    clever = subclass_of(character.resources_json) == "thief" and character.level >= 13
+    return MOST + clever
+
+
 KEY = "attuned"
 SET_ASIDE = "set_aside"
 
@@ -36,8 +46,8 @@ def attuned(character: Character) -> list[str]:
     held = json.loads(character.resources_json or "{}").get(KEY)
     wanting = _wanting(character)
     if held is None:
-        return wanting[:MOST]
-    return [name for name in held if name in wanting][:MOST]
+        return wanting[: most_items(character)]
+    return [name for name in held if name in wanting][: most_items(character)]
 
 
 def _save(character: Character, names: list[str], aside: list[str] | None = None) -> None:
@@ -70,7 +80,7 @@ def settle_at_rest(character: Character) -> list[str]:
     aside = set(json.loads(character.resources_json or "{}").get(SET_ASIDE, []))
     held = attuned(character)
     new = [name for name in _wanting(character) if name not in held and name not in aside]
-    new = new[: MOST - len(held)]
+    new = new[: most_items(character) - len(held)]
     if not new:
         return []
     _save(character, [*held, *new])
@@ -107,16 +117,19 @@ def attune(session: Session, campaign_id: int, character_id: int, name: str) -> 
     held = attuned(character)
     if wanted in held:
         raise ConflictError(f"{character.name} is already attuned to it.")
-    if len(held) >= MOST:
+    limit = most_items(character)
+    if len(held) >= limit:
+        count = "four" if limit == 4 else "three"
         raise ConflictError(
-            f"{character.name} is attuned to three items already, and nobody can manage more. "
+            f"{character.name} is attuned to {count} items already, and that is the most anyone "
+            "can manage. "
             "End one of those first."
         )
     aside = json.loads(character.resources_json or "{}").get(SET_ASIDE, [])
     _save(character, [*held, wanted], [other for other in aside if other != wanted])
     line = (
         f"{character.name} spends an hour with the {wanted} and attunes to it "
-        f"({len(held) + 1} of {MOST})."
+        f"({len(held) + 1} of {limit})."
     )
     return _tell(session, campaign_id, character, line)
 

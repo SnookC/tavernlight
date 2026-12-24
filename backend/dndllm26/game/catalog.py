@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 from typing import Any
+
 from dndllm26.game.inventory import starting_coins
 from dndllm26.game.monsters import MONSTERS
+from dndllm26.game.path_moves import move_actions
 from dndllm26.game.spells import spell_actions
 
 
@@ -801,6 +804,8 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "self",
         "condition": "raging",
         "uses": 2,
+        "blurb": "Your weapon hits harder, and blows from weapons, claws and fangs do half, for the "
+        "fight",
     },
     "lay_on_hands": {
         "label": "Lay on Hands",
@@ -831,6 +836,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "condition": "wild_shape",
         "min_level": 2,
         "uses": 2,
+        "blurb": "Fight as a beast: its HP goes first, and you strike with its bite and claws",
     },
     "turn_undead": {
         "label": "Turn Undead",
@@ -838,6 +844,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "none",
         "min_level": 2,
         "uses": 1,
+        "blurb": "Channel Divinity: the undead make a Wisdom save or flee",
     },
     "divine_spark": {
         "label": "Divine Spark",
@@ -857,6 +864,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "condition": "surging",
         "min_level": 2,
         "uses": 1,
+        "blurb": "Two actions this turn instead of one",
     },
     "sneak_attack": {
         "label": "Sneak Attack",
@@ -905,6 +913,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "self",
         "condition": "steady",
         "min_level": 3,
+        "blurb": "Advantage on your next attack",
     },
     "cunning_hide": {
         "label": "Hide (Cunning Action)",
@@ -918,6 +927,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "self",
         "condition": "dodging",
         "min_level": 2,
+        "blurb": "Dodge: attacks against you have disadvantage until your next turn",
     },
     "step_of_the_wind": {
         "label": "Step of the Wind",
@@ -931,11 +941,29 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
         "target": "ally",
         "condition": "inspired",
         "uses": 2,
+        "blurb": "A friend gets a die to add when a roll falls short",
     },
     # Mystic Arcanum: a warlock's great spells, cast once a long rest without a pact slot.
     "death_save": {"label": "Death Save", "kind": "death_save", "target": "self"},
 }
 COMBAT_ACTIONS.update(spell_actions())
+COMBAT_ACTIONS.update(move_actions())
+
+# Paths that teach magic to a class without any: they cast by tables of their own.
+THIRD_CASTERS = {"eldritch_knight": "Eldritch Knight", "arcane_trickster": "Arcane Trickster"}
+
+
+def magic_class(character_class: str, path: str | None) -> str:
+    """Whose spell tables this hero uses: their class's, or their path's."""
+    return THIRD_CASTERS.get(path or "", character_class)
+
+
+def magic_of(character: Any) -> str:
+    try:
+        path = json.loads(character.resources_json or "{}").get("subclass")
+    except (TypeError, ValueError):
+        path = None
+    return magic_class(character.character_class, path)
 
 
 def spell_slots(character_class: str, level: int) -> dict[str, int]:
@@ -992,6 +1020,13 @@ def spell_slots(character_class: str, level: int) -> dict[str, int]:
             19: (4, 3, 3, 3, 2),
             20: (4, 3, 3, 3, 2),
         }
+    elif character_class in THIRD_CASTERS.values():
+        rows = {
+            1: (0,), 3: (2,), 4: (3,), 7: (4, 2), 10: (4, 3), 13: (4, 3, 2), 16: (4, 3, 3),
+            19: (4, 3, 3, 1),
+        }  # fmt: skip
+        row = rows[max(at for at in rows if at <= max(1, level))]
+        return {str(index): value for index, value in enumerate(row, 1) if value}
     else:
         return {}
     row = rows[min(max(level, min(rows)), max(rows))]
@@ -1040,12 +1075,15 @@ def uses_at(action_id: str, level: int, charisma: int | None = None) -> int | No
 
 def normalise_resources(character_class: str, level: int, stored: dict[str, Any]) -> dict[str, Any]:
     resources = dict(stored)
-    maximum_slots = spell_slots(character_class, level)
+    maximum_slots = spell_slots(
+        magic_class(character_class, str(stored.get("subclass") or "")), level
+    )
     slots = dict(resources.get("spell_slots", maximum_slots))
     resources["spell_slots"] = {
         key: max(0, min(int(slots.get(key, value)), value)) for key, value in maximum_slots.items()
     }
     resources.setdefault("class_uses", {})
+    resources["class_uses"].pop("superiority", None)  # older saves: it's counted in path_pools now
     from dndllm26.game.subclasses import SUBCLASS_ACTIONS
 
     extra = SUBCLASS_ACTIONS.get(str(resources.get("subclass") or ""), ())
@@ -1152,8 +1190,6 @@ def build_hero_sheet(
 
 def _kit_armor_class(character_class: str, scores: dict[str, int], class_data: dict) -> int:
     """The AC the starting kit and these scores give, worked out the way the table does."""
-    import json
-
     from dndllm26.db.models import Character
     from dndllm26.game.armor import armor_class_for
 

@@ -32,6 +32,8 @@ WEAPON_DICE: dict[str, str] = {
     "greataxe": "1d12", "greatsword": "2d6", "maul": "2d6",
 }  # fmt: skip
 BARE_HANDS = "1d4"
+MIND_BLADE = "psychic blade"  # a Soulknife's weapon: made of thought, so it's never in the pack
+BLADE = "blade_in_hand"  # on the sheet: False when a Soulknife fights with a weapon instead
 TWO_HANDED_NAMES = frozenset(
     {"greataxe", "greatsword", "maul", "glaive", "halberd", "pike", "greatclub", "lance",
      "heavy crossbow", "light crossbow", "longbow", "shortbow"}
@@ -47,9 +49,24 @@ VERSATILE: dict[str, str] = {
 }  # fmt: skip
 
 
+def can_make_blades(character: Character) -> bool:
+    from dndllm26.game.subclasses import subclass_of
+
+    return character.level >= 3 and subclass_of(character.resources_json) == "soulknife"
+
+
+def holds_blade(character: Character) -> bool:
+    """A Soulknife fighting with a blade of thought rather than a weapon from the pack."""
+    return can_make_blades(character) and bool(
+        json.loads(character.resources_json or "{}").get(BLADE, True)
+    )
+
+
 def main_weapon(character: Character) -> tuple[str, str]:
     """The weapon the hero fights with and its dice; ('', '1d4') with none. A versatile weapon
     (longsword, spear...) is held in two hands, for its bigger die, unless the hero carries a shield."""
+    if holds_blade(character):
+        return MIND_BLADE, "1d6"
     pack = json.loads(character.inventory_json or "[]")
     for entry in pack:
         parsed = parse_entry(entry)
@@ -60,15 +77,17 @@ def main_weapon(character: Character) -> tuple[str, str]:
             if name in VERSATILE and not _has_shield(pack):
                 return name, VERSATILE[name]
             return name, WEAPON_DICE[name]
-    from dndllm26.game.fighting_styles import style_of
+    from dndllm26.game.fighting_styles import knows_style
 
-    if style_of(character.resources_json) == "unarmed_fighting":
+    if knows_style(character.resources_json, "unarmed_fighting"):
         return "", "1d6" if _has_shield(pack) else "1d8"
     return "", BARE_HANDS
 
 
 def main_entry(character: Character) -> str:
     """The pack's own name for the weapon in hand ('+1 rapier'), or ''."""
+    if holds_blade(character):
+        return MIND_BLADE
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(entry)
         if parsed and base_name(parsed[0]) in WEAPON_DICE:
@@ -91,6 +110,8 @@ def offhand_weapon(character: Character) -> tuple[str, str] | None:
     from dndllm26.game.feats import has_feat
 
     main, _dice = main_weapon(character)
+    if main == MIND_BLADE:
+        return MIND_BLADE, "1d4"
     second = LIGHT
     master = has_feat(character, "dual_wielder")
     if master:
@@ -119,13 +140,20 @@ def offhand_weapon(character: Character) -> tuple[str, str] | None:
 
 
 def offhand_formula(character: Character) -> str:
-    """The off-hand weapon's dice: no ability bonus, though a penalty still counts."""
+    """The off-hand weapon's dice: no ability bonus, though a penalty still counts. A second
+    psychic blade is an attack of its own, with the bonus."""
     weapon = offhand_weapon(character)
     dice = weapon[1] if weapon else BARE_HANDS
     modifier = score_modifier(character, weapon_ability(character, weapon[0] if weapon else ""))
-    from dndllm26.game.fighting_styles import style_of
+    from dndllm26.game.fighting_styles import knows_style
 
-    if modifier < 0 or (modifier and style_of(character.resources_json) == "two_weapon_fighting"):
+    if modifier < 0 or (
+        modifier
+        and (
+            (weapon and weapon[0] == MIND_BLADE)
+            or knows_style(character.resources_json, "two_weapon_fighting")
+        )
+    ):
         return f"{dice}{modifier:+d}"
     return dice
 
@@ -144,7 +172,7 @@ def _average(dice: str) -> float:
     return count * (sides + 1) / 2
 
 
-FINESSE = frozenset({"dagger", "dart", "rapier", "scimitar", "shortsword", "whip"})
+FINESSE = frozenset({"dagger", "dart", "rapier", "scimitar", "shortsword", "whip", MIND_BLADE})
 MONK_WEAPONS = frozenset(
     {"club", "dagger", "handaxe", "javelin", "light hammer", "mace", "quarterstaff", "sickle",
      "spear", "dart", "sling", "shortsword"}
@@ -235,6 +263,14 @@ def wield(session: Session, campaign_id: int, character_id: int, item: str) -> C
         raise ConflictError("Change weapons between fights.")
     pack = list(json.loads(character.inventory_json or "[]"))
     wanted = item.casefold().strip()
+    if can_make_blades(character):
+        sheet = json.loads(character.resources_json or "{}")
+        sheet[BLADE] = wanted == MIND_BLADE
+        character.resources_json = json.dumps(sheet)
+        if wanted == MIND_BLADE:
+            session.add(character)
+            session.commit()
+            return character
     index = next(
         (
             position

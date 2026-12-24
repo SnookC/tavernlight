@@ -123,6 +123,8 @@ export const MONSTER_ART: Record<string, TokenArt> = {
   balor: ["daemon-skull", "#ff7a70", "h"],
   pit_fiend: ["diablo-skull", "#ff7a70", "h"],
   lich: ["crowned-skull", "#c39bff", "m"],
+  hawk: ["eagle-head", "#9aa6bd", "s"],
+  fey_spirit: ["fairy", "#c39bff", "s"],
 };
 
 export const CLASS_ART: Record<string, TokenArt> = {

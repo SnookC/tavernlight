@@ -90,7 +90,7 @@ def test_drinking_heals_and_uses_up_one_potion(engine) -> None:
         session.add(roll)
         session.flush()
         events = apply_combat_roll(session, pending.id, roll)
-        assert any("restores 9 HP" in event for event in events)
+        assert any("recovers 9 HP" in event for event in events)
 
 
 def test_no_potion_offered_at_full_health(engine) -> None:

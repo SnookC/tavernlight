@@ -13,7 +13,7 @@ import json
 from dndllm26.db.models import Character
 from dndllm26.game.spells import SPELLS
 from dndllm26.game.monsters import immune_to, resists, weak_to
-from dndllm26.game.weapons import main_weapon, offhand_weapon
+from dndllm26.game.weapons import MIND_BLADE, main_weapon, offhand_weapon
 
 ACTION_TYPES: dict[str, tuple[str, ...]] = {
     **{key: spell.types for key, spell in SPELLS.items() if spell.types and spell.does != "smite"},
@@ -36,6 +36,8 @@ _SHARP = frozenset(
 
 def weapon_type(name: str) -> str:
     """Bludgeoning, slashing or piercing; bare hands are bludgeoning."""
+    if name == MIND_BLADE:
+        return "psychic"
     return "bludgeoning" if name in _BLUNT else "slashing" if name in _SHARP else "piercing"
 
 

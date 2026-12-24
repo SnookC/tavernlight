@@ -616,8 +616,10 @@ def active_items(character: Character) -> list[Item]:
 def weapon_in_hand(character: Character) -> Item | None:
     """The magic on the weapon the hero fights with, if it has any and it answers to them."""
     from dndllm26.game.attunement import attuned
-    from dndllm26.game.weapons import WEAPON_DICE
+    from dndllm26.game.weapons import WEAPON_DICE, holds_blade
 
+    if holds_blade(character):
+        return None
     for name, _count in carried(character):
         if base_name(name) in WEAPON_DICE:
             item = identify(name)

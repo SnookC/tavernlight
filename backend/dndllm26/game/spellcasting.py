@@ -115,12 +115,17 @@ def feature_list(character: Character) -> list[str]:
             continue
         uses = resources.get("class_uses", {}).get(action)
         features.append(f"{entry['label']}" + (f" ({uses} left)" if uses is not None else ""))
+    from dndllm26.game.paths import features_at
     from dndllm26.game.subclasses import SUBCLASSES, subclass_of
 
     path = subclass_of(resources)
     paths = SUBCLASSES.get(character.character_class, {})
     if path in paths:
         features.insert(0, f"{paths[path]['name']} ({paths[path]['summary']})")
+        features[1:1] = [
+            f"{name} ({text.rstrip('.')})"
+            for _level, name, text in features_at(path, character.level)
+        ]
     from dndllm26.game.feats import feat_names
 
     from dndllm26.game.fighting_styles import STYLES, style_of

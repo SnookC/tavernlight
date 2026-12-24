@@ -29,6 +29,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.ancestry import ancestry_traits
+from dndllm26.game.path_choices import path_card
 from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
@@ -677,6 +678,9 @@ def campaign_detail(
         "magic": {str(character.id): magic_card(character) for character in characters},
         "spellcasting": {
             str(character.id): card for character in characters if (card := spell_card(character))
+        },
+        "paths": {
+            str(character.id): card for character in characters if (card := path_card(character))
         },
         "feat_choices": {
             str(character.id): choices

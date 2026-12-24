@@ -16,16 +16,19 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
+from dndllm26.game.catalog import THIRD_CASTERS, magic_of
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.spells import SPELLS, on_list
 
 FULL = (4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22)
+THIRD = (0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13)
 HALF = (2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15)
 PREPARED = {
     "Bard": FULL, "Cleric": FULL, "Druid": FULL, "Paladin": HALF, "Ranger": HALF,
     "Sorcerer": (2, 4, *FULL[2:]),
     "Warlock": (2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15),
     "Wizard": (4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25),
+    "Eldritch Knight": THIRD, "Arcane Trickster": THIRD,
 }  # fmt: skip
 CANTRIPS_KNOWN = {
     "Bard": 2, "Cleric": 3, "Druid": 2, "Sorcerer": 4, "Warlock": 2, "Wizard": 3,
@@ -134,6 +137,16 @@ SUGGESTED = {
         "stoneskin conjure_woodland_beings swift_quiver conjure_volley steel_wind_strike "
         "elemental_weapon protection_from_energy"
     ),
+    "Eldritch Knight": (
+        "fire_bolt mind_sliver ray_of_frost shocking_grasp shield magic_missile thunderwave "
+        "mirror_image misty_step scorching_ray blur haste fireball counterspell burning_hands "
+        "hold_person magic_weapon slow fire_shield greater_invisibility ice_storm stoneskin"
+    ),
+    "Arcane Trickster": (
+        "mind_sliver fire_bolt ray_of_frost shield sleep hideous_laughter mirror_image "
+        "invisibility misty_step hold_person blur hypnotic_pattern haste counterspell fear "
+        "color_spray magic_missile phantasmal_force greater_invisibility confusion"
+    ),
 }  # fmt: skip
 
 
@@ -147,6 +160,8 @@ def prepared_limit(character_class: str, level: int) -> int:
 
 
 def cantrips_known(character_class: str, level: int) -> int:
+    if character_class in THIRD_CASTERS.values():
+        return 2 + (level >= 10) if level >= 3 else 0
     first = CANTRIPS_KNOWN.get(character_class)
     return first + (level >= 4) + (level >= 10) if first else 0
 
@@ -161,7 +176,8 @@ def top_level(character_class: str, level: int) -> int:
 def class_list(character_class: str) -> list[str]:
     """Every spell on the class's list, the suggested ones first."""
     first = SUGGESTED.get(character_class, "").split()
-    rest = [key for key in SPELLS if on_list(key, character_class) and key not in first]
+    letters = "Wizard" if character_class in THIRD_CASTERS.values() else character_class
+    rest = [key for key in SPELLS if on_list(key, letters) and key not in first]
     return [*first, *rest]
 
 
@@ -183,7 +199,7 @@ def _fill(chosen: list[str], pool: list[str], size: int) -> list[str]:
 def always_ready(character: Character) -> list[str]:
     """Spells the class or path keeps prepared on top of the rest."""
     level = character.level
-    own = [key for key, at in ALWAYS.get(character.character_class, ()) if level >= at]
+    own = [key for key, at in ALWAYS.get(magic_of(character), ()) if level >= at]
     path = str(_sheet(character).get("subclass") or "")
     for at, keys in PATH_SPELLS.get(path, ()):
         if level >= at:
@@ -211,31 +227,31 @@ def spellbook(character: Character) -> list[str]:
 
 def _pool(character: Character) -> list[str]:
     """What this hero may prepare from."""
-    best = top_level(character.character_class, character.level)
+    best = top_level(magic_of(character), character.level)
     ready = set(always_ready(character))
-    if character.character_class == "Wizard":
+    if magic_of(character) == "Wizard":
         return spellbook(character)
     return [
         key
-        for key in class_list(character.character_class)
+        for key in class_list(magic_of(character))
         if 0 < SPELLS[key].level <= best and key not in ready
     ]
 
 
 def prepared(character: Character) -> list[str]:
-    limit = prepared_limit(character.character_class, character.level)
+    limit = prepared_limit(magic_of(character), character.level)
     return _fill(_sheet(character).get("prepared", []), _spread(_pool(character)), limit)
 
 
 def cantrips(character: Character) -> list[str]:
-    pool = [key for key in class_list(character.character_class) if SPELLS[key].level == 0]
-    known = cantrips_known(character.character_class, character.level)
+    pool = [key for key in class_list(magic_of(character)) if SPELLS[key].level == 0]
+    known = cantrips_known(magic_of(character), character.level)
     return _fill(_sheet(character).get("cantrips", []), pool, known)
 
 
 def arcana(character: Character) -> list[str]:
     """A warlock's Mystic Arcanum: one spell of each level above 5th."""
-    if character.character_class != "Warlock":
+    if magic_of(character) != "Warlock":
         return []
     chosen = _sheet(character).get("arcana", [])
     picks = []
@@ -262,7 +278,7 @@ def spells_of(character: Character) -> list[str]:
 def refresh_choices(character: Character, when: str) -> None:
     """A long rest or a new level lets a caster change what they have ready."""
     sheet = _sheet(character)
-    klass = character.character_class
+    klass = magic_of(character)
     if when == "long":
         sheet.pop(ARCANUM_USED, None)
         if klass in AT_REST:
@@ -280,13 +296,13 @@ def _caster(session: Session, campaign_id: int, character_id: int) -> Character:
     character = session.get(Character, character_id)
     if character is None or character.campaign_id != campaign_id:
         raise ConflictError("That hero is not in this campaign.")
-    if character.character_class not in PREPARED:
+    if magic_of(character) not in PREPARED:
         raise ConflictError(f"{character.name} doesn't cast spells.")
     return character
 
 
 def _wait_line(character: Character) -> str:
-    if character.character_class in AT_REST | ONE_AT_REST:
+    if magic_of(character) in AT_REST | ONE_AT_REST:
         return "Spells can be changed after a long rest."
     return "A spell can be swapped with each new level."
 
@@ -310,7 +326,7 @@ def set_spells(
 ) -> Character:
     """Choose spells. Filling an open place is free; giving one up costs a change."""
     character = _caster(session, campaign_id, character_id)
-    klass, sheet = character.character_class, _sheet(character)
+    klass, sheet = magic_of(character), _sheet(character)
     on_class = set(class_list(klass))
     lost = 0
     for field, wanted, size in (
@@ -398,7 +414,7 @@ def copy_scroll(
     from dndllm26.game.skills import skill_bonus
 
     character = _caster(session, campaign_id, character_id)
-    if character.character_class != "Wizard":
+    if magic_of(character) != "Wizard":
         raise ConflictError("Only a wizard keeps a spellbook.")
     found = scrolls_in_pack(character).get(spell)
     if not found:
@@ -434,7 +450,7 @@ def spell_card(character: Character) -> dict[str, Any] | None:
     """What the Party sheet shows of a caster's magic, or None for those without any."""
     from dndllm26.game.scrolls import scrolls_in_pack
 
-    klass = character.character_class
+    klass = magic_of(character)
     if klass not in PREPARED:
         return None
     sheet = _sheet(character)

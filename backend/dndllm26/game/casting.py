@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ValidationError
 from dndllm26.db.models import Character, Combatant, Encounter
-from dndllm26.game.catalog import normalise_resources, proficiency_bonus, slot_for
+from dndllm26.game.catalog import magic_of, normalise_resources, proficiency_bonus, slot_for
 from dndllm26.game.dice import roll_formula
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.feats import has_feat
@@ -35,6 +35,7 @@ from dndllm26.game.spells import AGAIN_PREFIX, SPELLS, again_action, cantrip_ste
 SPELL_ABILITY = {
     "Bard": "charisma", "Cleric": "wisdom", "Druid": "wisdom", "Paladin": "charisma",
     "Ranger": "wisdom", "Sorcerer": "charisma", "Warlock": "charisma", "Wizard": "intelligence",
+    "Eldritch Knight": "intelligence", "Arcane Trickster": "intelligence",
 }  # fmt: skip
 SLOT_SPENT = "slot_spent"  # one spell slot a turn, by the 2024 rules
 SELF_STATES = {"mage_armor", "blurry", "mirrored", "blinking", "fire_shield", "warded", "favored",
@@ -42,7 +43,7 @@ SELF_STATES = {"mage_armor", "blurry", "mirrored", "blinking", "fire_shield", "w
 
 
 def spell_ability(character: Character) -> str:
-    return SPELL_ABILITY.get(character.character_class, "intelligence")
+    return SPELL_ABILITY.get(magic_of(character), "intelligence")
 
 
 def spell_numbers(character: Character) -> tuple[int, int, int]:

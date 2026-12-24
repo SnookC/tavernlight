@@ -45,12 +45,11 @@ METHODS = (
     KIT,
     *SCROLL_METHODS,
 )
-# method: (the potion, the most a Thief's Fast Hands can get out of it)
 POTIONS = {
-    "potion": ("healing potion", 10),
-    "greater_potion": ("potion of greater healing", 20),
-    "superior_potion": ("potion of superior healing", 40),
-    "supreme_potion": ("potion of supreme healing", 60),
+    "potion": "healing potion",
+    "greater_potion": "potion of greater healing",
+    "superior_potion": "potion of superior healing",
+    "supreme_potion": "potion of supreme healing",
 }
 
 
@@ -80,7 +79,7 @@ def _can(character: Character, method: str) -> str | None:
     if character.current_hp <= 0:
         return None
     if method in POTIONS:
-        count = potions_in_pack(character, kind=POTIONS[method][0])[1]
+        count = potions_in_pack(character, kind=POTIONS[method])[1]
         return f"{count} in pack" if count else None
     if method == KIT:
         carries = any(name in KIT_NAMES for name, _count in carried(character))
@@ -171,14 +170,12 @@ def field_heal(
         raise ValidationError(f"{healer.name} can't do that right now.")
 
     if method in POTIONS:
-        brew, most = POTIONS[method]
+        brew = POTIONS[method]
         name, _count = potions_in_pack(healer, kind=brew)
         healer.inventory_json = json.dumps(
             apply_inventory_changes(json.loads(healer.inventory_json or "[]"), [], [name])
         )
         amount = roll_formula(HEALING[brew], random_source=dice).total
-        if subclass_of(healer.resources_json) == "thief":
-            amount = most  # Fast Hands: the most a potion can give
         label = f"drinks a {brew}"
     elif method == KIT:
         sheet = json.loads(target.resources_json or "{}")

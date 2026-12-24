@@ -23,6 +23,7 @@ from dndllm26.game.bosses import foe_save_bonus, legendary_resistance
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import parse_entry
 from dndllm26.game.treasury import base_name
+from dndllm26.game.weapons import MIND_BLADE, holds_blade
 
 MASTERY_CLASSES = frozenset({"Fighter", "Barbarian", "Paladin", "Ranger", "Rogue"})
 MASTERIES: dict[str, str] = {
@@ -47,6 +48,8 @@ def weapon_mastery(character: Character) -> tuple[str, str] | None:
     """The hero's weapon and its mastery, if their class trains masteries."""
     if character.character_class not in MASTERY_CLASSES:
         return None
+    if holds_blade(character):
+        return MIND_BLADE, "vex"
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(entry)
         if not parsed:

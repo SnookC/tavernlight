@@ -150,6 +150,7 @@ export type CampaignDetail = {
   magic_ac?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   feat_choices?: Record<string, FeatChoices>;
+  paths?: Record<string, HeroPath>;
   spellcasting?: Record<string, SpellCard>;
   notes?: string;
 };
@@ -397,7 +398,7 @@ export type CombatActionOption = {
   resource: string | null;
   slot_levels?: number[];
   /** Spells have their own part of the fight panel. Level 0 is a cantrip. */
-  group?: "spells";
+  group?: "spells" | "path" | "tactics";
   spell_level?: number;
   bonus?: boolean;
   edge?: string;
@@ -505,6 +506,24 @@ export interface FoeFaced {
 }
 
 /** What waits to be chosen on the Party sheet: feats, skills and double proficiency. */
+export interface PathChoiceGroup {
+  key: string;
+  label: string;
+  note: string;
+  count: number;
+  options: { key: string; name: string; text: string }[];
+  chosen: string[];
+  /** Picks that can't be given up right now. */
+  fixed: string[];
+}
+/** A hero's subclass, as the Party sheet shows it. */
+export interface HeroPath {
+  name: string;
+  summary: string;
+  features: { level: number; name: string; text: string; reached: boolean }[];
+  pools: { name: string; left: number; most: number }[];
+  choices: PathChoiceGroup[];
+}
 export type FeatChoices = {
   feats: { key: string; name: string; summary: string; kind: string; abilities: string[] }[];
   origin: number;

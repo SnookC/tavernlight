@@ -189,6 +189,13 @@ class SkillPickRequest(BaseModel):
     expertise: bool = False
 
 
+class PathChoiceRequest(BaseModel):
+    """What a path leaves to choose: a Battle Master's maneuvers, a Hunter's prey."""
+
+    choice: str = Field(min_length=1, max_length=40)
+    picks: list[str] = Field(max_length=20)
+
+
 class SubclassRequest(BaseModel):
     subclass: str = Field(min_length=1, max_length=40)
 
@@ -477,6 +484,7 @@ class CampaignDetailOut(BaseModel):
     magic_ac: dict[str, int] = {}
     magic: dict[str, dict[str, object]] = {}
     feat_choices: dict[str, dict[str, object]] = {}
+    paths: dict[str, dict[str, object]] = {}
     spellcasting: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

@@ -15,6 +15,7 @@ from collections.abc import Sequence
 
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
+from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.magic_items import check_bonus
 from dndllm26.game.scores import modifier
 
@@ -70,7 +71,7 @@ def passive_perception(
 
 def ability_check_bonus(character: Character, ability: str) -> int:
     """A plain ability check (no skill): a bard's Jack of All Trades still helps."""
-    bonus = modifier(character, ability) + check_bonus(character)
+    bonus = modifier(character, ability) + check_bonus(character) + _glamour(character, ability)
     if character.character_class == "Bard" and character.level >= 2:
         bonus += proficiency_bonus(character.level) // 2
     return bonus
@@ -80,6 +81,7 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
     """The bonus to a check with this skill (ability bonus plus training)."""
     ability_name = ability or SKILL_ABILITIES.get(skill, "wisdom")
     bonus = modifier(character, ability_name) + check_bonus(character)
+    bonus += _glamour(character, ability_name)
     proficiency = proficiency_bonus(character.level)
     trained = {item.casefold(): item for item in _trained(character)}
     if skill.casefold() in trained:
@@ -108,9 +110,65 @@ def feat_edge(character: Character, skill: str | None, action: str) -> str | Non
     wanted = (skill or "").casefold()
     if wanted in {"deception", "performance"} and has_feat(character, "actor"):
         return "Actor" if _PRETENDING.search(action) else None
-    if wanted == "athletics" and has_feat(character, "athlete"):
-        return "Athlete" if _SCRAMBLING.search(action) else None
+    if wanted == "athletics" and has_feat(character, "athlete") and _SCRAMBLING.search(action):
+        return "Athlete"
+    return _path_edge(character, wanted, action)
+
+
+def _path_edge(character: Character, wanted: str, action: str) -> str | None:
+    """What the hero's path is good at: advantage on some checks (paths.py)."""
+    from dndllm26.game.subclasses import subclass_of
+
+    path = subclass_of(character.resources_json)
+    if path == "champion" and wanted == "athletics":
+        return "Remarkable Athlete"
+    if path == "glory" and wanted in {"athletics", "acrobatics"}:
+        return "Peerless Athlete"
+    if path == "thief" and wanted in {"athletics", "acrobatics"} and _SCRAMBLING.search(action):
+        return "Second-Story Work"
+    if path == "assassin" and character.level >= 9 and _PRETENDING.search(action):
+        return "Infiltration Expertise" if wanted in {"deception", "performance"} else None
     return None
+
+
+def _glamour(character: Character, ability: str) -> int:
+    """Otherworldly Glamour: a Fey Wanderer adds Wisdom to Charisma checks (at least +1)."""
+    from dndllm26.game.subclasses import subclass_of
+
+    if ability != "charisma" or subclass_of(character.resources_json) != "fey_wanderer":
+        return 0
+    return max(1, modifier(character, "wisdom"))
+
+
+def psi_knack(
+    character: Character,
+    skill: str | None,
+    total: int,
+    dc: int | None,
+    *,
+    dice: RandomSource | None = None,
+) -> int:
+    """Psi-Bolstered Knack: a psionic die on a failed check with a trained skill, spent only if it
+    makes the difference. Returns what it adds (0 for nothing)."""
+    from dndllm26.game.path_fights import psi_die
+    from dndllm26.game.path_pools import left, spend
+    from dndllm26.game.subclasses import subclass_of
+
+    if (
+        dc is None or total >= dc or not skill or character.level < 3
+        or subclass_of(character.resources_json) != "soulknife"
+        or skill.casefold() not in {name.casefold() for name in _trained(character)}
+    ):  # fmt: skip
+        return 0
+    sheet = json.loads(character.resources_json or "{}")
+    if left(sheet, character, "psi") <= 0:
+        return 0
+    lift = roll_formula(psi_die(character), random_source=dice).total
+    if total + lift < dc:
+        return 0
+    spend(sheet, character, "psi")
+    character.resources_json = json.dumps(sheet)
+    return lift
 
 
 RELIABLE_TALENT_LEVEL = 7

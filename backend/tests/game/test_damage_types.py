@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Combatant
 from dndllm26.game.catalog import COMBAT_ACTIONS
+from dndllm26.game.path_moves import STRIKES
 from dndllm26.game.spells import SPELLS, again_action
 from dndllm26.game.damage_types import ACTION_TYPES, blow_types, temper, weapon_type
 from dndllm26.game.weapons import WEAPON_DICE
@@ -18,7 +19,7 @@ from tests.game.test_bonus_actions import _act
 
 def test_every_damaging_spell_has_a_type() -> None:
     weapons = {"weapon_attack", "offhand_attack", "reckless_attack", "sneak_attack",
-               "cunning_trip", "cunning_withdraw", "cunning_poison"}  # fmt: skip
+               "cunning_trip", "cunning_withdraw", "cunning_poison", *STRIKES}  # fmt: skip
     weapons |= {key for key, spell in SPELLS.items() if spell.does == "smite"}
     for key, action in COMBAT_ACTIONS.items():
         if action.get("kind") in {"attack", "auto_damage", "area_damage"} and key not in weapons:

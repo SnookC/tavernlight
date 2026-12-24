@@ -48,9 +48,9 @@ def _bonus(subclass, **kw):
     return hit_bonus(subclass, **base)
 
 
-def test_every_class_has_two_paths() -> None:
+def test_every_class_has_paths_to_choose_from() -> None:
     assert set(SUBCLASSES) == set(CLASSES)
-    assert all(len(paths) == 2 for paths in SUBCLASSES.values())
+    assert all(len(paths) >= 2 for paths in SUBCLASSES.values())
 
 
 def test_the_hero_chooses_a_path_at_level_three(engine) -> None:
@@ -68,7 +68,6 @@ def test_the_hero_chooses_a_path_at_level_three(engine) -> None:
         choose_subclass(session, campaign_id, hero.id, "battle_master")
         session.refresh(hero)
         assert subclass_of(hero.resources_json) == "battle_master"
-        assert json.loads(hero.resources_json)["class_uses"]["superiority"] == 4
         assert not needs_subclass(hero)
         with pytest.raises(ConflictError, match="already"):
             choose_subclass(session, campaign_id, hero.id, "champion")
@@ -118,7 +117,6 @@ def test_a_long_rest_keeps_the_path_and_any_waiting_ability_increase(engine) -> 
         hero.level = 4
         resources = json.loads(hero.resources_json)
         resources.update({"subclass": "battle_master", "ability_increase_pending": 2})
-        resources.setdefault("class_uses", {})["superiority"] = 1
         hero.resources_json = json.dumps(resources)
         session.add(hero)
         from dndllm26.db.models import WorldState
@@ -134,24 +132,14 @@ def test_a_long_rest_keeps_the_path_and_any_waiting_ability_increase(engine) -> 
         after = json.loads(hero.resources_json)
         assert after["subclass"] == "battle_master"
         assert after["ability_increase_pending"] == 2
-        assert after["class_uses"]["superiority"] == 4
 
 
 def test_path_features_in_numbers() -> None:
-    assert _bonus("berserker", raging=True) == (4, "Frenzy")
-    assert _bonus("berserker", raging=False) == (0, "")
     assert _bonus("war") == (4, "War Priest")
-    resources = {"class_uses": {"superiority": 1}}
-    assert _bonus("battle_master", resources=resources) == (4, "superiority die")
-    assert resources["class_uses"]["superiority"] == 0
-    assert _bonus("battle_master", resources=resources) == (0, "")
-    assert _bonus("hunter", target_hurt=True)[0] == 4
-    assert _bonus("hunter", target_hurt=False)[0] == 0
-    assert _bonus("gloom_stalker", round_number=1)[0] == 4
-    assert _bonus("gloom_stalker", round_number=2)[0] == 0
     assert _bonus("evocation", weapon=False, spell_id="fire_bolt", int_mod=3) == (3, "Evocation")
     assert _bonus("evocation", weapon=True, spell_id="", int_mod=3) == (0, "")
     assert crit_threshold("champion") == 19 and crit_threshold("battle_master") == 20
+    assert crit_threshold("champion", 15) == 18
     assert heal_bonus("life", "cure_wounds") == 3 and heal_bonus("war", "cure_wounds") == 0
     assert ward_hp("abjuration", 5, 3) == 8 and ward_hp("evocation", 5, 3) == 0
     assert wild_shape_hp("moon", 11) == 16 and wild_shape_hp("land", 11) == 11

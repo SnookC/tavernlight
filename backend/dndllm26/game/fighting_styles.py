@@ -44,6 +44,7 @@ STYLES: dict[str, dict[str, str]] = {
         "summary": "Your off-hand attacks add your ability bonus to their damage.",
     },
 }
+SECOND_STYLE, SECOND_STYLE_LEVEL = "second_style", 7
 STYLE_LEVEL = {"Fighter": 1, "Paladin": 2, "Ranger": 2}
 COMPANION_STYLE = {"Fighter": "defense", "Paladin": "protection", "Ranger": "archery"}
 
@@ -58,18 +59,36 @@ def style_of(resources: dict[str, Any] | str | None) -> str | None:
     return str(value) if value else None
 
 
-def needs_style(character: Character) -> bool:
+def styles_of(resources: dict[str, Any] | str | None) -> list[str]:
+    """Every style a hero knows: a Champion learns a second one."""
+    if isinstance(resources, str):
+        try:
+            resources = json.loads(resources or "{}")
+        except json.JSONDecodeError:
+            return []
+    held = resources or {}
+    return [str(held[key]) for key in ("fighting_style", SECOND_STYLE) if held.get(key)]
+
+
+def knows_style(resources: dict[str, Any] | str | None, key: str) -> bool:
+    return key in styles_of(resources)
+
+
+def _styles_due(character: Character) -> int:
     level = STYLE_LEVEL.get(character.character_class)
-    return (
-        level is not None
-        and character.level >= level
-        and style_of(character.resources_json) is None
-    )
+    if level is None or character.level < level:
+        return 0
+    path = json.loads(character.resources_json or "{}").get("subclass")
+    return 2 if path == "champion" and character.level >= SECOND_STYLE_LEVEL else 1
+
+
+def needs_style(character: Character) -> bool:
+    return len(styles_of(character.resources_json)) < _styles_due(character)
 
 
 def _apply(character: Character, key: str) -> None:
     resources = json.loads(character.resources_json or "{}")
-    resources["fighting_style"] = key
+    resources[SECOND_STYLE if resources.get("fighting_style") else "fighting_style"] = key
     character.resources_json = json.dumps(resources)
 
 
@@ -79,10 +98,14 @@ def choose_style(session: Session, campaign_id: int, character_id: int, key: str
         raise ConflictError("That hero is not in this campaign.")
     if key not in STYLES:
         raise ValidationError("That is not a fighting style this game knows.")
-    if style_of(character.resources_json):
-        raise ConflictError(f"{character.name} already has a fighting style.")
+    if knows_style(character.resources_json, key):
+        raise ConflictError(f"{character.name} already fights in that style.")
     if not needs_style(character):
-        raise ConflictError(f"{character.name} can't choose a fighting style yet.")
+        raise ConflictError(
+            f"{character.name} already has a fighting style."
+            if style_of(character.resources_json)
+            else f"{character.name} can't choose a fighting style yet."
+        )
     _apply(character, key)
     session.add(character)
     session.add(
@@ -102,7 +125,12 @@ def assign_companion_styles(session: Session, campaign_id: int) -> None:
         select(Character).where(Character.campaign_id == campaign_id)
     ).all():
         if character.role != "protagonist" and needs_style(character):
-            _apply(character, COMPANION_STYLE[character.character_class])
+            _apply(
+                character,
+                "great_weapon_fighting"
+                if style_of(character.resources_json)
+                else COMPANION_STYLE[character.character_class],
+            )
             session.add(character)
 
 
@@ -110,14 +138,14 @@ def armor_bonus(character: Character) -> int:
     """Defense: +1 AC in armour."""
     from dndllm26.game.armor import worn_armor
 
-    return 1 if style_of(character.resources_json) == "defense" and worn_armor(character) else 0
+    return 1 if knows_style(character.resources_json, "defense") and worn_armor(character) else 0
 
 
 def attack_bonus(character: Character) -> int:
     """Archery: +2 to hit with a ranged weapon."""
     from dndllm26.game.weapons import is_ranged
 
-    return 2 if style_of(character.resources_json) == "archery" and is_ranged(character) else 0
+    return 2 if knows_style(character.resources_json, "archery") and is_ranged(character) else 0
 
 
 def damage_bonus(character: Character) -> int:
@@ -125,7 +153,7 @@ def damage_bonus(character: Character) -> int:
     from dndllm26.game.feat_fights import grip_of
     from dndllm26.game.weapons import main_weapon
 
-    if style_of(character.resources_json) != "dueling" or not main_weapon(character)[0]:
+    if not knows_style(character.resources_json, "dueling") or not main_weapon(character)[0]:
         return 0
     grip = grip_of(character)
     return 2 if grip.melee and not grip.two_handed else 0

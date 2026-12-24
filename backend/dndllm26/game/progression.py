@@ -26,26 +26,29 @@ from dndllm26.game.catalog import (
     COMBAT_ACTIONS,
     ability_modifier,
     attack_ability,
+    magic_class,
+    magic_of,
     normalise_resources,
     spell_slots,
     uses_at,
     ANCESTRY_HP_PER_LEVEL,
     proficiency_bonus,
 )
+from dndllm26.game.allies import tend_beast
 from dndllm26.game.attunement import settle_at_rest
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.elixirs import TEMP_HP, wear_off
 from dndllm26.game.feats import has_feat
 from dndllm26.game.spell_lists import refresh_choices
-from dndllm26.game.fighting_styles import assign_companion_styles
+from dndllm26.game.fighting_styles import SECOND_STYLE, assign_companion_styles, needs_style
 from dndllm26.game.magic_items import wears
 from dndllm26.game.scores import modifier
+from dndllm26.game.weapons import BLADE
 from dndllm26.game.wondrous import regain_charges
-from dndllm26.game.subclasses import (
-    SUBCLASS_LEVEL,
-    SUPERIORITY_DICE,
-    assign_companion_subclasses,
-)
+from dndllm26.game.path_choices import PICKS, SWAPS, learn
+from dndllm26.game.path_pools import short_rest as rest_pools
+from dndllm26.game.paths import gained as path_gains
+from dndllm26.game.subclasses import SUBCLASS_LEVEL, assign_companion_subclasses, subclass_of
 
 LEVEL_THRESHOLDS = {
     1: 0, 2: 1, 3: 2, 4: 4, 5: 6, 6: 8, 7: 10, 8: 12, 9: 14, 10: 16,
@@ -331,7 +334,10 @@ def rest_party(
         if kind == "long":
             character.max_hp += int(resources.pop("drained", 0) or 0)
             character.current_hp = character.max_hp
-            refreshed = normalise_resources(character.character_class, character.level, {})
+            path = resources.get("subclass")
+            refreshed = normalise_resources(
+                character.character_class, character.level, {"subclass": path} if path else {}
+            )
             if "bardic_inspiration" in refreshed["class_uses"]:
                 refreshed["class_uses"]["bardic_inspiration"] = uses_at(
                     "bardic_inspiration", character.level, int(character.charisma)
@@ -358,6 +364,10 @@ def rest_party(
                 "ability_increase_pending",
                 "feats",
                 "fighting_style",
+                SECOND_STYLE,
+                PICKS,
+                SWAPS,
+                BLADE,
                 "inspiration",
                 "orders",
                 "attuned",
@@ -374,8 +384,6 @@ def rest_party(
             ):
                 if kept in resources:
                     refreshed[kept] = resources[kept]
-            if refreshed.get("subclass") == "battle_master":
-                refreshed.setdefault("class_uses", {})["superiority"] = SUPERIORITY_DICE
             from dndllm26.game.exhaustion import ease_after_long_rest
 
             carried = refreshed | (
@@ -417,14 +425,12 @@ def rest_party(
                     resources["class_uses"][action_id] = (
                         min(uses, left + 1) if action_id in SHORT_REST_ONE else uses
                     )
-            if resources.get("subclass") == "battle_master":
-                uses = resources.setdefault("class_uses", {})
-                if int(uses.get("superiority", 0)) < SUPERIORITY_DICE:
-                    recharged.append("superiority dice")
-                uses["superiority"] = SUPERIORITY_DICE
+            recharged.extend(name.casefold() for name in rest_pools(resources, character))
+            if about_beast := tend_beast(character, resources):
+                events.append(about_beast)
             if resources.get("subclass") == "land" and not resources.get("natural_recovery_used"):
                 budget = (character.level + 1) // 2
-                full = spell_slots(character.character_class, character.level)
+                full = spell_slots(magic_of(character), character.level)
                 regained = 0
                 for level in sorted(full, key=int):
                     while (
@@ -462,7 +468,7 @@ def rest_party(
                         f"{regained} spell slot{'s' if regained > 1 else ''} (Arcane Recovery)"
                     )
             if wears(character, "pearl") and not resources.get("pearl_used"):
-                full = spell_slots(character.character_class, character.level)
+                full = spell_slots(magic_of(character), character.level)
                 spent_levels = [
                     int(level)
                     for level in full
@@ -596,8 +602,8 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
         stored = json.loads(character.resources_json)
         if character.level > previous_level and "spell_slots" in stored:
             # Slots gained with the new level are ready at once, like in the rules.
-            before = spell_slots(character.character_class, previous_level)
-            after = spell_slots(character.character_class, character.level)
+            before = spell_slots(magic_of(character), previous_level)
+            after = spell_slots(magic_of(character), character.level)
             stored["spell_slots"] = {
                 key: int(stored["spell_slots"].get(key, total)) + total - before.get(key, 0)
                 if key in stored["spell_slots"]
@@ -628,14 +634,20 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
         character.resources_json = json.dumps(resources)
         for _level in range(previous_level, character.level):
             refresh_choices(character, "level")
+        learn(character, previous_level, character.level)
         session.add(character)
         if character.level > previous_level:
-            news = new_at_level(character.character_class, previous_level, character.level)
+            news = new_at_level(
+                character.character_class,
+                previous_level,
+                character.level,
+                path=subclass_of(resources),
+            )
             if (
                 character.role == "protagonist"
-                and character.character_class in {"Paladin", "Ranger"}
+                and character.character_class != "Fighter"
                 and previous_level < 2 <= character.level
-                and not resources.get("fighting_style")
+                and needs_style(character)
             ):
                 news = f"{news} Choose a fighting style on the Party sheet.".strip()
             if (
@@ -659,18 +671,21 @@ EXTRA_ATTACK = {"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"}
 _ORDINALS = {1: "1st", 2: "2nd", 3: "3rd"}
 
 
-def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
+def new_at_level(
+    character_class: str, old_level: int, new_level: int, *, path: str | None = None
+) -> str:
     """What a level-up unlocks, in a short sentence (empty when nothing new to report)."""
     from dndllm26.game.spell_lists import level_news
 
-    gained: list[str] = level_news(character_class, old_level, new_level)
+    gained: list[str] = level_news(magic_class(character_class, path), old_level, new_level)
     for action_id in CLASSES.get(character_class, {}).get("actions", []):
         definition = COMBAT_ACTIONS.get(action_id, {})
         unlock = int(definition.get("min_level") or 1)
         if old_level < unlock <= new_level:
             gained.append(str(definition["label"]))
-    before = spell_slots(character_class, old_level)
-    after = spell_slots(character_class, new_level)
+    magic = magic_class(character_class, path)
+    before = spell_slots(magic, old_level)
+    after = spell_slots(magic, new_level)
     for level in sorted(set(after) - set(before), key=int):
         gained.append(f"{_ORDINALS.get(int(level), f'{level}th')}-level spell slots")
     if character_class in EXTRA_ATTACK and old_level < 5 <= new_level:
@@ -694,6 +709,7 @@ def new_at_level(character_class: str, old_level: int, new_level: int) -> str:
     if character_class == "Bard" and old_level < 5 <= new_level:
         gained.append("Font of Inspiration (Bardic Inspiration returns on a short rest)")
     gained += _past_ten(character_class, old_level, new_level)
+    gained += path_gains(path, old_level, new_level)
     return f"New: {', '.join(gained)}." if gained else ""
 
 

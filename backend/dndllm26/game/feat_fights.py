@@ -17,7 +17,7 @@ from dndllm26.game.damage_types import temper, weapon_type
 from dndllm26.game.dice import RandomSource, RollResult, roll_formula
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.feats import feats_of
-from dndllm26.game.fighting_styles import style_of
+from dndllm26.game.fighting_styles import knows_style
 from dndllm26.game.scores import modifier, score
 from dndllm26.game.weapon_damage import Grip
 from dndllm26.game.weapons import FINESSE, RANGED, TWO_HANDED_NAMES, VERSATILE, main_weapon
@@ -77,9 +77,8 @@ def aims_true(character: Character, *, spell: bool = False) -> bool:
 
 def fights_in_the_dark(character: Character) -> bool:
     """Skulkers and blind fighters don't need light to find a foe up close."""
-    return (
-        "skulker" in feats_of(character.resources_json)
-        or style_of(character.resources_json) == "blind_fighting"
+    return "skulker" in feats_of(character.resources_json) or knows_style(
+        character.resources_json, "blind_fighting"
     )
 
 
@@ -265,7 +264,7 @@ def protector(
             or target.lane != "front"
             or (item.id or id(item)) in used
             or conditions_of(item) & {"paralyzed", "sleeping", "stunned"}
-            or style_of(item.resources_json) != style
+            or not knows_style(item.resources_json, style)
         ):
             continue
         character = character_of(item)

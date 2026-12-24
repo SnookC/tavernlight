@@ -545,6 +545,9 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const choosePath = useCallback((characterId: number, choice: string, picks: string[]) =>
+    characterChoice(characterId, "path-choice", { choice, picks }), [characterChoice]);
+
   const loadRevive = useCallback(async (): Promise<ReviveOption[]> => {
     if (!campaignId) return [];
     return getJson<ReviveOption[]>(`/campaigns/${campaignId}/revivify`);
@@ -788,6 +791,7 @@ export function useCampaignPlay(
     revive,
     loadSubclasses,
     chooseSubclass,
+    choosePath,
     pickSkill,
     chooseSpells,
     setReaction,

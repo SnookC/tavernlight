@@ -22,8 +22,19 @@ def test_a_critical_doubles_every_die_but_not_the_bonus() -> None:
 
 def test_great_weapon_fighting_lifts_low_dice() -> None:
     style = "great_weapon_fighting"
-    assert weapon_roll("2d6+3", style=style, grip=TWO, dice=Rolls(1, 2)) == 9
-    assert weapon_roll("2d6+3", style=style, grip=Grip("slashing"), dice=Rolls(1, 2)) == 6
+    assert (
+        weapon_roll("2d6+3", steady=style == "great_weapon_fighting", grip=TWO, dice=Rolls(1, 2))
+        == 9
+    )
+    assert (
+        weapon_roll(
+            "2d6+3",
+            steady=style == "great_weapon_fighting",
+            grip=Grip("slashing"),
+            dice=Rolls(1, 2),
+        )
+        == 6
+    )
 
 
 def test_a_savage_attacker_keeps_the_better_roll_once_a_turn() -> None:

@@ -90,7 +90,7 @@ def test_mass_cure_wounds_heals_everyone_in_a_fight(engine) -> None:
         session.flush()
         events = apply_combat_roll(session, pending.id or 0, roll)
         # Everyone is healed before the enemies' turn (which may hit back).
-        assert "Tobin restores 18 HP to Tobin (Mass Cure Wounds)." in events
+        assert "Tobin recovers 18 HP (Mass Cure Wounds)." in events
         assert "Tobin restores 18 HP to Wren (Mass Cure Wounds)." in events
 
 
