@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
@@ -82,6 +82,15 @@ class RollDecisionOutput(BaseModel):
         ]
 
 
+HANDS = ("hero", "someone else", "gone")
+_HAND: dict[str, Any] = {
+    "type": "object",
+    "properties": {"item": {"type": "string"}, "now_with": {"type": "string", "enum": [*HANDS]}},
+    "required": ["item", "now_with"],
+    "additionalProperties": False,
+}
+
+
 class WorldUpdateOutput(BaseModel):
     """Each change is asked for right after what it's about, while the model still has it in mind,
     and what moves money comes before the small print."""
@@ -94,6 +103,9 @@ class WorldUpdateOutput(BaseModel):
     objective_changed: StrictBool = False
     summary: str
     choices: list[str]
+    changed_hands: list[dict[str, str]] = Field(
+        default_factory=list, json_schema_extra={"items": _HAND}
+    )
     items_gained: list[str] = Field(default_factory=list)
     items_lost: list[str] = Field(default_factory=list)
     facts: list[str] = Field(default_factory=list, max_length=20)
@@ -146,6 +158,17 @@ class WorldUpdateOutput(BaseModel):
             if item and item.casefold() not in {existing.casefold() for existing in cleaned}:
                 cleaned.append(item)
         return cleaned[:20]
+
+    @field_validator("changed_hands", mode="before")
+    @classmethod
+    def whole_answers(cls, values: Any) -> list[dict[str, str]]:
+        return [
+            {"item": clean_choice_value(value["item"])[:80], "now_with": value["now_with"]}
+            for value in (values if isinstance(values, list) else [])
+            if isinstance(value, dict)
+            and clean_choice_value(value.get("item"))
+            and value.get("now_with") in HANDS
+        ][:10]
 
     @field_validator("items_gained", "items_lost")
     @classmethod

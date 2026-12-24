@@ -41,7 +41,7 @@ def test_world_update_reports_items_gained_and_lost() -> None:
 
 def test_helper_model_is_asked_for_items_with_amounts() -> None:
     _system, user = build_world_update_messages("You find a purse.", None)
-    assert "items_gained" in user and "items_lost" in user
+    assert "changed_hands" in user
     assert "amount" in user.casefold()
 
 

@@ -507,6 +507,7 @@ async def resolve_roll_stream(
                 party_names=tuple(character.name for character in preparation.context.characters),
                 adventure=preparation.context.adventure,
                 party=preparation.context.characters,
+                failed=preparation.dice_roll.outcome == "failure",
             )
             with Session(resources.engine) as session:
                 persist_narrative(

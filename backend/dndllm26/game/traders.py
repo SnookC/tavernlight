@@ -85,6 +85,13 @@ _TO_SOMEONE = re.compile(
     rf" to (?:the |a |an |her |his |their |that |this |my )?(?:[\w'-]+ ){{0,3}}?(?:{_ANYONE}|"
     r"lady|woman|man|girl|boy|seller|owner|clerk|stalls?|counter|booth|table|cart|him|her|them)\b)", re.I,
 )  # fmt: skip
+
+
+def moves_on(action: str) -> bool:
+    """The move takes the hero away from where they are, not just over to somebody there."""
+    return bool(_MOVED_ON.search(_TO_SOMEONE.sub(" ", action)))
+
+
 _QUOTED = re.compile(r"[\"“][^\"”]*[\"”]")
 SCENES = 4  # how far back a shop still counts, while nobody has moved on
 
@@ -144,7 +151,7 @@ def _from_story(session: Session, campaign_id: int, *, wild: bool) -> Shop | Non
     ).all()
     for index, turn in enumerate(turns):
         if turn.speaker == "Player":
-            if _MOVED_ON.search(_TO_SOMEONE.sub(" ", turn.content)):
+            if moves_on(turn.content):
                 return False if index <= 1 else None
             continue
         before = turns[index + 1] if index + 1 < len(turns) else None

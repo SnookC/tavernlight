@@ -1,0 +1,177 @@
+"""What changed hands, who answered, where the hero went: more of what Cora ran into."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from sqlmodel import Session
+
+from dndllm26.game.campaigns import build_campaign_context
+from dndllm26.game.prices import price_guide
+from dndllm26.game.prompts import (
+    build_dm_prompt,
+    build_roll_resolution_prompt,
+    build_world_update_messages,
+)
+from dndllm26.game.rules import decide_roll
+from dndllm26.game.schemas import RollDecisionOutput, WorldUpdateOutput
+from dndllm26.game.traders import moves_on
+from dndllm26.game.types import DiceRollSnapshot, PendingRollSnapshot
+from dndllm26.game.world import analyse_world_update
+from dndllm26.llm.client import strict_schema
+from dndllm26.llm.repair import lenient_validate
+from tests.game.party import make_party
+from tests.game.test_first_evening import Model
+
+
+def _context(engine):
+    with Session(engine) as session:
+        return build_campaign_context(session, make_party(session, companions=0), turn_limit=5)
+
+
+def _reply(**more) -> WorldUpdateOutput:
+    return WorldUpdateOutput(location="Boutique", objective="o", summary="s",
+                             choices=["Ask Lila.", "Look around."], **more)  # fmt: skip
+
+
+def _update(engine, told: str, action: str = "I look around", *, failed: bool = False, **more):
+    context, model = _context(engine), Model(_reply(**more))
+    update = asyncio.run(analyse_world_update(
+        model, told, context.world, action=action, party=context.characters, failed=failed))  # fmt: skip
+    return update, model
+
+
+# --- What changed hands ---------------------------------------------------------------------------
+
+
+def test_a_purchase_moves_money_and_goods(engine) -> None:
+    hands = [
+        {"item": "4 gold pieces", "now_with": "someone else"},
+        {"item": "2 boxes of beads", "now_with": "hero"},
+        {"item": "healing potion", "now_with": "gone"},
+    ]
+    update, _ = _update(engine, "Elara hands you the boxes.", changed_hands=hands)
+    assert update.items_gained == ("2 boxes of beads",)
+    assert update.items_lost == ("4 gold pieces", "healing potion")
+
+
+def test_what_goes_both_ways_goes_nowhere(engine) -> None:
+    hands = [{"item": "silver ring", "now_with": who} for who in ("hero", "someone else")]
+    update, _ = _update(engine, "She lets you hold the ring.", changed_hands=hands)
+    assert not update.items_gained and not update.items_lost
+
+
+def test_suggestions_start_with_a_capital(engine) -> None:
+    context = _context(engine)
+    reply = _reply().model_copy(update={"choices": ["climb back up the ladder", "Open the jar"]})
+    update = asyncio.run(analyse_world_update(Model(reply), "A jar rattles.", context.world))
+    assert update.choices == ("Climb back up the ladder", "Open the jar")
+
+
+def test_the_model_fills_in_who_has_it(engine) -> None:
+    schema = strict_schema(WorldUpdateOutput.model_json_schema(), ("items_gained", "items_lost"))
+    hand = schema["properties"]["changed_hands"]["items"]
+    assert hand["properties"]["now_with"]["enum"] == ["hero", "someone else", "gone"]
+    assert set(hand["required"]) == {"item", "now_with"} and "$defs" not in schema
+    _, model = _update(engine, "Nothing much.")
+    assert {"items_gained", "items_lost"} <= set(model.left_out)
+
+
+def test_a_sloppy_answer_keeps_its_good_parts() -> None:
+    raw = (
+        '{"location": "Inn", "objective": "o", "summary": "s", "choices": ["Go."], "changed_hands": '
+        '["a coin", {"item": "2 gp"}, {"item": "silver key", "now_with": "hero"}]}'
+    )
+    read = lenient_validate(WorldUpdateOutput, raw)
+    assert read is not None
+    assert read.changed_hands == [{"item": "silver key", "now_with": "hero"}]
+
+
+# --- Only what can matter is asked ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("told", "asked", "not_asked"), [
+    ("Lila smiles and names her price.", (), ("harm", "healing", "companion_joined", "time_of_day")),
+    ("You slip and fall hard on the stones.", ("harm",), ("healing", "companion_joined")),
+    ("The potion mends the cut.", ("healing",), ("companion_joined",)),
+    ("Night falls over the harbor.", ("time_of_day",), ("companion_joined",)),
+    ("Mara shoulders her pack. She will travel with you.", ("companion_joined",), ("healing",)),
+    ("The guild turns its back on you.", ("faction_standing",), ("healing",)),
+])  # fmt: skip
+def test_the_questions_follow_the_scene(engine, told, asked, not_asked) -> None:
+    _, model = _update(engine, told)
+    for field in asked:
+        assert field not in model.left_out and f"\n{field}:" in model.user, field
+    for field in not_asked:
+        assert field in model.left_out and f"\n{field}:" not in model.user, field
+
+
+def test_a_failed_roll_isnt_asked_about_inspiration(engine) -> None:
+    assert "inspiration_awarded" in _update(engine, "She laughs.", failed=True)[1].left_out
+    assert "inspiration_awarded" not in _update(engine, "She laughs.")[1].left_out
+
+
+def test_every_question_has_its_answer_explained(engine) -> None:
+    """Whatever the schema asks for, the prompt says how to fill in, in the same order."""
+    _, user = build_world_update_messages("Story.", _context(engine).world)
+    at = -1
+    for field in WorldUpdateOutput.model_fields:
+        if field in {"items_gained", "items_lost", "adventure_part", "on_plot"}:
+            continue
+        found = user.find(f"{field}:")
+        assert found > at, field
+        at = found
+
+
+# --- The storyteller ------------------------------------------------------------------------------
+
+
+def test_going_somewhere_opens_the_scene_there(engine) -> None:
+    context = _context(engine)
+    there = "The move goes somewhere else"
+    told = build_dm_prompt(context, "I go back to the stone formation with a torch", [])[1]
+    assert there in told
+    assert there not in build_dm_prompt(context, "I go talk to the button lady", [])[1]
+    assert moves_on("I walk to the harbor") and not moves_on("I walk over to her stall")
+
+
+def test_questions_get_answers(engine) -> None:
+    context = _context(engine)
+    told = build_dm_prompt(context, "I smile. What do people here want? Is it far?", [])[1]
+    assert 'The player asks: "What do people here want? Is it far?"' in told
+    assert "The player asks" not in build_dm_prompt(context, "I smile.", [])[1]
+    pending = PendingRollSnapshot(1, 1, 1, "I bow. Who rules here?", "1d20", "Charisma",
+                                  "Persuasion", 10, "r", "", "resolved")  # fmt: skip
+    roll = DiceRollSnapshot(1, 1, "1d20", (12,), 0, 12, 10, "success", "r")
+    assert '"Who rules here?"' in build_roll_resolution_prompt(context, pending, roll, [])[1]
+
+
+# --- The referee ----------------------------------------------------------------------------------
+
+
+def _roll(engine, action: str, skill: str = "Persuasion") -> bool:
+    wanted = RollDecisionOutput(requires_roll=True, ability="Charisma", skill=skill, dc=15)
+    return asyncio.run(decide_roll(Model(wanted), _context(engine), action)).requires_roll
+
+
+def test_just_asking_takes_no_roll(engine) -> None:
+    assert not _roll(
+        engine, "I want to buy a shop of my own! where can I buy one and how much is it?"
+    )
+    assert not _roll(engine, "who are you?", skill="Insight")
+    # Wanting something out of somebody still does.
+    assert _roll(engine, "can you give me a better price?")
+    assert _roll(engine, "I lie to her: is that your brother in jail?", skill="Deception")
+    assert _roll(engine, "I convince the guard to let me in, ok?")
+    assert _roll(engine, "what do I hear behind the door?", skill="Perception")
+
+
+# --- What a place of your own costs ---------------------------------------------------------------
+
+
+def test_a_shop_isnt_a_hundred_gold() -> None:
+    told = price_guide("I want to buy a shop of my own, how much does it cost?")
+    assert "5,000 gp" in told and "keep" in told.casefold()
+    assert "keep: 50,000" not in price_guide("I buy a rope").casefold()
+    assert "10,000 gp" in price_guide("how much for a sailing ship?")

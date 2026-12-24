@@ -73,12 +73,25 @@ def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> boo
 
 def _not_asked(context: CampaignContext) -> tuple[str, ...]:
     """What the referee needn't answer: every field costs the player a moment of waiting."""
-    out = ["narration", "formula"]  # the game writes both itself
+    out = ["narration", "formula", "action_summary"]  # the game writes these itself
     if not context.lore_documents:
         out.append("lore_query")
     if not context.failed_checks:
         out.append("repeat_of_failed")
     return tuple(out)
+
+
+_WANTS_SOMETHING = re.compile(
+    r"\b(?:convinc\w*|persuad\w*|haggl\w*|bargain\w*|discount|cheaper|better|lower|less|deal|let me|"
+    r"lie|lies|lying|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|beg|plead|flirt\w*|charm|"
+    r"give me|lend|loan|free|favou?r|join|come with|help|secret|truth|trust|spare|promise)\b", re.I,
+)  # fmt: skip
+
+
+def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
+    """A plain question to somebody: people answer those, or don't, without any dice."""
+    talk = (decision.skill or "").casefold() in {"persuasion", "insight", "history", ""}
+    return talk and action.rstrip().endswith("?") and not _WANTS_SOMETHING.search(action)
 
 
 async def decide_roll(
@@ -108,6 +121,8 @@ async def decide_roll(
             update={"claims_too_much": True, "requires_roll": False, "narration": ""}
         )
     if normalised.requires_roll and _momentum(normalised, context):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _only_asks(normalised, action):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _just_casting(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

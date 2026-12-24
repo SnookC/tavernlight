@@ -150,15 +150,54 @@ def _moved(extracted: WorldUpdateOutput, before: str, dm_text: str) -> bool:
     return bool(place and not place & old and place <= told and _ARRIVED.search(dm_text))
 
 
+def _signs(*words: str) -> re.Pattern[str]:
+    return re.compile(rf"\b(?:{'|'.join(words)})", re.I)
+
+
+# What has to be in a scene before it's worth asking about; every answer costs waiting time.
+_HURT = _signs(
+    "hurt", "pain", "wound", "blood", "bleed", "burn", "scald", "sear", "poison", "venom", "sting",
+    "stung", "bit(?:e|es|ten)", "claw", "cut", "gash", "slash", "stab", "pierc", "bruise", "crush",
+    "slam", "smash", "crash", "fall", "fell", "tumbl", "plummet", "trap", "dart", "arrow", "blast",
+    "explo", "shock", "freez", "frost", "numb", "chok", "drown", "gasp", "suffocat", "injur",
+    "scrape", "str(?:ike|uck)", "hits?", "blow", "punch", "kick", "throw", "agony", "ache", "acid",
+    "fire", "flame", "scorch", "thorn", "splinter", "collaps", "damage", "shard",
+)  # fmt: skip
+_TURNS = _signs(
+    "blind", "charm", "deaf", "exhaust", "fright", "terr", "fear", "grappl", "grab", "held", "grip",
+    "paraly", "poison", "sick", "nause", "prone", "knock", "sprawl", "trip", "restrain", "bound",
+    "tied", "net", "web", "chain", "manacle", "shackle", "stun", "daz", "dizz", "entangl", "wound",
+    "free", "shake", "pass(?:es)? off", "recover", "awake", "wak",
+)  # fmt: skip
+_SIGNS = (
+    ("harm", _HURT),
+    ("healing", _signs("heal", "potion", "salve", "mend", "bandag", "sooth", "restor", "recover",
+                       "warmth", "draught", "elixir", "balm", "herb", "cure", "close")),
+    ("conditions_gained", _TURNS),
+    ("conditions_lost", _TURNS),
+    ("companion_joined", _signs("join", "with you", "beside you", "at your side", "accompan",
+                                "together", "come along", "follow you", "company", "escort")),
+    ("faction_standing", _signs("guild", "watch", "guard", "order", "clan", "cult", "temple",
+                                "church", "house", "tribe", "crew", "gang", "syndicate", "council",
+                                "village", "town", "army", "legion", "circle", "brotherhood",
+                                "company", "people")),
+    ("time_of_day", _signs("dawn", "morning", "noon", "midday", "afternoon", "dusk", "evening",
+                           "sun", "night", "midnight", "hour", "later", "moon", "stars", "twilight",
+                           "sleep", "rest", "wait", "day", "travel", "journey", "dark")),
+)  # fmt: skip
+
+
 def _cant_matter(
     current: WorldSnapshot,
     party: tuple[CharacterSnapshot, ...],
     adventure: AdventureSnapshot | None,
+    told: str,
 ) -> tuple[str, ...]:
     """What isn't worth asking the model this time: nobody to cast, no quest to finish."""
+    out: list[str] = ["items_gained", "items_lost"]  # both come out of changed_hands
     if not party:
-        return ()
-    out: list[str] = []
+        return tuple(out)
+    out += [field for field, signs in _SIGNS if not signs.search(told)]
     if adventure is None or not adventure.section_titles:
         out += ["adventure_part", "on_plot"]
     if not current.active_quests:
@@ -171,7 +210,19 @@ def _cant_matter(
         out.append("spells_cast")
     if not any(one.conditions for one in party):
         out.append("conditions_lost")
-    return tuple(out)
+    return tuple(dict.fromkeys(out))
+
+
+def _what_moved(extracted: WorldUpdateOutput) -> tuple[list[str], list[str]]:
+    """What the hero gained and lost. Something that went both ways stayed where it was."""
+    gained, lost = list(extracted.items_gained), list(extracted.items_lost)
+    for hand in extracted.changed_hands:
+        (gained if hand["now_with"] == "hero" else lost).append(hand["item"])
+    both = {item.casefold() for item in gained} & {item.casefold() for item in lost}
+    return (
+        [item for item in dict.fromkeys(gained) if item.casefold() not in both],
+        [item for item in dict.fromkeys(lost) if item.casefold() not in both],
+    )
 
 
 async def analyse_world_update(
@@ -187,6 +238,7 @@ async def analyse_world_update(
     adventure: AdventureSnapshot | None = None,
     party: tuple[CharacterSnapshot, ...] = (),
     claim: bool = False,
+    failed: bool = False,
 ) -> WorldUpdate:
     parsed_choices = extract_choices(dm_text)
     fallback_choices = (
@@ -206,7 +258,12 @@ async def analyse_world_update(
         facts=list(current.facts),
         npcs=list(current.npcs),
     )
-    leave_out = _cant_matter(current, party, adventure)
+    leave_out = _cant_matter(current, party, adventure, f"{dm_text} {action}")
+    if failed:
+        leave_out = (*leave_out, "inspiration_awarded")
+    if current.factions and "faction_standing" in leave_out:
+        leave_out = tuple(field for field in leave_out if field != "faction_standing")
+    hero = next((one for one in party if one.role == "protagonist"), None)
     system, user = build_world_update_messages(
         dm_text,
         current,
@@ -216,6 +273,7 @@ async def analyse_world_update(
         party_names=party_names,
         adventure=adventure,
         leave_out=leave_out,
+        carries=hero.inventory if hero else (),
     )
     try:
         extracted = await models.chat_structured(
@@ -246,6 +304,7 @@ async def analyse_world_update(
     choices = fresh_choices(choices, recent, scene=dm_text, done=done)
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
+    choices = [choice[:1].upper() + choice[1:] for choice in choices]
     summary = clean_extracted_text(
         extracted.summary,
         fallback.summary,
@@ -255,6 +314,7 @@ async def analyse_world_update(
     if protagonist:
         summary = safe_second_person_narration(summary, protagonist)
     extracted = _without_filler(extracted)
+    gained, lost = _what_moved(extracted)
     started = _real_quest(extracted)
     completed = " ".join(extracted.quest_completed.split())[:160]
     if started and completed.casefold().strip(" .!") == started.casefold():
@@ -282,11 +342,9 @@ async def analyse_world_update(
             _remove_resolved(current.facts, extracted.resolved_facts), extracted.facts
         ),
         npcs=_merge_npcs(current.npcs, extracted.npcs, party_names),
-        items_gained=tuple(
-            without_coins(extracted.items_gained, dm_text) if claim else extracted.items_gained
-        ),
+        items_gained=tuple(without_coins(gained, dm_text) if claim else gained),
         said="" if claim else action,
-        items_lost=tuple(extracted.items_lost),
+        items_lost=tuple(lost),
         adventure_part=" ".join(extracted.adventure_part.split())[:200],
         on_plot=extracted.on_plot,
         quest_started=started,

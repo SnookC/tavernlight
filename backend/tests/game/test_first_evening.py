@@ -77,7 +77,6 @@ def test_it_isnt_asked_what_cant_matter(engine) -> None:
         model, "You reach the harbor.", context.world, party=context.characters))  # fmt: skip
     assert update.location == "Harbor"
     assert {"adventure_part", "companion_left"} <= set(model.left_out)
-    assert "Companions." in model.user  # somebody may still join
 
 
 # --- The referee ----------------------------------------------------------------------------------
@@ -116,7 +115,13 @@ def test_the_referee_is_asked_only_what_it_decides(engine) -> None:
         context = build_campaign_context(session, cid, turn_limit=5)
     model = Model(RollDecisionOutput(requires_roll=False))
     asyncio.run(decide_roll(model, context, "I wave"))
-    assert set(model.left_out) == {"narration", "formula", "lore_query", "repeat_of_failed"}
+    assert set(model.left_out) == {
+        "narration",
+        "formula",
+        "action_summary",
+        "lore_query",
+        "repeat_of_failed",
+    }
 
 
 def test_ordinary_moves_arent_claims(engine) -> None:

@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.1",
+    title: "Good book-keeping",
+    items: [
+      "What you buy, sell, find and give away now lands in your pack and your purse nearly every time. The GM's helper writes down who has each thing now, instead of guessing at two lists.",
+      "The wait after each scene is shorter: the helper is only asked about what the scene could have changed.",
+      "Going somewhere opens the next scene there. Before, the people you had just left could keep talking.",
+      "Ask a question and somebody answers it, or says why they won't. Just asking no longer takes a dice roll.",
+      "Prices for a shop, an inn, a house, a tower, a keep and ships of your own. A shop isn't a hundred gold any more: save up.",
+      "Inspiration is for giving something up to stay true to your hero, not for striking a bargain or getting caught."
+    ]
+  },
+  {
     version: "1.11.0",
     title: "Twelve adventures",
     items: [
