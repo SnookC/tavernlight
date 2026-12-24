@@ -75,6 +75,22 @@ _HANDS_ON = re.compile(
 )  # fmt: skip
 
 
+_BEAST = (
+    r"(?:dogs?|hounds?|horses?|pon(?:y|ies)|mules?|donkeys?|cats?|wol(?:f|ves)|bears?|birds?|ravens?|owls?|"
+    r"goats?|cows?|bulls?|boars?|pigs?|geese|goose|animals?|beasts?|creatures?)"
+)
+# What the player says they do outranks the skill the referee thought of.
+_WAYS_WITH_PEOPLE = (
+    (re.compile(rf"\b(?:calm|soothe|pet|pat|feed|tame|whistle (?:to|for)|coax)\b[^.!?]{{0,30}}\b{_BEAST}\b", re.I),
+     "Animal Handling"),
+    (re.compile(r"\bi (?:\w+ ){0,3}?(?:lie|bluff|pretend|fake|deceive|make up a story|invent a)\b|\bi (?:\w+ )?tell "
+                r"(?:him|her|them) a lie\b|\bpretending to be\b", re.I), "Deception"),
+    (re.compile(r"\bi (?:\w+ ){0,3}?(?:threaten|intimidate|scare|bully|menace)\b|\bor else\b", re.I), "Intimidation"),
+    (re.compile(r"\bi (?:\w+ ){0,3}?(?:sing|dance|perform|juggle|recite|play (?:a|my|the) (?:\w+ )?(?:tune|song|lute|"
+                r"flute|harp|drums?|fiddle|air))\b", re.I), "Performance"),
+)  # fmt: skip
+
+
 def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
     """The check is for what the player does, not for what went wrong a moment ago: somebody who
     looks for a loose stone isn't sneaking, however noisy the climb was."""
@@ -89,6 +105,12 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     ):
         return {"ability": "Intelligence", "skill": "Investigation",
                 "reason": "You look it over for what doesn't fit."}  # fmt: skip
+    if skill in _INFLUENCE - {"animal handling"}:
+        for meant_by, right in _WAYS_WITH_PEOPLE:
+            if skill != right.casefold() and meant_by.search(action):
+                ability = "Wisdom" if right == "Animal Handling" else "Charisma"
+                return {"ability": ability, "skill": right}
+        return {}
     if skill != "stealth" or _QUIETLY.search(action):
         return {}
     if SEARCHES.search(action):

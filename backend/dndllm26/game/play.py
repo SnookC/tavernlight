@@ -726,6 +726,7 @@ def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str)
     if len(moves) < 2:
         return gained
     paid: set[tuple[str, int]] = set()
+    had: set[str] = set()  # "a fine rapier in the chest", and then "I take the rapier": one rapier
     for payload in session.exec(
         select(GameEvent.payload_json).where(
             GameEvent.campaign_id == campaign_id,
@@ -733,9 +734,55 @@ def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str)
             GameEvent.id > moves[-1],
         )
     ).all():
-        coins = [_coin(str(item)) for item in json.loads(payload).get("gained", [])]
+        things = [str(item) for item in json.loads(payload).get("gained", [])]
+        coins = [_coin(item) for item in things]
         paid |= {(name, amount) for name, amount in filter(None, coins) if amount}
-    return [item for item in gained if not ((coin := _coin(item)) and coin in paid)]
+        had |= {_plain_name(item) for item in things if _coin(item) is None}
+    return [
+        item
+        for item in gained
+        if not ((coin := _coin(item)) and coin in paid)
+        and not (coin is None and _plain_name(item) in had)
+    ]
+
+
+def _plain_name(item: str) -> str:
+    """ "the finely crafted Rapier (1)" -> "finely crafted rapier"."""
+    return re.sub(r"^(?:an?|the|your) |\s*\(\d+\)$", "", item.casefold().strip()).strip()
+
+
+_SALE = re.compile(r"\b(?:sold|auction\w*|the sale|bid(?:s|ding|der)?|buyer)\b", re.I)
+_CHANGES_HANDS = r"(?:sold|hand(?:s|ed)? over|handed|rolls? (?:it )?up|carr(?:y|ies) (?:it )?(?:off|away)|takes?|goes to|wraps?)"
+
+
+def _sold_in_story(
+    session: Session, campaign_id: int, gained: Sequence[str], told: str, pack: Sequence[str]
+) -> list[str]:
+    """What somebody has just paid for in the story and carried off, but nobody took out of the pack:
+    the painting that brought 400 gold at the auction."""
+    if not any(_coin(item) for item in gained):
+        return []
+    scenes = f"{_last_told(session, campaign_id)} {told}"
+    if not _SALE.search(told) and not _SALE.search(scenes):
+        return []
+    gone = []
+    for item in pack:
+        if _coin(item) is not None:
+            continue
+        thing = _plain_name(item).split()[-1]
+        near = rf"\b{re.escape(thing)}\b[^.!?]{{0,60}}\b{_CHANGES_HANDS}\b"
+        after = rf"\b{_CHANGES_HANDS}\b[^.!?]{{0,30}}\b(?:the|your|his|her) (?:\w+ )?{re.escape(thing)}\b"
+        if (
+            len(thing) > 3
+            and re.search(
+                rf"\b{re.escape(thing)}\b[^.!?]*(?:[.!?][^.!?]*){{0,3}}\bsold\b|\bsold\b[^.!?]*(?:[.!?][^.!?]*){{0,3}}\b{re.escape(thing)}\b",
+                scenes,
+                re.I,
+            )
+            and re.search(f"{near}|{after}", scenes, re.I)
+        ):
+            gone.append(item)
+    return gone if len(gone) == 1 else []
 
 
 def _last_told(session: Session, campaign_id: int) -> str:
@@ -817,6 +864,9 @@ def _apply_inventory(
         gained = after_advances(
             session, campaign_id, gained, dm_text, done=bool(world_update.quest_completed)
         )
+        named = " ".join(lost).casefold()
+        lost = [*lost, *(item for item in _sold_in_story(session, campaign_id, gained, dm_text, pack)
+                         if _plain_name(item) not in named)]  # fmt: skip
         world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
         if paid:
             line = f"You hand over {paid}."

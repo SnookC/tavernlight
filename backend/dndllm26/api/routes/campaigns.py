@@ -358,6 +358,16 @@ def downtime(
     return spend_downtime(session, campaign_id, payload.activity, payload.days, topic=payload.topic)
 
 
+@router.get("/{campaign_id}/cuts")
+def scene_cuts(
+    campaign_id: int, session: Session = Depends(get_session)
+) -> list[dict[str, object]]:
+    """For whoever tends the game: what the model wrote and what was left of it."""
+    from dndllm26.game.cuts import cuts
+
+    return cuts(session, campaign_id)
+
+
 @router.get("/{campaign_id}/craft")
 def workbench(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
     from dndllm26.game.crafting import bench

@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.3",
+    title: "Once is enough",
+    items: [
+      "Find a rapier in a chest and then say you take it, and you have one rapier, not two.",
+      "What was sold in the story leaves your pack when you're paid for it.",
+      "How you go about it decides the check: a lie is Deception, a threat Intimidation, a song Performance, and calming a horse Animal Handling."
+    ]
+  },
+  {
     version: "1.25.2",
     title: "The whole scene",
     items: [

@@ -25,6 +25,7 @@ from dndllm26.game.combat import (
     start_encounter,
 )
 from dndllm26.game.campaigns import add_event
+from dndllm26.game.cuts import note_cut
 from dndllm26.game.play import (
     create_pending_roll,
     mark_request_failed,
@@ -330,6 +331,7 @@ async def stream_action(
                 world_update = replace(world_update, npcs=tuple(participants[:20]))
             opening_events: list[str] = []
             with Session(resources.engine) as session:
+                note_cut(session, campaign_id, "".join(parts), dm_text)
                 persist_narrative(
                     session,
                     request_id=preparation.request_id,
@@ -567,6 +569,8 @@ async def resolve_roll_stream(
                     failed=preparation.dice_roll.outcome == "failure",
                 )
             with Session(resources.engine) as session:
+                if not combat_events:
+                    note_cut(session, campaign_id, "".join(parts), dm_text)
                 persist_narrative(
                     session,
                     request_id=preparation.request_id,

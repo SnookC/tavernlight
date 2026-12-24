@@ -189,3 +189,23 @@ def test_looking_takes_eyes_and_not_fingers(move: str, skill: str | None) -> Non
 
     check = RollDecisionOutput(requires_roll=True, ability="Dexterity", skill="Sleight of Hand")
     assert what_was_tried(check, move).get("skill") == skill
+
+
+@pytest.mark.parametrize(
+    ("move", "skill"),
+    [
+        ("I lie to the guard: the captain sent me.", "Deception"),
+        ("I pretend to be the new cook.", "Deception"),
+        ("Tell me where he is, or else!", "Intimidation"),
+        ("I sing them a song about home.", "Performance"),
+        ("I calm the frightened horse with an apple.", "Animal Handling"),
+        ("I ask him nicely to let us in.", None),
+        ("I don't believe his lie. I ask again.", None),
+    ],
+)
+def test_the_way_you_say_it_is_the_check(move: str, skill: str | None) -> None:
+    from dndllm26.game.rules import what_was_tried
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    check = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion")
+    assert what_was_tried(check, move).get("skill") == skill
