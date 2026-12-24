@@ -31,8 +31,60 @@ SAVE_BONUS: dict[str, int] = {
 }  # fmt: skip
 
 
-def foe_save_bonus(foe: Combatant) -> int:
-    return SAVE_BONUS.get(_key(foe), 1)
+ABILITIES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
+# Saving throws from each monster's stat block (SRD 5.1): Str, Dex, Con, Int, Wis, Cha.
+FOE_SAVES: dict[str, tuple[int, int, int, int, int, int]] = {
+    "adult_dragon": (8, 6, 13, 3, 7, 11), "young_dragon": (6, 4, 9, 2, 4, 8),
+    "young_white_dragon": (4, 3, 8, -2, 3, 4), "young_blue_dragon": (5, 4, 8, 2, 5, 7),
+    "young_green_dragon": (4, 4, 6, 3, 4, 5), "young_black_dragon": (4, 5, 6, 1, 3, 5),
+    "bandit": (0, 1, 1, 0, 0, 0), "bandit_captain": (4, 5, 2, 2, 2, 2),
+    "basilisk": (3, -1, 2, -4, -1, -2), "boar": (1, 0, 1, -4, -1, -3),
+    "brown_bear": (4, 0, 3, -4, 1, -2), "bugbear": (2, 2, 1, -1, 0, -1),
+    "cultist": (0, 1, 0, 0, 0, 0), "dire_wolf": (3, 2, 2, -4, 1, -2),
+    "ettin": (5, -1, 3, -2, 0, -1), "fire_giant": (7, 3, 10, 0, 2, 5),
+    "gargoyle": (2, 0, 3, -2, 0, -2), "gelatinous_cube": (2, -4, 5, -5, -2, -5),
+    "ghoul": (1, 2, 0, -2, 0, -2), "giant_rat": (-2, 2, 0, -4, 0, -3),
+    "giant_scorpion": (2, 1, 2, -5, -1, -4), "giant_spider": (2, 3, 1, -4, 0, -3),
+    "gnoll": (2, 1, 0, -2, 0, -2), "goblin": (-1, 2, 0, 0, -1, -1),
+    "guard": (1, 1, 1, 0, 0, 0), "harpy": (1, 1, 1, -2, 0, 1),
+    "hell_hound": (3, 1, 2, -2, 1, -2), "hill_giant": (5, -1, 4, -3, -1, -2),
+    "hobgoblin": (1, 1, 1, 0, 0, -1), "kobold": (-2, 2, -1, -1, -2, -1),
+    "lizardfolk": (2, 0, 1, -2, 1, -2), "mage": (-1, 2, 0, 6, 4, 0),
+    "manticore": (3, 3, 3, -2, 1, -1), "mimic": (3, 1, 2, -3, 1, -1),
+    "minotaur": (4, 0, 3, -2, 3, -1), "ogre": (4, -1, 3, -3, -2, -2),
+    "orc": (3, 1, 3, -2, 0, 0), "owlbear": (5, 1, 3, -4, 1, -2),
+    "priest": (0, 0, 1, 1, 5, 3), "shadow": (-2, 2, 1, -2, 0, -1),
+    "skeleton": (0, 2, 2, -2, -1, -3), "specter": (-5, 2, 0, 0, 0, 0),
+    "thug": (2, 0, 2, 0, 0, 0), "troll": (4, 1, 5, -2, -1, -2),
+    "vampire_spawn": (3, 6, 3, 0, 3, 1), "veteran": (3, 1, 2, 0, 0, 0),
+    "werewolf": (2, 1, 2, 0, 0, 0), "wight": (2, 2, 3, 0, 1, 2),
+    "wolf": (1, 2, 1, -4, 1, -2), "wyvern": (4, 0, 3, -3, 1, -2),
+    "zombie": (1, -2, 3, -4, 0, -3),
+}  # fmt: skip
+# The save each spell or effect calls for.
+SPELL_SAVE_ABILITY: dict[str, str] = {
+    **{key: "dexterity" for key in (
+        "fireball", "burning_hands", "lightning_bolt", "ice_storm", "call_lightning",
+        "chain_lightning", "fire_storm", "meteor_swarm", "breath_weapon", "guardian_of_faith",
+        "sacred_flame", "web", "cunning_trip",
+    )},
+    **{key: "constitution" for key in (
+        "thunderwave", "shatter", "cone_of_cold", "sunbeam", "circle_of_death", "moonbeam",
+        "finger_of_death", "cunning_poison", "stunning_strike", "topple",
+    )},
+    **{key: "wisdom" for key in (
+        "spirit_guardians", "vicious_mockery", "hold_person", "hypnotic_pattern", "turn_undead",
+    )},
+}  # fmt: skip
+
+
+def foe_save_bonus(foe: Combatant, ability: str | None = None) -> int:
+    """The foe's saving-throw bonus: from its stat block for that ability when given, else a
+    rough overall figure."""
+    key = _key(foe)
+    if ability in ABILITIES and key in FOE_SAVES:
+        return FOE_SAVES[key][ABILITIES.index(ability)]
+    return SAVE_BONUS.get(key, 1)
 
 
 MAX_STRIKES = 2
@@ -80,8 +132,9 @@ def spell_save_targets(
     events: list[str],
     *,
     dice: RandomSource | None = None,
+    ability: str | None = None,
 ) -> list[Combatant]:
-    """Each foe saves (d20+1 against the caster's DC). Returns the ones the spell takes hold of."""
+    """Each foe saves against the caster's DC. Returns the ones the spell takes hold of."""
     caught: list[Combatant] = []
     for item in targets:
         if item is None:
@@ -89,7 +142,10 @@ def spell_save_targets(
         if item.side != "enemy":
             caught.append(item)
             continue
-        if roll_formula("1d20", random_source=dice).total + foe_save_bonus(item) >= save_dc:
+        if (
+            roll_formula("1d20", random_source=dice).total + foe_save_bonus(item, ability)
+            >= save_dc
+        ):
             events.append(f"{item.name} shakes off {label}.")
         elif not legendary_resistance(item, events):
             caught.append(item)
@@ -116,8 +172,10 @@ def legendary_strikes(enemies: Sequence[Combatant], party: Sequence[Combatant]) 
     return max(0, min(MAX_STRIKES, len(heroes) - 1))
 
 
-def _foe_save_roll(foe: Combatant, dice: RandomSource | None = None) -> int:
-    return roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe)
+def _foe_save_roll(
+    foe: Combatant, dice: RandomSource | None = None, ability: str | None = None
+) -> int:
+    return roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe, ability)
 
 
 def foes_saving_for_half(
@@ -127,6 +185,7 @@ def foes_saving_for_half(
     events: list[str],
     *,
     dice: RandomSource | None = None,
+    ability: str | None = None,
 ) -> set[int]:
     """Foes save against a damage spell; those who make it take half. Returns their ids. A
     great foe that fails may spend a Legendary Resistance to make it anyway."""
@@ -134,7 +193,7 @@ def foes_saving_for_half(
     for item in targets:
         if item.side != "enemy" or item.id is None:
             continue
-        if _foe_save_roll(item, dice) >= save_dc or legendary_resistance(item, events):
+        if _foe_save_roll(item, dice, ability) >= save_dc or legendary_resistance(item, events):
             saved.add(item.id)
             events.append(f"{item.name} weathers the worst of {label} and takes half.")
     return saved

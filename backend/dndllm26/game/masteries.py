@@ -135,7 +135,10 @@ def mastery_on_hit(
             f"{actor.name} has {target.name}'s measure: advantage on the next attack (Vex)."
         )
     elif mastery == "topple" and not target.defeated:
-        if roll_formula("1d20", random_source=dice).total + foe_save_bonus(target) >= save_dc:
+        if (
+            roll_formula("1d20", random_source=dice).total + foe_save_bonus(target, "constitution")
+            >= save_dc
+        ):
             events.append(f"{target.name} keeps its feet.")
         elif not legendary_resistance(target, events):
             _add(target, "prone")

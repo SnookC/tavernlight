@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.98.3",
+    title: "Monsters save like their stat blocks",
+    items: [
+      "Every monster now saves with the ability the effect tests, using its stat-block numbers. A zombie shrugs off a Constitution save (+3) but stumbles on a Dexterity one (−2). A mage resists Hold Person far better than an ogre, and an adult red dragon laughs off Cone of Cold (+13). Before, each monster had one rough bonus for every kind of save.",
+      "This covers spells (Fireball, Hold Person, Spirit Guardians and the rest), Turn Undead, a monk's Stunning Strike, the Topple mastery, Cunning Strike, and breaking free of a grapple or Hold Person."
+    ]
+  },
+  {
     version: "0.98.2",
     title: "Lodging by the book",
     items: [

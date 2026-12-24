@@ -79,6 +79,7 @@ from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
 from dndllm26.game.wondrous import WAND_PREFIX, spend_charge, wand_action, wands_in_pack
 from dndllm26.game.bosses import (
+    SPELL_SAVE_ABILITY,
     foes_saving_for_half,
     DISABLED as BOSS_DISABLED,
     foe_save_bonus,
@@ -1631,7 +1632,11 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if definition.get("save"):
                 # Each foe may shake it off: d20+1 against the caster's spell save DC.
                 targets = spell_save_targets(
-                    targets, actor.save_dc, str(definition["label"]), events
+                    targets,
+                    actor.save_dc,
+                    str(definition["label"]),
+                    events,
+                    ability=SPELL_SAVE_ABILITY.get(action_id),
                 )
                 if action_id == "hypnotic_pattern" and targets:
                     events.append(
@@ -1690,6 +1695,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 actor.save_dc,
                 str(definition["label"]),
                 events,
+                ability=SPELL_SAVE_ABILITY.get(action_id),
             )
             if action_id in HALF_ON_SAVE
             else set()
@@ -1702,7 +1708,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 if (
                     item is not None
                     and item.side == "enemy"
-                    and _foe_save_roll(item) >= actor.save_dc
+                    and _foe_save_roll(item, ability=SPELL_SAVE_ABILITY.get(action_id))
+                    >= actor.save_dc
                 ):
                     missed.add(item.id)
                     events.append(SAVE_NEGATE_LINES[action_id].format(foe=item.name))
@@ -2637,7 +2644,13 @@ def companion_tactics(
             caught = foes if definition.get("kind") == "area_damage" else foes[:1]
             events.append(f"{actor.name} casts {definition['label']} for {damage} damage.")
             halved = (
-                foes_saving_for_half(caught, actor.save_dc, str(definition["label"]), events)
+                foes_saving_for_half(
+                    caught,
+                    actor.save_dc,
+                    str(definition["label"]),
+                    events,
+                    ability=SPELL_SAVE_ABILITY.get(spell),
+                )
                 if spell in HALF_ON_SAVE
                 else set()
             )
@@ -3007,7 +3020,7 @@ def turn_undead(
     for foe in combatants:
         if foe.side != "enemy" or foe.defeated or enemy_key(foe) not in UNDEAD:
             continue
-        if roll_formula("1d20", random_source=dice).total >= dc:
+        if roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe, "wisdom") >= dc:
             events.append(f"{foe.name} resists the holy power.")
             continue
         turned += 1
@@ -3275,7 +3288,10 @@ def stunning_strike(
     if level < 5 or target.defeated:
         return False
     dc = 8 + proficiency_bonus(level) + ability_modifier(wisdom)
-    if roll_formula("1d20", random_source=dice).total + foe_save_bonus(target) + 1 >= dc:
+    if (
+        roll_formula("1d20", random_source=dice).total + foe_save_bonus(target, "constitution")
+        >= dc
+    ):
         return False
     if legendary_resistance(target, events):
         return False
@@ -3508,7 +3524,9 @@ def grapple_turn(
     if holder is None:
         release()
         return None
-    pull = roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe)
+    pull = roll_formula("1d20", random_source=dice).total + max(
+        foe_save_bonus(foe, "strength"), foe_save_bonus(foe, "dexterity")
+    )
     if pull >= int(resources.get("grapple_dc", 10)):
         release()
         events.append(f"{foe.name} breaks free of {holder.name}'s grip.")
@@ -3524,7 +3542,7 @@ def held_turn(foe: Combatant, events: list[str], *, dice: RandomSource | None = 
         return False
     events.append(f"{foe.name} is held fast and can't act.")
     dc = int(_resources_of(foe).get("held_dc", HOLD_DC))
-    if roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe) >= dc:
+    if roll_formula("1d20", random_source=dice).total + foe_save_bonus(foe, "wisdom") >= dc:
         _remove_condition(foe, "paralyzed")
         events.append(f"{foe.name} breaks free of the spell.")
     return True
@@ -4735,13 +4753,15 @@ def carries_poisoners_kit(character: Character | None) -> bool:
     return any("poisoner" in str(item).casefold() for item in pack)
 
 
-def _cunning_save(session: Session, actor: Combatant, target: Combatant) -> bool:
+def _cunning_save(
+    session: Session, actor: Combatant, target: Combatant, ability: str = "dexterity"
+) -> bool:
     """The foe's save against the rogue's Cunning Strike (DC 8 + Dex + proficiency)."""
     from dndllm26.game.bosses import foe_save_bonus
 
     level = _character_level(session, actor)
     dc = 8 + actor.dexterity_modifier + proficiency_bonus(level)
-    return roll_formula("1d20").total + foe_save_bonus(target) >= dc
+    return roll_formula("1d20").total + foe_save_bonus(target, ability) >= dc
 
 
 def cunning_strike(
@@ -4759,7 +4779,7 @@ def cunning_strike(
     if action_id == "cunning_poison" and not target.defeated:
         if "poisoned" in _conditions(target):
             pass
-        elif _cunning_save(session, actor, target):
+        elif _cunning_save(session, actor, target, "constitution"):
             events.append(f"{target.name} shrugs off the poison.")
         else:
             _add_condition(target, "poisoned")
