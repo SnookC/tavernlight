@@ -263,6 +263,7 @@ from dndllm26.game.spell_states import (
     strike,
 )
 from dndllm26.game.spell_states import drop_state as _remove_condition
+from dndllm26.game.story_magic import has_light, into_the_fight, sees_by_magic
 from dndllm26.game.spells import HAND_SPELLS, LASTING_STATES, SPELLS, again_action, is_bonus
 from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
 from dndllm26.game.scrolls import can_read, scroll_action, scrolls_in_pack
@@ -1381,6 +1382,9 @@ def start_encounter(
         if ambush and opening_events is not None:
             opening_events.append(ambush)
     _set_the_pace(session, encounter, opening_events)
+    held = into_the_fight(session, campaign_id, _combatants(session, encounter.id))
+    if held and opening_events is not None:
+        opening_events.extend(held)
     encounter.turn_index = 0
     session.add(encounter)
     resolved_opening = run_opening_turns(session, encounter)
@@ -2759,8 +2763,10 @@ def _dark_and_unlit(session: Session, campaign_id: int, party: Sequence[Characte
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     _day, time_of_day = current_time(session, campaign_id)
-    return is_dark(state.current_location if state else "", time_of_day) and not party_has_light(
-        json.loads(character.inventory_json or "[]") for character in party
+    return (
+        is_dark(state.current_location if state else "", time_of_day)
+        and not party_has_light(json.loads(character.inventory_json or "[]") for character in party)
+        and not has_light(session, campaign_id)
     )
 
 
@@ -3924,6 +3930,9 @@ def _mark_darkness(session: Session, campaign_id: int, encounter: Encounter) -> 
     characters = [session.get(Character, item.character_id) for item in party if item.character_id]
     if party_has_light(json.loads(c.inventory_json or "[]") for c in characters if c):
         return
+    if has_light(session, campaign_id):
+        return
+    gifted = sees_by_magic(session, campaign_id)
     blind = []
     for item in party:
         character = session.get(Character, item.character_id) if item.character_id else None
@@ -3931,6 +3940,7 @@ def _mark_darkness(session: Session, campaign_id: int, encounter: Encounter) -> 
 
         if (
             character
+            and character.id not in gifted
             and not sees_in_dark(character.ancestry)
             and not sees_in_dark_with(character)
             and not sees_by_path(character)

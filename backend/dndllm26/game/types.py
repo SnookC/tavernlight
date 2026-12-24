@@ -63,6 +63,8 @@ class WorldSnapshot:
     rumours: tuple[str, ...] = ()
     retell_note: str = ""
     treasure_ideas: tuple[str, ...] = ()
+    magic_at_work: tuple[str, ...] = ()
+    just_cast: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +120,7 @@ class PendingRollSnapshot:
     status: str
     helped_by: str = ""
     hindered_by: str = ""
+    boosts: tuple[str, ...] = ()  # "Guidance: +1d4"
 
 
 @dataclass(frozen=True, slots=True)

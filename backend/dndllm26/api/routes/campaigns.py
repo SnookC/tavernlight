@@ -24,7 +24,9 @@ from dndllm26.api.schemas import (
     NotesRequest,
     PlotPullRequest,
     HealRequest,
+    CastRequest,
     ClassActRequest,
+    LetGoRequest,
     PathChoiceRequest,
     SubclassRequest,
     FeatRequest,
@@ -427,6 +429,37 @@ def path_choice(
     return {
         "character_id": character.id, "path": path_card(character), "class": class_card(character),
     }  # fmt: skip
+
+
+@router.post("/{campaign_id}/characters/{character_id}/cast")
+def cast_in_story(
+    campaign_id: int,
+    character_id: int,
+    payload: CastRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """Cast a spell the game carries out itself, between fights."""
+    from dndllm26.game.story_magic import cast_now
+
+    note = cast_now(
+        session, campaign_id, character_id, payload.spell, target_id=payload.target_id,
+        ritual=payload.ritual, slot_level=payload.slot_level, choice=payload.choice,
+    )  # fmt: skip
+    return {"note": note}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/let-go")
+def end_spell(
+    campaign_id: int,
+    character_id: int,
+    payload: LetGoRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, bool]:
+    """End one of a caster's lasting spells early."""
+    from dndllm26.game.story_magic import let_go
+
+    let_go(session, campaign_id, character_id, payload.spell)
+    return {"ended": True}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/class-act")

@@ -197,6 +197,20 @@ class PathChoiceRequest(BaseModel):
     picks: list[str] = Field(max_length=20)
 
 
+class CastRequest(BaseModel):
+    """A spell cast between fights, from the Magic list."""
+
+    spell: str = Field(min_length=1, max_length=40)
+    target_id: int | None = None
+    ritual: bool = False
+    slot_level: int | None = Field(default=None, ge=1, le=9)
+    choice: str = Field(default="", max_length=20)
+
+
+class LetGoRequest(BaseModel):
+    spell: str = Field(min_length=1, max_length=40)
+
+
 class ClassActRequest(BaseModel):
     """A trade of a class's resources between fights: a slot into sorcery points."""
 
@@ -402,6 +416,7 @@ class PendingRollOut(BaseModel):
     status: Literal["pending", "resolving", "resolved", "cancelled", "failed"]
     helped_by: str = ""
     hindered_by: str = ""
+    boosts: list[str] = []
 
 
 class DiceRollOut(BaseModel):
@@ -495,6 +510,8 @@ class CampaignDetailOut(BaseModel):
     feat_choices: dict[str, dict[str, object]] = {}
     paths: dict[str, dict[str, object]] = {}
     classes: dict[str, dict[str, object]] = {}
+    story_magic: dict[str, list[dict[str, object]]] = {}
+    magic_at_work: list[dict[str, str]] = []
     spellcasting: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

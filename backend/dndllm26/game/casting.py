@@ -111,7 +111,7 @@ def answered_prayers(character: Character) -> list[str]:
     most = 9 if character.level >= 20 else 5
     return [
         key for key in class_list("Cleric")
-        if 0 < SPELLS[key].level <= most and not SPELLS[key].reaction
+        if key in SPELLS and 0 < SPELLS[key].level <= most and not SPELLS[key].reaction
     ]  # fmt: skip
 
 
@@ -393,7 +393,7 @@ def best_cantrip(character: Character) -> str | None:
     from dndllm26.game.spell_lists import cantrips
 
     _attack, _dc, mod = spell_numbers(character)
-    known = [key for key in cantrips(character) if SPELLS[key].far]
+    known = [key for key in cantrips(character) if key in SPELLS and SPELLS[key].far]
     if not known:
         return None
     best = max(known, key=lambda key: _worth(key, character.level, mod, 1))

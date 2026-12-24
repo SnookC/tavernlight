@@ -100,7 +100,10 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Spells",
     points: [
-      "There are 175 spells. A caster has a set number ready, and the Party sheet's Spells list shows them. Tick another and it takes an open place, or pushes out one the game had filled in for you.",
+      "Outside a fight, the Magic button (beside Journal) lists the spells your party can cast there: Knock, Detect Magic, Speak with Animals, Fly and about a hundred more. Some happen at once, like Aid or Goodberry. The rest go into your next move, for you to say what they're for. Typing \"I cast Knock on the gate\" works too.",
+      "The GM is told exactly what each spell does, and any save is rolled in the open. A ritual takes no spell slot, only ten minutes. Lasting spells show in the Magic window until their time is up, and a caster can hold one concentration spell at a time.",
+      "Magic helps by itself where the rules say so: Guidance adds 1d4 to a check, Enhance Ability gives advantage, Pass without Trace adds 10 to Stealth, a charm wins people over, and Feather Fall catches whoever falls.",
+      "There are about 275 spells. A caster has a set number ready, and the Party sheet's Spells list shows them. Tick another and it takes an open place, or pushes out one the game had filled in for you.",
       "Clerics, druids and wizards choose afresh after each long rest. Paladins and rangers swap one spell then. Bards, sorcerers and warlocks swap one with each new level.",
       "Wizards prepare from their spellbook: six spells, two more with each level, and any they copy from scrolls (50 gp for each spell level, and an Arcana check).",
       "In a fight, spells have a part of their own with a tab for each level. A Cast at picker casts one from a higher slot, which makes it stronger. You can spend one slot a turn.",

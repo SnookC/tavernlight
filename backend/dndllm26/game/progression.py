@@ -106,6 +106,14 @@ SAFE_PLACES = (
 
 
 def _safe_to_rest(session: Session, campaign_id: int) -> bool:
+    """Whether a long rest here goes undisturbed: under a roof, or inside a Tiny Hut."""
+    from dndllm26.game.story_magic import working
+
+    return sheltered(session, campaign_id) or working(session, campaign_id, "tiny_hut")
+
+
+def sheltered(session: Session, campaign_id: int) -> bool:
+    """Somewhere civilised: a safe place by its name, or with a room taken for the night."""
     import re
 
     from dndllm26.db.models import WorldState
@@ -120,7 +128,7 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
 
 
 WATCH_DC = 13
-_RATION = re.compile(r"\brations?\b")
+_RATION = re.compile(r"\brations?\b|\bgoodberr(?:y|ies)\b")
 # Out where no one sells a meal. Streets, markets and gates are not on it: food can be bought there.
 WILD_PLACES = (
     "forest", "wood", "woods", "wild", "wilds", "wilderness", "road", "trail", "path", "pass",
@@ -133,11 +141,12 @@ WILD_PLACES = (
 
 
 def in_the_wild(session: Session, campaign_id: int) -> bool:
+    """Out where nobody sells a meal, whatever shelter the party has made for itself."""
     from dndllm26.db.models import WorldState
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     place = (state.current_location if state else "").casefold()
-    return not _safe_to_rest(session, campaign_id) and any(
+    return not sheltered(session, campaign_id) and any(
         re.search(rf"\b{word}\b", place) for word in WILD_PLACES
     )
 
@@ -224,6 +233,10 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
     ]
     if not awake:
         return ""
+    from dndllm26.game.story_magic import working
+
+    if working(session, campaign_id, "alarm"):
+        return "The Alarm wakes everyone at once: the party is up and ready."
     watcher = max(awake, key=_perception)
     natural = roll_formula("1d20", random_source=dice).rolls[0]
     bonus = _perception(watcher)
@@ -318,7 +331,10 @@ def rest_party(
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     events: list[str] = []
     hungry: set[str] = set()
-    if kind == "long" and not downtime and in_the_wild(session, campaign_id):
+    from dndllm26.game.story_magic import eaten_at_rest, give_back, working
+
+    fed = working(session, campaign_id, "create_food_and_water", "heroes_feast")
+    if kind == "long" and not downtime and in_the_wild(session, campaign_id) and not fed:
         hungry, meal = _feed_party(list(characters))
         events.extend(meal)
     bard_singer = next(
@@ -330,6 +346,9 @@ def rest_party(
         "",
     )
     for character in characters:
+        if kind == "long":
+            give_back(character)
+            eaten_at_rest(character)
         resources = normalise_resources(
             character.character_class, character.level, json.loads(character.resources_json)
         )

@@ -63,6 +63,13 @@ def _momentum(decision: RollDecisionOutput, context: CampaignContext) -> bool:
     return same_ability and same_skill
 
 
+def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> bool:
+    """A spell that's ready simply works: no Arcana check to cast it."""
+    return bool(context.world.just_cast) and (decision.skill or "").casefold() in {
+        "", "arcana", "nature", "religion", "spellcasting",
+    }  # fmt: skip
+
+
 async def decide_roll(
     models: ModelService,
     context: CampaignContext,
@@ -84,6 +91,8 @@ async def decide_roll(
         decision = fallback
     normalised = normalise_roll_decision(decision, action=action)
     if normalised.requires_roll and _momentum(normalised, context):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _just_casting(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if style.is_true():
         normalised = _apply_true_gm(normalised, context)

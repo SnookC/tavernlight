@@ -6,13 +6,14 @@ Fights spend slots in the combat engine; this covers everything else.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.catalog import CLASSES, COMBAT_ACTIONS, normalise_resources
-from dndllm26.game.spell_lists import spells_of
-from dndllm26.game.spells import SPELLS
+from dndllm26.game.spell_lists import magic_known
+from dndllm26.game.story_spells import EVERY_SPELL as SPELLS
 
 _ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
 
@@ -23,7 +24,7 @@ def _ordinal(level: int) -> str:
 
 def known_spells(character: Character) -> list[tuple[str, int]]:
     """(name, level) for each spell the character has ready; cantrips are level 0."""
-    return [(SPELLS[key].name, SPELLS[key].level) for key in spells_of(character)]
+    return [(SPELLS[key].name, SPELLS[key].level) for key in magic_known(character)]
 
 
 def _resources(character: Character) -> dict:
@@ -53,8 +54,12 @@ def _resources_max(character: Character) -> dict[str, int]:
     return spell_slots(character.character_class, character.level)
 
 
-def spend_spells(session: Session, campaign_id: int, cast: tuple[str, ...]) -> None:
-    """Spend a slot for each leveled spell the story says was cast; cantrips are free."""
+def spend_spells(
+    session: Session, campaign_id: int, cast: tuple[str, ...], paid: Sequence[str] = ()
+) -> None:  # fmt: skip
+    """Spend a slot for each leveled spell the story says was cast; cantrips are free, and so is
+    whatever the game has already taken the price of (`paid`)."""
+    settled = {SPELLS[key].name.casefold() for key in paid if key in SPELLS}
     party = list(
         session.exec(
             select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
@@ -66,6 +71,8 @@ def spend_spells(session: Session, campaign_id: int, cast: tuple[str, ...]) -> N
             who, spell = "", who
         spell = " ".join(spell.split()).strip(" .").casefold()
         who = " ".join(who.split()).casefold()
+        if spell in settled:
+            continue
         casters = [
             character
             for character in party

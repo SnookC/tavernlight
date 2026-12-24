@@ -17,7 +17,7 @@ from dndllm26.game.path_fights import Scene, foe_saves, pay, up
 from dndllm26.game.path_pools import left, spend
 from dndllm26.game.scores import modifier
 from dndllm26.game.spell_states import add_state, drop_state, hold, holds, key_of, sheet_of, write
-from dndllm26.game.spells import SPELLS
+from dndllm26.game.story_spells import EVERY_SPELL
 from dndllm26.game.subclasses import subclass_of
 
 if TYPE_CHECKING:
@@ -190,7 +190,7 @@ def freely(
     """How this spell can be cast without a slot: (pool, how much, what the button says)."""
     from dndllm26.game.spell_lists import always_ready
 
-    path, spell = subclass_of(character.resources_json), SPELLS[key]
+    path, spell = subclass_of(character.resources_json), EVERY_SPELL[key]
     if found := _class_gift(character, sheet, key):
         return found
     if path == "stars" and key == "guiding_bolt" and (more := left(sheet, character, "star_map")):
@@ -200,6 +200,14 @@ def freely(
         if key in always_ready(character) and points >= spell.level:
             return "sorcery", spell.level, f"{spell.level} sorcery points · {points} left"
     return None
+
+
+# Spells an Invocation lets a warlock cast as often as they like.
+AT_WILL = {
+    "disguise_self": "mask_of_many_faces", "silent_image": "misty_visions",
+    "jump": "otherworldly_leap", "levitate": "ascendant_step",
+    "speak_with_dead": "whispers_of_the_grave", "arcane_eye": "visions_of_distant_realms",
+}  # fmt: skip
 
 
 def _class_gift(
@@ -212,9 +220,12 @@ def _class_gift(
         return "smite", 1, "Free once a day"
     if klass == "Ranger" and key == "hunters_mark" and (more := left(sheet, character, "favored")):
         return "favored", 1, f"Free (Favored Enemy) · {more} left"
+    if klass == "Warlock" and key == "contact_other_plane" and left(sheet, character, "patron"):
+        return "patron", 1, "Free once a day (Contact Patron)"
     if klass == "Warlock" and (
         (key == "mage_armor" and picked(character, "armor_of_shadows"))
         or (key == "false_life" and picked(character, "fiendish_vigor"))
+        or (AT_WILL.get(key) and picked(character, AT_WILL[key]))
     ):
         return "", 0, "As often as you like"
     if klass == "Wizard":

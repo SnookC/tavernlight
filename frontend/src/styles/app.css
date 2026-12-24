@@ -2657,3 +2657,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .class-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .class-acts .secondary { min-height: 34px; text-align: left; }
 .class-acts small { opacity: 0.8; }
+.magic-dialog .magic-list li { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.magic-list small { color: var(--muted); }
+.magic-text { display: block; margin-top: 2px; line-height: 1.4; }
+.magic-buttons { display: grid; gap: 4px; min-width: 7.5rem; }
+.magic-buttons .secondary { min-height: 34px; padding: 4px 10px; justify-content: center; flex-wrap: wrap; }
+.magic-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.magic-choices label { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.magic-dialog .magic-choices select { width: auto; }
+.magic-at-work { list-style: none; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; display: grid; gap: 4px; }
+.magic-at-work li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.magic-at-work small { color: var(--muted); }
+.magic-count { margin-left: 6px; border-radius: 999px; padding: 0 6px; background: var(--gold); color: var(--crust); font-size: .75rem; }
+@media (max-width: 560px) {
+  .magic-dialog .market-list.magic-list li { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .magic-buttons { grid-auto-flow: column; grid-auto-columns: 1fr; }
+}

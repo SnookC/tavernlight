@@ -76,11 +76,16 @@ function readFacts(raw: string | undefined): string[] {
   }
 }
 import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
+import { MagicDialog, type CastRequest, type Caster } from "./MagicDialog";
 import { MarketDialog, type MarketView } from "./MarketDialog";
 import { FightTips } from "./FightTips";
 
 const LOOK_FOR_A_SHOP = "I look for a shop or a trader.";
 
+export type MagicHandlers = {
+  cast: (casterId: number, request: CastRequest) => Promise<string>;
+  letGo: (casterId: number, spell: string) => Promise<void>;
+};
 export type MarketHandlers = {
   load: () => Promise<MarketView>;
   buy: (heroId: number, item: string, quantity: number) => Promise<string>;
@@ -115,6 +120,7 @@ export function PlayScreen({
   onRest,
   onDowntime,
   market,
+  magic,
   onSetPlotPull,
   onSpendAbilityIncrease,
   onDownloadSheet,
@@ -186,6 +192,7 @@ export function PlayScreen({
   onSetPlotPull?: (pull: PlotPull) => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   market?: MarketHandlers;
+  magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
   onLoadHealing?: () => Promise<HealOption[]>;
@@ -245,6 +252,9 @@ export function PlayScreen({
   const [setAsideRollId, setSetAsideRollId] = useState<number | null>(null);
   const [night, setNight] = useState<NightTally | null>(null);
   const [shoppingHere, setShoppingHere] = useState(false);
+  const [castingHere, setCastingHere] = useState(false);
+  const casters: Caster[] = (detail?.characters ?? []).filter((character) => (detail?.story_magic?.[String(character.id)]?.length ?? 0) > 0)
+    .map((character) => ({ id: character.id, name: character.name, hero: character.role === "protagonist", spells: detail!.story_magic![String(character.id)]! }));
   useAmbience({
     weather: detail?.clock?.weather ?? "",
     location: detail?.world_state.current_location ?? "",
@@ -307,9 +317,14 @@ export function PlayScreen({
       <CampaignHeader detail={detail} onOpenParty={onOpenParty} onOpenJournal={onOpenJournal}
         onCallItANight={onCallItANight && !activeEncounter && !state.streaming && !state.pendingRoll && mutationPending === null
           ? async () => { const tally = await onCallItANight(); if (tally) setNight(tally); } : undefined}
+        onOpenMagic={magic && casters.length > 0 && !activeEncounter && !state.streaming && !state.pendingRoll
+          ? () => setCastingHere(true) : undefined}
         onOpenMarket={market && detail.shop && !activeEncounter && !state.streaming && !state.pendingRoll
           ? () => setShoppingHere(true) : undefined} />
       {night && <NightDialog tally={night} onClose={() => setNight(null)} />}
+      {castingHere && magic && !activeEncounter && <MagicDialog casters={casters} atWork={detail.magic_at_work ?? []}
+        friends={detail.characters.map(({ id, name }) => ({ id, name }))} onCast={magic.cast} onLetGo={magic.letGo}
+        onSay={(move) => { setCastingHere(false); onSetAction(move); window.setTimeout(() => actionInput.current?.focus(), 0); }} onClose={() => setCastingHere(false)} />}
       {shoppingHere && market && <MarketDialog load={market.load} onBuy={market.buy} onSell={market.sell}
         onClose={() => { setShoppingHere(false); void market.done(); }} />}
       <GameHud
@@ -536,12 +551,13 @@ function OperationError({
   );
 }
 
-function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket }: {
+function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket, onOpenMagic }: {
   detail: CampaignDetail;
   onOpenParty: () => void;
   onOpenJournal: () => void;
   onCallItANight?: () => void;
   onOpenMarket?: () => void;
+  onOpenMagic?: () => void;
 }) {
   return (
     <header className="campaign-header">
@@ -554,6 +570,8 @@ function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight, on
         <span>{detail.campaign.tone}</span>
         <button type="button" className="secondary in-bottom-nav" onClick={onOpenParty}><Users size={16} /> Party</button>
         <button type="button" className="secondary in-bottom-nav" onClick={onOpenJournal}><BookOpen size={16} /> Journal</button>
+        {onOpenMagic && <button type="button" className="secondary" onClick={onOpenMagic}
+          title="Cast a spell outside a fight"><Sparkles size={16} /> Magic{(detail.magic_at_work?.length ?? 0) > 0 && <span className="magic-count" aria-label={`, ${detail.magic_at_work!.length} at work`}>{detail.magic_at_work!.length}</span>}</button>}
         {onOpenMarket && <button type="button" className="secondary" onClick={onOpenMarket}
           title={`${detail.shop?.name ?? "The market"}: buy and sell at book prices`}><Store size={16} /> {detail.shop?.label ?? "Market"}</button>}
         {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}
@@ -808,6 +826,7 @@ function RollPrompt({
           </strong>
           <p>{pendingRoll.reason}</p>
           {(helpedBy || hinderedBy) && <p className={hindered ? "hindered-note" : "helped-note"}>{edgeNote(helpedBy, hinderedBy)}</p>}
+          {(pendingRoll.boosts ?? []).length > 0 && <p className="helped-note">{pendingRoll.boosts!.join(", ")}</p>}
           {pendingRoll.narration && !pendingRoll.reason.toLowerCase().includes(pendingRoll.narration.toLowerCase()) && <small>{pendingRoll.narration}</small>}
         </div>
         <div className="roll-target" aria-label="Roll target">

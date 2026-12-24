@@ -24,6 +24,7 @@ from dndllm26.game.class_fights import mighty
 from dndllm26.game.portents import use_portent
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
+from dndllm26.game.story_magic import least_on, party_stealth
 from dndllm26.game.harm import apply_harm
 from dndllm26.game.clock import advance_clock, current_time
 from dndllm26.game.recruits import apply_recruits
@@ -206,7 +207,7 @@ def _group_check(
     from dndllm26.game.armor import stealth_hindrance
 
     for companion in companions:
-        bonus = skill_bonus(companion, "Stealth")
+        bonus = skill_bonus(companion, "Stealth") + party_stealth(session, campaign_id)
         natural = roll_formula("1d20", random_source=dice).total
         noisy = stealth_hindrance(companion, "Stealth")
         if noisy:
@@ -354,6 +355,25 @@ def prepare_action(
                 Turn(campaign_id=campaign_id, speaker="System", content=check_note(roll, trouble))
             )
             context = replace(context, world=replace(context.world, trouble=trouble))
+        from dndllm26.game.combat import active_encounter
+        from dndllm26.game.story_magic import cast_in_words, magic_lines
+
+        if active_encounter(session, campaign_id) is None and (
+            told := cast_in_words(session, campaign_id, request.id, action)
+        ):
+            context = replace(
+                build_campaign_context(
+                    session, campaign_id, turn_limit=prompt_history_limit,
+                    exclude_turn_id=player_turn.id,
+                ),
+            )  # fmt: skip
+            context = replace(
+                context,
+                world=replace(
+                    context.world, just_cast=told, magic_at_work=magic_lines(session, campaign_id),
+                    trouble=bool(is_travel(action) and trouble),
+                ),
+            )  # fmt: skip
         request.player_turn_id = player_turn.id
         request.updated_at = now_utc()
         session.add(request)
@@ -492,6 +512,18 @@ def create_pending_roll(
         from dndllm26.game.armor import stealth_hindrance
 
         hindrance = stealth_hindrance(protagonist, decision.skill)
+    boosts: dict[str, str] = {}
+    if protagonist and not saving:
+        from dndllm26.game.story_magic import help_on_check
+
+        magic = help_on_check(
+            session, request.campaign_id, protagonist, ability_name, skill_name,
+            request.action_text,
+        )  # fmt: skip
+        helper, boosts = helper or magic.edge or None, magic.dice
+        if magic.flat:
+            modifier += magic.flat
+            formula = f"1d20{modifier:+d}" if modifier else "1d20"
     pending = PendingRoll(
         campaign_id=request.campaign_id,
         action_request_id=request.id,
@@ -507,6 +539,7 @@ def create_pending_roll(
             {
                 **({"helped_by": helper} if helper else {}),
                 **({"hindered_by": str(hindrance).casefold()} if hindrance else {}),
+                **({"bonus_dice": boosts} if boosts else {}),
             }
         ),
     )
@@ -847,7 +880,15 @@ def persist_narrative(
     from dndllm26.game.combat import active_encounter
 
     if active_encounter(session, request.campaign_id) is None:  # fights spend their own slots
-        spend_spells(session, request.campaign_id, world_update.spells_cast)
+        from dndllm26.game.story_magic import cast_with
+
+        asked = [request.id]
+        if request.pending_roll_id and (
+            rolled := session.get(PendingRoll, request.pending_roll_id)
+        ):
+            asked.append(rolled.action_request_id)
+        paid = cast_with(session, request.campaign_id, [one for one in asked if one])["spells"]
+        spend_spells(session, request.campaign_id, world_update.spells_cast, paid)
     apply_harm(session, request.campaign_id, world_update)
     apply_recruits(session, request.campaign_id, world_update)
     if world_update.time_of_day:
@@ -1167,6 +1208,15 @@ def prepare_roll_resolution(
                     total=dice.total - natural + 10,
                 )
                 natural = 10
+            if (
+                pending.purpose != "combat_action"
+                and hero is not None
+                and natural
+                < (least := least_on(session, campaign_id, hero, pending.skill or pending.ability))
+            ):
+                roll_note += f" (Glibness: the {natural} counts as {least})"
+                dice = _lifted(dice, least - natural)
+                natural = least
             for what, extra_die in (roll_context.get("bonus_dice") or {}).items():
                 extra = roll_formula(str(extra_die)).total
                 dice = _lifted(dice, extra)

@@ -18,7 +18,10 @@ from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.catalog import THIRD_CASTERS, magic_of
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.spells import SPELLS, on_list
+from dndllm26.game.spells import SPELLS as FIGHTING
+from dndllm26.game.story_spells import EVERY_SPELL as SPELLS
+from dndllm26.game.story_spells import STORY
+from dndllm26.game.story_spells import on_story_list as on_list
 
 FULL = (4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22)
 THIRD = (0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13)
@@ -30,6 +33,33 @@ PREPARED = {
     "Wizard": (4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25),
     "Eldritch Knight": THIRD, "Arcane Trickster": THIRD,
 }  # fmt: skip
+# The same paths' spells for the story.
+PATH_STORY: dict[str, tuple[tuple[int, tuple[str, ...]], ...]] = {
+    "life": ((9, ("greater_restoration",)),),
+    "light": ((3, ("see_invisibility",)), (5, ("daylight",)), (7, ("arcane_eye",)),
+              (9, ("scrying",))),
+    "trickery": ((3, ("charm_person", "disguise_self", "pass_without_trace")),
+                 (7, ("dimension_door",))),
+    "war": ((7, ("freedom_of_movement",)),),
+    "devotion": ((5, ("zone_of_truth",)), (13, ("freedom_of_movement",)), (17, ("commune",))),
+    "ancients": ((3, ("speak_with_animals",)), (17, ("commune_with_nature",))),
+    "glory": ((5, ("enhance_ability",)), (13, ("freedom_of_movement",)), (17, ("legend_lore",))),
+    "vengeance": ((13, ("dimension_door",)), (17, ("scrying",))),
+    "fey_wanderer": ((3, ("charm_person",)), (13, ("dimension_door",))),
+    "gloom_stalker": ((3, ("disguise_self",)), (5, ("rope_trick",))),
+    "polar": ((7, ("freedom_of_movement",)),),
+    "temperate": ((7, ("freedom_of_movement",)),),
+    "stars": ((3, ("guidance",)),),
+    "glamour": ((3, ("charm_person",)),),
+    "aberrant": ((3, ("calm_emotions", "detect_thoughts")), (5, ("sending",)),
+                 (9, ("telepathic_bond", "telekinesis"))),
+    "clockwork": ((3, ("alarm",)), (7, ("freedom_of_movement",)), (9, ("greater_restoration",))),
+    "draconic": ((3, ("alter_self",)), (5, ("fly",)), (9, ("legend_lore",))),
+    "celestial": ((3, ("light",)), (5, ("daylight",)), (9, ("greater_restoration",))),
+    "great_old_one": ((3, ("detect_thoughts",)), (5, ("clairvoyance",)), (9, ("telekinesis",))),
+    "fiend": ((9, ("geas",)),),
+    "archfey": ((3, ("calm_emotions",)),),
+}  # fmt: skip
 CANTRIPS_KNOWN = {
     "Bard": 2, "Cleric": 3, "Druid": 2, "Sorcerer": 4, "Warlock": 2, "Wizard": 3,
 }  # fmt: skip
@@ -39,7 +69,10 @@ CHANGES = "spell_changes"
 ANY = 99
 ARCANUM_LEVELS = {6: 11, 7: 13, 8: 15, 9: 17}  # a warlock's Mystic Arcanum
 ARCANUM_USED = "arcanum_used"
-ALWAYS = {"Paladin": (("divine_smite", 2),), "Ranger": (("hunters_mark", 1),)}
+ALWAYS = {
+    "Paladin": (("divine_smite", 2),), "Ranger": (("hunters_mark", 1),),
+    "Druid": (("speak_with_animals", 1),), "Warlock": (("contact_other_plane", 9),),
+}  # fmt: skip
 # Spells a path keeps ready, by hero level. They don't count against the number prepared.
 PATH_SPELLS: dict[str, tuple[tuple[int, tuple[str, ...]], ...]] = {
     "life": (
@@ -122,45 +155,51 @@ PATH_SPELLS: dict[str, tuple[tuple[int, tuple[str, ...]], ...]] = {
 # What each class fills its places with when nothing was chosen, best first.
 SUGGESTED = {
     "Wizard": (
-        "fire_bolt ray_of_frost mind_sliver shocking_grasp toll_the_dead "
-        "magic_missile shield mage_armor fireball misty_step counterspell sleep scorching_ray "
-        "web hold_person mirror_image haste thunderwave burning_hands "
+        "fire_bolt ray_of_frost light mage_hand mind_sliver shocking_grasp toll_the_dead "
+        "magic_missile shield mage_armor detect_magic sleep feather_fall fireball misty_step "
+        "counterspell scorching_ray hold_person knock comprehend_languages tiny_hut web fly "
+        "find_familiar mirror_image haste thunderwave burning_hands "
         "lightning_bolt hypnotic_pattern slow ice_storm greater_invisibility polymorph wall_of_fire "
         "cone_of_cold hold_monster cloudkill chain_lightning disintegrate freezing_sphere "
         "finger_of_death delayed_blast_fireball prismatic_spray sunburst maze meteor_swarm "
         "power_word_kill invisibility blur shatter fear confusion chromatic_orb false_life"
     ),
     "Sorcerer": (
-        "fire_bolt sorcerous_burst ray_of_frost shocking_grasp acid_splash mind_sliver "
+        "fire_bolt sorcerous_burst ray_of_frost light shocking_grasp prestidigitation "
+        "acid_splash mind_sliver "
         "shield magic_missile fireball misty_step counterspell scorching_ray chromatic_orb "
+        "enhance_ability fly "
         "hold_person burning_hands haste lightning_bolt mirror_image cone_of_cold ice_storm "
         "greater_invisibility polymorph chain_lightning disintegrate delayed_blast_fireball "
         "sunburst meteor_swarm hold_monster web blur mage_armor thunderwave sleep slow"
     ),
     "Cleric": (
-        "sacred_flame toll_the_dead word_of_radiance "
+        "sacred_flame guidance toll_the_dead light word_of_radiance thaumaturgy "
         "healing_word guiding_bolt bless cure_wounds spiritual_weapon spirit_guardians "
+        "detect_magic prayer_of_healing speak_with_dead augury "
         "hold_person shield_of_faith mass_healing_word aid lesser_restoration guardian_of_faith "
         "banishment death_ward mass_cure_wounds flame_strike heal harm fire_storm sunburst "
         "mass_heal bestow_curse sanctuary bane command insect_plague holy_aura"
     ),
     "Druid": (
-        "produce_flame starry_wisp thorn_whip poison_spray "
-        "healing_word entangle thunderwave cure_wounds moonbeam call_lightning faerie_fire "
+        "produce_flame guidance starry_wisp thorn_whip poison_spray "
+        "healing_word entangle thunderwave cure_wounds moonbeam call_lightning goodberry "
+        "pass_without_trace faerie_fire "
         "conjure_animals hold_person flaming_sphere spike_growth ice_storm mass_cure_wounds "
         "conjure_woodland_beings barkskin polymorph insect_plague cone_of_cold heal sunbeam "
         "wall_of_thorns fire_storm sunburst incendiary_cloud foresight lesser_restoration aid"
     ),
     "Bard": (
-        "vicious_mockery starry_wisp thunderclap blade_ward "
-        "healing_word dissonant_whispers faerie_fire sleep hideous_laughter hold_person shatter "
+        "vicious_mockery minor_illusion starry_wisp light thunderclap blade_ward "
+        "healing_word dissonant_whispers faerie_fire charm_person sleep hold_person shatter "
+        "knock detect_magic hideous_laughter enhance_ability "
         "hypnotic_pattern cure_wounds mass_healing_word invisibility heroism confusion "
         "greater_invisibility polymorph mass_cure_wounds hold_monster irresistible_dance "
         "mass_suggestion prismatic_spray power_word_stun power_word_kill power_word_heal "
         "suggestion fear slow bane synaptic_static eyebite phantasmal_force aid"
     ),
     "Warlock": (
-        "eldritch_blast toll_the_dead mind_sliver chill_touch "
+        "eldritch_blast minor_illusion toll_the_dead mind_sliver chill_touch "
         "hex armor_of_agathys hold_person misty_step counterspell hunger_of_hadar hellish_rebuke "
         "fear mirror_image banishment blight hypnotic_pattern hold_monster synaptic_static "
         "invisibility vampiric_touch arms_of_hadar witch_bolt suggestion crown_of_madness "
@@ -250,9 +289,12 @@ def always_ready(character: Character) -> list[str]:
         own.append("mage_armor")
     if picked(character, "fiendish_vigor"):
         own.append("false_life")
+    from dndllm26.game.path_magic import AT_WILL
+
+    own += [key for key, invocation in AT_WILL.items() if picked(character, invocation)]
     if character.character_class == "Bard" and level >= 20:  # Words of Creation
         own += ["power_word_heal", "power_word_kill"]
-    for at, keys in PATH_SPELLS.get(path, ()):
+    for at, keys in (*PATH_SPELLS.get(path, ()), *PATH_STORY.get(path, ())):
         if level >= at:
             own.extend(keys)
     for choice in ("discoveries", "tome", "signature"):
@@ -306,7 +348,10 @@ def _pool(character: Character) -> list[str]:
 
 def prepared(character: Character) -> list[str]:
     limit = prepared_limit(magic_of(character), character.level)
-    return _fill(_sheet(character).get("prepared", []), _spread(_pool(character)), limit)
+    pool = _spread(_pool(character))
+    if magic_of(character) == "Wizard":  # rituals come straight from the book: no need of a place
+        pool.sort(key=lambda key: bool(getattr(SPELLS[key], "ritual", False)))
+    return _fill(_sheet(character).get("prepared", []), pool, limit)
 
 
 def cantrips(character: Character) -> list[str]:
@@ -341,7 +386,12 @@ def arcana_left(character: Character) -> set[int]:
 
 
 def spells_of(character: Character) -> list[str]:
-    """Every spell this hero can cast, cantrips first."""
+    """Every spell this hero can cast in a fight, cantrips first."""
+    return [key for key in magic_known(character) if key in FIGHTING]
+
+
+def magic_known(character: Character) -> list[str]:
+    """Every spell this hero has ready, for fights and for the story, cantrips first."""
     found = [
         *cantrips(character), *prepared(character), *always_ready(character), *arcana(character),
     ]  # fmt: skip
@@ -579,6 +629,8 @@ def _worded(key: str, level: int) -> str:
     from dndllm26.game.spell_effects import ray_count, spell_dice
 
     spell = SPELLS[key]
+    if key in STORY:
+        return spell.text
     dice = spell_dice(key, level).lstrip("=")
     if not dice or spell.does in {"vigor", "word"}:
         return spell.text
@@ -592,7 +644,9 @@ def _worded(key: str, level: int) -> str:
 def tags(key: str) -> list[str]:
     """The small print beside a spell's name."""
     spell = SPELLS[key]
-    marks = []
+    marks = ["for the story"] if key in STORY else []
+    if getattr(spell, "ritual", False) or key == "silence":
+        marks.append("ritual")
     if spell.bonus:
         marks.append("bonus action")
     if spell.reaction:

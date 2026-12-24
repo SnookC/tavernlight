@@ -1,3 +1,4 @@
+import type { CastRequest } from "../features/play/MagicDialog";
 import type { MarketView } from "../features/play/MarketDialog";
 import { isAutomaticRoll, rollSummary } from "../lib/dice";
 import type { HealOption } from "../features/play/PatchUp";
@@ -575,6 +576,18 @@ export function useCampaignPlay(
     done: async () => { await refreshDetail(campaignId); }
   } : undefined, [campaignId, refreshDetail]);
 
+  const magic = useMemo(() => campaignId ? {
+    cast: async (casterId: number, request: CastRequest) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/characters/${casterId}/cast`, request);
+      await refreshDetail(campaignId);
+      return note;
+    },
+    letGo: async (casterId: number, spell: string) => {
+      await postJson(`/campaigns/${campaignId}/characters/${casterId}/let-go`, { spell });
+      await refreshDetail(campaignId);
+    }
+  } : undefined, [campaignId, refreshDetail]);
+
   const loadHealing = useCallback(async (): Promise<HealOption[]> => {
     if (!campaignId) return [];
     return getJson<HealOption[]>(`/campaigns/${campaignId}/healing`);
@@ -790,6 +803,7 @@ export function useCampaignPlay(
     setNotes,
     searchStory,
     market,
+    magic,
     loadHealing,
     heal,
     loadRevive,

@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.0",
+    title: "Magic in the story",
+    items: [
+      "About a hundred spells for outside a fight: Knock, Detect Magic, Speak with Animals, Charm Person, Fly, Disguise Self, Speak with Dead, Scrying, Teleport and more. Choose them in the Spells list on the Party sheet.",
+      "A new Magic button beside Journal lists what each caster can cast now and what it costs. Some spells happen at once; the rest go into your next move.",
+      "Or just say it: \"I cast Knock on the gate\", or \"I ask Brin to cast Light\". The game takes the slot, rolls any save in the open, and tells the GM exactly what the spell does.",
+      "Rituals take no spell slot, only ten minutes longer. Wizards can cast any ritual in their spellbook, ready or not.",
+      "Spells last as long as the rules say, and a caster holds one concentration spell at a time. The Magic window shows what's at work.",
+      "Magic helps on checks by itself: Guidance adds 1d4, Enhance Ability gives advantage, Pass without Trace adds 10 to the whole party's Stealth, and a charm wins people over.",
+      "Tiny Hut makes a long rest safe anywhere, Alarm wakes the camp in time, Goodberry and Create Food and Water feed the party, and Feather Fall catches anyone who falls.",
+      "Aid and Heroes' Feast now raise your most HP until a long rest, Prayer of Healing counts as a short rest, and Invisibility and Fly come along when a fight breaks out.",
+      "Druids always have Speak with Animals ready, warlocks can Contact Other Plane once a day from level 9, and paths bring their story spells too.",
+      "Casters who never chose their spells now start with one or two of these in place of a fighting spell."
+    ]
+  },
+  {
     version: "1.8.0",
     title: "Class by class",
     items: [

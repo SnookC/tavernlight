@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Encounter, Turn
 from dndllm26.game.scores import modifier
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.story_magic import catch_a_fall
 from dndllm26.game.types import WorldUpdate
 
 CONDITIONS = frozenset(
@@ -37,6 +38,7 @@ _AMOUNT = re.compile(
     r"\b\s*(?:[-–—:,(]\s*|(?:damage|hp|hit points)\b[\s,:-]*)?(?P<reason>.*)$",
     re.I,
 )
+_FALL = re.compile(r"\b(?:fall|fell|falls|falling|fallen|plummet\w*|drop into)\b", re.I)
 MAX_DICE = 10
 MAX_FLAT = 60
 
@@ -257,8 +259,11 @@ def apply_harm(
         character = _find(party, parsed[0]) if parsed else None
         if parsed is None or character is None or character.current_hp <= 0:
             continue
-        amount, detail = _roll(parsed[1], dice)
         cause = parsed[2]
+        if _FALL.search(cause) and (caught := catch_a_fall(session, campaign_id, party)):
+            _note(session, campaign_id, caught)
+            continue
+        amount, detail = _roll(parsed[1], dice)
         from dndllm26.game.ancestry import resisted_element, stays_up
 
         if (element := resisted_element(character.ancestry, cause)) and amount:

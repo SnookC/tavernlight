@@ -205,8 +205,8 @@ SPELLS: dict[str, Spell] = {
     "acid_arrow": _s("Acid Arrow", 2, "W", "attack", "Acid that keeps eating: 2d4 more a turn "
                      "later, and half even on a miss.", "4d4", ACID, state="corroding",
                      lasts="turn", prick="2d4", up="1d4"),
-    "aid": _s("Aid", 2, "BCDPR", "vigor", "Three friends gain 5 temporary HP, 5 more for each "
-              "slot level above 2nd.", "=5", up="=5", catches=3, who="party"),
+    "aid": _s("Aid", 2, "BCDPR", "vigor", "Three friends have 5 more HP until a long rest, 5 "
+              "more for each slot level above 2nd.", "=5", up="=5", catches=3, who="party"),
     "barkskin": _s("Barkskin", 2, "DR", "ward", "Their AC is at least 17.", state="barkskin",
                    bonus=True, who="ally"),
     "blindness": _s("Blindness", 2, "BCSW", "save", "The foe goes blind until it saves.", save=CON,

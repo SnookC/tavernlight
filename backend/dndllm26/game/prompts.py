@@ -612,7 +612,7 @@ Setting: {context.setting}
 Tone: {context.tone}
 Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world.camp_companion)}
-{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
+{_magic_lines(context.world)}{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 {_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
@@ -975,6 +975,20 @@ def _renown_line(renown: str) -> str:
         f"The party's renown (deeds people may have heard of): {renown}. Let it colour how "
         "strangers treat them now and then, but don't bring it up every scene.\n"
     )
+
+
+def _magic_lines(world: WorldSnapshot) -> str:
+    """The spells cast with this move, and those still going."""
+    lines = ""
+    if world.just_cast:
+        lines += (
+            "Magic cast with this move (the game has taken its price and rolled any save; what it "
+            "says is settled, so honour it exactly and ask for no check to cast it): "
+            f"{' '.join(world.just_cast)}\n"
+        )
+    if world.magic_at_work:
+        lines += f"Magic still at work: {' '.join(world.magic_at_work)}\n"
+    return lines
 
 
 def _weather_line(weather: str) -> str:

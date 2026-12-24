@@ -98,6 +98,8 @@ export type PendingRoll = {
   status: "pending" | "resolving" | "resolved" | "cancelled" | "failed";
   helped_by?: string;
   hindered_by?: string;
+  /** Dice the party's magic adds: "Guidance: +1d4". */
+  boosts?: string[];
 };
 
 export type TurnPage = {
@@ -153,6 +155,9 @@ export type CampaignDetail = {
   magic?: Record<string, MagicCard>;
   feat_choices?: Record<string, FeatChoices>;
   paths?: Record<string, HeroPath>;
+  /** Spells each hero can cast outside a fight, and what the party has going. */
+  story_magic?: Record<string, StorySpell[]>;
+  magic_at_work?: MagicAtWork[];
   /** What each hero's class gives, in the same shape as the path. */
   classes?: Record<string, HeroPath>;
   spellcasting?: Record<string, SpellCard>;
@@ -534,6 +539,12 @@ export interface HeroPath {
   /** A class's trades between fights: a spell slot into sorcery points. */
   acts?: { key: string; label: string; note: string }[];
 }
+/** A spell for the story. `now`: the game carries it out at once; otherwise it goes into the next move. */
+export type StorySpell = {
+  key: string; name: string; level: number; text: string; tags: string[]; cost: string;
+  ready: boolean; ritual: boolean; now: boolean; who: string; choices: string[];
+};
+export type MagicAtWork = { key: string; name: string; caster: string; caster_id: string; on: string; ends: string; held: string };
 export type FeatChoices = {
   feats: { key: string; name: string; summary: string; kind: string; abilities: string[] }[];
   origin: number;

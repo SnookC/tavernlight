@@ -31,6 +31,7 @@ from dndllm26.db.models import (
 from dndllm26.game.ancestry import ancestry_traits
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
+from dndllm26.game.story_magic import cast_with, described, magic_lines, magic_menu
 from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
 from dndllm26.game.tally import campaign_tally
@@ -123,6 +124,12 @@ def pending_roll_snapshot(pending: PendingRoll) -> PendingRollSnapshot:
         status=pending.status,
         helped_by=str(json.loads(pending.context_json or "{}").get("helped_by", "")),
         hindered_by=str(json.loads(pending.context_json or "{}").get("hindered_by", "")),
+        boosts=tuple(
+            f"{what}: +{die}"
+            for what, die in (
+                json.loads(pending.context_json or "{}").get("bonus_dice") or {}
+            ).items()
+        ),
     )
 
 
@@ -340,6 +347,8 @@ def build_campaign_context(
                 )
             ),
             trouble=trouble_pending(session, campaign_id),
+            magic_at_work=magic_lines(session, campaign_id),
+            just_cast=_just_cast(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -684,6 +693,12 @@ def campaign_detail(
         "paths": {
             str(character.id): card for character in characters if (card := path_card(character))
         },
+        "story_magic": {
+            str(character.id): menu
+            for character in characters
+            if character.current_hp > 0 and (menu := magic_menu(character))
+        },
+        "magic_at_work": described(session, campaign_id),
         "classes": {
             str(character.id): card for character in characters if (card := class_card(character))
         },
@@ -778,6 +793,19 @@ def _tidy_facts(facts: list[str]) -> list[str]:
     from dndllm26.game.gm_memory import collapse_similar
 
     return collapse_similar([str(fact) for fact in facts])
+
+
+def _just_cast(session: Session, campaign_id: int) -> tuple[str, ...]:
+    """What was cast as part of the move the GM is answering now."""
+    from dndllm26.db.models import ActionRequest
+
+    waiting = session.exec(
+        select(ActionRequest.id).where(
+            ActionRequest.campaign_id == campaign_id,
+            ActionRequest.status.in_(["processing", "roll_required"]),
+        )
+    ).all()
+    return tuple(cast_with(session, campaign_id, [int(one) for one in waiting if one])["told"])
 
 
 def _shop(session: Session, campaign_id: int) -> dict[str, str] | None:

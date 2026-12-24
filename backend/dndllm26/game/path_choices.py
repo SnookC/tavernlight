@@ -20,7 +20,7 @@ from dndllm26.db.models import Character
 from dndllm26.game.path_moves import MANEUVERS
 from dndllm26.game.path_pools import pools_of
 from dndllm26.game.paths import path_of
-from dndllm26.game.spells import SPELLS
+from dndllm26.game.story_spells import EVERY_SPELL as SPELLS
 
 PICKS = "path_picks"
 SWAPS = "path_swaps"

@@ -101,6 +101,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
     "Druid": _with_raises(
         USUAL,
         (1, "Spellcasting", _CASTS),
+        (1, "Druidic", "You always have Speak with Animals ready."),
         (1, "Primal Order", "Warden: trained with martial weapons and medium armour. Magician: one "
          "more cantrip, and your Wisdom bonus on Arcana and Nature."),
         (2, "Wild Shape", "As a bonus action become a beast: its armour and attacks, your own HP "
@@ -245,6 +246,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
          + _CASTS),
         (2, "Magical Cunning", "Once a day, a minute's rite between fights brings back half your "
          "pact slots."),
+        (9, "Contact Patron", "Contact Other Plane is always ready, free once a day."),
         (11, "Mystic Arcanum", "One spell of level 6 a day; of level 7 from 13, 8 from 15 and 9 "
          "from 17."),
         (20, "Eldritch Master", "Magical Cunning brings back every slot."),
@@ -252,6 +254,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
     "Wizard": _with_raises(
         USUAL,
         (1, "Spellcasting", "Your spellbook grows by two spells a level. " + _CASTS),
+        (1, "Ritual Adept", "You can cast any ritual in your spellbook, ready or not."),
         (1, "Arcane Recovery", "Once a day a short rest brings back spell slots, up to half your "
          "level."),
         (2, "Scholar", "Double proficiency in one field of study."),

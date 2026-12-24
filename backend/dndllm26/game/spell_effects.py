@@ -629,8 +629,32 @@ def give_vigor(item: Combatant, amount: int) -> int:
     return pool
 
 
+LENT = "lent_hp"  # what Aid or a feast has added to a hero's maximum until a long rest
+
+
+def _lend(c: Casting, friend: Combatant, amount: int) -> None:
+    """Aid raises the most HP a friend can have, and their HP with it."""
+    friend.max_hp += amount
+    friend.current_hp += amount
+    friend.defeated = False
+    sheet = sheet_of(friend)
+    character = c.session.get(Character, friend.character_id) if friend.character_id else None
+    if character is not None:
+        character.max_hp += amount
+        sheet[LENT] = int(sheet.get(LENT, 0) or 0) + amount
+        c.session.add(character)
+    write(friend, sheet)
+
+
 def _vigor(c: Casting, target: Combatant | None) -> None:
     amount = c.roll(spell_dice(c.key, c.level, c.extra, 0)).total
+    if c.key == "aid":
+        friends = _friends(c, target)
+        for friend in friends:
+            _lend(c, friend, amount)
+        c.events.append(f"{_names(friends)} ha{'s' if len(friends) == 1 else 've'} {amount} more "
+                        "HP until a long rest (Aid).")  # fmt: skip
+        return
     if c.key == "false_life" and "fiendish_vigor" in sheet_of(c.caster).get("traits", ()):
         amount = max(amount, 12)
     friends = _friends(c, target)
