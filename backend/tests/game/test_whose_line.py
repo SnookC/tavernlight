@@ -9,6 +9,7 @@ from dndllm26.game.text import (
     called_rightly,
     leave_to_player,
     mend_quotes,
+    runs_on,
     stop_where_the_hero_speaks,
     without_stock_endings,
 )
@@ -197,3 +198,43 @@ def test_a_price_named_only_in_the_deal_is_kept() -> None:
 def test_where_the_hero_goes_next_is_the_players(ending: str) -> None:
     told = f"{KAEL}\n\n{ending}"
     assert leave_to_player(told, "Who buys old maps? I ask around the bazaar.") == KAEL
+
+
+RUN_ON = (
+    'Bertrand rubs his hands and looks you over from hat to boots. "A stall like this? Two hundred '
+    'gold, and I throw in the awning."\n\n"Would you take a hundred and fifty?" you ask, looking at '
+    'the awning.\n\nHe laughs. "One ninety, Cora."\n\n'
+)
+
+
+def _written_until_stopped(scene: str, action: str) -> str:
+    """The scene as the model writes it, a few letters at a time."""
+    for end in range(4, len(scene) + 4, 4):
+        if runs_on(scene[:end], action):
+            return scene[:end]
+    return scene
+
+
+def test_the_writing_stops_where_the_hero_would_speak() -> None:
+    told = _written_until_stopped(RUN_ON, "I ask Bertrand what the stall costs.")
+    assert len(told) < RUN_ON.index("He laughs") + 6
+    assert leave_to_player(told, "I ask Bertrand what the stall costs.").endswith('the awning."')
+
+
+def test_it_stops_at_a_yes_that_nobody_said() -> None:
+    told = _written_until_stopped(
+        f"{KAEL}\n\n{SOLD} He bows. The night goes on.", "What is it worth?"
+    )
+    assert len(told) < len(KAEL) + 40
+
+
+@pytest.mark.parametrize(
+    "scene",
+    [
+        KAEL + '\n\n"How much for the lot?" Mara asks from the next stall. "I collect maps."',
+        'Kael grins. "You accept my offer, then?"\n\n"He always says that," says Mara. "Ask for more."\n\n',
+        "“You take his deal and you hand over the map,” Kael says, “and you’re robbed.” He winks.",
+    ],
+)
+def test_other_people_talk_as_long_as_they_like(scene: str) -> None:
+    assert _written_until_stopped(scene, "What is it worth?") == scene

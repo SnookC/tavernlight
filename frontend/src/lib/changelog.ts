@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.2",
+    title: "The whole scene",
+    items: [
+      "Scenes no longer lose their beginning and end when somebody in them says \"This is...\" or \"Here's...\". It happened now and then, and you saw only the middle.",
+      "The GM stops writing where you would speak or agree to something. No more lines that appear and vanish again, and you wait less.",
+      "A quest isn't finished by a scene that only shares a word with it."
+    ]
+  },
+  {
     version: "1.25.1",
     title: "Looking for work",
     items: [

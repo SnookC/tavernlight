@@ -30,21 +30,26 @@ _PLACEHOLDER_TEXT = (
 
 def strip_dm_meta_output(text: str) -> str:
     clean = text.strip()
-    quoted = re.search(
-        r"""(?:here(?:'s| is)|this is|a possible|possible first|first dm message).*?["“](?P<body>.+?)["”]""",
+    # Only a preface, "Here is a possible opening:", with the whole scene in quotation marks after it.
+    # Somebody in the scene who says "This is the finest piece!" isn't one: that used to cost the
+    # player everything but the words between two lines of speech.
+    quoted = re.match(
+        r"""\s*(?:\w+[,!.]\s*)?(?:here(?:'s| is)|this is|a possible|possible first|first dm message)"""
+        r"""[^"“”\n]{0,120}\s*["“](?P<body>[^“”]+)["”]\s*(?:this message|the message|it establishes|$)""",
         clean,
-        flags=re.IGNORECASE | re.DOTALL,
+        flags=re.IGNORECASE,
     )
     if quoted and len(quoted.group("body").split()) > 20:
         clean = quoted.group("body").strip()
     clean = re.sub(
-        r"^\s*(?:here(?:'s| is)|this is|a possible|possible)\b[^:\n]*:\s*",
+        r"^\s*(?:here(?:'s| is)|this is|a possible|possible)\b(?=[^:]*\b(?:scene|message|opening|response|"
+        r"reply|narration|version|draft|continuation|next|dm|gm|story|text)\b)[^:.!?\"“”\n]*:\s*",
         "",
         clean,
         flags=re.IGNORECASE,
     )
     clean = re.split(
-        r"\n?\s*(?:this message establishes|the message establishes|it establishes)\b",
+        r"\n?\s*(?:this message establishes|the message establishes|it establishes the (?:scene|setting|tone))\b",
         clean,
         maxsplit=1,
         flags=re.IGNORECASE,
@@ -218,6 +223,9 @@ _YOU_THEN_SPEAK = re.compile(
 )  # fmt: skip
 
 
+_SPEAK_THEN_YOU = re.compile(rf"^\s*(?P<quote>{_QUOTE})\s*{_SAYS}", re.I)
+
+
 # "she wontheses4552": now and then a local model stumbles over its own tongue.
 _STUMBLES = re.compile(r"\b(?=[a-z\d]*[a-z]{4})[a-z]+\d{2,}[a-z\d]*\b|\ufffd|<\|[a-z_]+\|>", re.I)
 
@@ -251,7 +259,7 @@ def stop_where_the_hero_speaks(text: str, action: str) -> str:
         if not re.search(_QUOTE, before):
             continue
         after = paragraphs[number + 1] if number + 1 < len(paragraphs) else ""
-        led = _YOU_THEN_SPEAK.search(one)
+        led = _YOU_THEN_SPEAK.search(one) or _SPEAK_THEN_YOU.match(one)
         quote = led["quote"] if led else one if _BARE_QUOTE.match(one) else ""
         if not quote or _spoken_by_player(quote, action):
             continue
@@ -300,6 +308,17 @@ def before_the_deal(text: str, action: str) -> str:
     before = text[: max(starts)].rstrip()
     # The price may only have been named in the deal itself; then there is nothing to go back to.
     return before if re.search(_QUOTE, before) else text
+
+
+def runs_on(text: str, action: str) -> bool:
+    """Whether a scene has got to where it will be cut: the hero's own words, or their yes to a deal."""
+    # Whole paragraphs only: '"How much?"' may still go on with 'Mara asks'.
+    whole = text[: text.rfind("\n") + 1].rstrip()
+    if whole and len(stop_where_the_hero_speaks(whole, action)) < len(whole):
+        return True
+    marks = re.findall(r"[\"“”]", text)
+    speaking = marks.count("“") > marks.count("”") or marks.count('"') % 2
+    return not speaking and len(before_the_deal(text.rstrip(), action)) < len(text.rstrip())
 
 
 def leave_to_player(text: str, action: str) -> str:

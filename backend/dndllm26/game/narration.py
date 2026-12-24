@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
 import logging
+import re
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game.prompts import (
@@ -11,16 +12,19 @@ from dndllm26.game.prompts import (
     protagonist_identity_violations,
     safe_second_person_narration,
 )
-from dndllm26.game.text import MAX_DM_CHARS, mostly_told_before, trim_dm_text
+from dndllm26.game.text import MAX_DM_CHARS, mostly_told_before, runs_on, trim_dm_text
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
 
 
 async def bounded_narration(
-    models: ModelService, system: str, prompt: str, *, narration_style: str
+    models: ModelService, system: str, prompt: str, *, narration_style: str, action: str = ""
 ) -> AsyncIterator[str]:
+    """The scene as it is written. With the player's `action`, the writing stops where the GM starts
+    to play the hero's part: nobody should wait for what will be struck out, or see it go."""
     remaining = MAX_DM_CHARS
+    told = ""
     async with aclosing(
         models.stream_dm(system, prompt, narration_style=narration_style)
     ) as stream:
@@ -29,6 +33,9 @@ async def bounded_narration(
             if fragment:
                 remaining -= len(fragment)
                 yield fragment
+                told += fragment
+                if action and re.search(r"[.!?\"”\n]", fragment) and runs_on(told, action):
+                    return
             if remaining == 0:
                 return
 

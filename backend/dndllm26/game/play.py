@@ -906,7 +906,9 @@ def _is_about(quest: Quest, told: str) -> bool:
     with Varrick's herbs. The opening's own quest is too general to tell."""
     if quest.title == "Answer the opening call" or len(told.split()) < 12:
         return True
-    return bool(_words(f"{quest.title} {quest.objective}") & _words(told))
+    # "Duel as second" has nothing to do with buying The Second-Best Inn.
+    about = _words(f"{quest.title} {quest.objective}") - {"first", "second", "third"}
+    return bool(about & _words(told))
 
 
 _MEET = re.compile(

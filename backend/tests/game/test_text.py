@@ -292,3 +292,38 @@ def test_dialogue_and_before_you_are_left_alone() -> None:
     assert fix('Heart pounding, Vex watches. "Go," she says.', "Vex") == (
         'Heart pounding, you watch. "Go," she says.'
     )
+
+
+AUCTION = (
+    'Marlon hands the painting to Elric, the auctioneer. "This is a rare view of the gorge, ladies and '
+    'gentlemen!" Elric calls. A moment passes, and a middle-aged nobleman raises his hand, bidding 300 '
+    "gold pieces. Elric looks around the room, his eyes resting on you for a moment before continuing, "
+    '"Do I hear 350?"\n\n"Here\'s 350!" shouts a woman in green.'
+)
+
+
+def test_a_scene_in_which_somebody_says_this_is_stays_whole() -> None:
+    assert trim_dm_text(AUCTION) == AUCTION
+
+
+def test_neither_does_here_is_or_this_is_my_cellar() -> None:
+    told = (
+        '"This is no business of yours, halfling," a voice growls from the dark.\n\nA group of '
+        "adventurers, led by a burly dwarf named Thrain, exchange glances but continue their digging, "
+        "undeterred by your presence.\n\nThrain, eyeing you with suspicion, says, "
+        '"We have a map, and the map says dig."'
+    )
+    assert trim_dm_text(told) == told
+
+
+def test_a_preface_is_still_taken_off() -> None:
+    from dndllm26.game.text import strip_dm_meta_output
+
+    scene = "Rain drums on the roof of the Dead Rat. " * 5
+    for preface in ("Here is a possible first DM message:", "Sure! Here's an opening for you:"):
+        assert strip_dm_meta_output(f'{preface} "{scene.strip()}"') == scene.strip()
+    assert (
+        strip_dm_meta_output("Here is the scene: Rain drums on the roof.")
+        == "Rain drums on the roof."
+    )
+    assert strip_dm_meta_output('This is it: the gate. "Open up!"').startswith("This is it")

@@ -270,8 +270,9 @@ async def stream_action(
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             async for fragment in bounded_narration(
-                resources.models, system, prompt, narration_style=resources.narration_style
-            ):
+                resources.models, system, prompt, narration_style=resources.narration_style,
+                action="" if combat.starts else preparation.action_text,
+            ):  # fmt: skip
                 parts.append(fragment)
                 if not combat.starts:
                     yield emitter.emit("narration_delta", {"content": fragment})
@@ -517,8 +518,9 @@ async def resolve_roll_stream(
             parts: list[str] = []
             if not (fighting and turn_goes_on(narrative_combat_events)):
                 async for fragment in bounded_narration(
-                    resources.models, system, prompt, narration_style=style
-                ):
+                    resources.models, system, prompt, narration_style=style,
+                    action="" if combat_events else preparation.pending_roll.action_text,
+                ):  # fmt: skip
                     parts.append(fragment)
                     if not combat_events:
                         yield emitter.emit("narration_delta", {"content": fragment})

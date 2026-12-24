@@ -142,7 +142,8 @@ _NOBODY_THERE = re.compile(
 )  # fmt: skip
 _IN_TOWN = re.compile(
     r"\b(?:streets?|lane|avenue|alley|square|plaza|promenade|boulevard|quays?|docks?|dockside|harbou?r|wharf|"
-    r"playhouse|theat(?:er|re)|district|quarter|suburb|office|workshop|courthouse|bathhouse|bank)\b", re.I,
+    r"playhouse|theat(?:er|re)|district|quarter|suburb|office|workshop|courthouse|bathhouse|bank|baths|auction\w*|"
+    r"gallery|museum|guildhall|city hall|town hall|barracks|stables?|studio|warehouse|brewery|pawnshop)\b", re.I,
 )  # fmt: skip
 
 
