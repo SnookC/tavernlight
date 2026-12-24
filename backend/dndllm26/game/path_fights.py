@@ -31,6 +31,7 @@ from dndllm26.game.elixirs import TEMP_HP
 from dndllm26.game.enchantments import dice_only
 from dndllm26.game.monsters import immune_to, resists, weak_to
 from dndllm26.game.path_choices import picked
+from dndllm26.game.path_moves import CUNNING
 from dndllm26.game.path_pools import can_pay, pay_from
 from dndllm26.game.scores import modifier
 from dndllm26.game.spell_effects import give_vigor
@@ -52,9 +53,7 @@ Roller = Callable[..., RollResult]
 TURN = "path_turn"
 LEVEL = "hero_level"
 ACTED = "has_acted"
-SNEAKY = frozenset(
-    {"sneak_attack", "cunning_trip", "cunning_withdraw", "cunning_poison", "cunning_stealth"}
-)
+SNEAKY = frozenset({"sneak_attack", *CUNNING})
 ELEMENTS = ("acid", "cold", "fire", "lightning", "thunder")
 SPIRIT = frozenset({"necrotic", "psychic", "radiant"})
 FEAR = ("frightened", "terrified")
@@ -242,10 +241,26 @@ def blow(
     states = conditions_of(actor)
     if character is None:
         return 0
+    from dndllm26.game.class_fights import class_blow
+
+    own = class_blow(
+        scene, actor, character, foe, action=action, critical=critical, rider=rider
+    )  # fmt: skip
     if "wild_shape" in states:
         from dndllm26.game.caster_paths import beast_blow
 
-        return beast_blow(scene, actor, character, foe, critical=critical)
+        return own + beast_blow(scene, actor, character, foe, critical=critical)
+    return own + _path_blow(
+        scene, actor, character, foe, action=action, critical=critical, so_far=so_far + own,
+        rider=rider,
+    )  # fmt: skip
+
+
+def _path_blow(
+    scene: Scene, actor: Combatant, character: Character, foe: Combatant, *, action: str,
+    critical: bool, so_far: int, rider: str,
+) -> int:  # fmt: skip
+    states = conditions_of(actor)
     path, level = subclass_of(actor.resources_json), character.level
     weapon = blow_types(action if action != "weapon_attack" else "", character)
     needed = so_far < foe.current_hp
@@ -285,6 +300,8 @@ def blow(
         more(martial_arts_die(level), "Elemental Epitome", best_element(foe, ELEMENTS))
     elif path == "assassin" and action in SNEAKY and not sheet_of(foe).get(ACTED):
         more(f"={level}", "Assassinate")
+    if rider not in _maneuvers():
+        rider = ""
     if rider and rider != "sweeping_attack" and (die := spend_superiority(actor, character)):
         note_turn(actor, "rider_now", die)
         more(die, _label(rider))
@@ -312,6 +329,12 @@ def _wise_die(character: Character) -> str:
     )  # fmt: skip
 
 
+def _maneuvers() -> dict[str, tuple[str, str]]:
+    from dndllm26.game.path_moves import MANEUVERS
+
+    return MANEUVERS
+
+
 def _label(key: str) -> str:
     from dndllm26.game.path_moves import MANEUVERS
 
@@ -330,17 +353,19 @@ def landed(
 ) -> None:
     """What a weapon hit sets off once its damage is done. `total` is what the attack rolled."""
     from dndllm26.game.caster_paths import beast_landed, hurled
+    from dndllm26.game.class_fights import class_landed
 
     states = conditions_of(actor)
     if character is None:
         return
     hurled(scene, actor, character, foe)
+    class_landed(scene, actor, character, foe, rider=rider)
     if "wild_shape" in states:
         beast_landed(scene, actor, foe)
         return
     path, level = subclass_of(actor.resources_json), character.level
     alive = not foe.defeated
-    if rider:
+    if rider in _maneuvers():
         _rider(scene, actor, character, foe, rider, total)
     if path == "bear" and level >= 14 and "raging" in states and _melee(actor) and alive:
         if "prone" not in conditions_of(foe) and not too_big(foe):
@@ -626,7 +651,9 @@ def softened(
 ) -> int:  # fmt: skip
     """What reactions take off a blow that lands. Returns what's left of it."""
     from dndllm26.game.caster_paths import blunted
+    from dndllm26.game.class_fights import deflected
 
+    damage = deflected(scene, foe, target, damage)
     if damage < 4:  # not worth a die
         return damage
     character = on_path(scene, target, "battle_master")
@@ -705,6 +732,7 @@ def on_rage(
     path = subclass_of(actor.resources_json)
     if character is None:
         return
+    note_turn(actor, "raged")
     if path == "bear" and wolf:
         add_state(actor, "wolf_rage")
         scene.tell(f"{actor.name} howls, and the pack closes in: friends have advantage.")
@@ -719,11 +747,13 @@ def on_rage(
 def hero_turn(scene: Scene, item: Combatant) -> None:
     """As a hero's or companion's turn begins."""
     from dndllm26.game.caster_paths import turn_begins
+    from dndllm26.game.class_fights import turn_begins as class_turn
 
     character = scene.sheet(item)
     if character is None or not up(item):
         return
     turn_begins(scene, item)
+    class_turn(scene, item, character)
     path, level = subclass_of(item.resources_json), character.level
     states = conditions_of(item)
     if path == "world_tree" and "raging" in states:
@@ -804,7 +834,11 @@ def keeps_up(scene: Scene, target: Combatant) -> None:
     """Undying Sentinel, Rage of the Gods, Searing Vengeance: a felling blow that doesn't."""
     from dndllm26.game.caster_paths import vengeance
 
+    from dndllm26.game.class_fights import rages_on
+
     if target.current_hp > 0 or target.defeated or target.side != "party":
+        return
+    if rages_on(scene, target):
         return
     character = scene.sheet(target)
     if (
@@ -880,8 +914,11 @@ def starting_sheet(
 ) -> dict[str, Any]:
     """What the fighter carries into the fight because of paths, their own or a friend's."""
     from dndllm26.game.caster_paths import carried_in
+    from dndllm26.game.class_fights import carried_in as class_brings
 
-    found: dict[str, Any] = {LEVEL: character.level, **carried_in(character)}
+    found: dict[str, Any] = {
+        LEVEL: character.level, **carried_in(character), **class_brings(character),
+    }  # fmt: skip
     if dark:
         found["dark"] = True
     if any(
@@ -909,6 +946,8 @@ def sees_by_path(character: Character) -> bool:
         path in {"gloom_stalker", "shadow"}
         or (path == "bear" and character.level >= 6)
         or (path == "divination" and character.level >= 10)  # The Third Eye
+        or (character.character_class == "Ranger" and character.level >= 18)  # Feral Senses
+        or picked(character, "devils_sight")
     )
 
 

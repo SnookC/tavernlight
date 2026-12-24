@@ -54,14 +54,23 @@ test("sell what the market will take", async () => {
   expect(screen.getByText(/magic items included/)).toBeInTheDocument();
 });
 
-test("at night the inn still rents a room", async () => {
-  const night = view(1400, false);
-  night.stock = [...night.stock.map((entry) => ({ ...entry, available: false })),
-    { item: "a room at the inn", price: "5 sp", price_cp: 50, shelf: "Services", bundle: 1, available: true }];
-  render(<MarketDialog load={vi.fn().mockResolvedValue(night)} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+test("an inn rents rooms and buys nothing", async () => {
+  const inn: MarketView = { ...view(), place: "The Stonehill Inn", buys: false,
+    stock: [{ item: "a room at the inn", price: "5 sp", price_cp: 50, shelf: "Services", bundle: 1, available: true }] };
+  render(<MarketDialog load={vi.fn().mockResolvedValue(inn)} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
   await screen.findByText("Mira's purse: 14 gp");
+  expect(screen.getByText("The Stonehill Inn")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Inn" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Buy a room at the inn, 5 sp" })).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Buy rope, 1 gp" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Sell" })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Shelf")).not.toBeInTheDocument();
+});
+
+test("a smithy offers only the shelves it has", async () => {
+  const smithy: MarketView = { ...view(), place: "Harl's Smithy", buys: true, stock: view().stock.filter((entry) => entry.shelf !== "Potions") };
+  render(<MarketDialog load={vi.fn().mockResolvedValue(smithy)} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByText("Harl's Smithy");
+  expect([...(screen.getByLabelText("Shelf") as HTMLSelectElement).options].map((option) => option.value)).toEqual(["All", "Supplies", "Weapons"]);
 });
 
 test("a shut market says why and sells nothing", async () => {

@@ -204,6 +204,11 @@ def _foe_save_roll(
     foreseen = _foreseen(foe)
     if foreseen:
         return foreseen + foe_save_bonus(foe, ability)
+    if "staggered" in (foe.conditions_json or ""):
+        from dndllm26.game.spell_states import drop_state
+
+        drop_state(foe, "staggered")
+        return min(_spell_save(foe, dice, ability), _spell_save(foe, dice, ability))
     return _spell_save(foe, dice, ability)
 
 

@@ -24,6 +24,7 @@ from dndllm26.api.schemas import (
     NotesRequest,
     PlotPullRequest,
     HealRequest,
+    ClassActRequest,
     PathChoiceRequest,
     SubclassRequest,
     FeatRequest,
@@ -72,6 +73,8 @@ from dndllm26.game.fighting_styles import choose_style
 from dndllm26.game.weapons import wield
 from dndllm26.game.revivify import revivify, revivify_options
 from dndllm26.game.path_choices import choose as choose_for_path
+from dndllm26.game.between import perform as perform_class_act
+from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
 from dndllm26.game.subclasses import choose_subclass
 from dndllm26.game.progression import complete_quest, rest_party, spend_ability_increase
@@ -421,7 +424,21 @@ def path_choice(
     character = choose_for_path(
         session, campaign_id, character_id, payload.choice, list(payload.picks)
     )
-    return {"character_id": character.id, "path": path_card(character)}
+    return {
+        "character_id": character.id, "path": path_card(character), "class": class_card(character),
+    }  # fmt: skip
+
+
+@router.post("/{campaign_id}/characters/{character_id}/class-act")
+def class_act(
+    campaign_id: int,
+    character_id: int,
+    payload: ClassActRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """Trade one of a class's resources for another between fights."""
+    character = perform_class_act(session, campaign_id, character_id, payload.act)
+    return {"character_id": character.id, "class": class_card(character)}
 
 
 @router.post("/{campaign_id}/characters/{character_id}/feat")

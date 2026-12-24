@@ -74,14 +74,24 @@ class Casting:
     steadfast: bool = False  # it lasts without being concentrated on
     full: bool = False  # its dice show their highest
     shot: int | None = None  # what the player's own attack roll came to
+    faces: list[int] = field(default_factory=list)  # the player's own damage dice
+    new_kind: str = ""  # the element a Transmuted Spell has turned to
+    sought: bool = False  # a Seeking Spell goes round once
+    dealt: int = 0  # the damage that got through
 
     def d(self, dice: str, rolled: int | None = None) -> int:
         """The spell's own dice: the player's roll if there was one, or all at their highest."""
-        from dndllm26.game.path_magic import highest
+        from dndllm26.game.path_magic import highest, reroll_low
 
         if self.full:
             return highest(dice)
-        return rolled if rolled is not None else self.roll(dice).total
+        if rolled is None:
+            shown = self.roll(dice)
+            rolled, self.faces = shown.total, list(shown.rolls)
+        if "empowered" in conditions_of(self.caster) and self.faces:
+            drop_state(self.caster, "empowered")
+            rolled += reroll_low(self, dice, self.faces)
+        return rolled
 
     @property
     def spell(self) -> Spell:
@@ -202,6 +212,16 @@ def standing_foes(everyone: Sequence[Combatant]) -> list[Combatant]:
     ]  # fmt: skip
 
 
+def _takes_in(c: Casting) -> int:
+    """How many this casting can take in: a Twinned Spell one more, where a higher slot would."""
+    twin = (
+        c.spell.more
+        if "twinned" in conditions_of(c.caster) and c.spell.rays == 1 and not c.again
+        else 0
+    )
+    return reach_count(c.key, c.extra) + twin
+
+
 def caught(c: Casting, target: Combatant | None) -> list[Combatant]:
     """The foes an area takes in: the one aimed at, then its neighbours. How many fit is the
     Dungeon Master's Guide's rule of thumb for fights without a grid."""
@@ -218,7 +238,7 @@ def caught(c: Casting, target: Combatant | None) -> list[Combatant]:
     )
     if not c.spell.far:
         near = [foe for foe in near if foe.lane == target.lane]
-    return [target, *near][: 1 if c.again and c.spell.catches == 1 else reach_count(c.key, c.extra)]
+    return [target, *near][: 1 if c.again and c.spell.catches == 1 else _takes_in(c)]
 
 
 def _shares(c: Casting) -> list[Combatant]:
@@ -239,9 +259,9 @@ def _friends(c: Casting, target: Combatant | None) -> list[Combatant]:
     if c.spell.who == "ally":
         first = target if target is not None and target.side == "party" else c.caster
         rest = [item for item in party if item is not first]
-        return [first, *rest][: reach_count(c.key, c.extra) if c.spell.more else 1]
+        return [first, *rest][: _takes_in(c) if c.spell.more else 1]
     ordered = sorted(party, key=lambda item: item is not c.caster)
-    return ordered[: reach_count(c.key, c.extra)]
+    return ordered[: _takes_in(c)]
 
 
 # --- Harm and holds ---------------------------------------------------------------------------
@@ -260,6 +280,7 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
 
         c.events.append(temper_line(foe.name, types, verdict))
     strike(foe, through)
+    c.dealt += through
     if foe.defeated and "radiant" not in types and undead_fortitude(
         foe, through, critical=critical
     ):  # fmt: skip
@@ -405,7 +426,7 @@ def _attack(
     spell, held, dealt = c.spell, [], 0
     rays = 1 if c.again else ray_count(c.key, c.level, c.extra)
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
-    if c.key == "eldritch_blast" and c.level >= 2 and c.mod > 0:
+    if c.key == "eldritch_blast" and c.mod > 0 and _agonizes(c):
         dice = merge_dice(dice, str(c.mod))  # Agonizing Blast
     struck: set[int] = set()
     melee = not spell.far or c.key in HAND_SPELLS
@@ -473,6 +494,12 @@ def _attack(
     return held, dealt
 
 
+def _agonizes(c: Casting) -> bool:
+    from dndllm26.game.path_choices import picked
+
+    return c.character is not None and picked(c.character, "agonizing_blast")
+
+
 def dark_blessing(caster: Combatant, character: Character | None, events: list[str]) -> None:
     """Dark One's Blessing: a fiend's warlock draws strength from a foe they fell."""
     from dndllm26.game.scores import modifier
@@ -500,7 +527,8 @@ def marked_bonus(caster: Combatant, target: Combatant, roll: Roller = roll_formu
     if "marked" not in conditions_of(target):
         return 0
     by = (holds(target).get("marked") or {}).get("by")
-    return roll("1d6").total if by in {None, caster.id} else 0
+    die = "1d10" if "foe_slayer" in sheet_of(caster).get("traits", ()) else "1d6"
+    return roll(die).total if by in {None, caster.id} else 0
 
 
 def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:
@@ -603,6 +631,8 @@ def give_vigor(item: Combatant, amount: int) -> int:
 
 def _vigor(c: Casting, target: Combatant | None) -> None:
     amount = c.roll(spell_dice(c.key, c.level, c.extra, 0)).total
+    if c.key == "false_life" and "fiendish_vigor" in sheet_of(c.caster).get("traits", ()):
+        amount = max(amount, 12)
     friends = _friends(c, target)
     for friend in friends:
         give_vigor(friend, amount)

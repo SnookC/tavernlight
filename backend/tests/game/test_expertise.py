@@ -28,13 +28,12 @@ def test_rogues_pick_stealth_and_perception_first() -> None:
     )
 
 
-def test_bards_get_expertise_at_three_and_jack_of_all_trades_at_two() -> None:
+def test_bards_get_expertise_and_jack_of_all_trades_at_two() -> None:
+    assert expertise_skills(_hero("Bard", 1, ["Persuasion", "Performance", "Insight"])) == []
     bard = _hero("Bard", 2, ["Persuasion", "Performance", "Insight"])
-    assert expertise_skills(bard) == []
+    assert expertise_skills(bard) == ["Persuasion", "Performance"]
     assert skill_bonus(bard, "Athletics") == 0 + 1  # half of +2
-    bard3 = _hero("Bard", 3, ["Persuasion", "Performance", "Insight"])
-    assert expertise_skills(bard3) == ["Persuasion", "Performance"]
-    assert skill_bonus(bard3, "Persuasion") == 2 + 4
+    assert skill_bonus(bard, "Persuasion") == 2 + 4
 
 
 def test_others_are_unchanged() -> None:

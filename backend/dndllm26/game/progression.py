@@ -45,6 +45,7 @@ from dndllm26.game.magic_items import wears
 from dndllm26.game.scores import modifier
 from dndllm26.game.weapons import BLADE
 from dndllm26.game.wondrous import regain_charges
+from dndllm26.game.class_features import settle_grants
 from dndllm26.game.path_choices import PICKS, SWAPS, learn
 from dndllm26.game.path_pools import short_rest as rest_pools
 from dndllm26.game.portents import foresee
@@ -360,6 +361,8 @@ def rest_party(
                 "skill_picks",
                 "expertise_picks",
                 "extra_expertise",
+                "expertise_pool",
+                "granted",
                 "skill_pool",
                 "subclass",
                 "ability_increase_pending",
@@ -472,6 +475,7 @@ def rest_party(
                     recharged.append(
                         f"{regained} spell slot{'s' if regained > 1 else ''} (Arcane Recovery)"
                     )
+            recharged.extend(_class_rest(character, resources))
             if wears(character, "pearl") and not resources.get("pearl_used"):
                 full = spell_slots(magic_of(character), character.level)
                 spent_levels = [
@@ -547,6 +551,27 @@ def rest_party(
         sleep_until_morning(session, campaign_id)
     session.commit()
     return events
+
+
+def _class_rest(character: Character, resources: dict) -> list[str]:
+    """What an hour's rest brings back to a class beyond its counted uses."""
+    from dndllm26.game.exhaustion import ease_after_long_rest
+
+    klass, level, back = character.character_class, character.level, []
+    resources.pop("relentless_dc", None)
+    if klass == "Sorcerer" and level >= 5 and not resources.get("restoration_used"):
+        used = resources.setdefault("path_used", {})
+        regained = min(int(used.get("sorcery", 0)), level // 2)
+        if regained:
+            used["sorcery"] = int(used["sorcery"]) - regained
+            resources["restoration_used"] = True
+            back.append(f"{regained} sorcery points")
+    if klass == "Ranger" and level >= 10 and resources.get("exhaustion"):
+        states = json.loads(character.conditions_json or "[]")
+        _eased, left_over = ease_after_long_rest(resources, states)
+        character.conditions_json = json.dumps(left_over)
+        back.append("a level of exhaustion's worth of strength (Tireless)")
+    return back
 
 
 def celestial_comforts(party: Sequence[Character]) -> list[str]:
@@ -664,6 +689,7 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
         for _level in range(previous_level, character.level):
             refresh_choices(character, "level")
         learn(character, previous_level, character.level)
+        settle_grants(character)
         session.add(character)
         if character.level > previous_level:
             news = new_at_level(
@@ -696,48 +722,46 @@ def apply_levels(session: Session, campaign: Campaign) -> list[str]:
     return announcements
 
 
-EXTRA_ATTACK = {"Fighter", "Ranger", "Barbarian", "Paladin", "Monk"}
 _ORDINALS = {1: "1st", 2: "2nd", 3: "3rd"}
+
+
+def _growth(character_class: str, old_level: int, new_level: int) -> list[str]:
+    """The numbers that grow with a class: its dice, and how often it can do things."""
+    from dndllm26.game.combat import bardic_die, rage_damage, sneak_dice
+    from dndllm26.game.weapons import martial_arts_die
+
+    dice = {
+        "Barbarian": lambda level: f"Rage damage +{rage_damage(level)}",
+        "Bard": lambda level: f"Bardic Inspiration {bardic_die(level)[1:]}",
+        "Monk": lambda level: f"Martial Arts {martial_arts_die(level)[1:]}",
+        "Rogue": lambda level: f"Sneak Attack {sneak_dice(level)}d6",
+    }.get(character_class)
+    found = [dice(new_level)] if dice and dice(old_level) != dice(new_level) else []
+    for action_id in CLASSES.get(character_class, {}).get("actions", []):
+        if action_id in {"lay_on_hands", "flurry_of_blows", "bardic_inspiration"}:
+            continue  # these grow every level, or with Charisma
+        before, after = uses_at(action_id, old_level), uses_at(action_id, new_level)
+        if before and after and after > before:
+            found.append(f"{COMBAT_ACTIONS[action_id]['label']}: {after} uses")
+    return found
 
 
 def new_at_level(
     character_class: str, old_level: int, new_level: int, *, path: str | None = None
 ) -> str:
     """What a level-up unlocks, in a short sentence (empty when nothing new to report)."""
-    from dndllm26.game.spell_lists import level_news
+    from dndllm26.game.class_features import gained_at
+    from dndllm26.game.spell_lists import CANTRIPS_KNOWN, level_news
 
-    gained: list[str] = level_news(magic_class(character_class, path), old_level, new_level)
-    for action_id in CLASSES.get(character_class, {}).get("actions", []):
-        definition = COMBAT_ACTIONS.get(action_id, {})
-        unlock = int(definition.get("min_level") or 1)
-        if old_level < unlock <= new_level:
-            gained.append(str(definition["label"]))
     magic = magic_class(character_class, path)
-    before = spell_slots(magic, old_level)
-    after = spell_slots(magic, new_level)
+    gained = [*gained_at(character_class, old_level, new_level)]
+    gained += _growth(character_class, old_level, new_level)
+    gained += level_news(magic, old_level, new_level)
+    before, after = spell_slots(magic, old_level), spell_slots(magic, new_level)
     for level in sorted(set(after) - set(before), key=int):
         gained.append(f"{_ORDINALS.get(int(level), f'{level}th')}-level spell slots")
-    if character_class in EXTRA_ATTACK and old_level < 5 <= new_level:
-        gained.append("Extra Attack")
-    if character_class == "Rogue" and old_level < 5 <= new_level:
-        gained.append("Uncanny Dodge")
-    if character_class == "Monk" and old_level < 5 <= new_level:
-        gained.append("Stunning Strike")
-    if character_class == "Cleric" and old_level < 5 <= new_level:
-        gained.append("Destroy Undead")
-    if character_class == "Warlock" and old_level < 2 <= new_level:
-        gained.append("Agonizing Blast (Charisma added to Eldritch Blast damage)")
-    if character_class == "Monk" and old_level < 6 <= new_level:
-        gained.append("Empowered Strikes (your blows count as magical)")
-    if character_class == "Paladin" and old_level < 10 <= new_level:
-        gained.append("Aura of Courage (the party can't be frightened while you stand)")
-    if character_class == "Rogue" and old_level < 7 <= new_level:
-        gained.append("Reliable Talent (a d20 below 10 counts as 10 on trained skill checks)")
-    if character_class == "Barbarian" and old_level < 7 <= new_level:
-        gained.append("Feral Instinct (initiative rolled twice, keeping the better)")
-    if character_class == "Bard" and old_level < 5 <= new_level:
-        gained.append("Font of Inspiration (Bardic Inspiration returns on a short rest)")
-    gained += _past_ten(character_class, old_level, new_level)
+    if character_class in CANTRIPS_KNOWN and any(old_level < at <= new_level for at in (5, 11, 17)):
+        gained.append("stronger cantrips (another damage die)")
     gained += path_gains(path, old_level, new_level)
     return f"New: {', '.join(gained)}." if gained else ""
 
@@ -766,33 +790,6 @@ def _capstone(character: Character) -> None:
             extra = (ability_modifier(after) - ability_modifier(before)) * character.level
             character.max_hp += extra
             character.current_hp += extra
-
-
-def _past_ten(character_class: str, old_level: int, new_level: int) -> list[str]:
-    """What levels 11 to 20 bring beyond spell slots."""
-    from dndllm26.game.spell_lists import CANTRIPS_KNOWN
-
-    def reached(level: int) -> bool:
-        return old_level < level <= new_level
-
-    gained = []
-    if character_class == "Fighter" and reached(11):
-        gained.append("Extra Attack (three swings)")
-    if character_class == "Fighter" and reached(20):
-        gained.append("Extra Attack (four swings)")
-    if character_class in CANTRIPS_KNOWN and (reached(5) or reached(11) or reached(17)):
-        gained.append("stronger cantrips (another damage die)")
-    if character_class == "Monk" and reached(11):
-        gained.append("Martial Arts d10")
-    if character_class == "Monk" and reached(17):
-        gained.append("Martial Arts d12")
-    if character_class == "Barbarian" and reached(16):
-        gained.append("Rage damage +4")
-    if character_class == "Barbarian" and (reached(13) or reached(17)):
-        gained.append("Brutal Critical (another weapon die on a critical hit)")
-    if character_class in CAPSTONES and reached(MAX_LEVEL):
-        gained.append(CAPSTONES[character_class][0])
-    return gained
 
 
 def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:

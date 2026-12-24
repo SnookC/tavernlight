@@ -116,4 +116,4 @@ def test_a_level_two_paladin_can_smite_with_a_spell_slot(engine) -> None:
             a["id"]: a for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
         }
         assert "divine_smite" in actions and "lay_on_hands" in actions
-        assert actions["divine_smite"]["resource"].startswith("Level 1 slot")
+        assert actions["divine_smite"]["resource"] == "Free once a day"

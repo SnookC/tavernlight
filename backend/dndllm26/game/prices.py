@@ -72,5 +72,7 @@ def price_guide(action: str) -> str:
     listed = "; ".join(f"{item}: {price}" for item, price in PRICES.items())
     return (
         "Standard prices (Player's Handbook; merchants may haggle a little, and sell to the hero at "
-        f"these prices but buy for about half): {listed}."
+        f"these prices but buy for about half): {listed}. When the hero deals with someone who sells, "
+        "say plainly who or where it is (the smith, the general store, a peddler): that opens the "
+        "game's Market screen."
     )

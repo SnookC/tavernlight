@@ -241,15 +241,22 @@ def always_ready(character: Character) -> list[str]:
     """Spells the class or path keeps prepared on top of the rest."""
     level = character.level
     own = [key for key, at in ALWAYS.get(magic_of(character), ()) if level >= at]
-    from dndllm26.game.path_choices import picks
+    from dndllm26.game.path_choices import picked, picks
 
     path = str(_sheet(character).get("subclass") or "")
     if path == "land":  # by the land they've chosen
         path = next(iter(picks(character, "terrain")), "temperate")
+    if picked(character, "armor_of_shadows"):
+        own.append("mage_armor")
+    if picked(character, "fiendish_vigor"):
+        own.append("false_life")
+    if character.character_class == "Bard" and level >= 20:  # Words of Creation
+        own += ["power_word_heal", "power_word_kill"]
     for at, keys in PATH_SPELLS.get(path, ()):
         if level >= at:
             own.extend(keys)
-    own.extend(picks(character, "discoveries"))
+    for choice in ("discoveries", "tome", "signature"):
+        own.extend(picks(character, choice))
     return list(dict.fromkeys(own))
 
 
@@ -271,6 +278,21 @@ def spellbook(character: Character) -> list[str]:
     ]  # fmt: skip
 
 
+MAGICAL_SECRETS = 10
+
+
+def open_list(character: Character) -> list[str]:
+    """Every spell this hero may learn: their class's list, and from level 10 a bard's from the
+    cleric, druid and wizard lists too (Magical Secrets)."""
+    klass = magic_of(character)
+    found = class_list(klass)
+    if klass == "Bard" and character.level >= MAGICAL_SECRETS:
+        more = [key for other in ("Wizard", "Cleric", "Druid") for key in class_list(other)
+                if SPELLS[key].level]  # fmt: skip
+        found = list(dict.fromkeys([*found, *more]))
+    return found
+
+
 def _pool(character: Character) -> list[str]:
     """What this hero may prepare from."""
     best = top_level(magic_of(character), character.level)
@@ -278,9 +300,7 @@ def _pool(character: Character) -> list[str]:
     if magic_of(character) == "Wizard":
         return spellbook(character)
     return [
-        key
-        for key in class_list(magic_of(character))
-        if 0 < SPELLS[key].level <= best and key not in ready
+        key for key in open_list(character) if 0 < SPELLS[key].level <= best and key not in ready
     ]
 
 
@@ -291,8 +311,15 @@ def prepared(character: Character) -> list[str]:
 
 def cantrips(character: Character) -> list[str]:
     pool = [key for key in class_list(magic_of(character)) if SPELLS[key].level == 0]
-    known = cantrips_known(magic_of(character), character.level)
-    return _fill(_sheet(character).get("cantrips", []), pool, known)
+    return _fill(_sheet(character).get("cantrips", []), pool, cantrip_places(character))
+
+
+def cantrip_places(character: Character) -> int:
+    """How many cantrips this hero knows; a Thaumaturge or Magician one more."""
+    from dndllm26.game.path_choices import picked
+
+    more = picked(character, "thaumaturge") or picked(character, "magician")
+    return cantrips_known(magic_of(character), character.level) + bool(more)
 
 
 def arcana(character: Character) -> list[str]:
@@ -331,6 +358,8 @@ def refresh_choices(character: Character, when: str) -> None:
             sheet[CHANGES] = ANY
         elif klass in ONE_AT_REST:
             sheet[CHANGES] = max(1, int(sheet.get(CHANGES, 0)))
+    elif when == "short" and klass == "Wizard" and character.level >= 5:
+        sheet[CHANGES] = max(1, int(sheet.get(CHANGES, 0)))  # Memorize Spell
     elif when == "level" and klass in PREPARED:
         sheet[CHANGES] = min(ANY, int(sheet.get(CHANGES, 0)) + 1)
     elif when == "fight" and int(sheet.get(CHANGES, 0)) >= ANY and "prepared" in sheet:
@@ -373,11 +402,11 @@ def set_spells(
     """Choose spells. Filling an open place is free; giving one up costs a change."""
     character = _caster(session, campaign_id, character_id)
     klass, sheet = magic_of(character), _sheet(character)
-    on_class = set(class_list(klass))
+    on_class = set(open_list(character))
     lost = 0
     for field, wanted, size in (
         ("spellbook", book, book_size(character.level)),
-        ("cantrips", cantrips, cantrips_known(klass, character.level)),
+        ("cantrips", cantrips, cantrip_places(character)),
         ("prepared", prepared, prepared_limit(klass, character.level)),
         ("arcana", arcana, len(ARCANUM_LEVELS)),
     ):
@@ -505,7 +534,7 @@ def spell_card(character: Character) -> dict[str, Any] | None:
     book = spellbook(character) if wizard else []
     options = [
         key
-        for key in class_list(klass)
+        for key in open_list(character)
         if SPELLS[key].level <= best and (SPELLS[key].level or cantrips_known(klass, 1))
     ]
     for level, at in ARCANUM_LEVELS.items():
@@ -514,7 +543,7 @@ def spell_card(character: Character) -> dict[str, Any] | None:
     copied = set(sheet.get("copied", []))
     return {
         "cantrips": cantrips(character),
-        "cantrip_limit": cantrips_known(klass, character.level),
+        "cantrip_limit": cantrip_places(character),
         "prepared": prepared(character),
         "prepared_limit": prepared_limit(klass, character.level),
         "always": always_ready(character),

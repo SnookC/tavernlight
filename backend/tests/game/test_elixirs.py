@@ -32,9 +32,9 @@ def _pack(session: Session, *pack: str, klass: str = "Fighter", **stats: object)
     return campaign_id, who
 
 
-def _town(session: Session, campaign_id: int) -> None:
+def _town(session: Session, campaign_id: int, place: str = "The Silver Stag Inn") -> None:
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
-    state.current_location = "The Silver Stag Inn"
+    state.current_location = place
     session.add(state)
     session.commit()
 
@@ -218,7 +218,7 @@ def test_the_market_buys_and_sells_a_little_magic(engine) -> None:
 
     with Session(engine) as session:
         campaign_id, who = _pack(session, "ring of protection", "900 gp")
-        _town(session, campaign_id)
+        _town(session, campaign_id, "Phandalin market")
         view = market_view(session, campaign_id)
         shelf = [entry for entry in view["stock"] if entry["shelf"] == "Magic"]
         assert 3 <= len(shelf) <= 4

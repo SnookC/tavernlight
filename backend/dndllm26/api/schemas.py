@@ -149,6 +149,7 @@ class CombatAction(BaseModel):
     target_id: int | None = Field(default=None, gt=0)
     destination_lane: Literal["front", "back"] | None = None
     slot_level: int | None = Field(default=None, ge=1, le=9)
+    also: str | None = Field(default=None, max_length=40)
 
 
 AbilityName = Literal["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
@@ -194,6 +195,12 @@ class PathChoiceRequest(BaseModel):
 
     choice: str = Field(min_length=1, max_length=40)
     picks: list[str] = Field(max_length=20)
+
+
+class ClassActRequest(BaseModel):
+    """A trade of a class's resources between fights: a slot into sorcery points."""
+
+    act: str = Field(min_length=1, max_length=40)
 
 
 class SubclassRequest(BaseModel):
@@ -471,6 +478,7 @@ class CampaignDetailOut(BaseModel):
     factions: list[dict[str, Any]] = []
     safe_place: bool = False
     in_the_wild: bool = False
+    shop: dict[str, str] | None = None
     rations: int = 0
     foraged_today: bool = False
     table_talk: list[dict[str, str]] = []
@@ -486,6 +494,7 @@ class CampaignDetailOut(BaseModel):
     magic: dict[str, dict[str, object]] = {}
     feat_choices: dict[str, dict[str, object]] = {}
     paths: dict[str, dict[str, object]] = {}
+    classes: dict[str, dict[str, object]] = {}
     spellcasting: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []

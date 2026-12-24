@@ -40,6 +40,74 @@ def _points(count: int) -> tuple[tuple[str, int], ...]:
 
 
 MOVES: dict[str, Move] = {
+    # --- Whole classes ------------------------------------------------------------------------
+    "instinctive_pounce": _m("Barbarian", 7, "Instinctive Pounce", "The rage carries you to the "
+                             "other lane, with no parting swing", pace="free"),
+    "brutal_drive": _m("Barbarian", 9, "Brutal Strike: Drive Back", "Reckless, but without the "
+                       "advantage: more damage, and the foe is driven to the back lane", "enemy",
+                       "strike"),
+    "brutal_hobble": _m("Barbarian", 9, "Brutal Strike: Hobble", "Reckless, but without the "
+                        "advantage: more damage, and the foe can neither run nor step away",
+                        "enemy", "strike"),
+    "brutal_stagger": _m("Barbarian", 13, "Brutal Strike: Stagger", "Reckless, but without the "
+                         "advantage: more damage, and disadvantage on the foe's next save",
+                         "enemy", "strike"),
+    "brutal_sunder": _m("Barbarian", 13, "Brutal Strike: Sunder", "Reckless, but without the "
+                        "advantage: more damage, and +5 to a friend's next attack on the foe",
+                        "enemy", "strike"),
+    "font_of_inspiration": _m("Bard", 5, "Font of Inspiration", "Turn your lowest spell slot into "
+                              "one more use of Bardic Inspiration", pace="free"),
+    "divine_spark_burn": _m("Cleric", 2, "Divine Spark: Burn", "A foe takes radiant or necrotic "
+                            "damage, half on a Constitution save", "enemy", "action", FAITH),
+    "divine_intervention": _m("Cleric", 10, "Divine Intervention", "The next cleric spell you cast "
+                              "costs no slot, whether you had it ready or not", pace="free",
+                              cost=(("intervention", 1),)),
+    "wild_resurgence": _m("Druid", 5, "Wild Resurgence", "Turn your lowest spell slot into a use "
+                          "of Wild Shape", pace="free"),
+    "resurgent_slot": _m("Druid", 5, "Wild Resurgence: a Slot", "Turn a use of Wild Shape into a "
+                         "level 1 slot", pace="free", cost=(("resurgence", 1), ("shape", 1))),
+    "tactical_shift": _m("Fighter", 5, "Tactical Shift", "Second Wind carries you to the other "
+                         "lane, with no parting swing", pace="free"),
+    "stunning_strike": _m("Monk", 5, "Stunning Strike", "A weapon attack. The first hit this turn "
+                          "costs a Focus point, and the foe makes a Constitution save or is "
+                          "stunned", "enemy", "strike", (("focus", 1),)),
+    "superior_defense": _m("Monk", 18, "Superior Defense", "Half damage from everything for the "
+                           "fight", pace="free", cost=(("focus", 3),)),
+    "abjure_foes": _m("Paladin", 9, "Abjure Foes", "Foes make a Wisdom save or cower until they're "
+                      "hurt: disadvantage, and a single attack", "enemies", "action", OATH),
+    "tireless": _m("Ranger", 10, "Tireless", "Temporary HP", pace="action",
+                   cost=(("tireless", 1),)),
+    "natures_veil": _m("Ranger", 14, "Nature's Veil", "Invisible until your next turn ends",
+                       cost=(("natures_veil", 1),)),
+    "cunning_daze": _m("Rogue", 14, "Devious Strike: Daze", "Sneak Attack with 2d6 less, and a "
+                       "Constitution save or the foe gets a single, clumsy attack", "enemy",
+                       "strike"),
+    "cunning_obscure": _m("Rogue", 14, "Devious Strike: Obscure", "Sneak Attack with 3d6 less, and "
+                          "a Dexterity save or the foe is blinded until its next turn ends",
+                          "enemy", "strike"),
+    "cunning_knock_out": _m("Rogue", 14, "Devious Strike: Knock Out", "Sneak Attack with 6d6 less, "
+                            "and a Constitution save or the foe is out cold until it's hurt",
+                            "enemy", "strike"),
+    "quickened_spell": _m("Sorcerer", 2, "Quickened Spell", "Your next spell takes only a bonus "
+                          "action", pace="free", cost=(("sorcery", 2),)),
+    "heightened_spell": _m("Sorcerer", 2, "Heightened Spell", "Disadvantage on the next save "
+                           "against your magic", pace="free", cost=(("sorcery", 2),)),
+    "twinned_spell": _m("Sorcerer", 2, "Twinned Spell", "Your next spell takes in one more, if a "
+                        "higher slot would let it", pace="free", cost=(("sorcery", 1),)),
+    "empowered_spell": _m("Sorcerer", 2, "Empowered Spell", "Roll the poorest dice of your next "
+                          "damage spell again", pace="free", cost=(("sorcery", 1),)),
+    "sorcery_incarnate": _m("Sorcerer", 7, "Innate Sorcery (Sorcery Incarnate)", "Your spell "
+                            "attacks have advantage for the rest of the fight",
+                            cost=(("sorcery", 2),)),
+    "slot_to_points": _m("Sorcerer", 2, "Slot into Sorcery Points", "As many points as the slot's "
+                         "level", pace="free"),
+    "points_to_slot": _m("Sorcerer", 2, "Sorcery Points into a Slot", "2 points for a level 1 slot, "
+                         "3 for level 2, 5, 6 and 7 for levels 3 to 5"),
+    "eldritch_smite": _m("Warlock", 5, "Eldritch Smite", "A weapon attack. A hit costs a pact slot, "
+                         "deals 1d8 force and 1d8 more a slot level, and knocks the foe down",
+                         "enemy", "strike"),
+    "one_with_shadows": _m("Warlock", 5, "One with Shadows", "Invisible, as long as you don't "
+                           "attack or cast", pace="action"),
     # --- Barbarian ----------------------------------------------------------------------------
     "rage_wolf": _m("bear", 3, "Rage: Wolf", "Rage, and your friends have advantage against foes "
                     "in the front line", cost=RAGE),
@@ -270,6 +338,20 @@ MANEUVERS: dict[str, tuple[str, str]] = {
     "riposte": ("Riposte", "By itself, once a round: strike back at a foe whose melee attack "
                 "misses you, with a superiority die more damage"),
 }  # fmt: skip
+BRUTAL = frozenset(key for key in MOVES if key.startswith("brutal_"))
+METAMAGIC = frozenset(
+    {"quickened_spell", "heightened_spell", "twinned_spell", "empowered_spell"}
+)  # fmt: skip
+# What each effect of a Cunning Strike costs in Sneak Attack dice.
+CUNNING: dict[str, tuple[str, int]] = {
+    "cunning_trip": ("Trip", 1), "cunning_poison": ("Poison", 1), "cunning_withdraw":
+    ("Withdraw", 1), "cunning_stealth": ("Stay hidden", 1), "cunning_daze": ("Daze", 2),
+    "cunning_obscure": ("Obscure", 3), "cunning_knock_out": ("Knock Out", 6),
+}  # fmt: skip
+CLASS_NAMES = frozenset(
+    {"Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk", "Paladin", "Ranger", "Rogue",
+     "Sorcerer", "Warlock", "Wizard"}
+)  # fmt: skip
 STRIKES = frozenset(key for key, move in MOVES.items() if move.pace == "strike")
 FREE_MOVES = frozenset(key for key, move in MOVES.items() if move.pace == "free")
 BONUS_MOVES = frozenset(key for key, move in MOVES.items() if move.pace == "bonus")

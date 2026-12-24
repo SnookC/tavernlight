@@ -29,6 +29,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game.ancestry import ancestry_traits
+from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
 from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending
@@ -670,6 +671,7 @@ def campaign_detail(
         "factions": faction_journal(session, campaign_id),
         "safe_place": _safe_place(session, campaign_id),
         **_food(session, campaign_id),
+        "shop": _shop(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
@@ -682,13 +684,16 @@ def campaign_detail(
         "paths": {
             str(character.id): card for character in characters if (card := path_card(character))
         },
+        "classes": {
+            str(character.id): card for character in characters if (card := class_card(character))
+        },
         "feat_choices": {
             str(character.id): choices
             for character in characters
             if character.role == "protagonist" and (choices := waiting_choices(character))
         },
         "features": {
-            str(character.id): feature_list(character)
+            str(character.id): feature_list(character, on_sheet=True)
             for character in session.exec(
                 select(Character).where(Character.campaign_id == campaign_id)
             ).all()
@@ -773,6 +778,12 @@ def _tidy_facts(facts: list[str]) -> list[str]:
     from dndllm26.game.gm_memory import collapse_similar
 
     return collapse_similar([str(fact) for fact in facts])
+
+
+def _shop(session: Session, campaign_id: int) -> dict[str, str] | None:
+    from dndllm26.game.market import shop_card
+
+    return shop_card(session, campaign_id)
 
 
 def _food(session: Session, campaign_id: int) -> dict[str, object]:

@@ -60,7 +60,8 @@ def test_every_caster_starts_with_a_full_and_fitting_list(engine, klass) -> None
             assert len(leveled) - (0 if klass == "Warlock" else len(cantrips)) >= min(
                 prepared_limit(klass, level), 1
             )
-            assert all(on_list(key, klass) for key in mine), klass
+            given = {"mage_armor", "false_life"} if klass == "Warlock" else set()  # invocations
+            assert all(on_list(key, klass) for key in mine if key not in given), klass
 
 
 def test_a_wizard_keeps_a_spellbook_and_prepares_from_it(engine) -> None:

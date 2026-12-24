@@ -18,7 +18,7 @@ from dndllm26.game.catalog import (
     proficiency_bonus,
     slot_for,
 )
-from dndllm26.game.combat import active_encounter, potions_in_pack
+from dndllm26.game.combat import TOUCH_COST, active_encounter, potions_in_pack, touch_ends
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.elixirs import HEALING
 from dndllm26.game.casting import spell_numbers
@@ -106,6 +106,12 @@ def _can(character: Character, method: str) -> str | None:
     return f"{left} use{'s' if left != 1 else ''} left" if left > 0 else None
 
 
+def _touched_away(paladin: Character, patient: Character) -> list[str]:
+    """What Lay on Hands would end for this patient."""
+    held = json.loads(patient.conditions_json or "[]")
+    return [ail for ail in touch_ends(paladin.level) if ail in held]
+
+
 def heal_options(session: Session, campaign_id: int) -> list[dict]:
     """Every way the party can heal right now (nothing while a fight is on)."""
     if active_encounter(session, campaign_id):
@@ -160,7 +166,8 @@ def field_heal(
         raise ValidationError("Unknown way to heal.")
     if method in POTIONS and target.id != healer.id:
         raise ValidationError("A potion is drunk by whoever carries it.")
-    if target.current_hp >= target.max_hp:
+    ails = _touched_away(healer, target) if method == "lay_on_hands" else []
+    if target.current_hp >= target.max_hp and not ails:
         raise ValidationError(f"{target.name} is already at full health.")
     if _can(healer, method) is None:
         if method in POTIONS:
@@ -169,6 +176,7 @@ def field_heal(
             raise ValidationError("No spell slot remains for that spell.")
         raise ValidationError(f"{healer.name} can't do that right now.")
 
+    cured: list[str] = []
     if method in POTIONS:
         brew = POTIONS[method]
         name, _count = potions_in_pack(healer, kind=brew)
@@ -221,7 +229,10 @@ def field_heal(
         if method == "lay_on_hands":
             pool = int(resources["class_uses"].get(method, 0))
             amount = min(pool, target.max_hp - target.current_hp)
-            resources["class_uses"][method] = pool - amount
+            cured = ails[: (pool - amount) // TOUCH_COST]
+            resources["class_uses"][method] = pool - amount - TOUCH_COST * len(cured)
+            still = [one for one in json.loads(target.conditions_json or "[]") if one not in cured]
+            target.conditions_json = json.dumps(still)
         healer.resources_json = json.dumps(resources)
         label = f"uses {definition['label']}" + (
             "" if target.id == healer.id else f" on {target.name}"
@@ -229,6 +240,8 @@ def field_heal(
     healed = min(target.max_hp - target.current_hp, max(1, amount))
     target.current_hp += healed
     message = f"{healer.name} {label}: +{healed} HP ({target.current_hp}/{target.max_hp})."
+    if cured:
+        message = message[:-1] + f", and {target.name} is no longer {' or '.join(cured)}."
     session.add(healer)
     session.add(target)
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=message))

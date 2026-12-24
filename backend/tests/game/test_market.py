@@ -1,4 +1,4 @@
-"""The market: buy gear at book prices in town, sell it back for half, never out in the wild."""
+"""The market: buy gear at book prices where somebody sells, and sell it back for half."""
 
 from __future__ import annotations
 
@@ -33,6 +33,15 @@ def _in_town(session: Session, purse: list[str], place: str = "Phandalin market 
     assert hero is not None
     hero.inventory_json = json.dumps(["longsword", *purse])
     session.add(hero)
+    session.commit()
+    return campaign_id, hero
+
+
+def _at_the_inn(session: Session, purse: list[str]):
+    """In a place that isn't safe by its name, where the story has an innkeeper."""
+    campaign_id, hero = _in_town(session, purse, place="Lantern Gate")
+    session.add(Turn(campaign_id=campaign_id, speaker="DM",
+                     content="The innkeeper looks up from the bar."))  # fmt: skip
     session.commit()
     return campaign_id, hero
 
@@ -113,6 +122,10 @@ def test_no_market_in_the_wild_or_at_night(engine) -> None:
             buy(session, cid, hero.id, "rope")
         assert market_view(session, cid)["open"] is False
     with Session(engine) as session:
+        cid, hero = _in_town(session, ["10 gp"], place="Phandalin")
+        with pytest.raises(ConflictError, match="Find a shop"):  # in town, but not at a shop
+            buy(session, cid, hero.id, "rope")
+    with Session(engine) as session:
         cid, hero = _in_town(session, ["10 gp"])
         advance_clock(session, cid, "night")
         with pytest.raises(ConflictError, match="shut for the night"):
@@ -150,7 +163,7 @@ def test_a_room_at_the_inn_makes_tonights_rest_safe(engine) -> None:
     from dndllm26.game.progression import _safe_to_rest
 
     with Session(engine) as session:
-        cid, hero = _in_town(session, ["1 gp"], place="Lantern Gate")
+        cid, hero = _at_the_inn(session, ["1 gp"])
         assert _safe_to_rest(session, cid) is False
         line = buy(session, cid, hero.id, "a room at the inn")
         assert "takes a room at the inn" in line
@@ -166,12 +179,12 @@ def test_a_room_at_the_inn_makes_tonights_rest_safe(engine) -> None:
 
 def test_the_inn_takes_guests_at_night_when_the_shops_are_shut(engine) -> None:
     with Session(engine) as session:
-        cid, hero = _in_town(session, ["1 gp"], place="Lantern Gate")
+        cid, hero = _at_the_inn(session, ["1 gp"])
         advance_clock(session, cid, "night")
         view = market_view(session, cid)
-        assert view["open"] is False and "inn will still rent you a room" in view["reason"]
-        assert {s["item"]: s["available"] for s in view["stock"]}["a room at the inn"] is True
-        assert {s["item"]: s["available"] for s in view["stock"]}["rope"] is False
+        assert view["open"] is True and view["buys"] is False
+        stock = {s["item"]: s["available"] for s in view["stock"]}
+        assert stock["a room at the inn"] is True and "rope" not in stock
         buy(session, cid, hero.id, "a room at the inn")
         with pytest.raises(ConflictError):
             buy(session, cid, hero.id, "rope")
@@ -213,6 +226,7 @@ def test_a_room_costs_five_silver_for_each_traveller(engine) -> None:
         hero = protagonist(session, cid)
         hero.inventory_json = json.dumps(["2 gp"])
         session.add(hero)
+        session.add(Turn(campaign_id=cid, speaker="DM", content="The innkeeper greets you."))
         session.commit()
         line = buy(session, cid, hero.id, "a room at the inn")
         assert "(1 gp)" in line, line

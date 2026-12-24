@@ -220,8 +220,12 @@ def proficient_with(character: Character, name: str) -> bool:
         return name in LIGHT
     from dndllm26.game.subclasses import subclass_of
 
-    # Other casters know simple weapons; clerics of war and bards of valor learn the rest.
-    return subclass_of(character.resources_json) in {"war", "valor"}
+    # Other casters know simple weapons; some of them learn the rest.
+    from dndllm26.game.path_choices import picked
+
+    return subclass_of(character.resources_json) in {"war", "valor"} or any(
+        picked(character, order) for order in ("protector", "warden", "pact_of_the_blade")
+    )
 
 
 def weapon_ability(character: Character, weapon: str | None = None) -> str:
@@ -233,11 +237,19 @@ def weapon_ability(character: Character, weapon: str | None = None) -> str:
     )
     if name in RANGED and name not in FINESSE:
         return "dexterity"
+    if name and character.character_class == "Warlock" and _pact_blade(character):
+        return "charisma"
     if name in FINESSE or (
         character.character_class == "Monk" and (not name or name in MONK_WEAPONS)
     ):
         return better
     return "strength"
+
+
+def _pact_blade(character: Character) -> bool:
+    from dndllm26.game.path_choices import picked
+
+    return picked(character, "pact_of_the_blade")
 
 
 def hero_damage(character: Character, bonus: int = 0) -> str:

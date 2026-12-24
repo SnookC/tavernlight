@@ -78,3 +78,16 @@ test("a hero below level 3 can look ahead", () => {
   expect(screen.getByText("Paths at level 3")).toBeInTheDocument();
   expect(screen.getByText("The quickest hands.")).toBeInTheDocument();
 });
+
+test("a class card offers its trades between fights only", async () => {
+  const user = userEvent.setup();
+  const onAct = vi.fn().mockResolvedValue(undefined);
+  const sorcerer: HeroPath = { ...card, name: "Sorcerer features", choices: [], acts: [{ key: "sell_2", label: "Level 2 slot into points", note: "2 sorcery points" }] };
+  const { rerender, container } = render(<PathCard name="Ash" card={sorcerer} of="class" inFight={false} mine onChoose={vi.fn()} onAct={onAct} />);
+  container.querySelector("details")!.open = true;
+  await user.click(within(screen.getByRole("group", { name: "Trades Ash can make" })).getByRole("button", { name: /Level 2 slot into points/ }));
+  expect(onAct).toHaveBeenCalledWith("sell_2");
+  expect(screen.getByLabelText("What Ash's class has left")).toBeInTheDocument();
+  rerender(<PathCard name="Ash" card={sorcerer} of="class" inFight mine onChoose={vi.fn()} onAct={onAct} />);
+  expect(screen.queryByRole("group", { name: "Trades Ash can make" })).not.toBeInTheDocument();
+});

@@ -48,6 +48,9 @@ def weapon_mastery(character: Character) -> tuple[str, str] | None:
     """The hero's weapon and its mastery, if their class trains masteries."""
     if character.character_class not in MASTERY_CLASSES:
         return None
+    from dndllm26.game.path_choices import picks
+
+    chosen = next(iter(picks(character, "tactical_master")), "own_mastery")
     if holds_blade(character):
         return MIND_BLADE, "vex"
     for entry in json.loads(character.inventory_json or "[]"):
@@ -56,7 +59,7 @@ def weapon_mastery(character: Character) -> tuple[str, str] | None:
             continue
         name = base_name(parsed[0])
         if name in MASTERIES:
-            return name, MASTERIES[name]
+            return name, MASTERIES[name] if chosen == "own_mastery" else chosen
     return None
 
 

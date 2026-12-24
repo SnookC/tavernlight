@@ -1124,7 +1124,8 @@ Authoritative events: {json.dumps(list(authoritative_events), ensure_ascii=False
 Player-controlled protagonist: {protagonist or "Not supplied"}
 Party character names: {", ".join(party_names) or "None supplied"}
 
-Return a concrete 2-6 word location, a 4-14 word immediate objective, a one-sentence scene
+Return a concrete 2-6 word location (inside a shop, market or inn, name that: "Barthen's
+Provisions"; going in or out of one changes the location), a 4-14 word immediate objective, a one-sentence scene
 summary, 2-4 concise playable actions under 90 characters, only newly established durable facts,
 exact existing facts that were resolved, and new or updated named NPC descriptions. Set a change
 flag only when narration explicitly moves the party or changes the immediate unresolved goal;

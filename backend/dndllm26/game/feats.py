@@ -367,7 +367,11 @@ def feat_choices(character: Character) -> dict[str, Any]:
             if not pool or name in pool
         ],
         "expertise_picks": int(sheet.get(EXPERTISE_PICKS, 0)),
-        "expertise": [name for name in known if name not in double],
+        "expertise": [
+            name
+            for name in known
+            if name not in double and name in (sheet.get("expertise_pool") or known)
+        ],
     }
 
 
@@ -500,8 +504,8 @@ def pick_skill(
         character.skills_json = json.dumps([*known, chosen])
     which = EXPERTISE_PICKS if expertise else SKILL_PICKS
     sheet[which] = left - 1
-    if not sheet[which] and not expertise:
-        sheet.pop(POOL, None)
+    if not sheet[which]:
+        sheet.pop("expertise_pool" if expertise else POOL, None)
     character.resources_json = json.dumps(sheet)
     session.add(character)
     session.add(

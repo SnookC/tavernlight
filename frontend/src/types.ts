@@ -131,6 +131,8 @@ export type CampaignDetail = {
   factions?: Faction[];
   safe_place?: boolean;
   in_the_wild?: boolean;
+  /** The shop, market, inn or trader the party is with: the Market button shows only then. */
+  shop?: { name: string; label: string } | null;
   rations?: number;
   foraged_today?: boolean;
   table_talk?: TableTalk[];
@@ -151,6 +153,8 @@ export type CampaignDetail = {
   magic?: Record<string, MagicCard>;
   feat_choices?: Record<string, FeatChoices>;
   paths?: Record<string, HeroPath>;
+  /** What each hero's class gives, in the same shape as the path. */
+  classes?: Record<string, HeroPath>;
   spellcasting?: Record<string, SpellCard>;
   notes?: string;
 };
@@ -397,6 +401,8 @@ export type CombatActionOption = {
   description: string;
   resource: string | null;
   slot_levels?: number[];
+  /** Improved Cunning Strike: second effects that can go with this one. */
+  also?: { id: string; label: string }[];
   /** Spells have their own part of the fight panel. Level 0 is a cantrip. */
   group?: "spells" | "path" | "tactics";
   spell_level?: number;
@@ -525,6 +531,8 @@ export interface HeroPath {
   /** What the day has brought: portents, an omen, how much of a ward is left. */
   notes?: string[];
   choices: PathChoiceGroup[];
+  /** A class's trades between fights: a spell slot into sorcery points. */
+  acts?: { key: string; label: string; note: string }[];
 }
 export type FeatChoices = {
   feats: { key: string; name: string; summary: string; kind: string; abilities: string[] }[];

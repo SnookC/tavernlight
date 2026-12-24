@@ -969,3 +969,19 @@ test("the AC shown trusts the game's count of magic that is actually used", () =
   expect(screen.getAllByText(/AC 10\b/).length).toBeGreaterThan(0);
   expect(screen.queryByText(/AC 11\b/)).toBeNull();
 });
+
+test("the Market button shows only where somebody is selling", async () => {
+  const market = { load: vi.fn(async () => ({ open: true, reason: null, stock: [], heroes: [] })), buy: vi.fn(), sell: vi.fn(), done: vi.fn() };
+  const onSetAction = vi.fn();
+  renderScreen(null, false, {}, "journal", { ...detail, shop: null } as CampaignDetail, { market, onSetAction });
+  expect(screen.queryByRole("button", { name: "Market" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Look for a shop" }));
+  expect(onSetAction).toHaveBeenCalledWith("I look for a shop or a trader.");
+  cleanup();
+  renderScreen(null, false, {}, "journal", { ...detail, shop: { name: "Harl's Smithy", label: "Market" } } as CampaignDetail, { market });
+  expect(screen.getAllByRole("button", { name: "Market" }).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "Look for a shop" })).toBeNull();
+  cleanup();
+  renderScreen(null, false, {}, "journal", { ...detail, in_the_wild: true, shop: null } as CampaignDetail, { market });
+  expect(screen.queryByRole("button", { name: "Look for a shop" })).toBeNull();
+});

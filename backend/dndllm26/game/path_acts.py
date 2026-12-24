@@ -12,6 +12,7 @@ from dndllm26.db.models import Character, Combatant
 from dndllm26.game.allies import call_fey, is_creature
 from dndllm26.game.caster_acts import CASTER_ACTS, caster_dice
 from dndllm26.game.caster_paths import STARS
+from dndllm26.game.class_acts import CLASS_ACTS, bends_free, class_dice, class_offers
 from dndllm26.game.casting import spell_numbers
 from dndllm26.game.damage_types import temper
 from dndllm26.game.edges import conditions_of, roll_swing, swing_edges
@@ -67,7 +68,10 @@ WORKING = {
     "wrath_of_the_sea": "seastorm", "turn_archer": "archer", "turn_chalice": "chalice",
     "turn_dragon": "dragonstar", "dragon_wings": "flying", "revelation": "flying",
     "tides_of_chaos": "poised", "trance_of_order": "trance", "hurl_through_hell": "hellbound",
-    "overchannel": "overchannel",
+    "overchannel": "overchannel", "divine_intervention": "intervening",
+    "superior_defense": "proof", "natures_veil": "natures_veil", "quickened_spell": "quickened",
+    "heightened_spell": "heightened", "twinned_spell": "twinned", "empowered_spell": "empowered",
+    "sorcery_incarnate": "innate_sorcery", "one_with_shadows": "invisible",
 }  # fmt: skip
 # Moves that go with a state: they need it to be there.
 ONLY_WITH = {
@@ -85,7 +89,10 @@ def known_moves(character: Character) -> list[str]:
     found = moves_of(path, character.level, character.character_class)
     if path == "battle_master":
         chosen = picks(character, "maneuvers")
-        found = [key for key in found if MOVES[key].level > 3 or key in chosen]
+        found = [
+            key for key in found
+            if MOVES[key].path != path or MOVES[key].level > 3 or key in chosen
+        ]  # fmt: skip
     return found
 
 
@@ -193,11 +200,15 @@ def offered(
     if move.path == "battle_master" and move.level == 3:
         if not has_superiority(hero, character):
             return False
+    elif bends_free(key, hero):
+        pass
     elif move.cost and not (
         can_pay(sheet, character, move.cost)
         or (move.or_else and can_pay(sheet, character, move.or_else))
     ):
         return False
+    if (fits := class_offers(key, character, hero, everyone)) is not None:
+        return fits
     if key == "tree_step":
         return "raging" in states and "restrained" not in states
     if key in {"warrior_of_the_gods", "wholeness_of_body"}:
@@ -251,6 +262,8 @@ def resource_line(key: str, character: Character, hero: Combatant) -> str | None
     from dndllm26.game.path_pools import OWN_NAMES, POOLS, most
 
     move, sheet = MOVES[key], sheet_of(hero)
+    if bends_free(key, hero):
+        return "Free this turn (Arcane Apotheosis)"
     for cost in (move.cost, move.or_else):
         if not cost or not can_pay(sheet, character, cost):
             continue
@@ -282,6 +295,8 @@ def move_dice(
     level = character.level
     if key in CASTER_ACTS:
         return caster_dice(key, character, hero, everyone)
+    if key in CLASS_ACTS:
+        return class_dice(key, character)
     if key == "warrior_of_the_gods":
         lost = hero.max_hp - hero.current_hp
         count = min(left(sheet_of(hero), character, "gods_dice"), max(1, -(-lost * 2 // 13)))
@@ -319,6 +334,8 @@ def act(
         sheet = sheet_of(hero)
         spend(sheet, character, "gods_dice", int(move_dice(key, character, hero).split("d")[0]))
         write(hero, sheet)
+    elif bends_free(key, hero):
+        note_turn(hero, "bent_free")
     elif key not in {"bastion_of_law", "healing_light"} and not pay_any(hero, character, key):
         scene.tell(f"{hero.name} has nothing left to spend on that.")
         return
@@ -655,6 +672,7 @@ ACTS: dict[str, Any] = {
     "mind_step": _step("throws a blade of thought and is suddenly in"),
     "psychic_veil": _veil,
     **CASTER_ACTS,
+    **CLASS_ACTS,
 }
 
 

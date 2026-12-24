@@ -56,3 +56,11 @@ test("a path's moves stand under its name, and what anyone can do comes last", a
   await user.keyboard("3");
   expect(onAct).toHaveBeenLastCalledWith(7, "dodge", null, null, null);
 });
+
+test("a second Cunning Strike effect goes along with the first", async () => {
+  const user = userEvent.setup();
+  const onAct = show([act("cunning_trip", "Cunning Strike: Trip", { also: [{ id: "cunning_withdraw", label: "Withdraw (1d6 less)" }] })]);
+  await user.selectOptions(screen.getByLabelText("Cunning Strike: Trip: a second effect"), "cunning_withdraw");
+  await user.click(screen.getByRole("button", { name: /Cunning Strike: Trip/ }));
+  expect(onAct).toHaveBeenCalledWith(7, "cunning_trip", null, null, null, "cunning_withdraw");
+});

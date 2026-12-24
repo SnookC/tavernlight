@@ -38,10 +38,11 @@ def test_clerics_can_turn_undead_from_level_two(engine) -> None:
     assert "undead" in describe_action("turn_undead").lower()
 
 
-def test_from_level_five_turned_skeletons_and_zombies_are_destroyed() -> None:
+def test_from_level_five_the_undead_burn_as_they_flee() -> None:
     skeleton, wight = _c("skeleton"), _c("wight")
+    skeleton.current_hp, wight.current_hp = 5, 40
     events: list[str] = []
-    turn_undead([skeleton, wight], dc=14, events=events, dice=Rolls(2, 2), destroy=True)
+    turn_undead([skeleton, wight], dc=14, events=events, dice=Rolls(4, 4, 2, 2), sear=2)
     assert skeleton.defeated and '"fled"' not in skeleton.resources_json
     assert wight.defeated and '"fled": true' in wight.resources_json
-    assert any("crumbles" in e for e in events)
+    assert any("burns to ash" in e for e in events)

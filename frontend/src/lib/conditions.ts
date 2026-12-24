@@ -1,6 +1,17 @@
 import { actionName } from "./resources";
 
 const EFFECTS: Record<string, string> = {
+  abjured: "Cowering before a paladin's oath, until something hurts it: disadvantage on its attacks.",
+  dazed: "Struck senseless: one attack on its next turn and nothing more.",
+  empowered: "The lowest dice of the next damage spell are rolled again.",
+  heightened: "The next foe to save against your magic has disadvantage.",
+  intervening: "A god is listening: your next cleric spell costs no slot.",
+  natures_veil: "Unseen until your next turn ends: advantage on your attacks, disadvantage against you.",
+  quickened: "Your next spell is a bonus action.",
+  sized_up: "A fighter missed it and learned from it: advantage on their next attack against it.",
+  staggered: "Disadvantage on its next save, and no parting swings.",
+  sundered: "+5 to the next attack a friend makes against it.",
+  twinned: "Your next spell takes in one more target.",
   archer: "Starry form, the Archer: a bolt of starlight as a bonus action each turn.",
   chalice: "Starry form, the Chalice: healing with a slot heals someone else as well.",
   dragonstar: "Starry form, the Dragon: your hold on spells hardly ever breaks.",

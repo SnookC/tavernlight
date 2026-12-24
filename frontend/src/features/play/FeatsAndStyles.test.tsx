@@ -49,7 +49,7 @@ test("a hero card lists the hero's features", async () => {
   const hero = { ...base, id: 5, character_class: "Fighter", level: 3, resources_json: "{}" };
   render(<PartyPanel characters={[hero] as never} fallen={[]} onSpendAbilityIncrease={vi.fn(async () => undefined)}
     features={{ "5": ["Second Wind (1 left)", "Longsword mastery (Sap): disadvantage on the foe's next attack"] }} />);
-  await user.click(screen.getByText("Features"));
+  await user.click(screen.getByText("Ancestry, feats and the rest"));
   expect(screen.getByRole("list", { name: "Ash's features" })).toHaveTextContent("Longsword mastery (Sap)");
 });
 

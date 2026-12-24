@@ -10,6 +10,8 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.attunement import attuned, settle
 from dndllm26.game.feats import has_feat, origin_news, settle_origins
+from dndllm26.game.class_features import settle_grants
+from dndllm26.game.path_choices import picked
 from dndllm26.game.inventory import parse_entry
 from dndllm26.game.scores import modifier, settle_hit_points
 from dndllm26.game.treasury import active_items, base_name, carried, identify
@@ -30,7 +32,7 @@ _ALL = {"light", "medium", "heavy", "shield"}
 _MIDDLE = {"light", "medium", "shield"}
 TRAINING: dict[str, set[str]] = {
     "Fighter": _ALL, "Paladin": _ALL,
-    "Cleric": _MIDDLE, "Ranger": _MIDDLE, "Barbarian": _MIDDLE, "Druid": _MIDDLE,
+    "Cleric": _MIDDLE, "Ranger": _MIDDLE, "Barbarian": _MIDDLE, "Druid": {"light", "shield"},
     "Rogue": {"light"}, "Bard": {"light"}, "Warlock": {"light"},
     "Monk": set(), "Sorcerer": set(), "Wizard": set(),
 }  # fmt: skip
@@ -43,8 +45,10 @@ def training_of(character: Character) -> set[str]:
     from dndllm26.game.subclasses import subclass_of
 
     trained = set(TRAINING.get(character.character_class, set()))
-    if subclass_of(character.resources_json) == "valor":
+    if subclass_of(character.resources_json) == "valor" or picked(character, "warden"):
         trained |= _MIDDLE
+    if picked(character, "protector"):
+        trained.add("heavy")
     feats = feats_of(character.resources_json)
     if "lightly_armored" in feats:
         trained |= {"light", "shield"}
@@ -208,6 +212,7 @@ def sync_armor_class(session: Session, campaign_id: int, *, commit: bool = True)
     quiet = active_encounter(session, campaign_id) is None
     for character in session.exec(select(Character).where(Character.campaign_id == campaign_id)):
         fresh = quiet and settle_origins(character)
+        fresh = (quiet and settle_grants(character)) or fresh
         if fresh | settle(character) | settle_hit_points(character) | _settle_actions(character):
             session.add(character)
             changed = True

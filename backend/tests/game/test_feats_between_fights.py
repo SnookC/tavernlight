@@ -105,6 +105,12 @@ def test_crafters_pay_a_fifth_less(engine) -> None:
 
     with Session(engine) as session:
         campaign_id, who = _hero(session, "crafter", inventory_json=json.dumps(["100 gp"]))
+        place = session.exec(
+            select(WorldState).where(WorldState.campaign_id == campaign_id)
+        ).first()
+        place.current_location = "Harl's Smithy"
+        session.add(place)
+        session.commit()
         assert "for 8 gp" in buy(session, campaign_id, who.id, "shield")
 
 

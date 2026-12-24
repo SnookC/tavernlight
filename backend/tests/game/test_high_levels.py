@@ -56,21 +56,19 @@ def test_fighters_swing_three_and_four_times() -> None:
     assert extra_swings("Wizard", 20) == 0
 
 
-def test_monks_rage_and_brutal_criticals_keep_growing() -> None:
-    from dndllm26.game.combat import brutal_critical_dice, rage_damage
+def test_monks_and_rage_keep_growing() -> None:
+    from dndllm26.game.combat import rage_damage
     from dndllm26.game.weapons import martial_arts_die
 
     assert martial_arts_die(17) == "1d12"
     assert rage_damage(16) == 4
-    assert brutal_critical_dice("Barbarian", 13, "1d12+4") == "2d12"
-    assert brutal_critical_dice("Barbarian", 17, "1d12+4") == "3d12"
 
 
 def test_level_ups_past_ten_say_what_they_bring() -> None:
     from dndllm26.game.progression import new_at_level
 
-    assert "Extra Attack (three swings)" in new_at_level("Fighter", 10, 11)
-    assert "Extra Attack (four swings)" in new_at_level("Fighter", 19, 20)
+    assert "Two Extra Attacks" in new_at_level("Fighter", 10, 11)
+    assert "Three Extra Attacks" in new_at_level("Fighter", 19, 20)
     assert "6th-level spell slots" in new_at_level("Wizard", 10, 11)
     assert "9th-level spell slots" in new_at_level("Wizard", 16, 17)
     assert "stronger cantrips" in new_at_level("Sorcerer", 10, 11)

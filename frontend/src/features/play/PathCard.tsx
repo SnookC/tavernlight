@@ -12,34 +12,47 @@ export function togglePick(chosen: string[], key: string, count: number, fixed: 
   return out ? [...chosen.filter((one) => one !== out), key] : chosen;
 }
 
-/** The hero's path: what it gives, what's left of it today, what it leaves to choose, what's to come. */
-export function PathCard({ name, card, inFight, mine, onChoose }: {
+/** The hero's path or class: what it gives, what's left of it today, what it leaves to choose, what's to come. */
+export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onAct }: {
   name: string;
   card: HeroPath;
+  of?: "path" | "class";
   inFight: boolean;
   mine: boolean;
   onChoose?: (choice: string, picks: string[]) => Promise<void>;
+  onAct?: (act: string) => Promise<void>;
 }) {
+  const [busy, setBusy] = useState(false);
   const reached = card.features.filter((feature) => feature.reached);
   const later = card.features.filter((feature) => !feature.reached);
   return (
     <details className="path-card"><summary>{card.name}</summary>
       {(card.pools.length > 0 || (card.notes ?? []).length > 0) && (
-        <ul className="path-pools" aria-label={`What ${name}'s path has left`}>
+        <ul className="path-pools" aria-label={`What ${name}'s ${of} has left`}>
           {card.pools.map((pool) => <li key={pool.name}><strong>{pool.left}</strong> of {pool.most} {pool.name}</li>)}
           {(card.notes ?? []).map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}
+      {mine && onAct && !inFight && (card.acts ?? []).length > 0 && (
+        <div className="class-acts" role="group" aria-label={`Trades ${name} can make`}>
+          {card.acts!.map((act) => (
+            <button key={act.key} type="button" className="secondary" disabled={busy}
+              onClick={async () => { setBusy(true); try { await onAct(act.key); } finally { setBusy(false); } }}>
+              <strong>{act.label}</strong> <small>{act.note}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {mine && onChoose && card.choices.map((group) => (
         <PickGroup key={group.key} name={name} group={group} inFight={inFight} onChoose={(picks) => onChoose(group.key, picks)} />
       ))}
-      <ul className="path-features" aria-label={`${name}'s path features`}>
-        {reached.map((feature) => <li key={feature.name}><strong>{feature.name}</strong> <small>{feature.text}</small></li>)}
+      <ul className="path-features" aria-label={`${name}'s ${of} features`}>
+        {reached.map((feature) => <li key={`${feature.level} ${feature.name}`}><strong>{feature.name}</strong> <small>{feature.text}</small></li>)}
       </ul>
       {later.length > 0 && (
         <details className="path-later"><summary>Still to come</summary>
           <ul className="path-features">
-            {later.map((feature) => <li key={feature.name}><strong>Level {feature.level}: {feature.name}</strong> <small>{feature.text}</small></li>)}
+            {later.map((feature) => <li key={`${feature.level} ${feature.name}`}><strong>Level {feature.level}: {feature.name}</strong> <small>{feature.text}</small></li>)}
           </ul>
         </details>
       )}

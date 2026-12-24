@@ -39,7 +39,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A short rest spends hit dice to heal a little, lets poison, fear, charm and being knocked prone wear off, and gives back Second Wind, Action Surge, Flurry of Blows and a Warlock's pact slots.",
       "Go a whole day and night without a long rest and everyone makes a Constitution save (DC 10, 5 harder each day after) or gains a level of exhaustion. Each long rest takes one level away.",
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning. One a day: you can't sleep again until evening. In a safe place you can also take Downtime: a few days spent working, brewing healing potions, carousing or researching, ending fully rested. With companions along, one of them may open up by the campfire. They take turns.",
-      "Anywhere that isn't the wild, the Market button (beside Journal, and in the World panel) buys potions, supplies, weapons and armour at Player's Handbook prices for whichever hero you pick, and buys gear back at half price. Shops are shut at night, but the inn always has a room: 5 sp per traveller makes that night's long rest safe and lets the party take Downtime there. The Magic shelf holds a few enchanted things that change every week, and the market buys magic at half its worth. Gems and unusual goods are still bought and sold through the story.",
+      "The Market button (beside Journal, and in the World panel) shows when you're somewhere that trades: a shop, a market, an inn, or with a peddler on the road. Go there in the story first. It sells at Player's Handbook prices to whichever hero you pick, and buys gear back at half price.",
+      "Each shop has its own goods: a smithy has weapons and armour, an apothecary has potions, and a market or general store has everything, with a few enchanted things on the Magic shelf that change every week. Gems and unusual goods are still bought and sold through the story.",
+      "Shops are shut at night, but an inn always has a room: 5 sp per traveller makes that night's long rest safe and lets the party take Downtime there.",
       "Hurt but no time to rest? Patch up on the Party tab: drink a potion, or let a healer spend a spell slot or Lay on Hands.",
       "Outside an inn, town, temple or other safe place a long rest has a 1-in-6 chance of being interrupted. Whoever has the sharpest eyes keeps watch and may spot trouble in time."
     ]
@@ -129,6 +131,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action.",
       "Each companion's Party card has Orders for fights: Go all out, or Hold their magic to save spell slots for later.",
       "Add a portrait to any hero's card: a PNG, JPEG or WebP picture of up to 5 MB."
+    ]
+  },
+  {
+    title: "Your class",
+    points: [
+      "The Party sheet has a card for your class: what it gives at your level, what's left of it today, and what's still to come, up to level 20.",
+      "Classes leave things to choose: a cleric's or druid's order, a sorcerer's Metamagic, a warlock's invocations, a wizard's mastered spells. The game picks for you until you do, and a new level lets you change some of them.",
+      "Between fights the same card has the trades you can make: spell slots into sorcery points and back, a slot into Inspiration or a Wild Shape, Magical Cunning.",
+      "Metamagic: press Quickened, Heightened, Twinned or Empowered Spell first, then cast. Seeking and Transmuted Spell work by themselves when they'd help, and Subtle Spell is for the story.",
+      "Brutal Strike (barbarians, level 9) gives up Reckless Attack's advantage for more damage and an effect. Cunning Strike (rogues, level 5) gives up Sneak Attack dice for one, and from level 11 And also adds a second.",
+      "Fighters may fail a check or a save and still make it: Tactical Mind and Indomitable step in by themselves when they'd help."
     ]
   },
   {

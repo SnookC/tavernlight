@@ -77,6 +77,21 @@ POOLS: dict[str, Pool] = {
     "veil": Pool("Psychic Veil", ("soulknife",), _steps((13, 1))),
     "rend": Pool("Rend Mind", ("soulknife",), _steps((17, 1))),
     "spell_thief": Pool("Spell Thief", ("arcane_trickster",), _steps((17, 1))),
+    # --- Whole classes ------------------------------------------------------------------------
+    "persistence": Pool("Persistent Rage", ("Barbarian",), _steps((15, 1))),
+    "intervention": Pool("Divine Intervention", ("Cleric",), _steps((10, 1))),
+    "resurgence": Pool("Wild Shape into a slot", ("Druid",), _steps((5, 1))),
+    "indomitable": Pool("Indomitable", ("Fighter",), _steps((9, 1), (13, 2), (17, 3))),
+    "metabolism": Pool("Uncanny Metabolism", ("Monk",), _steps((2, 1))),
+    "smite": Pool("Free Divine Smite", ("Paladin",), _steps((2, 1))),
+    "favored": Pool("Free Hunter's Marks", ("Ranger",),
+                    _steps((1, 2), (5, 3), (9, 4), (13, 5), (17, 6))),
+    "tireless": Pool("Tireless", ("Ranger",), _bonus("wisdom", 10)),
+    "natures_veil": Pool("Nature's Veil", ("Ranger",), _bonus("wisdom", 14)),
+    "stroke": Pool("Stroke of Luck", ("Rogue",), _steps((20, 1)), "all"),
+    "cunning_magic": Pool("Magical Cunning", ("Warlock",), _steps((2, 1))),
+    "signature_1": Pool("First Signature Spell", ("Wizard",), _steps((20, 1)), "all"),
+    "signature_2": Pool("Second Signature Spell", ("Wizard",), _steps((20, 1)), "all"),
     # --- Bards --------------------------------------------------------------------------------
     "beguiling": Pool("Beguiling Magic", ("glamour",), ONCE),
     "majesty": Pool("Mantle of Majesty", ("glamour",), _steps((6, 1))),
@@ -177,10 +192,13 @@ def short_rest(sheet: dict[str, Any], character: Character) -> list[str]:
     return back
 
 
-def pools_of(character: Character, sheet: dict[str, Any]) -> list[dict[str, Any]]:
-    """The hero's pools for the Party sheet: name, how many are left, and out of how many."""
+def pools_of(
+    character: Character, sheet: dict[str, Any], *, of_class: bool = False
+) -> list[dict[str, Any]]:
+    """The hero's pools for the Party sheet: name, how many are left, and out of how many. The
+    path's, or with `of_class` those of the class itself."""
     return [
         {"name": pool.name, "left": left(sheet, character, key), "most": most(character, key)}
         for key, pool in POOLS.items()
-        if most(character, key)
+        if (character.character_class in pool.paths) == of_class and most(character, key)
     ]

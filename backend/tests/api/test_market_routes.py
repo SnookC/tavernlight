@@ -25,13 +25,15 @@ def _shop(client: TestClient) -> None:
             select(WorldState).where(WorldState.campaign_id == campaign_id)
         ).first()
         state = state or WorldState(campaign_id=campaign_id)
-        state.current_location = "Phandalin"
+        state.current_location = "Barthen's Provisions"
         session.add(state)
         hero = session.exec(select(Character).where(Character.campaign_id == campaign_id)).first()
         hero.inventory_json = json.dumps(["20 gp"])
         session.add(hero)
         session.commit()
         hero_id = hero.id
+    shown = client.get(f"/api/campaigns/{campaign_id}").json()["shop"]
+    assert shown == {"name": "Barthen's Provisions", "label": "Market"}
     view = client.get(f"/api/campaigns/{campaign_id}/market").json()
     assert view["open"] is True
     bought = client.post(f"/api/campaigns/{campaign_id}/characters/{hero_id}/buy",

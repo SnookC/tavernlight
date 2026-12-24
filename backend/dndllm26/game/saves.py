@@ -22,7 +22,6 @@ EVASION_CLASSES = frozenset({"Rogue", "Monk"})
 EVASION_LEVEL = 7
 AURA_LEVEL = 6
 DANGER_SENSE_LEVEL = 2
-INDOMITABLE_LEVEL = 9
 
 
 def trained_saves(character: Character) -> set[str]:
@@ -33,6 +32,10 @@ def trained_saves(character: Character) -> set[str]:
     own = own or set(CLASSES.get(character.character_class, {}).get("saves", []))
     if subclass_of(character.resources_json) == "gloom_stalker" and character.level >= 7:
         own = own | {"wisdom"}  # Iron Mind
+    if character.character_class == "Monk" and character.level >= 14:
+        return {"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}
+    if character.character_class == "Rogue" and character.level >= 15:
+        own = own | {"wisdom", "charisma"}  # Slippery Mind
     return own
 
 
@@ -78,8 +81,7 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         and character.level >= EVASION_LEVEL,
         "advantage": character.character_class == "Barbarian"
         and character.level >= DANGER_SENSE_LEVEL,
-        "reroll": (character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL)
-        or _fanatical(character),
+        "reroll": _fanatical(character),
         **(
             {"resist": sorted(resist)}
             if (resist := resistances(character.ancestry) | resisted(character))
@@ -106,8 +108,6 @@ def passive_save_features(character: Character) -> list[str]:
         found.append("Feral Instinct (initiative rolled twice, keeping the better)")
     if character.character_class in EVASION_CLASSES and character.level >= EVASION_LEVEL:
         found.append("Evasion (no damage on a made Dex save, half on a failed one)")
-    if character.character_class == "Fighter" and character.level >= INDOMITABLE_LEVEL:
-        found.append("Indomitable (rerolls a failed Dex save once a fight)")
     if character.character_class == "Paladin" and character.level >= AURA_LEVEL:
         bonus = max(1, modifier(character, "charisma"))
         found.append(f"Aura of Protection (+{bonus} to the party's saves)")

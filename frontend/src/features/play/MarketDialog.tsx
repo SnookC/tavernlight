@@ -5,6 +5,9 @@ import { Dialog } from "../../components/Dialog";
 export type MarketView = {
   open: boolean;
   reason: string | null;
+  /** The shop's name, and whether it buys gear (an inn doesn't). */
+  place?: string;
+  buys?: boolean;
   stock: { item: string; price: string; price_cp: number; shelf: string; bundle: number; available?: boolean }[];
   /** What each magic item on the shelf does. */
   notes?: Record<string, string>;
@@ -22,7 +25,7 @@ export type MarketView = {
 
 const SHELVES = ["All", "Magic", "Potions", "Supplies", "Weapons", "Armour", "Services"];
 
-/** Buy gear at Player's Handbook prices in town, and sell it back for half. */
+/** Buy what this shop has at Player's Handbook prices, and sell gear back for half. */
 export function MarketDialog({ load, onBuy, onSell, onClose }: {
   load: () => Promise<MarketView>;
   onBuy: (heroId: number, item: string, quantity: number) => Promise<string>;
@@ -61,13 +64,15 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
     }
   };
   const closed = !view?.open;
+  const inn = view !== null && view.buys === false;
+  const shelves = SHELVES.filter((name) => name === "All" || view?.stock.some((entry) => entry.shelf === name));
 
   return (
     <Dialog titleId="market-title" onClose={onClose} className="confirm-dialog market-dialog">
-      <div className="modal-head"><div><span className="eyebrow">In town</span>
-        <h2 id="market-title"><Store size={18} aria-hidden="true" /> Market</h2></div>
+      <div className="modal-head"><div><span className="eyebrow">{view?.place || "Trading"}</span>
+        <h2 id="market-title"><Store size={18} aria-hidden="true" /> {inn && !closed ? "Inn" : "Market"}</h2></div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Close the market"><X size={17} /></button></div>
-      {!view && !error && <p className="dialog-copy">Finding the stalls...</p>}
+      {!view && !error && <p className="dialog-copy">Looking over the goods...</p>}
       {view?.reason && <p className="dialog-copy market-closed">{view.reason}</p>}
       {view && <>
         <div className="market-controls">
@@ -76,17 +81,17 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
               {view.heroes.filter((entry) => entry.able).map((entry) =>
                 <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select></label>
-          <div className="market-modes" role="group" aria-label="Buy or sell">
+          {!inn && <div className="market-modes" role="group" aria-label="Buy or sell">
             <button type="button" className="secondary" aria-pressed={mode === "buy"} onClick={() => { setMode("buy"); setConfirming(null); }}>Buy</button>
             <button type="button" className="secondary" aria-pressed={mode === "sell"} onClick={() => { setMode("sell"); setConfirming(null); }}>Sell</button>
-          </div>
+          </div>}
         </div>
         {hero && <p className="market-purse">{hero.name}'s purse: {hero.purse}</p>}
         {mode === "buy" && <>
-          <label className="rest-dice-field"><span>Shelf</span>
+          {shelves.length > 2 && <label className="rest-dice-field"><span>Shelf</span>
             <select value={shelf} onChange={(event) => setShelf(event.target.value)}>
-              {SHELVES.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select></label>
+              {shelves.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select></label>}
           <ul className="market-list" aria-label="For sale" tabIndex={0}>
             {view.stock.filter((entry) => shelf === "All" || entry.shelf === shelf).map((entry) => {
               const short = !hero || hero.purse_cp < entry.price_cp;

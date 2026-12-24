@@ -25,6 +25,7 @@ from dndllm26.game.caster_paths import (
 from dndllm26.game.combat import encounter_detail
 from dndllm26.game.edges import swing_edges
 from dndllm26.game.path_acts import act, move_dice, offered
+from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import choose, path_card, picks
 from dndllm26.game.path_fights import (
     blow,
@@ -225,7 +226,8 @@ def test_life_preserves_heals_itself_and_heals_the_most(engine) -> None:
         assert friend.current_hp == 1 + 16 + 3 + 3
 
 
-def test_war_guides_blows_and_strikes_again(engine) -> None:
+def test_war_guides_blows_and_strikes_again(engine, monkeypatch) -> None:
+    monkeypatch.setattr(combat, "roll_formula", Table(d20=15))
     with Session(engine) as session:
         scene, mine, who, foe = _set(session, ["ogre"], "Cleric", "war", 6, "mace", wisdom=16)
         friend = _friend(scene)
@@ -840,8 +842,9 @@ def test_wild_magic_knits_wounds_each_turn(engine) -> None:
 def test_a_druid_without_a_path_has_a_form_to_choose(engine) -> None:
     with Session(engine) as session:
         scene, _mine, who, _foe = _set(session, ["ogre"], "Druid", None, 2)
-        card = path_card(who)
-        assert card["name"] == "Wild Shape" and card["choices"][0]["chosen"] == ["wolf"]
+        assert path_card(who) is None
+        card = {one["key"]: one for one in class_card(who)["choices"]}
+        assert card["wild_form"]["chosen"] == ["wolf"]
         scene.encounter.status = "victory"
         session.commit()
         choose(session, who.campaign_id, who.id, "wild_form", ["panther"])

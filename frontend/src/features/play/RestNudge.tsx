@@ -40,13 +40,24 @@ export function wantsMarket(move: string): boolean {
   return MARKET.test(move);
 }
 
-/** Shopping typed as a move: offer the Market, which takes the coin and hands over the goods. */
-export function MarketNudge({ move, disabled = false, onOpen }: {
+/** Shopping typed as a move: offer the Market, which takes the coin and hands over the goods.
+ *  Away from any shop, offer to go looking for one. */
+export function MarketNudge({ move, disabled = false, onOpen, onLook }: {
   move: string;
   disabled?: boolean;
-  onOpen: () => void;
+  /** Set only where somebody is selling. */
+  onOpen?: () => void;
+  onLook?: () => void;
 }) {
   if (!wantsMarket(move)) return null;
+  if (!onOpen) return onLook ? (
+    <div className="rest-nudge" role="note">
+      <span>You're not at a shop. The Market opens once you're with someone who sells.</span>
+      <button type="button" className="secondary" disabled={disabled} onClick={onLook}>
+        <Store size={14} aria-hidden="true" />Look for a shop
+      </button>
+    </div>
+  ) : null;
   return (
     <div className="rest-nudge" role="note">
       <span>Shopping is quickest at the Market: it takes the right coin and puts the goods in your pack.</span>

@@ -19,6 +19,8 @@ from dndllm26.game.skills import (
     tool_bonus,
 )
 from dndllm26.game.caster_paths import lifts
+from dndllm26.game.class_fights import lifts as class_lifts
+from dndllm26.game.class_fights import mighty
 from dndllm26.game.portents import use_portent
 from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
@@ -1182,10 +1184,17 @@ def prepare_roll_resolution(
                     dice = _lifted(dice, lift)
                     roll_note += f" (Psi-Bolstered Knack: +{lift})"
                 lift, label = lifts(hero, dice.total, pending.dc)
+                if not lift:
+                    lift, label = class_lifts(hero, dice.total, pending.dc, natural)
                 if lift:
                     session.add(hero)
                     dice = _lifted(dice, lift)
                     roll_note += f" ({label}: +{lift})"
+            if hero is not None and (
+                floor := mighty(hero, pending.ability, pending.skill, dice.total)
+            ):
+                dice = _lifted(dice, floor)
+                roll_note += f" (Indomitable Might: {dice.total})"
             outcome = outcome_for(dice.total, pending.dc)
             if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:

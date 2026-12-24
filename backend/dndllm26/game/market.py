@@ -1,8 +1,8 @@
-"""The market: buy gear at Player's Handbook prices in town, sell it back for half.
+"""The market: buy gear at Player's Handbook prices, sell it back for half.
 
-Shops are found wherever the party isn't out in the wild, and they're shut at night. What
-changes hands is written into the story so the Game Master knows. Magic items, gems and
-anything unusual are still bought and sold through the story, with the GM.
+It opens only where somebody is selling (traders.py): a shop, a market, an inn or a trader in the
+scene, each with their own goods. Shops are shut at night. What changes hands is written into the
+story so the Game Master knows. Gems and anything unusual are bought and sold through the story.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from dndllm26.game.inventory import (
     apply_inventory_changes,
     parse_entry,
 )
+from dndllm26.game.traders import Shop, buys, sells, shop_here
 
 # name as it goes in the pack, price in copper, shelf, how many come in one purchase
 STOCK: tuple[tuple[str, int, str, int], ...] = (
@@ -201,20 +202,33 @@ def _magic_entry(name: str) -> tuple[str, int, str, int] | None:
     return (item.name, value_gp(item.name) * 100, CURIO_SHELF, 1) if item else None
 
 
-def market_status(session: Session, campaign_id: int) -> tuple[bool, str]:
-    """Whether the party can shop right now, and if not, why."""
+def market_status(session: Session, campaign_id: int) -> tuple[Shop | None, str]:
+    """The shop the party can trade at right now, or None and why not."""
     from dndllm26.game.clock import current_time
     from dndllm26.game.combat import active_encounter
     from dndllm26.game.progression import in_the_wild
 
     if active_encounter(session, campaign_id):
-        return False, "No shopping in the middle of a fight."
-    if in_the_wild(session, campaign_id):
-        return False, "There's no one selling anything out here. Find a town or a trading post."
+        return None, "No shopping in the middle of a fight."
+    shop = shop_here(session, campaign_id)
+    if shop is None:
+        if in_the_wild(session, campaign_id):
+            return None, "There's no one selling anything out here. Find a town or a trading post."
+        return None, "There's no one selling anything here. Find a shop, a market or a trader."
     _day, time = current_time(session, campaign_id)
-    if time == "night":
-        return False, "The shops are shut for the night. Come back in the morning."
-    return True, ""
+    if time == "night" and not shop.attended:
+        if "inn" in shop.kinds:  # it takes guests at any hour
+            return Shop(shop.name, frozenset({"inn"}), False), ""
+        return None, "The shops are shut for the night. Come back in the morning."
+    return shop, ""
+
+
+def shop_card(session: Session, campaign_id: int) -> dict[str, str] | None:
+    """The shop for the Market button, which shows only while there's one to trade at."""
+    shop, _why = market_status(session, campaign_id)
+    if shop is None:
+        return None
+    return {"name": shop.name, "label": "Market" if buys(shop) else "Inn"}
 
 
 def _shopper(session: Session, campaign_id: int, character_id: int) -> Character:
@@ -226,21 +240,11 @@ def _shopper(session: Session, campaign_id: int, character_id: int) -> Character
     return character
 
 
-def _open(session: Session, campaign_id: int, item: str = "") -> None:
-    open_now, why = market_status(session, campaign_id)
-    if open_now:
-        return
-    if item in SERVICES and _inn_open(session, campaign_id):
-        return
-    raise ConflictError(why)
-
-
-def _inn_open(session: Session, campaign_id: int) -> bool:
-    """The inn takes guests at any hour, wherever there's a market by day."""
-    from dndllm26.game.combat import active_encounter
-    from dndllm26.game.progression import in_the_wild
-
-    return not active_encounter(session, campaign_id) and not in_the_wild(session, campaign_id)
+def _open(session: Session, campaign_id: int) -> Shop:
+    shop, why = market_status(session, campaign_id)
+    if shop is None:
+        raise ConflictError(why)
+    return shop
 
 
 def room_tonight(session: Session, campaign_id: int) -> bool:
@@ -286,10 +290,12 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
         (curio for curio in curios(session, campaign_id) if curio[0] == item.casefold().strip()),
         None,
     )
-    _open(session, campaign_id, entry[0] if entry else "")
+    shop = _open(session, campaign_id)
     character = _shopper(session, campaign_id, character_id)
     if entry is None:
         raise ValidationError("The market doesn't sell that. Ask around in the story instead.")
+    if not sells(shop, entry[0], entry[2]):
+        raise ConflictError(f"{shop.name} doesn't sell that. Try another shop.")
     if not 1 <= quantity <= MAX_QUANTITY:
         raise ValidationError(f"Buy between 1 and {MAX_QUANTITY} at a time.")
     name, price, shelf, bundle = entry
@@ -359,7 +365,9 @@ def sell(
     session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1
 ) -> str:
     """Sell goods to the market for half what they cost. Returns the line written into the story."""
-    _open(session, campaign_id)
+    shop = _open(session, campaign_id)
+    if not buys(shop):
+        raise ConflictError(f"{shop.name} isn't buying gear. Find a shop or a trader.")
     character = _shopper(session, campaign_id, character_id)
     entry = stocked(item) or _magic_entry(item)
     if entry is None:
@@ -428,11 +436,10 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     """What the market sells, whether it's open, each hero's purse and what they could sell."""
     from dndllm26.game.treasury import describe
 
-    open_now, why = market_status(session, campaign_id)
-    inn = _inn_open(session, campaign_id)
+    shop, why = market_status(session, campaign_id)
     roomed = room_tonight(session, campaign_id)
-    if not open_now and inn and "night" in why:
-        why = "The shops are shut for the night, but the inn will still rent you a room."
+    goods = [entry for entry in (*STOCK, *curios(session, campaign_id))
+             if shop and sells(shop, entry[0], entry[2])]  # fmt: skip
     party = session.exec(
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()
@@ -478,8 +485,10 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
         )
     travellers = _travellers(session, campaign_id)
     return {
-        "open": open_now,
+        "open": shop is not None,
         "reason": why or None,
+        "place": shop.name if shop else "",
+        "buys": bool(shop and buys(shop)),
         "stock": [
             {
                 "item": name,
@@ -487,10 +496,9 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
                 "price_cp": price * (travellers if name in SERVICES else 1),
                 "shelf": shelf,
                 "bundle": bundle,
-                "available": (open_now and name not in SERVICES)
-                or (name in SERVICES and inn and not roomed),
+                "available": name not in SERVICES or not roomed,
             }
-            for name, price, shelf, bundle in (*STOCK, *curios(session, campaign_id))
+            for name, price, shelf, bundle in goods
         ],
         "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)},
         "heroes": heroes,

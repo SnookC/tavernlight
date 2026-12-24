@@ -79,6 +79,8 @@ import { DowntimeDialog, type DowntimeActivity } from "./DowntimeDialog";
 import { MarketDialog, type MarketView } from "./MarketDialog";
 import { FightTips } from "./FightTips";
 
+const LOOK_FOR_A_SHOP = "I look for a shop or a trader.";
+
 export type MarketHandlers = {
   load: () => Promise<MarketView>;
   buy: (heroId: number, item: string, quantity: number) => Promise<string>;
@@ -142,6 +144,7 @@ export function PlayScreen({
   onRevive,
   onChooseSubclass,
   onChoosePath,
+  onClassAct,
   onSetAvoid,
   onSetWantedMore,
   onSetHeroGoal,
@@ -172,7 +175,7 @@ export function PlayScreen({
   onSetAction: (value: string) => void;
   onSubmitAction: (content: string) => Promise<void>;
   onSubmitCombatAction: (encounterId: number, actionId: string, targetId: number | null,
-    destinationLane?: "front" | "back" | null, slotLevel?: number | null) => Promise<void>;
+    destinationLane?: "front" | "back" | null, slotLevel?: number | null, also?: string | null) => Promise<void>;
   onResolvePendingRoll: (useInspiration?: boolean, manualRolls?: number[], portent?: number) => Promise<void>;
   onGenerateOpening: () => Promise<void>;
   onRetry: () => Promise<void>;
@@ -211,6 +214,7 @@ export function PlayScreen({
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   onChoosePath?: (characterId: number, choice: string, picks: string[]) => Promise<void>;
+  onClassAct?: (characterId: number, act: string) => Promise<void>;
   onSetAvoid?: (text: string) => Promise<void>;
   onSetWantedMore?: (text: string) => Promise<void>;
   onSetHeroGoal?: (text: string) => Promise<void>;
@@ -303,7 +307,7 @@ export function PlayScreen({
       <CampaignHeader detail={detail} onOpenParty={onOpenParty} onOpenJournal={onOpenJournal}
         onCallItANight={onCallItANight && !activeEncounter && !state.streaming && !state.pendingRoll && mutationPending === null
           ? async () => { const tally = await onCallItANight(); if (tally) setNight(tally); } : undefined}
-        onOpenMarket={market && !detail.in_the_wild && !activeEncounter && !state.streaming && !state.pendingRoll
+        onOpenMarket={market && detail.shop && !activeEncounter && !state.streaming && !state.pendingRoll
           ? () => setShoppingHere(true) : undefined} />
       {night && <NightDialog tally={night} onClose={() => setNight(null)} />}
       {shoppingHere && market && <MarketDialog load={market.load} onBuy={market.buy} onSell={market.sell}
@@ -388,8 +392,9 @@ export function PlayScreen({
             {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (
               <ForageNudge move={state.action} onForage={async () => { await onForage(); onSetAction(""); }} />
             )}
-            {market && !detail.in_the_wild && !state.streaming && !state.pendingRoll && (
-              <MarketNudge move={state.action} onOpen={() => { setShoppingHere(true); onSetAction(""); }} />
+            {market && (detail.shop || !detail.in_the_wild) && !state.streaming && !state.pendingRoll && (
+              <MarketNudge move={state.action} onLook={() => onSetAction(LOOK_FOR_A_SHOP)}
+                onOpen={detail.shop ? () => { setShoppingHere(true); onSetAction(""); } : undefined} />
             )}
             <RestNudge move={state.action} onRest={async (kind, dice) => { await onRest(kind, dice); onSetAction(""); }}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(mutationPending)} /></>
@@ -416,7 +421,7 @@ export function PlayScreen({
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
-          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} onChoosePath={onChoosePath}
+          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} onChoosePath={onChoosePath} onClassAct={onClassAct}
           featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
           onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
@@ -550,7 +555,7 @@ function CampaignHeader({ detail, onOpenParty, onOpenJournal, onCallItANight, on
         <button type="button" className="secondary in-bottom-nav" onClick={onOpenParty}><Users size={16} /> Party</button>
         <button type="button" className="secondary in-bottom-nav" onClick={onOpenJournal}><BookOpen size={16} /> Journal</button>
         {onOpenMarket && <button type="button" className="secondary" onClick={onOpenMarket}
-          title="Buy and sell gear at book prices"><Store size={16} /> Market</button>}
+          title={`${detail.shop?.name ?? "The market"}: buy and sell at book prices`}><Store size={16} /> {detail.shop?.label ?? "Market"}</button>}
         {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}
           title="End tonight's session: see what happened and save a backup"><Moon size={16} /> Call it a night</button>}
       </div>
@@ -904,7 +909,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, onChoosePath, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -933,7 +938,9 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onUseItem?: (characterId: number, item: string) => Promise<void>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   heroPaths?: Record<string, HeroPath>;
+  heroClasses?: Record<string, HeroPath>;
   onChoosePath?: (characterId: number, choice: string, picks: string[]) => Promise<void>;
+  onClassAct?: (characterId: number, act: string) => Promise<void>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
   characters: Character[];
   fallen: FallenHero[];
@@ -980,6 +987,12 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 mine={character.role === "protagonist"}
                 onChoose={onChoosePath && ((choice, picks) => onChoosePath(character.id, choice, picks))} />
             )}
+            {heroClasses[String(character.id)] && (
+              <PathCard name={character.name} card={heroClasses[String(character.id)]!} of="class" inFight={Boolean(inFight)}
+                mine={character.role === "protagonist"}
+                onChoose={onChoosePath && ((choice, picks) => onChoosePath(character.id, choice, picks))}
+                onAct={onClassAct && ((act) => onClassAct(character.id, act))} />
+            )}
             {styleName(styles, character.resources_json) && <small className="style-line">{styleName(styles, character.resources_json)} style</small>}
             {character.role === "protagonist" && onChooseStyle && styles.length > 0 && needsStyle(character) && (
               <SubclassChoice name={character.name} options={styles} legend={`Choose ${character.name}'s fighting style`}
@@ -1011,7 +1024,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             <details><summary>Skills and saves</summary>
               <SkillsList character={character} sheet={skillSheets[String(character.id)]} />
             </details>
-            {(features[String(character.id)]?.length ?? 0) > 0 && <details><summary>Features</summary>
+            {(features[String(character.id)]?.length ?? 0) > 0 && <details><summary>Ancestry, feats and the rest</summary>
               <ul className="feature-list" aria-label={`${character.name}'s features`}>
                 {features[String(character.id)]!.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
@@ -1290,8 +1303,11 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
             onClick={() => setPlanningDowntime(true)}>
             {mutationPending === "downtime" ? "Passing the days..." : "Downtime"}
           </button>}
-          {market && !detail.in_the_wild && <button type="button" disabled={mutationPending !== null || interactionBlocked}
-            title="Buy and sell gear at book prices" onClick={() => setShopping(true)}>Market</button>}
+          {market && detail.shop && <button type="button" disabled={mutationPending !== null || interactionBlocked}
+            title={`${detail.shop.name}: buy and sell at book prices`} onClick={() => setShopping(true)}>{detail.shop.label}</button>}
+          {market && !detail.shop && !detail.in_the_wild && onSeek && <button type="button" disabled={mutationPending !== null || interactionBlocked}
+            title="Nobody here is selling. The Market opens once you're at a shop, a market or an inn."
+            onClick={() => onSeek(LOOK_FOR_A_SHOP)}>Look for a shop</button>}
           {onForage && detail.in_the_wild && <button type="button" disabled={mutationPending !== null || interactionBlocked || Boolean(detail.foraged_today)}
             title={detail.foraged_today ? "Already searched for food today" : "Your best survivor spends a few hours looking for food (Survival check, once a day)"}
             onClick={() => void onForage()}>
@@ -1389,7 +1405,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
   portraits?: Record<number, string>;
   scene?: BattleScene;
   onAct: (encounterId: number, actionId: string, targetId: number | null,
-    destinationLane?: "front" | "back" | null, slotLevel?: number | null) => Promise<void>;
+    destinationLane?: "front" | "back" | null, slotLevel?: number | null, also?: string | null) => Promise<void>;
 }) {
   const [targetId, setTargetId] = useState<number | null>(
     encounter.combatants.find((combatant) => combatant.side === "enemy" && !combatant.defeated)?.id ?? null

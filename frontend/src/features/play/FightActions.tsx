@@ -4,7 +4,7 @@ import type { CombatActionOption, Encounter } from "../../types";
 const MOVES = new Set(["move_lane", "cunning_action", "step_of_the_wind"]);
 const SPELL_TAB = "tavernlight.spellTab";
 type Lane = "front" | "back";
-type Act = (encounterId: number, actionId: string, targetId: number | null, destinationLane?: Lane | null, slotLevel?: number | null) => Promise<void>;
+type Act = (encounterId: number, actionId: string, targetId: number | null, destinationLane?: Lane | null, slotLevel?: number | null, also?: string | null) => Promise<void>;
 
 function readTab(): string {
   try { return localStorage.getItem(SPELL_TAB) ?? "all"; } catch { return "all"; }
@@ -25,6 +25,7 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
 }) {
   const [destinationLane, setDestinationLane] = useState<Lane>("front");
   const [slotChoice, setSlotChoice] = useState<Record<string, number>>({});
+  const [alsoChoice, setAlsoChoice] = useState<Record<string, string>>({});
   const [tab, setTabState] = useState(readTab);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => { setDestinationLane(heroLane === "front" ? "back" : "front"); }, [encounter.id, encounter.round_number, heroLane]);
@@ -63,26 +64,34 @@ export function FightActions({ encounter, disabled, targetId, allyTargetId, hero
     const target = action.target_type === "ally" ? allyTargetId : action.requires_target ? targetId : null;
     const targetName = encounter.combatants.find((combatant) => combatant.id === target)?.name;
     const slots = action.slot_levels && action.slot_levels.length > 1 ? action.slot_levels : null;
+    const pairs = action.also ?? [];
+    const also = pairs.some((one) => one.id === alsoChoice[action.id]) ? alsoChoice[action.id]! : "";
     const wrongTarget = Boolean(action.only_targets && target !== null && !action.only_targets.includes(target));
     const edge = (target !== null ? action.edges?.[String(target)] : undefined) ?? action.edge;
-    return <div className={`combat-action-control${isMove || slots ? " movement" : ""}`} key={action.id}>
+    return <div className={`combat-action-control${isMove || slots || pairs.length ? " movement" : ""}`} key={action.id}>
       {isMove && <label className="lane-choice"><span>Destination</span><select value={destinationLane}
         disabled={disabled} onChange={(event) => setDestinationLane(event.target.value as Lane)}
         aria-label={`${action.label} destination`}>
         <option value="front">Front lane</option><option value="back">Back lane</option>
       </select></label>}
-      {slots && <label className="lane-choice"><span>Cast at</span><select
+      {slots && <label className="lane-choice"><span>{action.group === "spells" ? "Cast at" : "Slot"}</span><select
         value={slotChoice[action.id] ?? slots[0]} disabled={disabled}
         onChange={(event) => setSlotChoice((current) => ({ ...current, [action.id]: Number(event.target.value) }))}
         aria-label={`${action.label} slot level`}>
         {slots.map((level) => <option key={level} value={level}>Level {level}</option>)}
+      </select></label>}
+      {pairs.length > 0 && <label className="lane-choice"><span>And also</span><select value={also} disabled={disabled}
+        onChange={(event) => setAlsoChoice((current) => ({ ...current, [action.id]: event.target.value }))}
+        aria-label={`${action.label}: a second effect`}>
+        <option value="">Nothing more</option>
+        {pairs.map((one) => <option key={one.id} value={one.id}>{one.label}</option>)}
       </select></label>}
       <button type="button" ref={(element) => { if (element) buttons.current[index] = element; }}
         aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
         disabled={disabled || wrongTarget || (action.requires_target && !target)}
         title={`${action.description}${action.resource ? ` · ${action.resource}` : ""}`}
         onClick={() => void onAct(encounter.id, action.id, target, isMove ? destinationLane : null,
-          slots ? (slotChoice[action.id] ?? null) : null)}>
+          slots ? (slotChoice[action.id] ?? null) : null, ...(also ? [also] : []))}>
         <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
         <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
         {edge && <small className="action-edge" data-good={edge.startsWith("Advantage:") ? "yes" : undefined}>{edge}</small>}

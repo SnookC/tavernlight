@@ -103,11 +103,25 @@ def standing_casting(
     return c
 
 
+def answered_prayers(character: Character) -> list[str]:
+    """What Divine Intervention can bring: any cleric spell of level 5 or lower that isn't a
+    reaction, and at level 20 any at all."""
+    from dndllm26.game.spell_lists import class_list
+
+    most = 9 if character.level >= 20 else 5
+    return [
+        key for key in class_list("Cleric")
+        if 0 < SPELLS[key].level <= most and not SPELLS[key].reaction
+    ]  # fmt: skip
+
+
 def free_casting(character: Character, hero: Combatant, key: str) -> tuple[str, int, str] | None:
     """How the hero can cast this without a slot just now: (pool, how much, what to call it)."""
     from dndllm26.game.path_magic import freely
 
     sheet = sheet_of(hero)
+    if "intervening" in conditions_of(hero) and key in answered_prayers(character):
+        return "", 0, "Free (Divine Intervention)"
     slots = normalise_resources(character.character_class, character.level, sheet)["spell_slots"]
     has_slot = slot_for(slots, str(SPELLS[key].level)) is not None and not sheet.get(SLOT_SPENT)
     return freely(character, sheet, key, slot=has_slot)
@@ -194,14 +208,17 @@ def spell_options(
         )  # fmt: skip
     from dndllm26.game.wild_shape import can_cast, shaped
 
-    beast = shaped(hero)
-    for key in spells_of(character):
+    beast, states = shaped(hero), conditions_of(hero)
+    ready_now = spells_of(character)
+    if "intervening" in states:
+        ready_now = list(dict.fromkeys([*ready_now, *answered_prayers(character)]))
+    for key in ready_now:
         spell = SPELLS[key]
         if not _worth_offering(key, character, hero, combatants):
             continue
         if beast and (spell.does == "smite" or not can_cast(character, key)):
             continue
-        bonus = spell.bonus or spell.does == "smite"
+        bonus = spell.bonus or spell.does == "smite" or "quickened" in states
         if bonus and bonus_spent:
             continue
         only = [foe.id or 0 for foe in standing_foes(combatants) if fits(key, foe)]

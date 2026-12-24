@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.8.0",
+    title: "Class by class",
+    items: [
+      "The Market opens only where somebody is selling: a shop, a market, an inn or a peddler on the road. In town, Look for a shop fills in your next move.",
+      "Each shop has its own goods. A smithy has weapons and armour, an apothecary potions, an inn rooms and rations, and a market or general store has everything.",
+      "All twelve classes now have what the 2024 rules give them from level 1 to 20, on a new card on the Party sheet with what's still to come.",
+      "Barbarians: Brutal Strike, Instinctive Pounce and a Relentless Rage. Fighters: Tactical Mind, Tactical Shift, Studied Attacks and Indomitable.",
+      "Rogues: Devious Strikes (daze, blind or knock out), two effects with one Sneak Attack, Slippery Mind and Stroke of Luck. Your Sneak Attack dice pay for them.",
+      "Monks turn arrows and blades aside and send them back, spend Focus on Stunning Strike, and flurry three times from level 10.",
+      "Paladins: a free smite each day, Abjure Foes, and Lay on Hands as a bonus action that also cures poison. Rangers: free Hunter's Marks, Tireless and Nature's Veil.",
+      "Clerics and druids choose an order. Clerics can burn a foe with Divine Spark and call for Divine Intervention. Druids trade spell slots and Wild Shapes.",
+      "Sorcerers get Metamagic: Quickened, Twinned, Heightened, Empowered, Seeking, Transmuted and Subtle, and turn spell slots into points and back.",
+      "Warlocks choose invocations and a pact: the Blade fights with Charisma, and the Tome brings three more cantrips. Wizards master spells of their choice at 18 and 20.",
+      "Bards learn from the cleric, druid and wizard lists from level 10, and turn spell slots into Inspiration."
+    ]
+  },
+  {
     version: "1.7.0",
     title: "Paths of the spell",
     items: [

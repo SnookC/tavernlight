@@ -11,7 +11,6 @@ from dndllm26.game.bosses import (
     legendary_strikes,
     spell_save_targets,
 )
-from dndllm26.game.combat import stunning_strike
 
 
 class Rolls:
@@ -75,14 +74,6 @@ def test_a_legendary_foe_strikes_after_each_other_creatures_turn() -> None:
     assert legendary_strikes([dragon], [hero, downed]) == 1
     asleep = _c("adult_dragon", hp=150, conditions=("sleeping",))
     assert legendary_strikes([asleep], [hero, a, b]) == 0
-
-
-def test_a_great_foe_resists_a_monks_stun() -> None:
-    dragon = _c("vampire", hp=133)
-    events: list[str] = []
-    assert stunning_strike(5, 16, dragon, events, dice=Rolls(1)) is False
-    assert "stunned" not in json.loads(dragon.conditions_json)
-    assert any("Legendary Resistance" in e for e in events)
 
 
 def test_a_lone_dragon_strikes_between_turns_in_a_real_round(engine, monkeypatch) -> None:

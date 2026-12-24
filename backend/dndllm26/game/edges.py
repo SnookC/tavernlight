@@ -44,16 +44,17 @@ ACTOR_SPOILED = {
     "nightmare": "Terrified",
     "petrifying": "Turning to stone",
     "dancing": "Dancing",
+    "abjured": "Cowering",
 }
 # Wards on the target that spoil every attack on them.
 TARGET_WARDED = {
     "blurry": "Blurred", "invisible": "Can't see them", "unseen": "Can't see them",
     "foresight": "Foresight", "holy_aura": "Holy Aura", "shadowed": "Can't see them",
-    "vanished": "Can't see them",
+    "vanished": "Can't see them", "natures_veil": "Can't see them",
 }  # fmt: skip
 ACTOR_FAVORED = {
     "invisible": "Unseen", "unseen": "Unseen", "foresight": "Foresight", "shadowed": "Unseen",
-    "zealous": "Zeal", "vanished": "Unseen",
+    "zealous": "Zeal", "vanished": "Unseen", "natures_veil": "Unseen",
 }  # fmt: skip
 OUTSIDERS = frozenset({"aberration", "celestial", "elemental", "fey", "fiend", "undead"})
 HELPLESS = frozenset({"paralyzed", "sleeping"})
@@ -146,6 +147,11 @@ def _path_edges(
         return good, bad
     if "read" in theirs and _held_by(target, "read") == actor.id:
         good.append("Clairvoyant Combatant")
+    if "sized_up" in theirs and _held_by(target, "sized_up") == actor.id:
+        good.append("Studied Attacks")
+    if "marked" in theirs and _held_by(target, "marked") == actor.id:
+        if "precise_hunter" in _sheet(actor).get("traits", ()):
+            good.append("Precise Hunter")
     if "poised" in mine:
         good.append(str(((_sheet(actor).get("holds") or {}).get("poised") or {}).get("label")))
     if target.lane == "front" and any(

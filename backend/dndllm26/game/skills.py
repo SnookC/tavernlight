@@ -1,7 +1,7 @@
 """Skill check bonuses as the rules have them, Expertise and Jack of All Trades included.
 
 Rogues double their proficiency in two skills from level 1 and two more at level 6; bards in two
-from level 3 and two more at level 10. Heroes don't pick: the game takes the skills such a hero
+from level 2 and two more at level 9. Heroes don't pick: the game takes the skills such a hero
 would (Stealth and Perception for rogues, Persuasion and Performance for bards), then the rest of
 their trained skills in order. From level 2 a bard adds half proficiency to checks they're not
 trained in (Jack of All Trades).
@@ -19,7 +19,7 @@ from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.magic_items import check_bonus
 from dndllm26.game.scores import modifier
 
-EXPERTISE_LEVELS = {"Rogue": ((1, 2), (6, 2)), "Bard": ((3, 2), (10, 2))}
+EXPERTISE_LEVELS = {"Rogue": ((1, 2), (6, 2)), "Bard": ((2, 2), (9, 2))}
 FAVOURITES = {
     "Rogue": ("Stealth", "Perception", "Sleight of Hand", "Acrobatics", "Investigation"),
     "Bard": ("Persuasion", "Performance", "Deception", "Insight"),
@@ -81,7 +81,7 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
     """The bonus to a check with this skill (ability bonus plus training)."""
     ability_name = ability or SKILL_ABILITIES.get(skill, "wisdom")
     bonus = modifier(character, ability_name) + check_bonus(character)
-    bonus += _glamour(character, ability_name)
+    bonus += _glamour(character, ability_name) + _lore_of_faith(character, skill)
     proficiency = proficiency_bonus(character.level)
     trained = {item.casefold(): item for item in _trained(character)}
     if skill.casefold() in trained:
@@ -142,6 +142,18 @@ def _glamour(character: Character, ability: str) -> int:
     if ability != "charisma" or subclass_of(character.resources_json) != "fey_wanderer":
         return 0
     return max(1, modifier(character, "wisdom"))
+
+
+def _lore_of_faith(character: Character, skill: str) -> int:
+    """A Thaumaturge's or Magician's Wisdom on what they've studied (at least +1)."""
+    from dndllm26.game.path_choices import picked
+
+    wanted = skill.casefold()
+    if wanted in {"arcana", "religion"} and picked(character, "thaumaturge"):
+        return max(1, modifier(character, "wisdom"))
+    if wanted in {"arcana", "nature"} and picked(character, "magician"):
+        return max(1, modifier(character, "wisdom"))
+    return 0
 
 
 def psi_knack(

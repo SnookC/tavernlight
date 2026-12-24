@@ -2654,3 +2654,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .spell-book > small, .spell-scrolls small { color: var(--muted); line-height: 1.4; }
 .spell-save { position: sticky; bottom: 8px; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--gold); border-radius: 9px; color: var(--crust); background: var(--gold); font-weight: 750; cursor: pointer; }
 .spell-scrolls { display: grid; gap: 6px; margin-top: 10px; }
+.class-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.class-acts .secondary { min-height: 34px; text-align: left; }
+.class-acts small { opacity: 0.8; }

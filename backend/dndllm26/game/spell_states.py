@@ -38,7 +38,7 @@ IDLE = {
 }
 AWAY = frozenset({"banished"})  # not here at all
 OUT_OF_IT = frozenset({"banished", "sheep", "swayed"})  # no use hitting while others stand
-FRAGILE = frozenset({"swayed", "sheep", "sleeping", "drowsy"})  # a blow ends it
+FRAGILE = frozenset({"swayed", "sheep", "sleeping", "drowsy", "abjured"})  # a blow ends it
 WORSENS = {"drowsy": "sleeping"}  # what a second failed save brings
 BREAK_LINES = {
     "paralyzed": "{foe} breaks free of the spell.",
@@ -137,6 +137,9 @@ def attack_shift(actor: Combatant, target: Combatant, roll: Roller = roll_formul
         shift -= roll("1d6").total
     if "warded" in theirs:
         shift -= roll("1d4").total
+    if "sundered" in theirs and (holds(target).get("sundered") or {}).get("by") != actor.id:
+        shift += 5
+        drop_state(target, "sundered")
     return shift
 
 

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from dndllm26.db.models import Character, Combatant
 from dndllm26.game.damage_types import temper
 from dndllm26.game.edges import conditions_of
-from dndllm26.game.path_choices import picks
+from dndllm26.game.path_choices import picked, picks
 from dndllm26.game.path_fights import Scene, foe_saves, pay, up
 from dndllm26.game.path_pools import left, spend
 from dndllm26.game.scores import modifier
@@ -127,13 +127,35 @@ def kinds(c: Casting, foe: Combatant, types: tuple[str, ...]) -> tuple[str, ...]
     if path_at(c, "great_old_one") and "psychic" not in types:
         if temper(key_of(foe), 100, ("psychic",))[0] > temper(key_of(foe), 100, types)[0]:
             return ("psychic",)
-    return types
+    return _transmuted(c, foe, types)
+
+
+def _transmuted(c: Casting, foe: Combatant, types: tuple[str, ...]) -> tuple[str, ...]:
+    """Transmuted Spell: another element, once a foe shrugs off the first."""
+    from dndllm26.game.class_fights import has_trait
+    from dndllm26.game.spells import ANY_ELEMENT
+
+    if c.new_kind:
+        return (c.new_kind,)
+    if (
+        not has_trait(c.caster, "transmuted_spell") or c.character is None or c.slot <= 0
+        or not set(types) <= set(ANY_ELEMENT) or temper(key_of(foe), 100, types)[0] >= 100
+    ):  # fmt: skip
+        return types
+    best = max(ANY_ELEMENT, key=lambda kind: temper(key_of(foe), 100, (kind,))[0])
+    if not pay(c.caster, c.character, (("sorcery", 1),)):
+        return types
+    c.new_kind = best
+    c.events.append(f"{c.caster.name} turns the spell to {best} (Transmuted Spell).")
+    return (best,)
 
 
 def more_damage(c: Casting, types: Sequence[str]) -> int:
-    """What the path adds to one damage roll of the spell."""
+    """What the caster's class and path add to one damage roll of the spell."""
     if c.character is None or c.again:
         return 0
+    if c.spell.level == 0 and picked(c.character, "potent_spellcasting"):
+        return max(0, c.mod)
     if path_at(c, "evocation", 10) and c.key in EVOCATION:
         return max(0, c.mod)
     if path_at(c, "draconic", 6) and picks(c.character, "element")[0] in types:
@@ -153,7 +175,7 @@ def rattles(c: Casting, foe: Combatant) -> bool:
     mine = conditions_of(c.caster)
     if "corona" in mine and {"fire", "radiant"} & set(c.spell.types):
         return True
-    if "unsettling" in mine:  # a surge of wild magic: used up by this casting
+    if {"unsettling", "heightened"} & mine:  # used up by this casting
         return True
     hexed = (holds(foe).get("marked") or {}).get("by") == c.caster.id
     return hexed and "marked" in conditions_of(foe) and path_at(c, "great_old_one", 10)
@@ -169,12 +191,38 @@ def freely(
     from dndllm26.game.spell_lists import always_ready
 
     path, spell = subclass_of(character.resources_json), SPELLS[key]
+    if found := _class_gift(character, sheet, key):
+        return found
     if path == "stars" and key == "guiding_bolt" and (more := left(sheet, character, "star_map")):
         return "star_map", 1, f"Free (Star Map) · {more} left"
     if path == "aberrant" and character.level >= 6 and not slot and 0 < spell.level <= 5:
         points = left(sheet, character, "sorcery")
         if key in always_ready(character) and points >= spell.level:
             return "sorcery", spell.level, f"{spell.level} sorcery points · {points} left"
+    return None
+
+
+def _class_gift(
+    character: Character, sheet: dict[str, Any], key: str
+) -> tuple[str, int, str] | None:  # fmt: skip
+    """Castings a class gives for nothing: a paladin's first smite, a ranger's marks, a wizard's
+    mastered spells, a warlock's Invocations. No pool means as often as you like."""
+    klass = character.character_class
+    if klass == "Paladin" and key == "divine_smite" and left(sheet, character, "smite"):
+        return "smite", 1, "Free once a day"
+    if klass == "Ranger" and key == "hunters_mark" and (more := left(sheet, character, "favored")):
+        return "favored", 1, f"Free (Favored Enemy) · {more} left"
+    if klass == "Warlock" and (
+        (key == "mage_armor" and picked(character, "armor_of_shadows"))
+        or (key == "false_life" and picked(character, "fiendish_vigor"))
+    ):
+        return "", 0, "As often as you like"
+    if klass == "Wizard":
+        if key in (*picks(character, "mastered_1"), *picks(character, "mastered_2")):
+            return "", 0, "As often as you like"
+        for index, spell in enumerate(picks(character, "signature"), 1):
+            if key == spell and left(sheet, character, f"signature_{index}"):
+                return f"signature_{index}", 1, "Free once between rests"
     return None
 
 
@@ -204,7 +252,13 @@ def after_cast(c: Casting, target: Combatant | None) -> None:
     from dndllm26.game.surges import surge_after
 
     caster, character = c.caster, c.character
-    drop_state(caster, "unsettling") if c.spell.save else None
+    spent = ["quickened", "twinned"] + (["unsettling", "heightened"] if c.spell.save else [])
+    for state in (*spent, *(["empowered"] if c.spell.dice and c.spell.does in HARMS else [])):
+        drop_state(caster, state)
+    if c.spell.level:
+        drop_state(caster, "intervening")
+    if character is not None and c.spell.level == 0 and c.spell.does in HARMS and c.dealt:
+        _lift_a_friend(c, character)
     if character is None or c.slot <= 0 or caster.current_hp <= 0:
         return
     scene = scene_of(c)
@@ -229,6 +283,20 @@ def after_cast(c: Casting, target: Combatant | None) -> None:
         _expert(c)
     if path_at(c, "wild_magic"):
         surge_after(scene, caster, character)
+
+
+def _lift_a_friend(c: Casting, character: Character) -> None:
+    """Improved Potent Spellcasting: a cleric's cantrip that hurts gives heart to a friend."""
+    from dndllm26.game.spell_effects import give_vigor
+
+    if character.character_class != "Cleric" or character.level < 14 or not picked(
+        character, "potent_spellcasting"
+    ):  # fmt: skip
+        return
+    friends = [item for item in c.everyone if item.side == "party" and up(item)]
+    friend = min(friends, key=lambda item: item.current_hp / max(1, item.max_hp))
+    pool = give_vigor(friend, max(1, 2 * c.mod))
+    c.events.append(f"{friend.name} takes heart: {pool} temporary HP (Potent Spellcasting).")
 
 
 def after_healing(
@@ -303,17 +371,60 @@ def spend_free(sheet: dict[str, Any], character: Character, pool: str, count: in
 
 
 def rescued(c: Casting, foe: Combatant, total: int, defense: int, natural: int) -> bool:
-    """Whether somebody's path turns a spell that missed into one that lands."""
+    """Whether somebody's path, or a Seeking Spell, turns a spell that missed into one that
+    lands."""
     from dndllm26.game.caster_paths import nudged
+    from dndllm26.game.class_fights import has_trait
 
-    return natural != 1 and nudged(
+    if natural != 1 and nudged(
         scene_of(c), c.caster, foe, total=total, defense=defense, natural=natural
+    ):
+        return True
+    if (
+        c.character is None or c.sought or c.spell.level == 0
+        or not has_trait(c.caster, "seeking_spell")
+        or not pay(c.caster, c.character, (("sorcery", 1),))
+    ):  # fmt: skip
+        return False
+    c.sought = True
+    again = c.roll("1d20").total
+    lands = again == 20 or (again != 1 and again + c.attack >= defense)
+    c.events.append(
+        f"{c.caster.name} sends the spell round again (Seeking Spell): "
+        + ("it finds its mark." if lands else "it misses once more.")
     )
+    return lands
 
 
 def struck(c: Casting, foe: Combatant) -> None:
     """A spell attack has hit."""
     from dndllm26.game.caster_paths import hurled
+    from dndllm26.game.class_fights import has_trait
+    from dndllm26.game.path_fights import too_big
 
     if up(foe):
         hurled(scene_of(c), c.caster, c.character, foe)
+    if (
+        c.key == "eldritch_blast" and up(foe) and foe.lane == "front" and not too_big(foe)
+        and has_trait(c.caster, "repelling_blast")
+        and not any(item.lane == "front" and item is not c.caster for item in c.everyone
+                    if item.side == "party" and up(item))
+    ):  # fmt: skip
+        foe.lane = "back"
+        c.events.append(f"The beam throws {foe.name} to the back lane (Repelling Blast).")
+
+
+def reroll_low(c: Casting, dice: str, rolls: Sequence[int]) -> int:
+    """Empowered Spell: the poorest dice again, as many as the Charisma bonus. Returns the
+    difference it makes."""
+    sides: list[int] = []
+    for count, faces in re.findall(r"(\d*)d(\d+)", dice):
+        sides += [int(faces)] * int(count or 1)
+    poor = sorted(
+        ((value - (faces + 1) / 2, value, faces) for value, faces in zip(rolls, sides, strict=False)
+         if value * 2 <= faces),
+    )[: max(1, c.mod)]  # fmt: skip
+    change = sum(c.roll(f"1d{faces}").total - value for _gap, value, faces in poor)
+    if poor:
+        c.events.append(f"{len(poor)} poor dice roll again (Empowered Spell): {change:+d}.")
+    return change

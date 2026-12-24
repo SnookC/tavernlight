@@ -103,8 +103,16 @@ def feature_summary(character: Character) -> str:
     return f"class features {', '.join(features)}" if features else ""
 
 
-def feature_list(character: Character) -> list[str]:
-    """The hero's class features, path, style, mastery, background and feats, one per line."""
+def feature_list(character: Character, *, on_sheet: bool = False) -> list[str]:
+    """The hero's class features, path, style, mastery, background and feats, one per line. The
+    Party sheet has cards for the class and the path, so there (`on_sheet`) they're left out."""
+    from dndllm26.game.class_features import class_notes
+
+    features = [] if on_sheet else [*_from_class(character), *class_notes(character)]
+    return features + _from_the_rest(character)
+
+
+def _from_class(character: Character) -> list[str]:
     resources = _resources(character)
     features = []
     for action in CLASSES.get(character.character_class, {}).get("actions", []):
@@ -126,6 +134,14 @@ def feature_list(character: Character) -> list[str]:
             f"{name} ({text.rstrip('.')})"
             for _level, name, text in features_at(path, character.level)
         ]
+    if character.character_class == "Bard" and character.level >= 2:
+        features.append("Jack of All Trades (half proficiency on untrained checks)")
+    return features
+
+
+def _from_the_rest(character: Character) -> list[str]:
+    resources = _resources(character)
+    features: list[str] = []
     from dndllm26.game.feats import feat_names
 
     from dndllm26.game.fighting_styles import STYLES, style_of
@@ -151,8 +167,6 @@ def feature_list(character: Character) -> list[str]:
 
     if expert := expertise_skills(character):
         features.append(f"Expertise (double proficiency): {', '.join(expert)}")
-    if character.character_class == "Bard" and character.level >= 2:
-        features.append("Jack of All Trades (half proficiency on untrained checks)")
     past = background_of(resources)
     if past:
         features.append(f"background {BACKGROUNDS[past]['name']}")

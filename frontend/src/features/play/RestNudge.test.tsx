@@ -41,6 +41,15 @@ test("buying or selling points to the Market", async () => {
   expect(onOpen).toHaveBeenCalledOnce();
 });
 
+test("shopping away from any shop offers to look for one", async () => {
+  const { MarketNudge } = await import("./RestNudge");
+  const onLook = vi.fn();
+  render(<MarketNudge move="I buy a healing potion" onLook={onLook} />);
+  expect(screen.queryByRole("button", { name: "Open the Market" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Look for a shop" }));
+  expect(onLook).toHaveBeenCalledOnce();
+});
+
 test("looking for food in the wild points to Forage", async () => {
   const { wantsForage, ForageNudge } = await import("./RestNudge");
   expect(wantsForage("I forage for berries")).toBe(true);

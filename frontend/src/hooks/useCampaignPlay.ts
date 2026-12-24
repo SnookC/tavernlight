@@ -252,7 +252,8 @@ export function useCampaignPlay(
           ? { content: operation.content }
           : operation.kind === "combat"
             ? { action_id: operation.actionId, target_id: operation.targetId, destination_lane: operation.destinationLane,
-                ...(operation.slotLevel ? { slot_level: operation.slotLevel } : {}) }
+                ...(operation.slotLevel ? { slot_level: operation.slotLevel } : {}),
+                ...(operation.also ? { also: operation.also } : {}) }
             : operation.kind === "roll" && (operation.useInspiration || operation.manualRolls || operation.portent)
               ? {
                   ...(operation.useInspiration ? { use_inspiration: true } : {}),
@@ -383,11 +384,12 @@ export function useCampaignPlay(
     actionId: string,
     targetId: number | null,
     destinationLane: "front" | "back" | null = null,
-    slotLevel: number | null = null
+    slotLevel: number | null = null,
+    also: string | null = null
   ) => {
     if (!campaignId || state.streaming || state.pendingRoll || state.retry) return;
     await runOperation({ kind: "combat", campaignId, encounterId, actionId, targetId,
-      destinationLane, slotLevel, idempotencyKey: createIdempotencyKey() }, false);
+      destinationLane, slotLevel, also, idempotencyKey: createIdempotencyKey() }, false);
   }, [campaignId, runOperation, state.pendingRoll, state.retry, state.streaming]);
 
   const retry = useCallback(async () => {
@@ -549,6 +551,7 @@ export function useCampaignPlay(
 
   const choosePath = useCallback((characterId: number, choice: string, picks: string[]) =>
     characterChoice(characterId, "path-choice", { choice, picks }), [characterChoice]);
+  const classAct = useCallback((characterId: number, act: string) => characterChoice(characterId, "class-act", { act }), [characterChoice]);
 
   const loadRevive = useCallback(async (): Promise<ReviveOption[]> => {
     if (!campaignId) return [];
@@ -794,6 +797,7 @@ export function useCampaignPlay(
     loadSubclasses,
     chooseSubclass,
     choosePath,
+    classAct,
     pickSkill,
     chooseSpells,
     setReaction,
