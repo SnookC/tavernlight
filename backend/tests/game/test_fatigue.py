@@ -1,4 +1,4 @@
-"""Going a whole day and night without a long rest leaves the party exhausted until they rest."""
+"""Going a whole day and night without a long rest calls for a Constitution save against exhaustion."""
 
 from __future__ import annotations
 
@@ -23,7 +23,14 @@ def _next_day(session: Session, campaign_id: int) -> None:
     advance_clock(session, campaign_id, "dawn")
 
 
-def test_one_night_without_rest_is_fine_but_two_leave_the_party_exhausted(engine) -> None:
+def test_one_night_without_rest_is_fine_but_two_call_for_a_save(engine, monkeypatch) -> None:
+    from dndllm26.game import fatigue
+
+    class Ones:
+        def randint(self, _low: int, _high: int) -> int:
+            return 1
+
+    monkeypatch.setattr(fatigue, "FATIGUE_DIE", Ones())
     with Session(engine) as session:
         campaign_id = _ready(session)
         _next_day(session, campaign_id)
@@ -35,11 +42,11 @@ def test_one_night_without_rest_is_fine_but_two_leave_the_party_exhausted(engine
             t.content for t in session.exec(select(Turn).where(Turn.speaker == "System")).all()
         ]
         assert sum("without a long rest" in note for note in notes) == 1
-        _next_day(session, campaign_id)  # no second note while already exhausted
+        _next_day(session, campaign_id)  # another day, another (harder) save
         notes = [
             t.content for t in session.exec(select(Turn).where(Turn.speaker == "System")).all()
         ]
-        assert sum("without a long rest" in note for note in notes) == 1
+        assert sum("without a long rest" in note for note in notes) == 2
 
 
 def test_a_long_rest_resets_the_count(engine) -> None:

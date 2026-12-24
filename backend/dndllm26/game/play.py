@@ -147,7 +147,7 @@ def recover_stale_operations(engine: Engine) -> int:
 
 ROAD_DIE: RandomSource | None = None  # tests swap in a fixed die
 # Conditions that give disadvantage on ability checks outside fights (fights use their own -2).
-CHECK_DISADVANTAGE = frozenset({"poisoned", "frightened", "exhausted"})
+CHECK_DISADVANTAGE = frozenset({"poisoned", "frightened"})  # exhaustion: -2 a level instead
 
 
 class _GivenDice:
@@ -434,6 +434,10 @@ def create_pending_roll(
             and protagonist.level >= DANGER_SENSE_LEVEL
         ):
             trait = "Danger Sense"
+    if protagonist:
+        from dndllm26.game.exhaustion import exhaustion_penalty
+
+        modifier -= exhaustion_penalty(protagonist)
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
     helper = trait or (None if saving else helper_in(request.action_text, party))
     if not helper and not saving and protagonist:
@@ -445,8 +449,7 @@ def create_pending_roll(
             (
                 condition
                 for condition in json.loads(protagonist.conditions_json or "[]")
-                if str(condition).casefold() in CHECK_DISADVANTAGE
-                and not (saving and str(condition).casefold() != "exhausted")
+                if str(condition).casefold() in CHECK_DISADVANTAGE and not saving
             ),
             None,
         )

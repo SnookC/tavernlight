@@ -19,7 +19,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "The GM may award it for play that is true to your hero, clever, or brave at a real cost.",
       "Sneaking with companions is a group Stealth check: everyone rolls, and it works if at least half the party passes.",
-      "Being poisoned, frightened or exhausted means disadvantage on checks: two d20s, keep the lower. A companion's help cancels it out.",
+      "Being poisoned or frightened means disadvantage on checks: two d20s, keep the lower. A companion's help cancels it out. Exhaustion comes in levels: each one takes 2 off every check, save and attack, and level 6 is death.",
       "Ask a companion for help by name (\"Mara helps me lift the gate\") and, if a roll is needed, you roll with advantage: two d20s, keep the higher.",
       "On a dice check, press Roll with Inspiration to roll two d20s and keep the higher. You hold one at a time."
     ]
@@ -37,7 +37,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Resting",
     points: [
       "A short rest spends hit dice to heal a little, lets poison, fear, charm and being knocked prone wear off, and gives back Second Wind, Action Surge, Flurry of Blows and a Warlock's pact slots.",
-      "Go a whole day and night without a long rest and the party becomes exhausted until they take one.",
+      "Go a whole day and night without a long rest and everyone makes a Constitution save (DC 10, 5 harder each day after) or gains a level of exhaustion. Each long rest takes one level away.",
       "A long rest heals fully, refills spell slots, clears conditions and wakes you the next morning. One a day: you can't sleep again until evening. In a safe place you can also take Downtime: a few days spent working, brewing healing potions, carousing or researching, ending fully rested. With companions along, one of them may open up by the campfire. They take turns.",
       "Anywhere that isn't the wild, the Market button (beside Journal, and in the World panel) buys potions, supplies, weapons and armour at Player's Handbook prices for whichever hero you pick, and buys gear back at half price. Shops are shut at night, but the inn always has a room: 5 sp per traveller makes that night's long rest safe and lets the party take Downtime there. Gems, magic items and unusual goods are still bought and sold through the story.",
       "Hurt but no time to rest? Patch up on the Party tab: drink a potion, or let a healer spend a spell slot or Lay on Hands.",

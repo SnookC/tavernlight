@@ -57,6 +57,7 @@ from dndllm26.game.subclasses import (
 )
 from dndllm26.game.ancestry import relentless_endurance
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.exhaustion import exhaustion_penalty
 from dndllm26.game.weapons import (
     hero_damage,
     weapon_ability,
@@ -2320,6 +2321,7 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
             bonus += 2
         if HINDERED_ATTACK.intersection(_conditions(actor)):
             bonus -= 2
+        bonus -= exhaustion_penalty(actor)
         return f"1d20{bonus:+d}"
     return "1d20"
 
@@ -2917,6 +2919,7 @@ def _remove_condition(combatant: Combatant, condition: str) -> None:
 
 
 # Conditions (also those picked up outside fights) cost 2, however many apply.
+# Exhaustion costs 2 a level on top (exhaustion_penalty).
 HINDERED_ATTACK = frozenset(
     {
         "restrained",
@@ -2924,7 +2927,6 @@ HINDERED_ATTACK = frozenset(
         "frightened",
         "blinded",
         "prone",
-        "exhausted",
         "in_darkness",
         "chilled",
     }
@@ -3059,7 +3061,8 @@ SNEAK_OPENINGS = frozenset({"prone", "restrained", "paralyzed", "stunned", "blin
 
 
 def shove_dc(target: Combatant) -> int | None:
-    """The Athletics DC to shove a foe down: 10 + its saving bonus; great foes can't be shoved."""
+    """The Athletics DC to shove or grab a foe: 10 + the better of its Strength and Dexterity
+    saves (it braces or slips free, its choice); great foes can't be shoved."""
     from dndllm26.game.loot import GREAT_FOES
 
     if enemy_key(target) in GREAT_FOES or enemy_key(target) in {
@@ -3071,7 +3074,7 @@ def shove_dc(target: Combatant) -> int | None:
         "ettin",
     }:
         return None
-    return 10 + foe_save_bonus(target)
+    return 10 + max(foe_save_bonus(target, "strength"), foe_save_bonus(target, "dexterity"))
 
 
 def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[Combatant]) -> bool:
@@ -3153,6 +3156,7 @@ def extra_attack(
         bonus += 2
     if HINDERED_ATTACK.intersection(_conditions(actor)):
         bonus -= 2
+    bonus -= exhaustion_penalty(actor)
     if natural != 20 and (natural == 1 or natural + bonus < _effective_defense(target)):
         events.append(f"{actor.name} swings again (Extra Attack) and misses {target.name}.")
         _weapon_mastery(session, encounter, actor, target, "weapon_attack", events, hit=False)

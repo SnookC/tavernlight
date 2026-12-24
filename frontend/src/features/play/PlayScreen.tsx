@@ -87,7 +87,7 @@ import { magicArmor } from "../../lib/inventory";
 import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
-import { describeCondition, readConditions } from "../../lib/conditions";
+import { conditionName, describeCondition, exhaustionLevel, readConditions } from "../../lib/conditions";
 
 /** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
 const SAVE_TRAITS = new Set(["Gnome Cunning", "Dwarven Resilience", "Fey Ancestry", "Brave", "Danger Sense"]);
@@ -976,7 +976,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             {readConditions(character.conditions_json).length > 0 && (
               <ul className="condition-chips" aria-label={`${character.name}'s conditions`}>
                 {readConditions(character.conditions_json).map((condition) => (
-                  <li key={condition} title={describeCondition(condition)}>{actionName(condition)}</li>
+                  <li key={condition} title={describeCondition(condition, exhaustionLevel(character.resources_json, character.conditions_json))}>{conditionName(condition, exhaustionLevel(character.resources_json, character.conditions_json))}</li>
                 ))}
               </ul>
             )}

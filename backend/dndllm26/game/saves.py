@@ -41,6 +41,9 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
     bonus = ability_modifier(int(character.dexterity)) + aura
     if trained:
         bonus += proficiency_bonus(character.level)
+    from dndllm26.game.exhaustion import exhaustion_penalty
+
+    bonus -= exhaustion_penalty(character)
     return {
         "bonus": bonus,
         "evasion": character.character_class in EVASION_CLASSES

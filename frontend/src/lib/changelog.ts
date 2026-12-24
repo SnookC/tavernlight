@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.99.0",
+    title: "Exhaustion by the book",
+    items: [
+      "Exhaustion now has levels, 1 to 6, as in the 2024 Player's Handbook. Each level takes 2 off every check, saving throw and attack roll: at level 2, a +5 Stealth check becomes +1. Level 6 is death. The hero sheet shows the level, like \"Exhausted 2\".",
+      "Going without sleep follows the book too. Once a day and a night have passed since your last long rest, each new day calls for a Constitution save, DC 10 and 5 harder for each day after that. Fail it and you gain a level of exhaustion. The roll and result show in the story.",
+      "Each long rest takes one level away, so recovering from level 3 takes three nights' sleep.",
+      "When the story leaves you exhausted, that's level 1. Repeating it doesn't stack more levels; only going without sleep does.",
+      "Shoving or grabbing a foe now uses the better of its Strength or Dexterity save, so a nimble goblin is harder to grab than its strength suggests (DC 12) and a clumsy zombie is easier (DC 11).",
+      "Changed: in the easy GM style, exhaustion stops at level 5 instead of killing."
+    ]
+  },
+  {
     version: "0.98.5",
     title: "Is your graphics card doing the work?",
     items: [

@@ -213,6 +213,17 @@ def apply_harm(
         gained = line in update.conditions_gained
         if gained and condition == "frightened" and _courage(party):
             continue
+        if condition == "exhausted":
+            from dndllm26.game.exhaustion import add_exhaustion, clear_exhaustion, exhaustion_level
+
+            # The story marks exhaustion (level 1) but doesn't stack it: a GM repeating the
+            # word each turn mustn't walk a hero to death. The clock's sleep rule stacks it.
+            if gained and exhaustion_level(character) == 0:
+                add_exhaustion(session, character)
+            elif not gained:
+                clear_exhaustion(character)
+                session.add(character)
+            continue
         _set_conditions(
             character, {condition} if gained else set(), set() if gained else {condition}
         )

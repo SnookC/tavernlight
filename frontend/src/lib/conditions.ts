@@ -3,7 +3,6 @@ import { actionName } from "./resources";
 const EFFECTS: Record<string, string> = {
   poisoned: "−2 to your attacks in fights and disadvantage on checks. A short rest ends it.",
   frightened: "−2 to your attacks in fights and disadvantage on checks. A short rest ends it.",
-  exhausted: "−2 to your attacks in fights and disadvantage on checks. A long rest ends it.",
   raging: "+2 weapon damage and half damage from blows until the fight ends.",
   wild_shape: "In beast form: hits come off the beast's HP first, and you fight with its bite or claws (a wolf, then a black bear from level 4 and a brown bear from level 8).",
   blinded: "−2 to attacks and −2 to defense in fights.",
@@ -29,8 +28,27 @@ const EFFECTS: Record<string, string> = {
   grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 
+/** Exhaustion has levels 1 to 6, kept in the hero's resources; old saves count as level 1. */
+export function exhaustionLevel(resourcesJson: string, conditionsJson: string): number {
+  if (!readConditions(conditionsJson).includes("exhausted")) return 0;
+  try {
+    const level = Number(JSON.parse(resourcesJson || "{}")?.exhaustion);
+    return Number.isFinite(level) && level >= 1 ? Math.min(6, Math.floor(level)) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function conditionName(condition: string, level = 0): string {
+  return condition === "exhausted" ? `Exhausted ${Math.max(1, level)}` : actionName(condition);
+}
+
 /** "Poisoned: −2 to your attacks in fights." — or just the name for conditions with no rule. */
-export function describeCondition(condition: string): string {
+export function describeCondition(condition: string, level = 0): string {
+  if (condition === "exhausted") {
+    const steps = Math.max(1, level);
+    return `${conditionName(condition, steps)}: −${steps * 2} to checks, saves and attacks. A long rest takes one level away; level 6 is death.`;
+  }
   const name = actionName(condition);
   const effect = EFFECTS[condition];
   return effect ? `${name}: ${effect}` : name;

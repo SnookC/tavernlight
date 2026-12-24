@@ -340,9 +340,18 @@ def rest_party(
                     refreshed[kept] = resources[kept]
             if refreshed.get("subclass") == "battle_master":
                 refreshed.setdefault("class_uses", {})["superiority"] = SUPERIORITY_DICE
-            resources = refreshed
-            character.conditions_json = "[]"
-            events.append(f"{character.name} completes a long rest.")
+            from dndllm26.game.exhaustion import ease_after_long_rest
+
+            resources, still = ease_after_long_rest(
+                refreshed
+                | ({"exhaustion": resources["exhaustion"]} if "exhaustion" in resources else {}),
+                [c for c in json.loads(character.conditions_json or "[]") if c == "exhausted"],
+            )
+            character.conditions_json = json.dumps(still)
+            events.append(
+                f"{character.name} completes a long rest"
+                + (f" (still exhausted, level {resources['exhaustion']})." if still else ".")
+            )
         else:
             recharged = []
             short_uses = SHORT_REST_USES + (

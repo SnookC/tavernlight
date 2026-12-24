@@ -22,8 +22,10 @@ def _foe(key: str) -> Combatant:
 
 
 def test_the_dc_follows_the_foes_toughness() -> None:
-    assert shove_dc(_foe("goblin")) == 11
-    assert shove_dc(_foe("veteran")) == 12
+    """10 + the better of the foe's Strength and Dexterity saves: it slips or braces, its choice."""
+    assert shove_dc(_foe("goblin")) == 12  # nimble: Dex +2
+    assert shove_dc(_foe("veteran")) == 13  # strong: Str +3
+    assert shove_dc(_foe("zombie")) == 11  # Str +1, clumsy Dex -2
     assert shove_dc(_foe("troll")) is None  # far too big to shove
 
 
