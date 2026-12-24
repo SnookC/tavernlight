@@ -113,13 +113,27 @@ def _of_place(place: str) -> frozenset[str]:
     return frozenset() if _SHUT.search(place) else _kinds(place, PLACES)
 
 
+_WHOLESALE = re.compile(
+    r"\b(?:market(?:place)?|bazaar|fair|trading (?:post|house|company)|general store|emporium|"
+    r"provisions|coster|warehouse|docks?|harbou?r|wharf|port|caravan\w*|traders?|merchants?)\b", re.I,
+)  # fmt: skip
+
+
 def trades_goods(place: str) -> bool:
-    """A market or a general store by its name: somewhere with buyers for goods by the bale."""
-    return "general" in _of_place(place)
+    """A market or trading house by its name: somewhere with buyers for goods by the bale. A
+    boutique sells a scarf, not a barrel of salt."""
+    return bool(_WHOLESALE.search(place)) and not _SHUT.search(place)
 
 
 def _name(kinds: frozenset[str]) -> str:
     return next(NAMES[kind] for kind in ("general", *NAMES) if kind in kinds)
+
+
+def _you_do(text: str, at: int) -> bool:
+    """Whether the "you" there does something: in "he thanks you and leaves" somebody else goes."""
+    before = re.findall(r"[A-Za-z]+", text[max(0, at - 20) : at])
+    word = before[-1].casefold() if before else ""
+    return not (word.endswith("s") and word not in {"as", "unless", "thus", "besides", "always"})
 
 
 def _scene(text: str, asked: str = "") -> Shop | None | bool:
@@ -140,7 +154,8 @@ def _scene(text: str, asked: str = "") -> Shop | None | bool:
             if seller and (seller == {"inn"} or wares):
                 at, kinds, attended = place, kinds | seller, True
         place += len(sentence) + 1
-    left = max((found.end() for found in _LEAVE.finditer(told)), default=-1)
+    left = max((found.end() for found in _LEAVE.finditer(told) if _you_do(told, found.start())),
+               default=-1)  # fmt: skip
     if kinds and at > left:
         return Shop(_name(kinds), kinds, attended)
     return False if left >= 0 else None

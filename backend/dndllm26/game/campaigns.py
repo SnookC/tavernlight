@@ -703,6 +703,7 @@ def campaign_detail(
         "shop": _shop(session, campaign_id),
         "bastion": _bastion(session, campaign_id),
         "jobs": _jobs(session, campaign_id),
+        "offers": _offers(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
@@ -843,6 +844,12 @@ def _stalled(session: Session, campaign_id: int) -> int:
     from dndllm26.game.stalls import moves_without_progress
 
     return moves_without_progress(session, campaign_id)
+
+
+def _offers(session: Session, campaign_id: int) -> list[dict[str, object]]:
+    from dndllm26.game.offers import offers_view
+
+    return offers_view(session, campaign_id)
 
 
 def _jobs(session: Session, campaign_id: int) -> dict[str, object]:

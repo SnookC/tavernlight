@@ -110,6 +110,48 @@ def count_coins(
     return kept, counted
 
 
+_WILL_PAY = re.compile(
+    r"(?:['’]ll|\b(?:will|would|can|could|shall)) (?:\w+ )?(?:pay|give|offer)\b|\boffer(?:s|ing)? you\b|"
+    r"\bpays? (?:you )?(?:when|once|after|if)\b|\bworth\b[^.!?]* to me\b", re.I,
+)  # fmt: skip
+_PAID_OVER = re.compile(
+    r"\b(?:count(?:s|ing)?|hand(?:s|ing)?|press(?:es|ing)?|slid(?:es|ing)|drop(?:s|ping)?|giv(?:es|ing)|"
+    r"toss(?:es|ing)?|pass(?:es|ing)?|push(?:es|ing)?|pays|plac(?:es|ing)|tak(?:es|e|ing)|pockets?)\b"
+    r"[^.!?]{0,45}\b(?:gold|silver|coppers?|coins?|money|pouch|purse|payment|pay|gp|sp|cp)\b", re.I,
+)  # fmt: skip
+
+
+def only_promised(text: str) -> set[int]:
+    """Sums somebody says they'll pay the hero, and hasn't yet: "I'll pay you 5 gold for the day"."""
+    promised: set[int] = set()
+    others: set[int] = set()
+    for sentence in re.split(r"(?<=[.!?,])[\"”]?\s+", text):
+        into = promised if _WILL_PAY.search(sentence) else others
+        into |= _numbers_in(sentence)
+    told = re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
+    return set() if _PAID_OVER.search(told) else promised - others
+
+
+def without_promises(items: Sequence[str], text: str) -> list[str]:
+    """The finds (or losses) without money that has only been talked about."""
+    promised = only_promised(text)
+    return [item for item in items if not ((coin := _coin(item)) and coin[1] in promised)]
+
+
+_YOU_HAND = re.compile(
+    r"\byou (?:\w+ )?(?:hand|give|pass|slide|sell|trade|surrender|part with|let (?:him|her|them) have)\b",
+    re.I,
+)  # fmt: skip
+
+
+def still_haggling(gained: Sequence[str], text: str) -> bool:
+    """Somebody has named what they'd pay for the hero's goods, and nobody has said yes: the goods
+    stay where they are."""
+    offered = len(without_promises(gained, text)) < len(gained)
+    told = re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
+    return offered and not _YOU_HAND.search(told)
+
+
 _ALL_OF_IT = re.compile(
     r"\b(?:all (?:of )?(?:my|the|it|your|her|his)|everything|every (?:last )?(?:coin|copper)|"
     r"(?:my|your|the) (?:whole |entire )?purse|whatever (?:i|you) have)\b", re.I,
@@ -121,17 +163,28 @@ _TAKEN = re.compile(
 _A_SHARE = re.compile(r"\b(?:half|share|split|cut|part|some|a few)\b", re.I)
 
 
-def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tuple[list[str], str]:
+def settle_payments(
+    lost: Sequence[str], text: str, said: str, purse: int, *, bought: bool = False
+) -> tuple[list[str], str]:
     """What the hero paid, when nobody said how much. A model that only reads "you hand him the
     coins" empties the whole purse (`purse`, in copper); then a share is half of it, and otherwise
-    nothing goes until somebody names a sum. Returns the losses and what the player is told."""
+    nothing goes until somebody names a sum. A price above the purse costs nothing, unless goods
+    were `bought` with it: then it's all they have. Returns the losses and what the player is told."""
     stated = _numbers_in(f"{text} {said}")
     told = f"{said} {text}"
     kept: list[str] = []
     paid = ""
     for item in lost:
         coin = _coin(item)
-        if coin is None or coin[1] is None or coin[1] in stated:
+        if coin is None or coin[1] is None:
+            kept.append(item)
+        elif coin[1] * COIN_VALUES[coin[0]] > purse and not (
+            _TAKEN.search(text) or _ALL_OF_IT.search(told)
+        ):
+            if bought and purse:  # and otherwise that was a price, or a promise
+                kept.append(item)
+                paid = "all the coin you have"
+        elif coin[1] in stated:
             kept.append(item)
         elif coin[1] * COIN_VALUES[coin[0]] * 10 < purse * 9:
             kept.append(item)  # part of the purse: somebody had a price in mind

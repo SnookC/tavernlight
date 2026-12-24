@@ -69,6 +69,42 @@ def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
     _set(session, campaign_id, day, time)
 
 
+WEARS_ON = 9  # moves in one time of day; going somewhere counts for three
+
+
+def day_wears_on(session: Session, campaign_id: int) -> str:
+    """Stories forget the time, and it stays morning for thirty moves. After enough of them the day
+    moves on by itself, as far as night; sleeping is the player's to choose. Returns the new time."""
+    day, now = current_time(session, campaign_id)
+    if now == TIMES[-1]:
+        return ""
+    since = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "clock")
+        .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+    ).first()
+    events = session.exec(
+        select(GameEvent.event_type, GameEvent.payload_json)
+        .where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.id > (since or 0),  # type: ignore[operator]
+            GameEvent.event_type.in_(["player_action", "choices_updated"]),  # type: ignore[attr-defined]
+        )
+        .order_by(GameEvent.id)
+    ).all()
+    places = [
+        str(json.loads(payload).get("location", "")) for kind, payload in events
+        if kind == "choices_updated"
+    ]  # fmt: skip
+    trips = sum(1 for before, after in zip(places, places[1:], strict=False) if before != after)
+    moves = sum(1 for kind, _payload in events if kind == "player_action")
+    if moves + 2 * trips < WEARS_ON:
+        return ""
+    later = TIMES[TIMES.index(now) + 1]
+    _set(session, campaign_id, day, later)
+    return later
+
+
 def sleep_until_morning(session: Session, campaign_id: int) -> None:
     from dndllm26.game.fatigue import mark_rested
 

@@ -2497,6 +2497,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .rest-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--teal); border-radius: 6px; background: rgba(148, 226, 213, 0.07); color: var(--text); font-size: 0.92rem; }
 .rest-nudge span { flex: 1 1 260px; }
+.offers-card { margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--yellow, #f9e2af); border-radius: 6px; background: rgba(249, 226, 175, 0.07); font-size: 0.92rem; }
+.offers-card h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 0.85rem; color: #f9e2af; }
+.offers-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.offers-card li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.offers-card li > span { flex: 1 1 240px; }
+.offers-card li button { padding: 5px 10px; font-size: 0.85rem; }
+.offers-card small { color: var(--muted); }
+.offers-card p { margin: 4px 0 0; }
+.offers-card p:empty { display: none; }
 .rest-nudge button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 0.85rem; }
 
 /* The battle map: a drawn place, with a token for everyone in the fight. */

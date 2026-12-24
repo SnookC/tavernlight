@@ -140,6 +140,8 @@ export type CampaignDetail = {
   /** The hero's own bastion, or that they could found one; missing before level 5. */
   bastion?: BastionCard | null;
   jobs?: JobsView;
+  /** What people here have offered for things in the pack. */
+  offers?: Offer[];
   rations?: number;
   foraged_today?: boolean;
   table_talk?: TableTalk[];
@@ -688,3 +690,5 @@ export type SpellCard = {
   scrolls: { key: string; name: string; price: number }[];
   options: { key: string; name: string; level: number; text: string; tags: string[] }[];
 };
+
+export type Offer = { item: string; who: string; price: string; count: number; haggled: boolean };

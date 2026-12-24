@@ -82,6 +82,7 @@ import { Dock } from "./Dock";
 import { AdventureDialog } from "./AdventureDialog";
 import { AdventureRow } from "./AdventureRow";
 import { JobsPanel } from "./JobsPanel";
+import { OffersCard } from "./OffersCard";
 import { BastionPanel } from "./BastionPanel";
 import type { BastionHandlers } from "./BastionDialog";
 import { MagicDialog, type CastRequest, type Caster } from "./MagicDialog";
@@ -129,6 +130,7 @@ export function PlayScreen({
   onDowntime,
   bastion,
   jobs,
+  offers,
   market,
   magic,
   onSetPlotPull,
@@ -207,6 +209,7 @@ export function PlayScreen({
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   bastion?: BastionHandlers;
   jobs?: { take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string> };
+  offers?: { accept: (item: string) => Promise<string>; haggle: (item: string) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
@@ -493,6 +496,8 @@ export function PlayScreen({
                 <button type="button" className="secondary" onClick={() => setChoosingAdventure(true)}><BookOpen size={14} aria-hidden="true" />Choose an adventure</button>
               </div>
             )}
+            {offers && <OffersCard key={detail.campaign.id} offers={detail.offers ?? []} onAccept={offers.accept} onHaggle={offers.haggle}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             <WieldNudge move={state.action} onOpen={showParty} />
             {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (
               <ForageNudge move={state.action} onForage={async () => { await onForage(); onSetAction(""); }} />

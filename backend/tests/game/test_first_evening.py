@@ -375,3 +375,140 @@ def test_the_pack_follows_the_story(engine) -> None:
         assert json.loads(hero.inventory_json) == ["129 gp"]
         said = session.exec(select(Turn).order_by(Turn.id.desc())).first()
         assert said.speaker == "System" and "120 gp" in said.content
+
+
+STALL = (
+    'Marlon nods appreciatively, his eyes scanning the bazaar. "I’ll pay you 5 gold pieces for a '
+    'day’s watch," he says, extending a hand. Marlon gives you a scroll of cure wounds and a vial of '
+    "antitoxin as a bonus for your help, then hurries off."
+)
+
+
+def test_a_promised_wage_changes_no_purse() -> None:
+    from dndllm26.game.coins import settle_payments, without_promises
+
+    assert without_promises(["5 gp", "scroll of cure wounds"], STALL) == ["scroll of cure wounds"]
+    paid = '"I’ll give you 10 gold for it," he says, and counts the coins into your palm.'
+    assert without_promises(["10 gp"], paid) == ["10 gp"]
+    assert without_promises(["3 gp"], "You hand over 3 gold pieces for the lantern.") == ["3 gp"]
+    # Seven silver can't pay five gold: that was a price.
+    assert settle_payments(["5 gp"], "It costs 5 gold, he says.", "How much?", 70) == ([], "")
+    assert settle_payments(["10 gp"], "They're 10 gold, he says, and hands you the bag.", "",
+                           500, bought=True) == (["10 gp"], "all the coin you have")  # fmt: skip
+    assert settle_payments(["5 gp"], "The thief snatches your 5 gold.", "", 70)[0] == ["5 gp"]
+
+
+def test_the_purse_is_whole_after_an_offer_of_work(engine) -> None:
+    from dndllm26.game.play import _apply_inventory
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["7 sp"])
+        session.add(hero)
+        session.commit()
+        update = WorldUpdate(location="Grand Bazaar", objective="", summary="", choices=(),
+                             items_gained=("scroll of cure wounds",), items_lost=("5 gp",))  # fmt: skip
+        _apply_inventory(session, cid, update, STALL)
+        assert json.loads(hero.inventory_json) == ["7 sp", "scroll of cure wounds"]
+
+
+def test_when_ideas_run_out_the_hero_s_errands_come_first() -> None:
+    from dataclasses import replace
+
+    from dndllm26.game.text import fresh_choices
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _errands
+
+    world = replace(
+        WorldSnapshot("Grand Bazaar", "", "", ()),
+        jobs=("A Song for a Hard Man: Piet Oster, a retired mercenary, pays 10 gp when it's done. "
+              "Where: a farm with a black fence. The secret: he ran.",),
+        active_quests=("A Song for a Hard Man: They say I ran.", "Buy a Shop: Find a shop."),
+    )  # fmt: skip
+    ideas = _errands(world)
+    assert ideas == [
+        "Go to a farm with a black fence for Piet Oster.",
+        "Talk the job over with Piet Oster.",
+        "Ask who can help with “Buy a Shop”.",
+    ]
+    rain = "The rain drums on the stalls."
+    assert fresh_choices([], [], scene=rain, errands=ideas) == ideas[:2]
+    assert fresh_choices([], [ideas[0]], scene=rain, errands=ideas)[0] == ideas[1]
+
+
+OFFER = (
+    'Elara eyes your sealed bag with interest. "These are indeed rare," she says. "I’ll offer you 15 '
+    'gold pieces for them. As for your vial of antitoxin, I’ll give you 40 gold pieces for it." A few '
+    "potential buyers eye your herbs.\n\nElara: Offers 15 gold pieces for the herbs and 40 gold pieces "
+    "for the vial of antitoxin."
+)
+
+
+def test_an_offer_is_not_a_sale(engine) -> None:
+    from dndllm26.game.play import _apply_inventory
+
+    told = leave_to_player(OFFER, "I want 20 gold for these.")
+    assert "Elara: Offers" not in told and "40 gold pieces for it" in told
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["bag of herbs", "vial of antitoxin"])
+        session.add(hero)
+        session.commit()
+        update = WorldUpdate(location="Apothecary", objective="", summary="", choices=(),
+                             items_gained=("15 gp", "40 gp"), items_lost=("vial of antitoxin",))  # fmt: skip
+        _apply_inventory(session, cid, update, told)
+        assert json.loads(hero.inventory_json) == ["bag of herbs", "vial of antitoxin"]
+        done = "Elara counts 40 gold pieces into your palm and puts the vial on her shelf."
+        update = WorldUpdate(location="Apothecary", objective="", summary="", choices=(),
+                             items_gained=("40 gp",), items_lost=("vial of antitoxin",))  # fmt: skip
+        _apply_inventory(session, cid, update, done)
+        assert json.loads(hero.inventory_json) == ["bag of herbs", "40 gp"]
+
+
+def test_leaving_is_the_player_s_to_say() -> None:
+    told = (
+        "Inside, Jorin is stamping coins at a table. In a corner a pile of them gleams. Satisfied "
+        "with your observations, you slip away unnoticed, leaving Jorin none the wiser."
+    )
+    peek = "I sneak around it quietly and peek through a window."
+    assert leave_to_player(told, peek).endswith("a pile of them gleams.")
+    assert leave_to_player(told, "I look inside, then sneak away.") == told
+
+
+@pytest.mark.parametrize(
+    ("told", "fight"),
+    [
+        ("Jorin glares at you, but he makes no move to attack.", False),
+        ('"Attack me and you hang," says the guard to you.', False),
+        ("The guard strikes Jorin with the butt of his spear.", False),
+        ("The bandit draws a knife, ready to strike at you.", False),
+        ("You hear of the attacks on the road.", False),
+        ("The bandit lunges at you with a knife.", True),
+        ("With a howl the wolf attacks you!", True),
+        ("The thug swings at you, and the crowd scatters.", True),
+    ],
+)
+def test_a_fight_starts_when_somebody_strikes_at_you(told, fight) -> None:
+    from dndllm26.game.combat import assess_combat
+
+    people = ("Jorin, a miller", "Sergeant Aldrin, a guard")
+    assert assess_combat("I step aside.", told, known_npcs=people).starts is fight
+
+
+def test_a_talk_is_not_held_for_the_player() -> None:
+    told = (
+        'Piet looks up. "What news do you bring?" he asks.\n\n"Jorin made the coins," you reply. '
+        '"He’s been arrested."\n\nPiet’s eyes widen. "Meet me at the boutique tomorrow."\n\n'
+        '"I’ll be there," you assure him, turning to leave. The bazaar buzzes as you make your way '
+        "back to the alley, the sun beginning to set."
+    )
+    move = "I walk back to the bazaar and find Piet. Do you agree? What really happened?"
+    kept = leave_to_player(told, move)
+    assert "arrested" not in kept and "be there" not in kept and "back to the alley" not in kept
+    assert kept.endswith('"Meet me at the boutique tomorrow."')
+    haggle = (
+        'The smith wipes his hands. "How much?" you ask. "Five gold," he says, and waits for it.'
+    )
+    assert "Five gold" in leave_to_player(haggle, "I look at the axe.")

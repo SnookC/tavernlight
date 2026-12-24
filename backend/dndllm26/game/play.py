@@ -30,9 +30,15 @@ from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.story_magic import least_on, party_stealth
 from dndllm26.game.harm import apply_harm
-from dndllm26.game.coins import count_coins, settle_payments
+from dndllm26.game.coins import (
+    _coin,
+    count_coins,
+    settle_payments,
+    still_haggling,
+    without_promises,
+)
 from dndllm26.game.dice import RandomSource
-from dndllm26.game.clock import advance_clock, current_time
+from dndllm26.game.clock import advance_clock, current_time, day_wears_on
 from dndllm26.game.recruits import apply_recruits
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
 from dndllm26.game.lifecycle import playable_campaign
@@ -386,6 +392,10 @@ def prepare_action(
                     trouble=bool(is_travel(action) and trouble),
                 ),
             )  # fmt: skip
+        from dndllm26.game.offers import accept_in_words
+
+        if sold := accept_in_words(session, campaign_id, action):
+            context = replace(context, world=replace(context.world, just_sold=sold))
         request.player_turn_id = player_turn.id
         request.updated_at = now_utc()
         session.add(request)
@@ -673,8 +683,11 @@ def _apply_inventory(
     from dndllm26.game.loot import without_paid_loot
     from dndllm26.game.market import purse_copper
 
+    from dndllm26.game.offers import without_settled
+
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
-    world_update = replace(world_update, items_gained=tuple(gained))
+    gained, lost = without_settled(session, campaign_id, gained, list(world_update.items_lost))
+    world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
     hero = session.exec(
         select(Character).where(
             Character.campaign_id == campaign_id, Character.role == "protagonist"
@@ -683,8 +696,11 @@ def _apply_inventory(
     if hero is None:
         return
     if dm_text:
+        given_up = without_promises(world_update.items_lost, dm_text)
+        if still_haggling(gained, dm_text):
+            given_up = [item for item in given_up if _coin(item) is not None]
         gained, counted = count_coins(
-            gained,
+            without_promises(gained, dm_text),
             dm_text,
             hero.level,
             dice,
@@ -692,7 +708,11 @@ def _apply_inventory(
             recount=not _just_counted(session, campaign_id),
         )
         lost, paid = settle_payments(
-            world_update.items_lost, dm_text, world_update.said, purse_copper(hero)
+            given_up,
+            dm_text,
+            world_update.said,
+            purse_copper(hero),
+            bought=any(_coin(item) is None for item in gained),
         )
         world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
         if paid:
@@ -994,6 +1014,10 @@ def persist_narrative(
     state.updated_at = now_utc()
     session.add(state)
     _apply_inventory(session, request.campaign_id, world_update, dm_text)
+    from dndllm26.game.offers import note_offers
+
+    people = [line.partition(",")[0].partition(":")[0].strip() for line in world_update.npcs]
+    note_offers(session, request.campaign_id, dm_text, request.action_text, people)
     from dndllm26.game.bastions.house import came_home
 
     came_home(session, request.campaign_id)
@@ -1023,8 +1047,11 @@ def persist_narrative(
         spend_spells(session, request.campaign_id, world_update.spells_cast, paid)
     apply_harm(session, request.campaign_id, world_update)
     apply_recruits(session, request.campaign_id, world_update)
+    was = current_time(session, request.campaign_id)
     if world_update.time_of_day:
         advance_clock(session, request.campaign_id, world_update.time_of_day)
+    if current_time(session, request.campaign_id) == was:
+        day_wears_on(session, request.campaign_id)
     if reason := earned_inspiration(world_update.inspiration_awarded, rolled):
         award_inspiration(session, request.campaign_id, reason)
 

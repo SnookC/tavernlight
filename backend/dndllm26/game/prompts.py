@@ -1093,6 +1093,11 @@ def _magic_lines(world: WorldSnapshot) -> str:
             "says is settled, so honour it exactly and ask for no check to cast it): "
             f"{' '.join(world.just_cast)}\n"
         )
+    if world.just_sold:
+        lines += (
+            "Sold with this move (goods and coin have changed hands already, exactly so; tell of it "
+            f"in passing, with the same sum, and go on): {' '.join(world.just_sold)}\n"
+        )
     if world.magic_at_work:
         lines += f"Magic still at work: {' '.join(world.magic_at_work)}\n"
     return lines

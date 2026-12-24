@@ -268,6 +268,10 @@ class MarketRequest(BaseModel):
     quantity: int = Field(default=1, ge=1, le=50)
 
 
+class OfferRequest(BaseModel):
+    item: str = Field(min_length=1, max_length=400)
+
+
 class GiveRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
     to: int
@@ -538,6 +542,7 @@ class CampaignDetailOut(BaseModel):
     shop: dict[str, str] | None = None
     bastion: dict[str, object] | None = None
     jobs: dict[str, object] = {}
+    offers: list[dict[str, object]] = []
     rations: int = 0
     foraged_today: bool = False
     table_talk: list[dict[str, str]] = []

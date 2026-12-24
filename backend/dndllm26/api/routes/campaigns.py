@@ -46,6 +46,7 @@ from dndllm26.api.schemas import (
     DowntimeRequest,
     FoundBastionRequest,
     JobRequest,
+    OfferRequest,
     AskRequest,
     FactsEdit,
     ForgetPerson,
@@ -369,6 +370,26 @@ def haggle_for_job(
     from dndllm26.game.jobs import ask_for_more
 
     return ask_for_more(session, campaign_id, payload.job)
+
+
+@router.post("/{campaign_id}/offers/accept")
+def accept_offer(
+    campaign_id: int, payload: OfferRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Take what somebody in the story offers for something in the pack."""
+    from dndllm26.game.offers import accept
+
+    return {"note": accept(session, campaign_id, payload.item)}
+
+
+@router.post("/{campaign_id}/offers/haggle")
+def haggle_over_offer(
+    campaign_id: int, payload: OfferRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """A Persuasion check, once an offer, for a fifth more."""
+    from dndllm26.game.offers import ask_for_more
+
+    return {"note": ask_for_more(session, campaign_id, payload.item)}
 
 
 @router.get("/{campaign_id}/bastion")

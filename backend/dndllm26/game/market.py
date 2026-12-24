@@ -22,6 +22,7 @@ from dndllm26.game.inventory import (
     parse_entry,
 )
 from dndllm26.game import trade_goods
+from dndllm26.game.trade_goods import trades_in_bulk
 from dndllm26.game.traders import Shop, buys, sells, shop_here
 
 # name as it goes in the pack, price in copper, shelf, how many come in one purchase
@@ -302,7 +303,7 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
             raise ConflictError(f"There's {left} of that this week.")
     if entry is None:
         raise ValidationError("The market doesn't sell that. Ask around in the story instead.")
-    if not (sells(shop, entry[0], entry[2]) if lot is None else "general" in shop.kinds):
+    if not (sells(shop, entry[0], entry[2]) if lot is None else trades_in_bulk(shop)):
         raise ConflictError(f"{shop.name} doesn't sell that. Try another shop.")
     if not 1 <= quantity <= MAX_QUANTITY:
         raise ValidationError(f"Buy between 1 and {MAX_QUANTITY} at a time.")
@@ -380,7 +381,7 @@ def sell(
         raise ConflictError(f"{shop.name} isn't buying gear. Find a shop or a trader.")
     character = _shopper(session, campaign_id, character_id)
     if good := trade_goods.good_named(item):
-        if "general" not in shop.kinds:
+        if not trades_in_bulk(shop):
             raise ConflictError(
                 f"{shop.name} doesn't deal in that. Find a market or a general trader."
             )
@@ -494,7 +495,7 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     goods = [entry for entry in (*STOCK, *curios(session, campaign_id))
              if shop and sells(shop, entry[0], entry[2])]  # fmt: skip
     lots = trade_goods.prices(session, campaign_id)
-    trading = bool(shop and "general" in shop.kinds)
+    trading = bool(shop and trades_in_bulk(shop))
     party = session.exec(
         select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
     ).all()

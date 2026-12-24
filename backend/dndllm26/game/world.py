@@ -228,6 +228,24 @@ def _what_moved(extracted: WorldUpdateOutput) -> tuple[list[str], list[str]]:
     )
 
 
+def _errands(current: WorldSnapshot) -> list[str]:
+    """What the hero has taken on, as next moves: better than "follow a hunch"."""
+    moves = []
+    for job in current.jobs:
+        found = re.match(r"(?P<title>[^:]+): (?P<who>[^,]+),.*? Where: (?P<spot>[^.]+)\.", job)
+        if found:
+            moves += [
+                f"Go to {found['spot']} for {found['who']}.",
+                f"Talk the job over with {found['who']}.",
+            ]
+    worked_for = " ".join(current.jobs)
+    for quest in current.active_quests:
+        title = quest.partition(":")[0].strip(" .")
+        if title and title not in worked_for and title != "Answer the opening call":
+            moves.append(f"Ask who can help with “{title}”.")
+    return moves
+
+
 async def analyse_world_update(
     models: ModelService,
     dm_text: str,
@@ -306,7 +324,7 @@ async def analyse_world_update(
         *([action] if action else []),
     ]
     done = [*current.recent_actions, *([action] if action else [])]
-    choices = fresh_choices(choices, recent, scene=dm_text, done=done)
+    choices = fresh_choices(choices, recent, scene=dm_text, done=done, errands=_errands(current))
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
     choices = [choice[:1].upper() + choice[1:] for choice in choices]

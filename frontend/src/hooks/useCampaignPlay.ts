@@ -605,6 +605,19 @@ export function useCampaignPlay(
     }
   } : undefined, [campaignId, refreshDetail]);
 
+  const offers = useMemo(() => campaignId ? {
+    accept: async (item: string) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/offers/accept`, { item });
+      await refreshDetail(campaignId);
+      return note;
+    },
+    haggle: async (item: string) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/offers/haggle`, { item });
+      await refreshDetail(campaignId);
+      return note;
+    }
+  } : undefined, [campaignId, refreshDetail]);
+
   const bastion = useMemo(() => campaignId ? {
     load: () => getJson<BastionView>(`/campaigns/${campaignId}/bastion`),
     /** "" founds it; "order", "room", "build", "answer" and "week" run it. */
@@ -844,6 +857,7 @@ export function useCampaignPlay(
     market,
     bastion,
     jobs,
+    offers,
     magic,
     loadHealing,
     heal,

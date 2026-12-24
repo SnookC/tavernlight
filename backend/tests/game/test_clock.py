@@ -155,3 +155,36 @@ def test_a_wobble_back_one_step_is_not_a_new_day(engine) -> None:
         advance_clock(session, campaign_id, "evening")
         advance_clock(session, campaign_id, "morning")
         assert current_time(session, campaign_id) == (3, "morning")
+
+
+def _move(session: Session, cid: int, number: int, place: str, **changes: str) -> None:
+    move = prepare_action(session, campaign_id=cid, idempotency_key=f"wear-{number:03}",
+                          action="I look around.", prompt_history_limit=5, stale_seconds=900)  # fmt: skip
+    update = WorldUpdate(location=place, objective="", summary="", choices=("Go on.",), **changes)
+    persist_narrative(
+        session, request_id=move.request_id, dm_text="A quiet hour.", world_update=update
+    )
+    session.commit()
+
+
+def test_the_day_wears_on_when_the_story_forgets_the_time(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        for number in range(8):
+            _move(session, cid, number, "Bazaar")
+        assert current_time(session, cid) == (1, "morning")
+        _move(session, cid, 8, "Bazaar")
+        assert current_time(session, cid) == (1, "afternoon")
+        # Going places takes longer than talking.
+        for number, place in enumerate(("Mill", "Bazaar", "Farm", "Inn"), start=10):
+            _move(session, cid, number, place)
+        assert current_time(session, cid) == (1, "evening")
+
+
+def test_a_day_never_ends_by_itself(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _move(session, cid, 1, "Inn", time_of_day="night")
+        for number in range(2, 20):
+            _move(session, cid, number, "Inn")
+        assert current_time(session, cid) == (1, "night")

@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.15.0",
+    title: "On the table",
+    items: [
+      "When somebody in the story offers money for something in your pack (\"I'll give you 40 gold for the vial\"), the offer waits under the scene, On the table. Sell takes it: exactly that coin for exactly those goods. Saying \"Deal!\" does the same.",
+      "Ask for more is a Persuasion check, once for each offer, for about a fifth on top. Offers last a few moves, and only while you're there.",
+      "An offer used to be booked as a sale, or a wage you were promised came out of your own purse. Money now moves when it changes hands, and buying for more than you have takes what you have and says so.",
+      "The day moves on by itself when the story forgets to: after nine moves or so, sooner if you go places. It never ends by itself; sleep when you like.",
+      "Fights start when somebody strikes at you, not when a guard \"makes no move to attack\" or two other people come to blows.",
+      "The GM no longer answers people for you, or walks you away from a scene you haven't finished.",
+      "The Market stays open when somebody else leaves the stall. Trade goods are bought and sold at markets, bazaars and trading houses, not in a boutique, and the GM knows this week's prices.",
+      "A full list of quests no longer keeps you from taking a job. When ideas run out, suggested actions come from your jobs and quests."
+    ]
+  },
+  {
     version: "1.14.0",
     title: "The merchant's road",
     items: [

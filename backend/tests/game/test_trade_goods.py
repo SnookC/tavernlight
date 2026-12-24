@@ -148,6 +148,17 @@ def test_sellers_know_what_is_cheap_this_week(engine, monkeypatch) -> None:
         assert said in price_guide("I want to buy something to sell elsewhere", said)
         _move(session, cid, "Deep Forest")
         assert talk_of_the_market(session, cid) == ""
+        add_event(session, cid, "choices_updated", {"location": "Neverwinter Market"})
+        assert talk_of_the_market(session, cid).startswith("Trade goods at Neverwinter Market (")
+
+
+def test_a_boutique_deals_in_no_bales(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_town(session, ["50 gp"], place="Lila's Boutique")
+        view = market_view(session, cid)
+        assert view["open"] and not any(one["shelf"] == "Trade goods" for one in view["stock"])
+        with pytest.raises(ConflictError):
+            buy(session, cid, hero.id, "barrel of salt")
 
 
 def test_traders_bring_word_of_other_markets(engine) -> None:

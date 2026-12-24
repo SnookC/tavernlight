@@ -415,6 +415,19 @@ _NPC_ATTACK_RE = re.compile(
     r"fires?\s+(?:at|upon)\b|casts?\s+(?:fire|bolt|missile|blast|ray))\b",
     re.IGNORECASE,
 )
+# "He makes no move to attack", "ready to strike", "the attack": nobody has struck yet.
+_HOLDS_BACK_RE = re.compile(
+    r"(?:\b(?:no|not|never|nor|without|cannot|if|unless|before|would|could|might|may|should|can|will|"
+    r"threat\w*|ready|prepar\w*|poised|about|refus\w*|hesitat\w*|instead of|rather than|stop\w*|avoid\w*|"
+    r"expect\w*|fear\w*|wait\w*|tempted|unsure)\b|n['’]t\b)[^.!?;,]{0,28}$"
+    r"|\b(?:the|an|any|this|that|these|those|of|by|recent|last|first|next|another|his|her|their|its|"
+    r"your)\s+$",
+    re.IGNORECASE,
+)
+_AT_THE_PARTY_RE = re.compile(
+    r"\b(?:you|your|yours|the party|your companions?|the (?:two|three|four) of you)\b",
+    re.IGNORECASE,
+)
 _TARGET_ROLE_RE = re.compile(
     r"\b(?:(?:closest|nearest|arena|city|armed|hostile|enemy)\s+)?"
     r"(guard|soldier|gladiator|knight|warrior|archer|mage|thug|raider|bandit|"
@@ -624,6 +637,20 @@ def _monster_target(text: str) -> tuple[str, bool]:
     return "", False
 
 
+def npc_attacks(narration: str, known_npcs: Sequence[str] = ()) -> bool:
+    """Whether somebody in the scene strikes: not in what people say, not a thing they might do, and
+    not one of the people here at another."""
+    told = re.sub(r"[\"“][^\"“”]*[\"”]", ". ", narration)
+    for sentence in re.split(r"(?<=[.!?;])\s+", told):
+        for found in _NPC_ATTACK_RE.finditer(sentence):
+            if _HOLDS_BACK_RE.search(sentence[: found.start()]):
+                continue
+            struck = sentence[found.end() : found.end() + 40]
+            if _AT_THE_PARTY_RE.search(struck) or not _mentioned_npc(struck, known_npcs):
+                return True
+    return False
+
+
 def assess_combat(
     action: str,
     narration: str = "",
@@ -641,7 +668,7 @@ def assess_combat(
         and not bool(_PREPARATORY_ACTION_RE.search(action))
         and not harmless_strike(action)
     )
-    npc_attack = bool(narration and _NPC_ATTACK_RE.search(narration))
+    npc_attack = npc_attacks(narration, known_npcs)
     if not committed and not npc_attack:
         return CombatAssessment(starts=False)
 

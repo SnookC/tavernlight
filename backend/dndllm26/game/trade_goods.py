@@ -9,12 +9,16 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, GameEvent, WorldState
 from dndllm26.game.inventory import parse_entry
 from dndllm26.game.places import place_key
+
+if TYPE_CHECKING:
+    from dndllm26.game.traders import Shop
 
 SHELF = "Trade goods"
 EVENT = "goods_traded"
@@ -83,9 +87,10 @@ def _rate(campaign_id: int, place: str, week: int, good: str) -> float:
     return random.Random(f"trade:{campaign_id}:{place}:{week}:{good}").choice(_LEVELS)
 
 
-def prices(session: Session, campaign_id: int) -> dict[str, Lot]:
-    """What every good costs and fetches here, this week."""
+def prices(session: Session, campaign_id: int, where: str = "") -> dict[str, Lot]:
+    """What every good costs and fetches here (or `where` they name), this week."""
     place, day, level = _where(session, campaign_id)
+    place = place_key(where) if where else place
     week = day // 7
     just_paid: dict[str, int] = {}
     done: dict[tuple[str, str], int] = {}
@@ -129,14 +134,27 @@ def traded(session: Session, campaign_id: int, good: str, way: str, count: int, 
     )
 
 
+def trades_in_bulk(shop: Shop) -> bool:
+    """A market, a trading house, or a merchant met on the road; not a boutique or a bookshop."""
+    from dndllm26.game.traders import NAMES, trades_goods
+
+    return "general" in shop.kinds and (shop.name in NAMES.values() or trades_goods(shop.name))
+
+
 def talk_of_the_market(session: Session, campaign_id: int) -> str:
-    """For the GM, when the party is among general traders: what's cheap and what's dear."""
-    from dndllm26.game.traders import shop_here
+    """For the GM: what's cheap and what's dear at the market the party is at, or else at the last
+    one they were at, since a move may take them back there."""
+    from dndllm26.game.places import travel_map
+    from dndllm26.game.traders import shop_here, trades_goods
 
     shop = shop_here(session, campaign_id)
-    if shop is None or "general" not in shop.kinds:
-        return ""
-    lots = prices(session, campaign_id).values()
+    where = ""
+    if shop is None or not trades_in_bulk(shop):
+        been = [str(one["name"]) for one in travel_map(session, campaign_id)["places"]]  # type: ignore[call-overload]
+        where = next((name for name in reversed(been) if trades_goods(name)), "")
+        if not where:
+            return ""
+    lots = prices(session, campaign_id, where).values()
     cheap = [f"{one.name} {one.buy // 100} gp" for one in lots if one.word.startswith("cheap")]
     dear = [f"{one.name} {one.sell // 100} gp" for one in lots if one.word.startswith("dear")]
     said = []
@@ -144,7 +162,7 @@ def talk_of_the_market(session: Session, campaign_id: int) -> str:
         said.append(f"cheap this week: {', '.join(cheap)}")
     if dear:
         said.append(f"dear, so people here pay well for it: {', '.join(dear)}")
-    return f"Trade goods here ({'; '.join(said)})." if said else ""
+    return f"Trade goods {f'at {where}' if where else 'here'} ({'; '.join(said)})." if said else ""
 
 
 def word_from_the_road(session: Session, campaign_id: int) -> list[str]:
@@ -167,7 +185,7 @@ def word_from_the_road(session: Session, campaign_id: int) -> list[str]:
         said = [f"they pay well for {', '.join(dear)}"] if dear else []
         said += [f"cheap there: {', '.join(cheap)}"] if cheap else []
         if said:
-            lines.append(f"{name}: {'; '.join(said)}")
+            lines.append(f"{name[:1].upper()}{name[1:]}: {'; '.join(said)}")
         if len(lines) == 3:
             break
     return lines

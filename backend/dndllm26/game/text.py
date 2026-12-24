@@ -89,6 +89,16 @@ _DECIDES = re.compile(
     r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)|"
     r"\byou (?:realize|realise|know|understand) (?:that )?you(?:'ll)? (?:need|must|should|have) to\b", re.I,
 )  # fmt: skip
+# "Satisfied, you slip away unnoticed": leaving is the player's to say.
+_GOES_OFF = re.compile(
+    r"\byou (?:\w+ly )?(?:slip|sneak|creep|steal|melt|back|hurry|walk|head|run|turn|retreat|withdraw|"
+    r"make your way|leave|return)\b(?: \w+){0,2}? (?:away|off|back|home|unnoticed|unseen|the way you came)\b",
+    re.I,
+)  # fmt: skip
+_WANTS_OFF = re.compile(
+    r"\b(?:leav\w*|away|back|return\w*|escap\w*|flee\w*|run|home|retreat\w*|withdraw\w*|slip|head|go|"
+    r"then|until|off)\b", re.I,
+)  # fmt: skip
 # "You ask about the cheapest item he has": the player just wrote that.
 _RETELLS = re.compile(
     r"^(?:as |when )?you (?:\w+ly )?(?:ask|inquire|enquire|explain|repeat|mention|offer|tell (?:him|her|them))\b",
@@ -96,12 +106,13 @@ _RETELLS = re.compile(
 )
 _SAYS = (
     r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
-    r"offer|venture|announce|declare|explain|inquire|exclaim|continue|tell (?:him|her|them))\b"
+    r"offer|venture|announce|declare|explain|inquire|exclaim|continue|assure|promise|confirm|insist|"
+    r"state|agree|counter|shoot back|tell (?:him|her|them))\b"
 )
 _QUOTE = r"[\"“][^\"“”]*[\"”]"
 _HERO_SPEAKS = re.compile(
     rf"(?P<before>{_QUOTE})\s*{_SAYS}[^.!?\"“”]*(?:[.!?]|(?=[\"“]))"
-    rf"(?P<after>\s*[\"“][^\"“”]*\?[\"”])?"
+    rf"(?P<after>\s*{_QUOTE})?"
     rf"|(?:(?<=[.!?\"”]\s)|^)[^.!?\"“”]*\b{_SAYS}[^.!?\"“”]*[,:]\s*(?P<quote>{_QUOTE})",
     re.I | re.M,
 )
@@ -113,13 +124,28 @@ def _spoken_by_player(quote: str, action: str) -> bool:
     return bool(words) and sum(word in said for word in words) / len(words) >= 0.6
 
 
+# "Elara: Offers 15 gold pieces for the herbs": the model's own notes under the scene.
+_NOTE_TO_SELF = re.compile(r"^[A-Z][\w'’ -]{1,40}: [A-Z]?[a-z]+s\b[^\"“]*$")
+
+
+def _wants_off(action: str) -> bool:
+    """The move ends with going somewhere, and not with a question to somebody."""
+    plain = action.strip()
+    return not plain.endswith("?") and bool(_WANTS_OFF.search(_SENTENCE.split(plain)[-1]))
+
+
 def leave_to_player(text: str, action: str) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
     def silence(found: re.Match[str]) -> str:
         quote = found["before"] or found["quote"] or ""
-        return found.group(0) if _spoken_by_player(quote, action) else ""
+        if _spoken_by_player(quote, action):
+            return found.group(0)
+        # "How much?" you ask. "Five gold.": what follows a question may be the answer to it.
+        after = found["after"] or ""
+        asked = quote.rstrip("\"”’' ").endswith("?")
+        return after if asked and not after.rstrip('"” ').endswith("?") else ""
 
     def decided(sentence: str) -> bool:
         found = _DECIDES.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
@@ -131,9 +157,14 @@ def leave_to_player(text: str, action: str) -> str:
 
     kept = []
     for paragraph in text.split("\n"):
+        if kept and _NOTE_TO_SELF.match(paragraph.strip()):
+            continue
         quiet = " ".join(_HERO_SPEAKS.sub(silence, paragraph).split())
         kept.append(" ".join(one for one in _SENTENCE.split(quiet) if not decided(one)))
     told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    last = _SENTENCE.split(told)[-1]
+    if _GOES_OFF.search(last) and not re.search(r"[\"“]", last) and not _wants_off(action):
+        told = told[: -len(last)].strip()
     return told if len(told) >= max(40, len(text) // 4) else text
 
 
@@ -283,11 +314,12 @@ def fresh_choices(
     minimum: int = 2,
     scene: str = "",
     done: list[str] | None = None,
+    errands: list[str] | None = None,
 ) -> list[str]:
     """Drop suggestions that repeat recent suggestions or things the player already did. When
     too few are left, top up first with ones offered before that the player hasn't `done`, then with
-    ideas from the scene, then with general ones that fit it (asking around only when someone
-    is there)."""
+    ideas from the scene, then with what the hero has taken on (`errands`), then with general ones
+    that fit the scene (asking around only when someone is there)."""
     kept = [
         choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
     ]
@@ -299,6 +331,7 @@ def fresh_choices(
             general.remove(_NEEDS_PEOPLE)
         general.remove(_NEEDS_FAILURE)  # nothing says the last approach failed
     ideas = scene_ideas(scene)
+    general = [*(errands or []), *general]
     spares = [*ideas, *general]
     fresh = [idea for idea in ideas if not any(is_similar_choice(idea, old) for old in recent)]
     open_still = [

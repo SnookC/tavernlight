@@ -108,3 +108,16 @@ def test_each_shop_has_its_own_goods(engine) -> None:
         store = shop_here(session, _at(session, "Barthen's Provisions"))
         assert sells(store, "healing potion", "Potions") and sells(store, "longsword", "Weapons")
         assert not sells(store, "a room at the inn", "Services")
+
+
+def test_somebody_else_leaving_a_stall_shuts_no_market(engine) -> None:
+    thanks = (
+        "He thanks you for your service and leaves, leaving the stall empty once more. You can see "
+        "the coins glinting in your hand."
+    )
+    with Session(engine) as session:
+        cid = _at(session, "Grand Bazaar", "I show him the money.", thanks)
+        assert shop_here(session, cid) is not None
+    with Session(engine) as session:
+        cid = _at(session, "Grand Bazaar", "I go.", "As you leave the bazaar behind, it rains.")
+        assert shop_here(session, cid) is None

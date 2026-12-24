@@ -156,16 +156,10 @@ def ask_for_more(
 
 def take_job(session: Session, campaign_id: int, key: str) -> dict[str, Any]:
     from dndllm26.game.campaigns import add_event
-    from dndllm26.game.play import MAX_ACTIVE_QUESTS
 
     offer = _find(session, campaign_id, key)
     if len(open_jobs(session, campaign_id)) >= MOST:
         raise ConflictError(f"{MOST} jobs at a time is plenty. Finish one first.")
-    active = session.exec(
-        select(Quest.id).where(Quest.campaign_id == campaign_id, Quest.status == "active")
-    ).all()
-    if len(active) >= MAX_ACTIVE_QUESTS:
-        raise ConflictError("You have too much on your plate. Finish or give up a quest first.")
     session.add(
         Quest(
             campaign_id=campaign_id,
