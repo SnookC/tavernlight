@@ -345,7 +345,19 @@ def _travellers(session: Session, campaign_id: int) -> int:
     )
 
 
+def room_price(session: Session, campaign_id: int) -> int:
+    """A night's lodging for everybody who travels with the hero, in copper."""
+    return _BY_KEY[_key("a room at the inn")][1] * _travellers(session, campaign_id)
+
+
 def _rent_room(session: Session, campaign_id: int, character: Character, price: int) -> str:
+    line = rent_room(session, campaign_id, character, price)
+    session.commit()
+    return line
+
+
+def rent_room(session: Session, campaign_id: int, character: Character, price: int) -> str:
+    """No commit of its own: a move that ends in bed takes a room too."""
     from dndllm26.db.models import WorldState
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.clock import current_time
@@ -368,7 +380,6 @@ def _rent_room(session: Session, campaign_id: int, character: Character, price: 
         f"long rest is under a roof. Purse: {purse_text(character)}."
     )
     _note(session, campaign_id, line)
-    session.commit()
     return line
 
 

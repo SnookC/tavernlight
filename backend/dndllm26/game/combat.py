@@ -403,6 +403,34 @@ _PREPARATORY_ACTION_RE = re.compile(
     r"\b(?:draw|unsheathe|raise|aim)\b(?![^.]{0,45}\b(?:attack|shoot|fire|strike)\b)",
     re.IGNORECASE,
 )
+# "I'd rather bribe it than fight it", "the men who fight there", "before they attack".
+_NOT_YET_RE = re.compile(
+    r"(?:\b(?:not|never|don't|won't|can't|cannot|didn't|rather than|than|instead of|avoid\w*|without|refuse|"
+    r"how|whether|would|might|afraid|scared|(?:if|until|before|when|while|in case) (?:\w+ ){1,3}|"
+    r"what happens?|happened)\b(?:(?!\bI\b)[^.!?;:,]){0,24}|"
+    r"\b(?:they|he|she|it|who|that|people|guards?|men|wolves|others|the|any|this|that|his|her|their|"
+    r"its|your|last|first|next|(?<!start )(?<!pick )(?<!begin )(?<!want )a)\s+)$",
+    re.IGNORECASE,
+)
+_ACCEPTS_RE = re.compile(r"\baccept", re.IGNORECASE)
+
+
+def _means_to_fight(action: str) -> bool:
+    """Whether the player strikes, and doesn't only speak of it."""
+    said = re.sub(r"[\"“][^\"“”]*[\"”]", " ", action.replace("’", "'"))
+    for sentence in re.split(r"(?<=[.!?;:])\s+", said):
+        if sentence.rstrip().endswith("?") and not re.search(
+            r"\b(?:can|may|could) (?:I|we)\b", sentence, re.I
+        ):
+            continue
+        for found in _COMMITTED_ACTION_RE.finditer(sentence):
+            if _ACCEPTS_RE.match(found.group(0)) or not _NOT_YET_RE.search(
+                sentence[: found.start()]
+            ):
+                return True
+    return False
+
+
 _DUEL_RE = re.compile(
     r"\b(?:duel|one[ -]on[ -]one|1\s*on\s*1|single combat|"
     r"accept(?:ing|ed)?\s+(?:the\s+)?(?:challenge|fight))\b",
@@ -664,7 +692,7 @@ def assess_combat(
     from dndllm26.game.text import harmless_strike
 
     committed = (
-        bool(_COMMITTED_ACTION_RE.search(action))
+        _means_to_fight(action)
         and not bool(_PREPARATORY_ACTION_RE.search(action))
         and not harmless_strike(action)
     )

@@ -116,10 +116,16 @@ def _resolution(outcome: str) -> str:
     return user
 
 
+def test_the_gm_hears_only_the_half_that_counts() -> None:
+    user = _resolution("success")
+    assert "THE CHECK SUCCEEDED" in user and "THE CHECK FAILED" not in user
+
+
 def test_a_failure_still_changes_the_situation() -> None:
     user = _resolution("failure")
     assert "nothing rescues it" not in user
-    assert "Never end on nothing happening" in user
+    assert "THE CHECK FAILED" in user and "THE CHECK SUCCEEDED" not in user
+    assert "Tell what goes wrong instead" in user
     assert "patrol remains vigilant" in user  # repeated phrases are avoided here too
 
 

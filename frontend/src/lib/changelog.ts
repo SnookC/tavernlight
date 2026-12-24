@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.22.1",
+    title: "When you say so",
+    items: [
+      "\"I find an inn and sleep\" is a real night's rest now: a room for 5 sp a head, full health, and a new day. \"I take a short rest\" works too.",
+      "Ask what something is worth, and the scene stops at the offer. Nobody sells your things for you any more.",
+      "\"I'd rather bribe it than fight it\" no longer starts the fight.",
+      "A failed roll is a failure: the GM hears only how it went, and no longer hands you what you missed."
+    ]
+  },
+  {
     version: "1.22.0",
     title: "Loose ends",
     items: [

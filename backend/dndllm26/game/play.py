@@ -408,6 +408,15 @@ def prepare_action(
                 session, campaign_id, turn_limit=prompt_history_limit,
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
+        from dndllm26.game.rest_words import rest_in_words
+
+        if rested := rest_in_words(session, campaign_id, action):
+            session.flush()
+            context = build_campaign_context(
+                session, campaign_id, turn_limit=prompt_history_limit,
+                exclude_turn_id=player_turn.id,
+            )  # fmt: skip
+            context = replace(context, world=replace(context.world, just_rested=rested))
         from dndllm26.game.offers import accept_in_words
 
         if sold := accept_in_words(session, campaign_id, action):

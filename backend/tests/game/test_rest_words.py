@@ -1,0 +1,148 @@
+""" "I find an inn and sleep" is a long rest, whatever button the player didn't press."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from sqlmodel import Session, select
+
+from dndllm26.db.models import Character, Turn, WorldState
+from dndllm26.game import rest_words
+from dndllm26.game.clock import current_time
+from dndllm26.game.play import prepare_action
+from dndllm26.game.prompts import build_dm_prompt
+from dndllm26.game.rest_words import rest_asked
+from tests.game.test_gm_quests import _ready
+
+
+class Die:
+    def __init__(self, value: int) -> None:
+        self.value = value
+
+    def randint(self, _low: int, _high: int) -> int:
+        return self.value
+
+
+@pytest.mark.parametrize(
+    ("move", "kind"),
+    [
+        ("I find a clean inn for the night and sleep.", "long"),
+        ("I go to bed.", "long"),
+        ("I take a long rest.", "long"),
+        ("We make camp for the night.", "long"),
+        ("I set up camp here and sleep until dawn", "long"),
+        ("sleep", "long"),
+        ("I'm tired. I call it a night.", "long"),
+        ("I spend the night at the inn.", "long"),
+        ("I rest until morning.", "long"),
+        ("I get some sleep, then go to the market in the morning.", "long"),
+        ("I take a short rest.", "short"),
+        ("I sit down and rest for an hour.", "short"),
+        ("I catch my breath and bandage my wounds.", "short"),
+        ("Can I sleep here?", ""),
+        ("I look for a place to sleep.", ""),
+        ("I wait until the guard goes to sleep.", ""),
+        ("I cast Sleep on the guards.", ""),
+        ("I sneak past while they sleep.", ""),
+        ("I pretend to go to bed.", ""),
+        ("I don't want to sleep.", ""),
+        ("I ask where I can sleep.", ""),
+        ('"I sleep like a log," I tell her.', ""),
+        ("I put the baby to sleep.", ""),
+        ("I search the rest of the room.", ""),
+        ("If nobody comes, I go to sleep.", ""),
+        ("I sleep for three days.", ""),  # downtime
+        ("I rent a room for the night.", ""),
+    ],
+)
+def test_what_counts_as_a_rest(move: str, kind: str) -> None:
+    assert rest_asked(move) == kind
+
+
+def _hero(session: Session, cid: int, place: str, purse: str = "100 gp") -> Character:
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+    state.current_location = place
+    hero = session.exec(
+        select(Character).where(Character.campaign_id == cid, Character.role == "protagonist")
+    ).one()
+    hero.inventory_json = json.dumps([purse] if purse else [])
+    hero.max_hp, hero.current_hp = 20, 4
+    session.add_all([state, hero])
+    session.commit()
+    return hero
+
+
+def _move(session: Session, cid: int, move: str):
+    return prepare_action(session, campaign_id=cid, idempotency_key=move, action=move).context
+
+
+def _notes(session: Session, cid: int) -> str:
+    said = session.exec(
+        select(Turn.content).where(Turn.campaign_id == cid, Turn.speaker == "System")
+    ).all()
+    return " ".join(said)
+
+
+def test_a_night_in_town_costs_a_room_and_heals(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _hero(session, cid, "Kael's stall")
+        for friend in session.exec(select(Character).where(Character.role != "protagonist")).all():
+            session.delete(friend)
+        session.commit()
+        day, _ = current_time(session, cid)
+        context = _move(session, cid, "I find a clean inn for the night and sleep.")
+        session.refresh(hero)
+        assert hero.current_hp == 20 and json.loads(hero.inventory_json) == ["99 gp", "5 sp"]
+        assert current_time(session, cid) == (day + 1, "morning")
+        assert "completes a long rest" in _notes(session, cid)
+        told = build_dm_prompt(context, "I find a clean inn for the night and sleep.", [])[1]
+        assert "The night is over" in told and "day " + str(day + 1) in told.lower()
+
+
+def test_no_coin_no_room(engine, monkeypatch) -> None:
+    monkeypatch.setattr(rest_words, "_dice", lambda: Die(1))
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _hero(session, cid, "Market square", purse="")
+        day, _ = current_time(session, cid)
+        context = _move(session, cid, "I go to sleep.")
+        session.refresh(hero)
+        assert hero.current_hp == 4 and current_time(session, cid) == (day, "night")
+        assert "rest is broken" in _notes(session, cid)
+        told = build_dm_prompt(context, "I go to sleep.", [])[1]
+        assert "never got their rest" in told and "The night is over" not in told
+
+
+def test_a_short_rest_spends_the_hit_dice_it_needs(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _hero(session, cid, "The old mill")
+        when = current_time(session, cid)
+        context = _move(session, cid, "I take a short rest.")
+        session.refresh(hero)
+        assert hero.current_hp > 4 and "hit di" in _notes(session, cid)
+        assert current_time(session, cid) == when
+        assert "An hour's rest" in build_dm_prompt(context, "I take a short rest.", [])[1]
+
+
+def test_twice_in_one_day_does_no_good(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _hero(session, cid, "The Stonehill Inn")
+        _move(session, cid, "I go to bed.")
+        when = current_time(session, cid)
+        session.exec(select(Turn)).all()
+        hero.current_hp = 3
+        session.add(hero)
+        from dndllm26.db.models import ActionRequest
+
+        for one in session.exec(select(ActionRequest)).all():
+            one.status = "complete"
+            session.add(one)
+        session.commit()
+        context = _move(session, cid, "I sleep some more.")
+        session.refresh(hero)
+        assert hero.current_hp == 3 and current_time(session, cid) == when
+        assert "only just woke" in build_dm_prompt(context, "I sleep some more.", [])[1]

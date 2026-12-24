@@ -142,3 +142,58 @@ BERTRAND = (
 )
 def test_quotation_marks_come_in_pairs(scene: str, mended: str) -> None:
     assert mend_quotes(scene) == mended
+
+
+KAEL = (
+    'Kael traces the faded lines. "This is quite the find," he says. "I can offer you 50 gold '
+    'pieces for it, but I suspect it could fetch more."'
+)
+SOLD = (
+    "You thank Kael and accept his offer, handing over the map in exchange for the 50 gold pieces. "
+    "As you leave Kael's stall, you feel a sense of accomplishment."
+)
+
+
+@pytest.mark.parametrize(
+    "move",
+    [
+        "Is this worth anything? I found it. What would you give me for it?",
+        "I show Kael the map and ask what it's worth.",
+        "I haggle with Kael over the map.",
+    ],
+)
+def test_the_deal_is_struck_by_the_player(move: str) -> None:
+    assert leave_to_player(f"{KAEL}\n\n{SOLD}", move) == KAEL
+    assert leave_to_player(f"{KAEL} {SOLD} He bows.", move) == KAEL
+
+
+@pytest.mark.parametrize(
+    "move",
+    [
+        "I sell Kael the map.",
+        "Deal! It's yours.",
+        "Can I buy that rope? I give him the map for it.",
+        "I accept.",
+        "Fine, 50 it is.",
+    ],
+)
+def test_a_deal_the_player_wanted_goes_through(move: str) -> None:
+    assert "accept his offer" in leave_to_player(f"{KAEL}\n\n{SOLD}", move)
+
+
+def test_a_price_named_only_in_the_deal_is_kept() -> None:
+    told = "Kael nods slowly and lays the map flat. You agree on a price of 60 gold, and he counts it out."
+    assert "60 gold" in leave_to_player(told, "I haggle with Kael over the map.")
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [
+        "You thank Kael and head towards his stall, eager to see if he can offer you a fair price.",
+        "As you leave Kael's stall, you feel a sense of accomplishment.",
+        "You thank him and turn to leave.",
+    ],
+)
+def test_where_the_hero_goes_next_is_the_players(ending: str) -> None:
+    told = f"{KAEL}\n\n{ending}"
+    assert leave_to_player(told, "Who buys old maps? I ask around the bazaar.") == KAEL

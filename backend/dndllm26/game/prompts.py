@@ -1210,6 +1210,8 @@ def _magic_lines(world: WorldSnapshot) -> str:
             "Sold with this move (goods and coin have changed hands already, exactly so; tell of it "
             f"in passing, with the same sum, and go on): {' '.join(world.just_sold)}\n"
         )
+    if world.just_rested:
+        lines += f"The move is a rest, and the game has played it: {world.just_rested}\n"
     if world.magic_at_work:
         lines += f"Magic still at work: {' '.join(world.magic_at_work)}\n"
     return lines
@@ -1461,6 +1463,29 @@ FIGHT_OVER = {
 }
 
 
+def _how_it_went(won: bool) -> str:
+    """Only the half that counts: told what success and failure both look like, a kind model gives
+    the player what they asked for on a 6."""
+    if won:
+        return (
+            "THE CHECK SUCCEEDED. The player gets what this move was after, here and now: found, "
+            "learned, reached or won. Name it; a hint of something further on is not enough."
+        )
+    if not _true_style():
+        return (
+            "THE CHECK FAILED. The situation must change: a cost, a new danger, lost time, unwanted "
+            "attention, or a lead that comes at a price. Never end on nothing happening."
+        )
+    return (
+        "THE CHECK FAILED. What this move was after stays out of reach, all of it, and nobody hands "
+        "it over out of kindness. Tell what goes wrong instead, and make it definite: somebody "
+        "refuses or takes offence, somebody notices, something breaks, time or coin is lost, or the "
+        "wrong person gets interested. The trouble fits the move: a question asked badly costs "
+        "goodwill, a slip past armed guards brings them running. Stop there, with that trouble in "
+        "front of you, the player."
+    )
+
+
 def build_roll_resolution_prompt(
     context: CampaignContext,
     pending: PendingRollSnapshot,
@@ -1473,6 +1498,7 @@ def build_roll_resolution_prompt(
 ) -> tuple[str, str]:
     skill = f" ({pending.skill})" if pending.skill else ""
     word_range = narration_guidance(narration_style, roll=True)
+    won = "success" in roll.outcome
     user = f"""
 {_context_block(context)}
 
@@ -1496,18 +1522,13 @@ Relevant lore:
 Authoritative game-engine events (must be reflected exactly; never contradict these):
 {chr(10).join(f"- {event}" for event in authoritative_events) or "No additional mechanical events."}
 
-{"" if fight == "active" else gm_lines(context.world.mysteries, pending.action_text, _just_told(context), won="success" in roll.outcome)}{FIGHT_OVER.get(fight, "")}{f" The hero fought with the {wields}." if fight and wields else ""}
+{"" if fight == "active" else gm_lines(context.world.mysteries, pending.action_text, _just_told(context), won=won)}{FIGHT_OVER.get(fight, "")}{f" The hero fought with the {wields}." if fight and wields else ""}
 Resolve the action as the Dungeon Master. The player already watched the dice land, so reflect
 the stored outcome in story terms and never state dice numbers, totals, modifiers or the DC. Your
-first sentence is something new: how it turns out, not the attempt told back. On success the hero
-gets what this move was after, here and now: found, learned, reached or won. Name it; a hint of
-something further on is not enough. On failure,{" the attempt does not succeed, but" if _true_style() else ""} the situation must change: a cost,
-a new danger, lost time, unwanted attention, or a lead that comes at a price.
-Never soften a failure into a lucky escape: whoever would notice, notices, and the scene stops there.
-Never end on nothing happening or a search that simply turns up nothing. {HERO_IS_THEIRS} Say exact
+first sentence is something new: how it turns out, not the attempt told back. {HERO_IS_THEIRS} Say exact
 amounts whenever coins change hands. Whatever is written, sung or overheard is given in its own words,
 in quotation marks, a line or two that say something definite; never call it cryptic.
-{_asks_line(pending.action_text)} {about_the_rich(pending.action_text)} Write {word_range} words and
+{_asks_line(pending.action_text) if won else ""} {about_the_rich(pending.action_text)} Write {word_range} words and
 stay under {MAX_DM_CHARS} characters. Never invent mechanical effects beyond the authoritative
 events. Address the player-controlled protagonist only as you/your, never as a separate named
 person. When authoritative events are present, the game shows those event lines to the player
@@ -1516,6 +1537,7 @@ description. The engine-selected target supersedes any
 different target suggested by the player's earlier wording. Do not redirect an attack or effect to
 a bystander or known noncombat NPC. Output only complete in-world narration. Do not append choices
 or options, explain the rules, or use placeholders.
+{"" if fight else _how_it_went(won)}
 {_avoid_block(context)}""".strip()
     return narration_system(), user
 

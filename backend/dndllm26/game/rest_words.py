@@ -1,0 +1,113 @@
+""" "I find an inn and sleep": a rest the player asks for in their own words is a real one."""
+
+from __future__ import annotations
+
+import re
+
+from sqlmodel import Session, select
+
+from dndllm26.core.errors import ConflictError, ValidationError
+from dndllm26.db.models import Character
+from dndllm26.game.dice import RandomSource
+
+_LONG = re.compile(
+    r"\b(?:go(?:ing)? (?:back )?to (?:sleep|bed)|(?<!to )sleep(?:ing)?|get (?:some|a good night's) (?:sleep|rest)|"
+    r"turn in|call it a (?:night|day)|(?:make|set up|pitch) (?:a |our |my )?camp|camp (?:here|out|for the night)|"
+    r"(?:take|have|do|finish) a (?:long|full|good night's) (?:rest|sleep)|long rest|bed down|lie down to sleep|"
+    r"rest (?:for|through|until|till) (?:the )?(?:night|morning|dawn|tomorrow|next day)|"
+    r"(?:spend|stay|sleep) (?:for )?the night)\b", re.I,
+)  # fmt: skip
+_SHORT = re.compile(
+    r"\b(?:short rest|catch my breath|(?:take|have) a (?:quick |little |brief )?(?:rest|breather|break)|"
+    r"rest (?:here )?(?:for )?(?:an hour|a (?:while|bit|moment|little)|a couple of hours))\b", re.I,
+)  # fmt: skip
+# Somebody else's sleep, a spell, a plan, or a wish.
+_NOT_MINE = re.compile(
+    r"\?|\b(?:if|while|when|unless|before|after|without|instead of|pretend\w*|cast\w*|spell|scroll|don't|"
+    r"do not|can't|cannot|won't|never|ask|asks|tell|says?|where|dream|look(?:ing)? for|search|find a place|"
+    r"somewhere|(?:he|she|they|guards?|everyone|everybody|baby|child|them|him|her) \w* ?(?:goes|go|falls?|is|are)? ?"
+    r"(?:to )?(?:sleep|bed|asleep))\b|\bput\b.*\bto (?:sleep|bed)\b|\b(?:the|with|among) sleep", re.I,
+)  # fmt: skip
+
+
+def rest_asked(action: str) -> str:
+    """ "long" or "short" when the move is a rest, else nothing."""
+    from dndllm26.game.downtime import long_move
+
+    if long_move(action)[1]:
+        return ""
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
+        if _NOT_MINE.search(sentence):
+            continue
+        if _SHORT.search(sentence):
+            return "short"
+        if _LONG.search(sentence):
+            return "long"
+    return ""
+
+
+def _dice() -> RandomSource | None:
+    return None
+
+
+def _hit_dice(hero: Character) -> int:
+    """As many as it takes, on average: nobody asked how many."""
+    from dndllm26.game.catalog import CLASSES
+
+    each = int(CLASSES[hero.character_class]["hit_die"]) / 2 + 0.5 + (hero.constitution - 10) // 2
+    return max(1, round((hero.max_hp - hero.current_hp) / max(1.0, each)))
+
+
+def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
+    """Take the rest the move asks for. Returns what the GM should know of it. No commit."""
+    from dndllm26.game.combat import active_encounter
+    from dndllm26.game.market import purse_copper, rent_room, room_price
+    from dndllm26.game.progression import (
+        _rested_this_morning,
+        _safe_to_rest,
+        rest_party,
+        settled,
+    )
+
+    kind = rest_asked(action)
+    if not kind or active_encounter(session, campaign_id) is not None:
+        return ""
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    if hero is None or hero.current_hp <= 0:
+        return ""
+    if (
+        kind == "long"
+        and not _rested_this_morning(session, campaign_id)
+        and not _safe_to_rest(session, campaign_id)
+        and settled(session, campaign_id)
+        and purse_copper(hero) >= (price := room_price(session, campaign_id))
+    ):
+        rent_room(session, campaign_id, hero, price)
+        session.flush()
+    try:
+        events = rest_party(
+            session, campaign_id, kind, _hit_dice(hero) if kind == "short" else 0,
+            dice=_dice(), in_a_move=True,
+        )  # fmt: skip
+    except (ConflictError, ValidationError) as refused:
+        return f"No rest to be had: {refused}"
+    told = " ".join(events)
+    if "rest is broken" in told:
+        return (
+            f"{told} The hero never got their rest: tell what came in the night, close by and "
+            "definite, and stop where they must do something about it."
+        )
+    if kind == "short":
+        return (
+            f"An hour's rest, already over ({told}) Tell it in a sentence or two, then what the hero "
+            "sees or hears when they get up."
+        )
+    return (
+        f"The night is over and it is morning now ({told}) Tell the night in a sentence, where the "
+        "hero slept included. Then the morning: something new, with somebody or something in it that "
+        "the hero can do something about."
+    )

@@ -96,7 +96,9 @@ _GOES_OFF = re.compile(
     r"make your way|leave|return)\b(?: \w+){0,2}? (?:away|off|back|home|unnoticed|unseen|the way you came)\b"
     r"|\byou (?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30} and (?:return|head|go|walk|make)\b"
     r"|\byou (?:\w+ly )?leave [\w' ]{1,30} behind\b"
-    r"|\byou (?:\w+ly )?(?:hurry|walk|head|run|slip|step|stride|rush|dash|push) out\b",
+    r"|\byou (?:\w+ly )?(?:hurry|walk|head|run|slip|step|stride|rush|dash|push) out\b"
+    r"|^as you (?:\w+ly )?(?:leave|walk away|step (?:away|out|back)|head (?:off|out|back)|make your way|"
+    r"turn (?:away|to leave))\b|\byou (?:[^.!?]{0,40}? and )?turn to (?:leave|go)\b",
     re.I,
 )  # fmt: skip
 _WANTS_OFF = re.compile(
@@ -105,13 +107,13 @@ _WANTS_OFF = re.compile(
 )  # fmt: skip
 # "With your arms full, you head towards the eastern stalls": where to go next is the player's.
 _HEADS_FOR = re.compile(
-    r"\byou (?:\w+ly )?(?:start to |begin to |turn and |then )?(?:head|walk|stroll|wander|set (?:off|out)|"
+    r"\byou (?:[^.!?]{1,40}? and )?(?:\w+ly )?(?:start to |begin to |turn and |then )?(?:head|walk|stroll|wander|set (?:off|out)|"
     r"make your way|move on|continue|proceed) (?:on |over |off |back )?(?:towards?|to|into|for)\b"
     r"(?P<where>[^.!?]{0,50})", re.I,
 )  # fmt: skip
 _ANYWHERE = re.compile(
     r"\b(?:leav\w*|explor\w*|look (?:for|around)|search\w*|find|follow\w*|travel\w*|wander\w*|escap\w*|"
-    r"flee|run|lead|somewhere|anywhere|around|onward|on)\b", re.I,
+    r"flee|run|lead|somewhere|anywhere|(?<!ask )(?<!asking )around|onward|on)\b", re.I,
 )  # fmt: skip
 # "You ask about the cheapest item he has": the player just wrote that.
 _RETELLS = re.compile(
@@ -266,11 +268,46 @@ def stop_where_the_hero_speaks(text: str, action: str) -> str:
     return text
 
 
+# "You accept his offer and hand over the map", when the player only asked what it's worth.
+_SETTLES = re.compile(
+    r"\byou (?:[^.!?\"“”]{0,40}? and )?(?:\w+ly )?(?:accept (?:the|his|her|their|this|it)|"
+    r"agree to (?:the|his|her|their|this|sell|buy|pay|help|take|work|join)|"
+    r"take (?:him|her|them) up on|take (?:his|her|their|the) (?:offer|deal|job)|shake (?:hands )?on|"
+    r"strike (?:a|the) deal|sell (?:him|her|them|the|your|it))\b|\bin exchange for the \w+ (?:gold|silver)\b",
+    re.I,
+)  # fmt: skip
+_AGREED = re.compile(
+    r"\b(?:sell|accept|agreed?|deal|take|yes|yeah|yep|aye|sure|ok|okay|fine|done|buy|trade|give|hand|sign|"
+    r"shake|hire|pay|swap|exchange|it is|it's yours|all ?right|gladly|of course|join|swear|promise|part with|"
+    r"get rid)\b", re.I,
+)  # fmt: skip
+_MAY_I = re.compile(
+    r"\b(?:can|could|may|might) I (?:buy|have|get|take|join|sign|trade|hire|sell)\b", re.I
+)
+
+
+def before_the_deal(text: str, action: str) -> str:
+    """An offer is on the table, and taking it is the player's to say: the scene stops there."""
+    said = [one for one in _SENTENCE.split(action.strip()) if one]
+    if any(_AGREED.search(one) if not one.endswith("?") else _MAY_I.search(one) for one in said):
+        return text
+    bare = re.sub(_QUOTE, lambda quote: " " * len(quote.group(0)), text)
+    found = _SETTLES.search(bare)
+    if not found:
+        return text
+    starts = [0, text.rfind("\n", 0, found.start()) + 1]
+    starts += [one.end() for one in _SENTENCE.finditer(text) if one.end() <= found.start()]
+    before = text[: max(starts)].rstrip()
+    # The price may only have been named in the deal itself; then there is nothing to go back to.
+    return before if re.search(_QUOTE, before) else text
+
+
 def leave_to_player(text: str, action: str) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
     text = stop_where_the_hero_speaks(before_a_stumble(text), action)
+    text = before_the_deal(text, action)
 
     def silence(found: re.Match[str]) -> str:
         quote = found["before"] or found["quote"] or ""

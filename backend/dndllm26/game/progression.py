@@ -381,7 +381,8 @@ def rest_party(
             advance_clock(session, campaign_id, "night")
             campaign.updated_at = now_utc()
             session.add(campaign)
-            session.commit()
+            if not in_a_move:
+                session.commit()
             return [note]
     characters = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     events: list[str] = []
