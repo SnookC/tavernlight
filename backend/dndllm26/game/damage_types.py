@@ -45,6 +45,11 @@ def blow_types(
     action_id: str, character: Character | None, *, beast: bool = False
 ) -> tuple[str, ...]:
     """What this action deals: the spell's types, or those of the weapon in hand."""
+    if action_id == "breath_weapon" and character is not None:
+        from dndllm26.game.folk import lineage
+
+        kind = lineage(character)
+        return kind.resists if kind else ("fire",)
     if action_id in ACTION_TYPES:
         return ACTION_TYPES[action_id]
     if beast:

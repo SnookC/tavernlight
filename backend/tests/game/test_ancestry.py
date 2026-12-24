@@ -8,8 +8,9 @@ import json
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Combatant
-from dndllm26.game.ancestry import ancestry_traits, lucky, relentless_endurance, resistances
+from dndllm26.game.ancestry import lucky, relentless_endurance
 from dndllm26.game.combat import dragon_breath
+from dndllm26.game.folk import born_resistances, set_lineage, trait_lines
 from dndllm26.game.saves import dex_save_profile
 from tests.game.party import make_party, protagonist
 
@@ -30,10 +31,20 @@ def test_a_halfling_rerolls_a_natural_one() -> None:
     assert lucky("Halfling", "2d6", [1, 1], Rolls()) == ([1, 1], "")  # only the d20
 
 
+def _born(ancestry: str, lineage: str | None = None) -> Character:
+    resources: dict = {}
+    set_lineage(resources, ancestry, lineage)
+    return Character(campaign_id=1, name="Pip", role="protagonist", ancestry=ancestry,
+                     character_class="Rogue", level=1, speed=30, max_hp=9, current_hp=9,
+                     armor_class=14, inventory_json="[]",
+                     resources_json=json.dumps(resources))  # fmt: skip
+
+
 def test_ancestry_resistances() -> None:
-    assert resistances("Tiefling") == {"fire"}
-    assert resistances("Dwarf") == {"poison"}
-    assert resistances("Human") == set()
+    assert born_resistances(_born("Tiefling", "infernal")) == {"fire"}
+    assert born_resistances(_born("Tiefling", "chthonic")) == {"necrotic"}
+    assert born_resistances(_born("Dwarf")) == {"poison"}
+    assert born_resistances(_born("Human")) == set()
 
 
 def _hero(session: Session, ancestry: str) -> tuple[int, Character]:
@@ -73,6 +84,7 @@ def test_others_simply_fall(engine) -> None:
 def test_a_tiefling_takes_half_from_fire_breath(engine) -> None:
     with Session(engine) as session:
         _cid, hero = _hero(session, "Tiefling")
+        hero.resources_json = _born("Tiefling", "infernal").resources_json
         profile = dex_save_profile(hero, aura=0)
         assert profile["resist"] == ["fire"]
     dragon = Combatant(encounter_id=1, name="Dragon", side="enemy", initiative=1, max_hp=100,
@@ -93,15 +105,13 @@ def test_a_tiefling_takes_half_from_fire_breath(engine) -> None:
 
 
 def test_the_sheet_lists_ancestry_traits() -> None:
-    assert any("Lucky" in trait for trait in ancestry_traits("Halfling"))
-    assert any("Relentless" in trait for trait in ancestry_traits("Half-Orc"))
-    assert ancestry_traits("Human") == []
-    with_sheet = Character(campaign_id=1, name="Pip", role="protagonist", ancestry="Halfling",
-                           character_class="Rogue", level=1, speed=25, max_hp=9, current_hp=9,
-                           armor_class=14, inventory_json="[]")  # fmt: skip
+    assert any("Luck" in trait for trait in trait_lines(_born("Halfling")))
+    assert any("Relentless" in trait for trait in trait_lines(_born("Half-Orc")))
+    assert any("Resourceful" in trait for trait in trait_lines(_born("Human")))
+    with_sheet = _born("Halfling")
     from dndllm26.game.hero_sheet import sheet_markdown
 
-    assert "Lucky" in sheet_markdown(None, with_sheet)  # type: ignore[arg-type]
+    assert "Luck" in sheet_markdown(None, with_sheet)  # type: ignore[arg-type]
 
 
 def test_lucky_applies_to_the_heros_rolls(engine) -> None:
@@ -265,4 +275,4 @@ def test_the_gm_is_told_about_ancestry_traits(engine) -> None:
         cid, _halfling = _hero(session, "Halfling")
         context = build_campaign_context(session, cid, turn_limit=10)
     _system, user = build_dm_prompt(context, "I look around.", [])
-    assert "traits Lucky" in user
+    assert user.count("Luck (A natural 1") == 1

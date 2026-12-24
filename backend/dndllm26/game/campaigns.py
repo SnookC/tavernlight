@@ -28,7 +28,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
-from dndllm26.game.ancestry import ancestry_traits
+from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
 from dndllm26.game.story_magic import cast_with, described, magic_lines, magic_menu
@@ -293,7 +293,6 @@ def build_campaign_context(
                 max_hp=character.max_hp,
                 armor_class=character.armor_class,
                 armor_worn=_worn(character),
-                traits="; ".join(ancestry_traits(character.ancestry)),
                 magic=magic_line(character),
                 expertise=tuple(expertise_skills(character)),
                 skills=tuple(json.loads(character.skills_json)),
@@ -699,6 +698,9 @@ def campaign_detail(
             if character.current_hp > 0 and (menu := magic_menu(character))
         },
         "magic_at_work": described(session, campaign_id),
+        "folk": {
+            str(character.id): card for character in characters if (card := folk_card(character))
+        },
         "classes": {
             str(character.id): card for character in characters if (card := class_card(character))
         },

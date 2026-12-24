@@ -26,7 +26,7 @@ def test_a_hero_made_with_a_background_has_its_skills(settings) -> None:
                 "background": "criminal",
             },
         ).json()
-        assert {"Deception", "Stealth"} <= set(json.loads(hero["skills_json"]))
+        assert {"Sleight of Hand", "Stealth"} <= set(json.loads(hero["skills_json"]))
         assert background_of(hero["resources_json"]) == "criminal"
         # Changing the class keeps the background and its skills.
         changed = client.patch(
@@ -38,7 +38,7 @@ def test_a_hero_made_with_a_background_has_its_skills(settings) -> None:
                 "background": "criminal",
             },
         ).json()
-        assert "Deception" in json.loads(changed["skills_json"])
+        assert "Sleight of Hand" in json.loads(changed["skills_json"])
         assert background_of(changed["resources_json"]) == "criminal"
         assert client.get("/api/backgrounds").json()[0]["key"] in BACKGROUNDS
         bad = client.post(

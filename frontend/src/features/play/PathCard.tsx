@@ -16,7 +16,7 @@ export function togglePick(chosen: string[], key: string, count: number, fixed: 
 export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onAct }: {
   name: string;
   card: HeroPath;
-  of?: "path" | "class";
+  of?: "path" | "class" | "folk";
   inFight: boolean;
   mine: boolean;
   onChoose?: (choice: string, picks: string[]) => Promise<void>;

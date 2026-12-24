@@ -16,7 +16,7 @@ from dndllm26.game.dice import roll_formula
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.feats import has_feat
 from dndllm26.game.magic_items import spell_bonuses
-from dndllm26.game.scores import modifier
+from dndllm26.game.scores import modifier, score
 from dndllm26.game.spell_effects import (
     Casting,
     Roller,
@@ -43,7 +43,9 @@ SELF_STATES = {"mage_armor", "blurry", "mirrored", "blinking", "fire_shield", "w
 
 
 def spell_ability(character: Character) -> str:
-    return SPELL_ABILITY.get(magic_of(character), "intelligence")
+    own = SPELL_ABILITY.get(magic_of(character))
+    # Folk who are born with a spell cast it with the best of these.
+    return own or max(("intelligence", "wisdom", "charisma"), key=lambda one: score(character, one))
 
 
 def spell_numbers(character: Character) -> tuple[int, int, int]:

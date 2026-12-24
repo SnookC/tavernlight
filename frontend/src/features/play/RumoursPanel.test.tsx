@@ -27,3 +27,10 @@ test("before any rumours, one button to listen, and none while busy", () => {
   render(<RumoursPanel rumours={[]} onListen={vi.fn()} onFollow={vi.fn()} disabled />);
   expect(screen.getByRole("button", { name: "Listen for rumours" })).toBeDisabled();
 });
+
+test("out in the wild there's nobody to gossip with", () => {
+  render(<RumoursPanel rumours={["An old lead."]} onListen={vi.fn()} onFollow={vi.fn()} alone />);
+  expect(screen.getByText(/nobody out here/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Listen for new rumours" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Follow: An old lead." })).toBeEnabled();
+});

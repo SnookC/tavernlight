@@ -129,7 +129,7 @@ from dndllm26.game.caster_paths import (
     tandem,
 )
 from dndllm26.game.path_magic import after_healing, highest, mend_ward
-from dndllm26.game.path_pools import spend
+from dndllm26.game.path_pools import left, spend
 from dndllm26.game.wild_shape import (
     FORMS,
     Form,
@@ -263,6 +263,7 @@ from dndllm26.game.spell_states import (
     strike,
 )
 from dndllm26.game.spell_states import drop_state as _remove_condition
+from dndllm26.game.folk import FOLK, born_pool, lineage
 from dndllm26.game.story_magic import has_light, into_the_fight, sees_by_magic
 from dndllm26.game.spells import HAND_SPELLS, LASTING_STATES, SPELLS, again_action, is_bonus
 from dndllm26.game.scrolls import PREFIX as SCROLL_PREFIX
@@ -289,6 +290,9 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 _ENCOUNTER_CONDITIONS = {
     *(spell.state for spell in SPELLS.values() if spell.state not in LASTING_STATES),
     "abjured",
+    "inner_radiance",
+    "large_form",
+    "revealed",
     "archer",
     "attuned",
     "avenger",
@@ -842,7 +846,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 ):
                     continue
                 if action_id == "hide" and (
-                    protagonist.lane != "back" or "hidden" in _conditions(protagonist)
+                    not can_hide(character, protagonist, combatants)
+                    or "hidden" in _conditions(protagonist)
                 ):
                     continue
                 if bonus_spent and quick(action_id, character):
@@ -1708,13 +1713,16 @@ def prepare_combat_action(
         if breath_uses_left(character) <= 0:
             raise ValidationError("Your breath is spent until a long rest.")
         definition = {**definition, "damage": breath_dice(character.level)}
+        from_item["item_dc"] = (
+            8 + proficiency_bonus(character.level) + score_modifier(character, "constitution")
+        )
         spent = json.loads(character.resources_json or "{}")
         spent[BREATH_FLAG] = int(spent.get(BREATH_FLAG, 0)) + 1
         character.resources_json = json.dumps(spent)
     target = session.get(Combatant, target_id) if target_id else None
     if action_id in {"shove", "grapple"} and actor.lane != "front":
         raise ConflictError("You need to be in the front line to lay hands on a foe.")
-    if action_id == "hide" and actor.lane != "back":
+    if action_id == "hide" and not can_hide(character, actor, _combatants(session, encounter_id)):
         raise ConflictError("There's nowhere to hide in the thick of the front line.")
     if action_id == "disengage":
         if actor.lane != "front":
@@ -1888,6 +1896,8 @@ def prepare_combat_action(
             context["helped_by"] = "Remarkable Athlete"
         elif definition["kind"] in {"shove", "grapple"} and "raging" in _conditions(actor):
             context["helped_by"] = "Rage"
+        elif definition["kind"] in {"shove", "grapple"} and "large_form" in _conditions(actor):
+            context["helped_by"] = "Large Form"
     if action_id in VEX_ATTACKS and "vexing" in _conditions(actor):
         _remove_condition(actor, "vexing")
         session.add(actor)
@@ -2747,7 +2757,7 @@ def _move_button(
         + (" · Bonus action: you still get your action" if bonus else "")
         + (" · Costs no action" if key in FREE_MOVES else ""),
         "resource": resource_line(key, character, hero),
-        **({} if move.path in CLASS_NAMES else {"group": "path"}),
+        **({} if move.path in CLASS_NAMES or move.path in FOLK else {"group": "path"}),
         **({"slot_levels": levels} if (levels := levels_for(key, character, hero)) else {}),
         **_pairs(key, character),
         **({"bonus": True} if bonus else {}),
@@ -3786,6 +3796,7 @@ FIGHT_FLAGS = (
     "bastion",
     "deals",
     "inspired_by_valor",
+    "folk",
     "luck_most",
     "path_resist",
     "shelter",
@@ -4464,6 +4475,28 @@ def shield_reaction(
     return True
 
 
+def _born_rebuke(
+    session: Session, encounter: Encounter, target: Combatant, attacker: Combatant,
+    everyone: list[Combatant], used: set[int], events: list[str],
+) -> bool:  # fmt: skip
+    """An infernal tiefling answers the day's first wound for nothing."""
+    character = session.get(Character, target.character_id) if target.character_id else None
+    if character is None or target.id in used or target.current_hp <= 0:
+        return False
+    if BOSS_DISABLED & set(_conditions(target)):
+        return False
+    pool, sheet = born_pool(character, "hellish_rebuke"), _resources_of(target)
+    if not pool or not left(sheet, character, pool):
+        return False
+    spend(sheet, character, pool)
+    target.resources_json = json.dumps(sheet)
+    used.add(target.id or 0)
+    events.append(f"{target.name} answers with a Hellish Rebuke (born with it, once a day).")
+    cast(casting_by(session, encounter, target, character, everyone, "hellish_rebuke", events,
+                    roll=roll_formula), attacker)  # fmt: skip
+    return True
+
+
 def rebuke(
     session: Session,
     encounter: Encounter,
@@ -4475,6 +4508,8 @@ def rebuke(
 ) -> None:
     """Hellish Rebuke answers a wound with fire."""
     if attacker.defeated:
+        return
+    if _born_rebuke(session, encounter, target, attacker, everyone, used, events):
         return
     ready = _reaction_slot(session, target, "hellish_rebuke", used)
     if ready is None:
@@ -6515,8 +6550,25 @@ BREATH_FLAG = "breath_weapon_used"
 
 
 def breath_dice(level: int) -> str:
-    """A dragonborn's Breath Weapon: 1d10, 2d10 from level 5, 3d10 from 11."""
-    return f"{1 + (level >= 5) + (level >= 11)}d10"
+    """A dragonborn's Breath Weapon: 1d10, 2d10 from level 5, 3d10 from 11, 4d10 from 17."""
+    return f"{1 + (level >= 5) + (level >= 11) + (level >= 17)}d10"
+
+
+def breath_types(character: Character) -> tuple[str, ...]:
+    """The element of the dragon in their blood."""
+    kind = lineage(character)
+    return kind.resists if kind else ("fire",)
+
+
+def can_hide(character: Character, hero: Combatant, everyone: Sequence[Combatant]) -> bool:
+    """The back lane has places to hide. A halfling can also slip behind a friend in front."""
+    if hero.lane == "back":
+        return True
+    return (character.ancestry or "").casefold() == "halfling" and any(
+        item.side == "party" and item is not hero and item.lane == "front"
+        and not item.defeated and item.current_hp > 0
+        for item in everyone
+    )  # fmt: skip
 
 
 def breath_uses_left(character: Character) -> int:

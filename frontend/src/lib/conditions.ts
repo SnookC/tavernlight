@@ -1,6 +1,9 @@
 import { actionName } from "./resources";
 
 const EFFECTS: Record<string, string> = {
+  inner_radiance: "Light pours from them: foes in the front line with them burn each turn.",
+  large_form: "The size of an ogre: advantage on shoves and grapples.",
+  revealed: "Something of the heavens shows: their proficiency bonus in extra damage once a turn.",
   abjured: "Cowering before a paladin's oath, until something hurts it: disadvantage on its attacks.",
   dazed: "Struck senseless: one attack on its next turn and nothing more.",
   empowered: "The lowest dice of the next damage spell are rolled again.",

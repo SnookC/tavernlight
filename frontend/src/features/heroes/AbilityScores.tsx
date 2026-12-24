@@ -73,7 +73,7 @@ export function AbilityScores({ onChange }: { onChange: (scores: Scores | null |
           ))}
         </div>
       )}
-      {mode !== "recommended" && <small className="hint">Your ancestry's bonuses are added on top.</small>}
+      {mode !== "recommended" && <small className="hint">Your background's increases are added on top.</small>}
     </div>
   );
 }

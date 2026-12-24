@@ -60,6 +60,14 @@ FEATS: dict[str, Feat] = {
         "Magic Initiate (Wizard)", "origin",
         "Fire Bolt in fights whenever you like, and Magic Missile once a day.",
     ),
+    "musician": Feat(
+        "Musician", "origin", "You play as the party rests, and wake them to something: Heroic "
+        "Inspiration after a short or long rest, if you have none.",
+    ),
+    "tavern_brawler": Feat(
+        "Tavern Brawler", "origin", "Once a turn, a hit with bare hands drives the foe to the "
+        "back lane.",
+    ),
     "savage_attacker": Feat(
         "Savage Attacker", "origin",
         "Your weapon damage is rolled twice and the higher roll is kept.",
@@ -255,8 +263,16 @@ BACKGROUND_FEATS = {
     "soldier": "savage_attacker",
     "outlander": "healer",
     "charlatan": "skilled",
-    "entertainer": "lucky",
+    "entertainer": "musician",
     "guild_artisan": "crafter",
+    "farmer": "tough",
+    "guard": "alert",
+    "guide": "magic_initiate_druid",
+    "hermit": "healer",
+    "merchant": "lucky",
+    "sailor": "tavern_brawler",
+    "scribe": "skilled",
+    "wayfarer": "lucky",
 }
 COMPANION_ORIGIN = {
     "Fighter": "savage_attacker", "Barbarian": "tough", "Paladin": "tough", "Ranger": "alert",

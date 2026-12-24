@@ -193,6 +193,10 @@ def freely(
     path, spell = subclass_of(character.resources_json), EVERY_SPELL[key]
     if found := _class_gift(character, sheet, key):
         return found
+    from dndllm26.game.folk import born_pool
+
+    if (pool := born_pool(character, key)) and left(sheet, character, pool):
+        return pool, 1, "Free once a day (born with it)"
     if path == "stars" and key == "guiding_bolt" and (more := left(sheet, character, "star_map")):
         return "star_map", 1, f"Free (Star Map) · {more} left"
     if path == "aberrant" and character.level >= 6 and not slot and 0 < spell.level <= 5:

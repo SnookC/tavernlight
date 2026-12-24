@@ -15,7 +15,7 @@ from dndllm26.game.backgrounds import BACKGROUNDS, background_of
 from dndllm26.game.feats import feat_names
 from dndllm26.game.fighting_styles import STYLES, style_of
 from dndllm26.game.subclasses import subclass_name, subclass_of
-from dndllm26.game.ancestry import ancestry_traits
+from dndllm26.game.folk import trait_lines
 from dndllm26.game.armor import speed_for, worn_label
 
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
@@ -71,8 +71,8 @@ def sheet_markdown(session: Session, character: Character) -> str:
             else []
         ),
         *(
-            [f"- {character.ancestry}: {'; '.join(ancestry_traits(character.ancestry))}"]
-            if ancestry_traits(character.ancestry)
+            [f"- {character.ancestry}: {'; '.join(trait_lines(character))}"]
+            if trait_lines(character)
             else []
         ),
         *(

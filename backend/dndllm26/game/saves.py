@@ -13,7 +13,7 @@ import json
 from collections.abc import Iterable
 
 from dndllm26.db.models import Character
-from dndllm26.game.ancestry import resistances
+from dndllm26.game.folk import born_resistances
 from dndllm26.game.catalog import CLASSES, proficiency_bonus
 from dndllm26.game.magic_items import immune, resisted, save_bonus, wears
 from dndllm26.game.scores import modifier
@@ -84,7 +84,7 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         "reroll": _fanatical(character),
         **(
             {"resist": sorted(resist)}
-            if (resist := resistances(character.ancestry) | resisted(character))
+            if (resist := born_resistances(character) | resisted(character))
             else {}
         ),
         **({"immune": sorted(proof)} if (proof := immune(character)) else {}),

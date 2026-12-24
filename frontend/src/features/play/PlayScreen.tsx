@@ -436,7 +436,7 @@ export function PlayScreen({
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
-          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} onChoosePath={onChoosePath} onClassAct={onClassAct}
+          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} heroFolk={detail.folk} onChoosePath={onChoosePath} onClassAct={onClassAct}
           featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
           onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
@@ -456,6 +456,7 @@ export function PlayScreen({
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
+            alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           <div id="journal-table" className="journal-anchor" />
@@ -928,7 +929,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -958,6 +959,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onLoadSubclasses?: () => Promise<PathCatalog>;
   heroPaths?: Record<string, HeroPath>;
   heroClasses?: Record<string, HeroPath>;
+  heroFolk?: Record<string, HeroPath>;
   onChoosePath?: (characterId: number, choice: string, picks: string[]) => Promise<void>;
   onClassAct?: (characterId: number, act: string) => Promise<void>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
@@ -1012,6 +1014,11 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 onChoose={onChoosePath && ((choice, picks) => onChoosePath(character.id, choice, picks))}
                 onAct={onClassAct && ((act) => onClassAct(character.id, act))} />
             )}
+            {heroFolk[String(character.id)] && (
+              <PathCard name={character.name} card={heroFolk[String(character.id)]!} of="folk" inFight={Boolean(inFight)}
+                mine={character.role === "protagonist"}
+                onChoose={onChoosePath && ((choice, picks) => onChoosePath(character.id, choice, picks))} />
+            )}
             {styleName(styles, character.resources_json) && <small className="style-line">{styleName(styles, character.resources_json)} style</small>}
             {character.role === "protagonist" && onChooseStyle && styles.length > 0 && needsStyle(character) && (
               <SubclassChoice name={character.name} options={styles} legend={`Choose ${character.name}'s fighting style`}
@@ -1043,7 +1050,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
             <details><summary>Skills and saves</summary>
               <SkillsList character={character} sheet={skillSheets[String(character.id)]} />
             </details>
-            {(features[String(character.id)]?.length ?? 0) > 0 && <details><summary>Ancestry, feats and the rest</summary>
+            {(features[String(character.id)]?.length ?? 0) > 0 && <details><summary>Feats and the rest</summary>
               <ul className="feature-list" aria-label={`${character.name}'s features`}>
                 {features[String(character.id)]!.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>

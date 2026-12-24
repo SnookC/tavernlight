@@ -6,6 +6,7 @@ import { Dialog } from "../../components/Dialog";
 import type { Hero, HeroPayload } from "../../types";
 import { AbilityScores, type Scores } from "./AbilityScores";
 import { suggestName } from "../../lib/heroNames";
+import { BACKGROUNDS, FOLK } from "../../lib/folk";
 
 const EMPTY_HERO: HeroPayload = {
   name: "",
@@ -15,22 +16,18 @@ const EMPTY_HERO: HeroPayload = {
   inventory: []
 };
 
-// Mirrors the game's backgrounds: who the hero was before, and the two skills it brings.
-const BACKGROUNDS: { key: string; name: string; skills: [string, string]; summary: string }[] = [
-  { key: "acolyte", name: "Acolyte", skills: ["Insight", "Religion"], summary: "Raised in a temple." },
-  { key: "criminal", name: "Criminal", skills: ["Deception", "Stealth"], summary: "Knows the underworld." },
-  { key: "folk_hero", name: "Folk Hero", skills: ["Animal Handling", "Survival"], summary: "Common folk remember you." },
-  { key: "noble", name: "Noble", skills: ["History", "Persuasion"], summary: "Born to a family of rank." },
-  { key: "sage", name: "Sage", skills: ["Arcana", "History"], summary: "Years among books." },
-  { key: "soldier", name: "Soldier", skills: ["Athletics", "Intimidation"], summary: "Served in a company." },
-  { key: "outlander", name: "Outlander", skills: ["Athletics", "Survival"], summary: "Grew up in the wilds." },
-  { key: "charlatan", name: "Charlatan", skills: ["Deception", "Sleight of Hand"], summary: "A con artist with a false name." },
-  { key: "entertainer", name: "Entertainer", skills: ["Acrobatics", "Performance"], summary: "A performer at home on a stage." },
-  { key: "guild_artisan", name: "Guild Artisan", skills: ["Insight", "Persuasion"], summary: "A member of a trade guild." }
-];
+const abilityName = (key: string) => key[0]!.toUpperCase() + key.slice(1);
 
 function backgroundOf(resourcesJson: string): string {
   try { return String((JSON.parse(resourcesJson || "{}") as { background?: string }).background ?? ""); } catch { return ""; }
+}
+
+function lineageOf(resourcesJson: string, choice: string | undefined): string {
+  if (!choice) return "";
+  try {
+    const picks = (JSON.parse(resourcesJson || "{}") as { path_picks?: Record<string, string[]> }).path_picks ?? {};
+    return Object.values(picks).flat().find((one) => FOLK.some((folk) => folk.choice?.options.some((option) => option.key === one))) ?? "";
+  } catch { return ""; }
 }
 
 function parseInventory(value: string): string[] {
@@ -41,18 +38,6 @@ function parseInventory(value: string): string[] {
     return [];
   }
 }
-
-const ANCESTRY_NOTES: Record<string, string> = {
-  Human: "+1 to every ability. Adaptable and everywhere.",
-  Elf: "+2 Dexterity, +1 Intelligence. Sees in the dark.",
-  Dwarf: "+2 Constitution, +1 Wisdom. Sturdy and slower; half damage from poison; sees in the dark.",
-  Halfling: "+2 Dexterity, +1 Charisma. Small and nimble; Lucky: a natural 1 on your d20 is rolled again.",
-  "Half-Elf": "+2 Charisma, +1 Dexterity and Constitution. Sees in the dark.",
-  "Half-Orc": "+2 Strength, +1 Constitution. Sees in the dark; Relentless Endurance: once a long rest, stay up on 1 HP instead of dropping.",
-  Gnome: "+2 Intelligence, +1 Constitution. Small and clever, sees in the dark.",
-  Tiefling: "+2 Charisma, +1 Intelligence. Infernal blood: half damage from fire; sees in the dark.",
-  Dragonborn: "+2 Strength, +1 Charisma. Breath Weapon in fights: 1d10 at every foe, a few times a long rest."
-};
 
 const CLASS_NOTES: Record<string, string> = {
   Fighter: "Armoured front-liner. Second Wind heals; Action Surge hits twice as hard.",
@@ -97,6 +82,7 @@ export function HeroManager({
       character_class: hero.character_class,
       backstory: hero.backstory,
       background: backgroundOf(hero.resources_json) || undefined,
+      lineage: lineageOf(hero.resources_json, FOLK.find((folk) => folk.name === hero.ancestry)?.choice?.label) || undefined,
       inventory: parseInventory(hero.inventory_json),
       strength: hero.strength,
       dexterity: hero.dexterity,
@@ -119,6 +105,7 @@ export function HeroManager({
     const payload: HeroPayload = {
       ...draft,
       ...(!editingId && scores && scores !== "incomplete" ? scores : {}),
+      ...(kind ? { lineage: kind.key } : {}),
       name: draft.name.trim(),
       ancestry: draft.ancestry.trim() || "Human",
       character_class: draft.character_class.trim() || "Fighter",
@@ -136,6 +123,11 @@ export function HeroManager({
       setSaving(false);
     }
   }
+
+  const folk = FOLK.find((item) => item.name === draft.ancestry);
+  const kind = folk?.choice?.options.find((option) => option.key === draft.lineage) ?? folk?.choice?.options[0];
+  const past = BACKGROUNDS.find((item) => item.key === draft.background);
+  const spread = draft.raise_even ? "even" : draft.raise_two && draft.raise_one ? `${draft.raise_two} ${draft.raise_one}` : "";
 
   return (
     <section className="panel hero-manager">
@@ -192,11 +184,11 @@ export function HeroManager({
             <span>Ancestry</span>
             <select
               value={draft.ancestry}
-              onChange={(event) => setDraft({ ...draft, ancestry: event.target.value })}
+              onChange={(event) => setDraft({ ...draft, ancestry: event.target.value, lineage: undefined })}
             >
-              {Object.keys(ANCESTRY_NOTES).map((value) => <option key={value}>{value}</option>)}
+              {FOLK.map((item) => <option key={item.name}>{item.name}</option>)}
             </select>
-            <small className="pick-note" id="ancestry-note">{ANCESTRY_NOTES[draft.ancestry]}</small>
+            <small className="pick-note" id="ancestry-note">{folk?.note}</small>
           </label>
           <label>
             <span>Class</span>
@@ -209,20 +201,36 @@ export function HeroManager({
             <small className="pick-note" id="character_class-note">{CLASS_NOTES[draft.character_class]}</small>
           </label>
         </div>
+        {folk?.choice && <label>
+          <span>{folk.choice.label}</span>
+          <select value={kind?.key} aria-describedby="lineage-note"
+            onChange={(event) => setDraft({ ...draft, lineage: event.target.value })}>
+            {folk.choice.options.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
+          </select>
+          <small className="pick-note" id="lineage-note">{kind?.text}</small>
+        </label>}
         <label>
           <span>Background</span>
           <select value={draft.background ?? ""} aria-describedby="background-note"
-            onChange={(event) => setDraft({ ...draft, background: event.target.value || undefined })}>
-            <option value="">None</option>
+            onChange={(event) => setDraft({ ...draft, background: event.target.value || undefined, raise_two: undefined, raise_one: undefined, raise_even: undefined })}>
+            <option value="">None (+2 and +1 where your class needs them)</option>
             {BACKGROUNDS.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
           </select>
-          {(() => {
-            const chosen = BACKGROUNDS.find((item) => item.key === draft.background);
-            return chosen ? (
-              <small className="pick-note" id="background-note">{chosen.summary} Skilled in {chosen.skills[0]} and {chosen.skills[1]}.</small>
-            ) : null;
-          })()}
+          {past && <small className="pick-note" id="background-note">{past.summary} Skilled in {past.skills[0]} and {past.skills[1]}. Feat: {past.feat}.</small>}
         </label>
+        {!editingId && past && <label>
+          <span>Ability increases</span>
+          <select value={spread} onChange={(event) => {
+            const [two, one] = event.target.value.split(" ");
+            setDraft({ ...draft, raise_even: event.target.value === "even" || undefined, raise_two: one ? two : undefined, raise_one: one });
+          }}>
+            <option value="">+2 and +1 where a {draft.character_class.toLowerCase()} needs them</option>
+            {past.abilities.flatMap((two) => past.abilities.filter((one) => one !== two).map((one) => (
+              <option key={`${two} ${one}`} value={`${two} ${one}`}>+2 {abilityName(two)}, +1 {abilityName(one)}</option>
+            )))}
+            <option value="even">+1 to {past.abilities.map(abilityName).join(", ")}</option>
+          </select>
+        </label>}
         <label>
           <span>Backstory</span>
           <textarea

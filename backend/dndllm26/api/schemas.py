@@ -84,6 +84,11 @@ class HeroCreate(BaseModel):
         return value
 
     ancestry: str = Field(default="Human", min_length=1, max_length=80)
+    lineage: str | None = Field(default=None, max_length=40)  # an elf's, a tiefling's, a goliath's
+    # Where the background's points go on a new hero: 2 and 1, or 1 to each of its three.
+    raise_two: str | None = Field(default=None, max_length=20)
+    raise_one: str | None = Field(default=None, max_length=20)
+    raise_even: bool = False
     character_class: str = Field(default="Fighter", min_length=1, max_length=80)
     backstory: str = Field(
         default="An adventurer looking for a reason to risk everything.",
@@ -93,12 +98,12 @@ class HeroCreate(BaseModel):
     inventory: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(
         default_factory=list, max_length=100
     )
-    strength: int | None = Field(default=None, ge=3, le=18)
-    dexterity: int | None = Field(default=None, ge=3, le=18)
-    constitution: int | None = Field(default=None, ge=3, le=18)
-    intelligence: int | None = Field(default=None, ge=3, le=18)
-    wisdom: int | None = Field(default=None, ge=3, le=18)
-    charisma: int | None = Field(default=None, ge=3, le=18)
+    strength: int | None = Field(default=None, ge=3, le=20)
+    dexterity: int | None = Field(default=None, ge=3, le=20)
+    constitution: int | None = Field(default=None, ge=3, le=20)
+    intelligence: int | None = Field(default=None, ge=3, le=20)
+    wisdom: int | None = Field(default=None, ge=3, le=20)
+    charisma: int | None = Field(default=None, ge=3, le=20)
 
     @field_validator("name", "ancestry", "character_class", "backstory")
     @classmethod
@@ -510,6 +515,7 @@ class CampaignDetailOut(BaseModel):
     feat_choices: dict[str, dict[str, object]] = {}
     paths: dict[str, dict[str, object]] = {}
     classes: dict[str, dict[str, object]] = {}
+    folk: dict[str, dict[str, object]] = {}
     story_magic: dict[str, list[dict[str, object]]] = {}
     magic_at_work: list[dict[str, str]] = []
     spellcasting: dict[str, dict[str, object]] = {}

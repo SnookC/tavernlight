@@ -20,6 +20,7 @@ from dndllm26.db.models import Character
 from dndllm26.game.path_moves import MANEUVERS
 from dndllm26.game.path_pools import pools_of
 from dndllm26.game.paths import path_of
+from dndllm26.game.folk import folk_of
 from dndllm26.game.story_spells import EVERY_SPELL as SPELLS
 
 PICKS = "path_picks"
@@ -319,17 +320,30 @@ def _sheet(character: Character) -> dict[str, Any]:
     return json.loads(character.resources_json or "{}")
 
 
+def _lineages() -> dict[str, Choice]:
+    from dndllm26.game.folk import CHOICE_LABELS, OPTIONS
+
+    return {
+        key: Choice(folk, 1, label, note, OPTIONS[key], free=False,
+                    swaps="You are what you were born: this can't be changed.")
+        for key, (folk, label, note) in CHOICE_LABELS.items()
+    }  # fmt: skip
+
+
+CHOICES.update(_lineages())
+
+
 def _open(character: Character, sheet: dict[str, Any]) -> dict[str, Choice]:
+    """The choices this hero has reached. Asked many times over for every answer, so the hero's
+    path, class and folk are looked up once."""
+    mine = {sheet.get("subclass"), character.character_class, folk_of(character)}
+    made = sheet.get(PICKS, {}).values()
     return {
         key: choice
         for key, choice in CHOICES.items()
-        if choice.path in {sheet.get("subclass"), character.character_class}
-        and character.level >= choice.level
-        and (
-            not choice.needs
-            or any(choice.needs in found for found in sheet.get(PICKS, {}).values())
-        )
-    }
+        if choice.path in mine and character.level >= choice.level
+        and (not choice.needs or any(choice.needs in found for found in made))
+    }  # fmt: skip
 
 
 def swaps_left(sheet: dict[str, Any], key: str) -> int:
@@ -353,8 +367,10 @@ def picks(character: Character, key: str) -> list[str]:
     """What this hero has chosen, open places filled with the usual picks."""
     sheet = _sheet(character)
     choice = _open(character, sheet).get(key)
-    if choice is None:
-        return []
+    return _picks(character, sheet, key, choice) if choice is not None else []
+
+
+def _picks(character: Character, sheet: dict[str, Any], key: str, choice: Choice) -> list[str]:
     options = choice.open_to(character)
     chosen = [one for one in sheet.get(PICKS, {}).get(key, []) if one in options]
     rest = [one for one in options if one not in chosen]
@@ -362,7 +378,9 @@ def picks(character: Character, key: str) -> list[str]:
 
 
 def picked(character: Character, one: str) -> bool:
-    return any(one in picks(character, key) for key in CHOICES)
+    sheet = _sheet(character)
+    return any(one in _picks(character, sheet, key, choice)
+               for key, choice in _open(character, sheet).items())  # fmt: skip
 
 
 def learn(character: Character, old_level: int, new_level: int) -> None:

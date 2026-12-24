@@ -10,7 +10,13 @@ from dndllm26.api.schemas import HeroCreate, HeroOut
 from dndllm26.core.errors import NotFoundError
 from dndllm26.db.models import Hero, now_utc
 from dndllm26.game.campaigns import seed_default_heroes
-from dndllm26.game.backgrounds import BACKGROUNDS, apply_background, background_of
+from dndllm26.game.backgrounds import (
+    BACKGROUNDS,
+    apply_background,
+    background_of,
+    raises_for,
+)
+from dndllm26.game.folk import chosen_lineage, set_lineage
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 
 backgrounds_router = APIRouter(tags=["heroes"])
@@ -27,9 +33,15 @@ def list_heroes(session: Session = Depends(get_session)) -> list[Hero]:
 def create_hero(payload: HeroCreate, session: Session = Depends(get_session)) -> Hero:
     supplied = {ability: getattr(payload, ability) for ability in ABILITIES}
     custom = None if any(value is None for value in supplied.values()) else supplied
+    raises = raises_for(
+        payload.background, payload.character_class,
+        two=payload.raise_two, one=payload.raise_one, even=payload.raise_even,
+    )  # fmt: skip
     sheet = apply_background(
-        build_hero_sheet(payload.ancestry, payload.character_class, custom), payload.background
+        build_hero_sheet(payload.ancestry, payload.character_class, custom, raises=raises),
+        payload.background,
     )
+    set_lineage(sheet["resources"], payload.ancestry, payload.lineage)
     hero = Hero(
         name=payload.name,
         ancestry=payload.ancestry,
@@ -64,6 +76,9 @@ def update_hero(
     # Leave out what wasn't sent (an edit that sends no scores keeps the hero's own).
     updates = {key: value for key, value in payload.model_dump().items() if value is not None}
     background = updates.pop("background", None) or background_of(hero.resources_json)
+    lineage = updates.pop("lineage", None) or chosen_lineage(hero.ancestry, hero.resources_json)
+    for once in ("raise_two", "raise_one", "raise_even"):  # settled when the hero was made
+        updates.pop(once, None)
     rebuild = (
         "ancestry" in updates
         or "character_class" in updates
@@ -87,10 +102,11 @@ def update_hero(
                 hero.ancestry,
                 hero.character_class,
                 scores,
-                apply_ancestry_bonuses=scores is None,
+                raises=raises_for(background, hero.character_class) if scores is None else {},
             ),
             background,
         )
+        set_lineage(sheet["resources"], hero.ancestry, lineage)
         if rules_changed and not ability_changed:
             for ability in ABILITIES:
                 setattr(hero, ability, sheet[ability])

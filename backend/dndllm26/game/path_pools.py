@@ -146,7 +146,10 @@ def most(character: Character, pool: str) -> int:
             return 0
         return int(uses_at(action, character.level, int(character.charisma)) or 0)
     found = POOLS[pool]
-    if not {subclass_of(character.resources_json), character.character_class} & set(found.paths):
+    from dndllm26.game.folk import folk_of
+
+    owners = {subclass_of(character.resources_json), character.character_class, folk_of(character)}
+    if not owners & set(found.paths):
         return 0
     return found.most(character)
 
@@ -198,8 +201,51 @@ def pools_of(
 ) -> list[dict[str, Any]]:
     """The hero's pools for the Party sheet: name, how many are left, and out of how many. The
     path's, or with `of_class` those of the class itself."""
+    from dndllm26.game.folk import folk_of
+
     return [
         {"name": pool.name, "left": left(sheet, character, key), "most": most(character, key)}
         for key, pool in POOLS.items()
-        if (character.character_class in pool.paths) == of_class and most(character, key)
+        if (character.character_class in pool.paths) == of_class
+        and folk_of(character) not in pool.paths
+        and most(character, key)
     ]
+
+
+def pools_owned(character: Character, sheet: dict[str, Any], owner: str) -> list[dict[str, Any]]:
+    """The pools this owner alone brings: a hero's folk."""
+    return [
+        {"name": pool.name, "left": left(sheet, character, key), "most": most(character, key)}
+        for key, pool in POOLS.items()
+        if owner in pool.paths and most(character, key)
+    ]
+
+
+def _prowess(character: Character) -> int:
+    from dndllm26.game.catalog import proficiency_bonus
+
+    return proficiency_bonus(character.level)
+
+
+def _born(level: int) -> Callable[[Character], int]:
+    def count(character: Character) -> int:
+        from dndllm26.game.folk import lineage
+
+        kind = lineage(character)
+        return int(
+            character.level >= level and any(at == level for at, _spell in kind.magic)
+        ) if kind else 0  # fmt: skip
+
+    return count
+
+
+POOLS.update({
+    "giant": Pool("Giant's gift", ("Goliath",), _prowess),
+    "large_form": Pool("Large Form", ("Goliath",), _steps((5, 1))),
+    "rush": Pool("Adrenaline Rush", ("Orc",), _prowess, "all"),
+    "flight": Pool("Draconic Flight", ("Dragonborn",), _steps((5, 1))),
+    "hands": Pool("Healing Hands", ("Aasimar",), _steps((1, 1))),
+    "celestial": Pool("Celestial Revelation", ("Aasimar",), _steps((3, 1))),
+    "lineage_3": Pool("Lineage spell, level 3", ("Elf", "Tiefling"), _born(3)),
+    "lineage_5": Pool("Lineage spell, level 5", ("Elf", "Tiefling"), _born(5)),
+})  # fmt: skip

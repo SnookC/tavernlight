@@ -8,7 +8,10 @@ export const HERO_NAMES: Record<string, string[]> = {
   "Half-Orc": ["Grusk Ironhide", "Shura Bonebreaker", "Thokk Redtusk", "Vola Ashmane", "Dench Grimjaw", "Ovak Stormborn", "Yevelda Coldsteel", "Mhurren Thane"],
   Gnome: ["Fizzwick Gearsprocket", "Nissa Tumbledown", "Bimble Copperpot", "Orla Quickwhistle", "Zook Nackle", "Ellywick Spindlewit", "Wrenn Pocketgem", "Dimble Fennick"],
   Tiefling: ["Kallista Ember", "Damakos Vile", "Nemeia Ash", "Zariel Thorne", "Orianna Hollow", "Mordai Rook", "Lerissa Cinder", "Akmenos Grey"],
-  Dragonborn: ["Arjhan Flamescale", "Sora Kerrhylon", "Medrash Goldhorn", "Kava Brightclaw", "Nadarr Stormwing", "Thava Emberjaw", "Rhogar Ironscale", "Biri Cloudtail"]
+  Dragonborn: ["Arjhan Flamescale", "Sora Kerrhylon", "Medrash Goldhorn", "Kava Brightclaw", "Nadarr Stormwing", "Thava Emberjaw", "Rhogar Ironscale", "Biri Cloudtail"],
+  Aasimar: ["Seraphine Dawnveil", "Auriel Vesper", "Cassian Brightlock", "Ilmara Halo", "Tobias Lumen", "Evanthe Morrow", "Solenne Ward", "Matthias Gray"],
+  Goliath: ["Kavaki Stormshoulder", "Nalla Cragborn", "Orvek Avalanche", "Thuli Highridge", "Vaunea Cliffstep", "Ilikan Bearcarrier", "Paavu Threadsnow", "Gauthak Stonefall"],
+  Orc: ["Grosha Redfang", "Urzul Farstrider", "Kethra Bonebell", "Dorgu Ashhand", "Yaska Drumheart", "Morug Tallspear", "Shelka Duskrunner", "Brakka Ironsong"]
 };
 
 export function suggestName(ancestry: string, current: string, random: () => number = Math.random): string {

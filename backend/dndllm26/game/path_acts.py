@@ -13,6 +13,9 @@ from dndllm26.game.allies import call_fey, is_creature
 from dndllm26.game.caster_acts import CASTER_ACTS, caster_dice
 from dndllm26.game.caster_paths import STARS
 from dndllm26.game.class_acts import CLASS_ACTS, bends_free, class_dice, class_offers
+from dndllm26.game.folk import folk_of
+from dndllm26.game.folk_fights import FOLK_ACTS, OF_GIANTS, folk_dice
+from dndllm26.game.folk_fights import offers as folk_offers
 from dndllm26.game.casting import spell_numbers
 from dndllm26.game.damage_types import temper
 from dndllm26.game.edges import conditions_of, roll_swing, swing_edges
@@ -72,6 +75,8 @@ WORKING = {
     "superior_defense": "proof", "natures_veil": "natures_veil", "quickened_spell": "quickened",
     "heightened_spell": "heightened", "twinned_spell": "twinned", "empowered_spell": "empowered",
     "sorcery_incarnate": "innate_sorcery", "one_with_shadows": "invisible",
+    "large_form": "large_form", "draconic_flight": "flying", "heavenly_wings": "revealed",
+    "inner_radiance": "revealed", "necrotic_shroud": "revealed",
 }  # fmt: skip
 # Moves that go with a state: they need it to be there.
 ONLY_WITH = {
@@ -86,7 +91,7 @@ TURNING = frozenset({"turn_archer", "turn_chalice", "turn_dragon"})
 def known_moves(character: Character) -> list[str]:
     """The moves this hero's path has taught them, a Battle Master's as they chose them."""
     path = subclass_of(character.resources_json)
-    found = moves_of(path, character.level, character.character_class)
+    found = moves_of(path, character.level, character.character_class, folk_of(character))
     if path == "battle_master":
         chosen = picks(character, "maneuvers")
         found = [
@@ -102,6 +107,10 @@ def _standing(everyone: Sequence[Combatant], side: str) -> list[Combatant]:
         if item.side == side and not item.defeated and not away(item)
         and (side == "enemy" or item.current_hp > 0)
     ]  # fmt: skip
+
+
+def _standing_or_down(everyone: Sequence[Combatant]) -> list[Combatant]:
+    return [item for item in everyone if item.side == "party" and not item.defeated]
 
 
 def fitting(key: str, hero: Combatant, everyone: Sequence[Combatant]) -> list[int] | None:
@@ -209,6 +218,12 @@ def offered(
         return False
     if (fits := class_offers(key, character, hero, everyone)) is not None:
         return fits
+    if key in OF_GIANTS:
+        return bool(folk_offers(key, character)) and left(sheet, character, "giant") > 0
+    if key == "orcish_charge":
+        return bool(marked(hero, "rushed")) and "restrained" not in states
+    if key == "healing_hands":
+        return any(one.current_hp < one.max_hp for one in _standing_or_down(everyone))
     if key == "tree_step":
         return "raging" in states and "restrained" not in states
     if key in {"warrior_of_the_gods", "wholeness_of_body"}:
@@ -297,6 +312,8 @@ def move_dice(
         return caster_dice(key, character, hero, everyone)
     if key in CLASS_ACTS:
         return class_dice(key, character)
+    if key in FOLK_ACTS:
+        return folk_dice(key, character)
     if key == "warrior_of_the_gods":
         lost = hero.max_hp - hero.current_hp
         count = min(left(sheet_of(hero), character, "gods_dice"), max(1, -(-lost * 2 // 13)))
@@ -673,6 +690,7 @@ ACTS: dict[str, Any] = {
     "psychic_veil": _veil,
     **CASTER_ACTS,
     **CLASS_ACTS,
+    **FOLK_ACTS,
 }
 
 

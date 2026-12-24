@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 from dndllm26.game.inventory import starting_coins
@@ -12,17 +13,14 @@ from dndllm26.game.spells import spell_actions
 ABILITIES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 STANDARD_ARRAY = (15, 14, 13, 12, 10, 8)
 
+# Folk and how fast they walk. By the 2024 rules scores are raised by the background, not by birth.
 ANCESTRIES: dict[str, dict[str, Any]] = {
-    "Human": {"bonuses": {ability: 1 for ability in ABILITIES}, "speed": 30},
-    "Elf": {"bonuses": {"dexterity": 2, "intelligence": 1}, "speed": 30},
-    "Dwarf": {"bonuses": {"constitution": 2, "wisdom": 1}, "speed": 25},
-    "Halfling": {"bonuses": {"dexterity": 2, "charisma": 1}, "speed": 25},
-    "Half-Elf": {"bonuses": {"charisma": 2, "dexterity": 1, "constitution": 1}, "speed": 30},
-    "Half-Orc": {"bonuses": {"strength": 2, "constitution": 1}, "speed": 30},
-    "Gnome": {"bonuses": {"intelligence": 2, "constitution": 1}, "speed": 25},
-    "Tiefling": {"bonuses": {"charisma": 2, "intelligence": 1}, "speed": 30},
-    "Dragonborn": {"bonuses": {"strength": 2, "charisma": 1}, "speed": 30},
-}
+    name: {"speed": 35 if name == "Goliath" else 30}
+    for name in (
+        "Human", "Elf", "Dwarf", "Halfling", "Aasimar", "Dragonborn", "Gnome", "Goliath", "Orc",
+        "Tiefling", "Half-Elf", "Half-Orc",
+    )
+}  # fmt: skip
 
 # Keen Senses (elves) and Menacing (half-orcs): a skill they are always trained in.
 ANCESTRY_SKILLS: dict[str, tuple[str, ...]] = {
@@ -1111,13 +1109,23 @@ def proficiency_bonus(level: int) -> int:
     return (max(1, level) - 1) // 4 + 2
 
 
+def usual_raises(character_class: str, among: Sequence[str] = ABILITIES) -> dict[str, int]:
+    """+2 and +1 where the class needs them most, among the abilities a background offers."""
+    array = CLASSES.get(character_class, CLASSES["Fighter"])["array"]
+    worth = dict(zip(ABILITIES, array, strict=True))
+    best = sorted(among, key=lambda ability: -worth[ability])
+    return {best[0]: 2, best[1]: 1}
+
+
 def build_hero_sheet(
     ancestry: str,
     character_class: str,
     scores: dict[str, int] | None = None,
     *,
-    apply_ancestry_bonuses: bool = True,
+    raises: dict[str, int] | None = None,
 ) -> dict[str, Any]:
+    """A level 1 hero. `raises` is what their background adds to their scores: 2 and 1 to what
+    their class needs most when nothing was chosen."""
     ancestry_data = ANCESTRIES.get(ancestry, ANCESTRIES["Human"])
     class_data = CLASSES.get(character_class, CLASSES["Fighter"])
     base = (
@@ -1125,16 +1133,9 @@ def build_hero_sheet(
         if scores is None
         else {ability: int(scores.get(ability, 10)) for ability in ABILITIES}
     )
+    lift = usual_raises(character_class) if raises is None else raises
     final = {
-        ability: max(
-            3,
-            min(
-                18,
-                base[ability]
-                + (ancestry_data["bonuses"].get(ability, 0) if apply_ancestry_bonuses else 0),
-            ),
-        )
-        for ability in ABILITIES
+        ability: max(3, min(20, base[ability] + lift.get(ability, 0))) for ability in ABILITIES
     }
     hp = (
         class_data["hit_die"]

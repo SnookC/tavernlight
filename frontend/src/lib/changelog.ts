@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.0",
+    title: "Where you come from",
+    items: [
+      "Who your hero was born as now follows the 2024 rules, and three folk are new: aasimar, goliaths and orcs. That makes twelve.",
+      "Elves choose a lineage (high elf, wood elf or drow), tieflings a legacy, gnomes forest or rock, dragonborn one of ten dragons, and goliaths one of six giants. Each brings spells, a resistance or a gift of its own.",
+      "In a fight: a goliath's burn, chill, tumble, jaunt, thunder or stone skin, an orc's rush of adrenaline, an aasimar's healing hands and wings, and a dragonborn's breath in its own element, with wings from level 5.",
+      "Lineage spells come once a day without a slot, in fights and in the story, even for a fighter or a rogue.",
+      "A new card on the Party sheet says what your folk can do and what's left of it today. If your elf, tiefling, gnome or dragonborn was made before this update, choose their lineage there.",
+      "Backgrounds went from the old list to eighteen, with all sixteen from the new book. Each raises your abilities (+2 and +1, or +1 to three), trains two skills and brings a feat. Two feats are new: Musician and Tavern Brawler.",
+      "Changed: new heroes get their ability increases from the background, no longer from their ancestry. Heroes you already have keep their scores.",
+      "Halflings can hide behind a friend, elves keep the better watch in camp, drow, dwarves and orcs see 120 feet in the dark, and nobody is slower than 30 feet any more.",
+      "Rumours need somebody to tell them. Out in the wild the button waits until you're back among people, like the Market.",
+      "The game reloads your hero, spells and pack about three times faster after every move. (How fast the GM writes still depends on the model.)"
+    ]
+  },
+  {
     version: "1.9.0",
     title: "Magic in the story",
     items: [

@@ -1,12 +1,6 @@
-"""What an ancestry brings to the table, beyond scores, speed and darkvision.
-
-- Halfling, Lucky: a natural 1 on the hero's d20 is rolled again, and the new roll stands.
-- Half-Orc, Relentless Endurance: dropping to 0 HP leaves them on 1 instead, once a long rest.
-- Tiefling, Hellish Resistance: half damage from fire.
-- Dwarf, Dwarven Resilience: half damage from poison.
-- Dragonborn, Breath Weapon: a fight action (see combat.breath_dice and breath_uses_left).
-- On saving throws in the story: Gnome Cunning (Int/Wis/Cha), Dwarven Resilience (poison),
-  Fey Ancestry (elves, charm) and Brave (halflings, fear) roll with advantage.
+"""What a hero's folk means for single rolls: a halfling's luck, an orc's refusal to fall, half
+damage from the elements they shrug off, and the traits that help with saving throws in the story.
+What each folk has is listed in folk.py.
 """
 
 from __future__ import annotations
@@ -18,45 +12,10 @@ from sqlmodel import Session
 
 from dndllm26.db.models import Character, Combatant
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.folk import born_resistances
 
-RESISTANCES: dict[str, frozenset[str]] = {
-    "tiefling": frozenset({"fire"}),
-    "dwarf": frozenset({"poison"}),
-}
-TRAITS: dict[str, tuple[str, ...]] = {
-    "halfling": (
-        "Lucky (a natural 1 on your d20 is rolled again)",
-        "Brave (advantage on saving throws against fear)",
-    ),
-    "half-orc": (
-        "Relentless Endurance (drop to 1 HP instead of 0, once a long rest)",
-        "Menacing (trained in Intimidation)",
-    ),
-    "tiefling": ("Hellish Resistance (half damage from fire)",),
-    "dwarf": (
-        "Dwarven Resilience (half damage from poison, advantage on saving throws against it)",
-        "Dwarven Toughness (one more hit point every level)",
-    ),
-    "elf": (
-        "Fey Ancestry (advantage on saving throws against being charmed)",
-        "Keen Senses (trained in Perception)",
-    ),
-    "half-elf": ("Fey Ancestry (advantage on saving throws against being charmed)",),
-    "gnome": ("Gnome Cunning (advantage on Intelligence, Wisdom and Charisma saving throws)",),
-    "dragonborn": (
-        "Breath Weapon (1d10 at every foe, 2d10 from level 5, 3d10 from 11; "
-        "as many times as your proficiency bonus between long rests)",
-    ),
-}
+STUBBORN = frozenset({"half-orc", "orc"})  # Relentless Endurance
 RELENTLESS_FLAG = "relentless_used"
-
-
-def ancestry_traits(ancestry: str) -> list[str]:
-    return list(TRAITS.get((ancestry or "").casefold(), ()))
-
-
-def resistances(ancestry: str) -> set[str]:
-    return set(RESISTANCES.get((ancestry or "").casefold(), frozenset()))
 
 
 _ELEMENT_WORDS = {
@@ -64,12 +23,17 @@ _ELEMENT_WORDS = {
         r"\b(?:fire|flames?|burn(?:s|ed|ing|t)?|scald(?:ed)?|brazier|embers?)\b", re.I
     ),
     "poison": re.compile(r"\b(?:poison(?:ed|ous)?|venom(?:ous)?|toxin|toxic)\b", re.I),
+    "cold": re.compile(r"\b(?:cold|freez\w*|frost\w*|ice|icy|frozen)\b", re.I),
+    "lightning": re.compile(r"\b(?:lightning|electric\w*|shock)\b", re.I),
+    "acid": re.compile(r"\bacid(?:ic)?\b", re.I),
+    "necrotic": re.compile(r"\b(?:necrotic|withering|life-draining)\b", re.I),
+    "radiant": re.compile(r"\b(?:radiant|holy light)\b", re.I),
 }
 
 
-def resisted_element(ancestry: str, cause: str) -> str | None:
-    """The element an ancestry shrugs off half of, if the story's cause names it."""
-    for element in sorted(resistances(ancestry)):
+def resisted_element(character: Character, cause: str) -> str | None:
+    """The element a hero's folk shrugs off half of, if the story's cause names it."""
+    for element in sorted(born_resistances(character)):
         words = _ELEMENT_WORDS.get(element)
         if words and words.search(cause or ""):
             return element
@@ -77,8 +41,8 @@ def resisted_element(ancestry: str, cause: str) -> str | None:
 
 
 def stays_up(character: Character) -> bool:
-    """Spend a half-orc's Relentless Endurance outside a fight. True if they stay on 1 HP."""
-    if (character.ancestry or "").casefold() != "half-orc":
+    """Spend an orc's Relentless Endurance outside a fight. True if they stay on 1 HP."""
+    if (character.ancestry or "").casefold() not in STUBBORN:
         return False
     resources = json.loads(character.resources_json or "{}")
     if resources.get(RELENTLESS_FLAG):
@@ -115,7 +79,7 @@ def lucky(
 
 
 def relentless_endurance(session: Session, target: Combatant, events: list[str]) -> None:
-    """A half-orc knocked to 0 HP stays up on 1, once until a long rest."""
+    """An orc knocked to 0 HP stays up on 1, once until a long rest."""
     if (
         target.side != "party"
         or target.current_hp > 0
@@ -124,7 +88,7 @@ def relentless_endurance(session: Session, target: Combatant, events: list[str])
     ):
         return  # (no help against a blow that kills outright)
     character = session.get(Character, target.character_id)
-    if character is None or (character.ancestry or "").casefold() != "half-orc":
+    if character is None or (character.ancestry or "").casefold() not in STUBBORN:
         return
     resources = json.loads(character.resources_json or "{}")
     if resources.get(RELENTLESS_FLAG):

@@ -21,7 +21,6 @@ class CharacterSnapshot:
     conditions: tuple[str, ...]
     spells: str = ""
     armor_worn: str = ""
-    traits: str = ""
     magic: str = ""
     expertise: tuple[str, ...] = ()
 

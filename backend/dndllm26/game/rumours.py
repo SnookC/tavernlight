@@ -64,11 +64,21 @@ def _clean(text: str, avoid: str) -> list[str]:
     return leads
 
 
+def people_about(session: Session, campaign_id: int) -> bool:
+    """Whether there's anyone to gossip with: a town, an inn, or a trader met on the road."""
+    from dndllm26.game.progression import in_the_wild
+    from dndllm26.game.traders import shop_here
+
+    return not in_the_wild(session, campaign_id) or shop_here(session, campaign_id) is not None
+
+
 async def hear_rumours(session: Session, models: ModelService, campaign_id: int) -> list[str]:
     from dndllm26.game.combat import active_encounter
 
     if active_encounter(session, campaign_id):
         raise ConflictError("No time for gossip in the middle of a fight.")
+    if not people_about(session, campaign_id):
+        raise ConflictError("There's nobody out here to hear a rumour from.")
     context = build_campaign_context(session, campaign_id, turn_limit=6)
     text = await models.chat_text(
         RUMOUR_SYSTEM,

@@ -160,6 +160,8 @@ export type CampaignDetail = {
   magic_at_work?: MagicAtWork[];
   /** What each hero's class gives, in the same shape as the path. */
   classes?: Record<string, HeroPath>;
+  /** What each hero was born with. */
+  folk?: Record<string, HeroPath>;
   spellcasting?: Record<string, SpellCard>;
   notes?: string;
 };
@@ -286,6 +288,12 @@ export type ModelSettings = {
 };
 
 export type HeroPayload = {
+  /** An elf's, tiefling's, gnome's, dragonborn's or goliath's lineage. */
+  lineage?: string;
+  /** Where the background's points go on a new hero. */
+  raise_two?: string;
+  raise_one?: string;
+  raise_even?: boolean;
   name: string;
   ancestry: string;
   character_class: string;

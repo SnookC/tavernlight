@@ -103,7 +103,7 @@ def test_the_downloaded_sheet_lists_trained_saves(engine) -> None:
         text = sheet_markdown(session, hero)
         dex = ability_modifier(hero.dexterity) + proficiency_bonus(hero.level)
         assert f"- Saving throws (trained): Dexterity {dex:+d}, Intelligence" in text
-        assert "Gnome Cunning" in text
+        assert "Gnomish Cunning" in text
 
 
 def test_class_save_features_count_in_the_story(engine) -> None:

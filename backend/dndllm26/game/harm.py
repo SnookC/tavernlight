@@ -266,7 +266,7 @@ def apply_harm(
         amount, detail = _roll(parsed[1], dice)
         from dndllm26.game.ancestry import resisted_element, stays_up
 
-        if (element := resisted_element(character.ancestry, cause)) and amount:
+        if (element := resisted_element(character, cause)) and amount:
             amount //= 2
             detail += f" (halved: a {character.ancestry.lower()} resists {element})"
         left = character.current_hp - amount

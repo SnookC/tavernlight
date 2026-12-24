@@ -40,6 +40,34 @@ def _points(count: int) -> tuple[tuple[str, int], ...]:
 
 
 MOVES: dict[str, Move] = {
+    # --- Folk ---------------------------------------------------------------------------------
+    "fires_burn": _m("Goliath", 1, "Fire's Burn", "A weapon attack; a hit deals 1d10 fire more",
+                     "enemy", "strike"),
+    "frosts_chill": _m("Goliath", 1, "Frost's Chill", "A weapon attack; a hit deals 1d6 cold more "
+                       "and the foe can neither run nor step away", "enemy", "strike"),
+    "hills_tumble": _m("Goliath", 1, "Hill's Tumble", "A weapon attack; a hit knocks the foe "
+                       "prone", "enemy", "strike"),
+    "clouds_jaunt": _m("Goliath", 1, "Cloud's Jaunt", "You are in the other lane at once, with no "
+                       "parting swing", cost=(("giant", 1),)),
+    "large_form": _m("Goliath", 5, "Large Form", "Large for the rest of the fight: advantage on "
+                     "shoves and grapples", cost=(("large_form", 1),)),
+    "adrenaline_rush": _m("Orc", 1, "Adrenaline Rush", "Your proficiency bonus in temporary HP, "
+                          "and you can change lanes at once", cost=(("rush", 1),)),
+    "orcish_charge": _m("Orc", 1, "Rush to the Other Lane", "Adrenaline carries you there, with "
+                        "no parting swing", pace="free"),
+    "draconic_flight": _m("Dragonborn", 5, "Draconic Flight", "Spectral wings until the fight "
+                          "ends: no parting swings, and you can change lanes freely",
+                          cost=(("flight", 1),)),
+    "healing_hands": _m("Aasimar", 1, "Healing Hands", "Heal a friend, or yourself", "ally",
+                        "action", (("hands", 1),)),
+    "heavenly_wings": _m("Aasimar", 3, "Heavenly Wings", "Fly, and deal your proficiency bonus "
+                         "more once a turn, until the fight ends", cost=(("celestial", 1),)),
+    "inner_radiance": _m("Aasimar", 3, "Inner Radiance", "Foes in the front line with you burn "
+                         "each turn, and you deal your proficiency bonus more once a turn",
+                         cost=(("celestial", 1),)),
+    "necrotic_shroud": _m("Aasimar", 3, "Necrotic Shroud", "Foes in the front line may be "
+                          "frightened for a turn, and you deal your proficiency bonus more once a "
+                          "turn", cost=(("celestial", 1),)),
     # --- Whole classes ------------------------------------------------------------------------
     "instinctive_pounce": _m("Barbarian", 7, "Instinctive Pounce", "The rage carries you to the "
                              "other lane, with no parting swing", pace="free"),
@@ -372,9 +400,9 @@ def move_actions() -> dict[str, dict[str, object]]:
     }
 
 
-def moves_of(path: str | None, level: int, klass: str = "") -> list[str]:
-    """What a path teaches by this level, and what the class itself does the same way."""
+def moves_of(path: str | None, level: int, klass: str = "", folk: str = "") -> list[str]:
+    """What a path teaches by this level, and what the class or folk does the same way."""
     return [
         key for key, move in MOVES.items()
-        if level >= move.level and {path, klass} & {move.path, *move.also}
+        if level >= move.level and {path, klass, folk or None} & {move.path, *move.also}
     ]  # fmt: skip

@@ -243,9 +243,12 @@ def blow(
         return 0
     from dndllm26.game.class_fights import class_blow
 
+    from dndllm26.game.folk_fights import folk_blow
+
     own = class_blow(
         scene, actor, character, foe, action=action, critical=critical, rider=rider
     )  # fmt: skip
+    own += folk_blow(scene, actor, character, foe, critical=critical, rider=rider)
     if "wild_shape" in states:
         from dndllm26.game.caster_paths import beast_blow
 
@@ -354,12 +357,14 @@ def landed(
     """What a weapon hit sets off once its damage is done. `total` is what the attack rolled."""
     from dndllm26.game.caster_paths import beast_landed, hurled
     from dndllm26.game.class_fights import class_landed
+    from dndllm26.game.folk_fights import folk_landed
 
     states = conditions_of(actor)
     if character is None:
         return
     hurled(scene, actor, character, foe)
     class_landed(scene, actor, character, foe, rider=rider)
+    folk_landed(scene, actor, character, foe, rider=rider)
     if "wild_shape" in states:
         beast_landed(scene, actor, foe)
         return
@@ -652,8 +657,9 @@ def softened(
     """What reactions take off a blow that lands. Returns what's left of it."""
     from dndllm26.game.caster_paths import blunted
     from dndllm26.game.class_fights import deflected
+    from dndllm26.game.folk_fights import toughed_out
 
-    damage = deflected(scene, foe, target, damage)
+    damage = toughed_out(scene, target, deflected(scene, foe, target, damage))
     if damage < 4:  # not worth a die
         return damage
     character = on_path(scene, target, "battle_master")
@@ -687,6 +693,10 @@ def softened(
 
 def answered(scene: Scene, foe: Combatant, target: Combatant, *, hit: bool, melee: bool) -> None:
     """A blow back at a foe that has just struck, or missed."""
+    from dndllm26.game.folk_fights import thunders_back
+
+    if hit:
+        thunders_back(scene, foe, target)
     if not melee or foe.defeated or not up(target):
         return
     if hit and on_path(scene, target, "hunter", 7):
@@ -748,12 +758,14 @@ def hero_turn(scene: Scene, item: Combatant) -> None:
     """As a hero's or companion's turn begins."""
     from dndllm26.game.caster_paths import turn_begins
     from dndllm26.game.class_fights import turn_begins as class_turn
+    from dndllm26.game.folk_fights import radiates
 
     character = scene.sheet(item)
     if character is None or not up(item):
         return
     turn_begins(scene, item)
     class_turn(scene, item, character)
+    radiates(scene, item, character)
     path, level = subclass_of(item.resources_json), character.level
     states = conditions_of(item)
     if path == "world_tree" and "raging" in states:
@@ -915,10 +927,14 @@ def starting_sheet(
     """What the fighter carries into the fight because of paths, their own or a friend's."""
     from dndllm26.game.caster_paths import carried_in
     from dndllm26.game.class_fights import carried_in as class_brings
+    from dndllm26.game.folk_fights import carried_in as folk_brings
 
     found: dict[str, Any] = {
         LEVEL: character.level, **carried_in(character), **class_brings(character),
     }  # fmt: skip
+    born = folk_brings(character)
+    tough = {*found.get("path_resist", []), *born.pop("path_resist", [])}
+    found |= {**born, **({"path_resist": sorted(tough)} if tough else {})}
     if dark:
         found["dark"] = True
     if any(

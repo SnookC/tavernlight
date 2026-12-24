@@ -116,7 +116,20 @@ def feature_list(character: Character, *, on_sheet: bool = False) -> list[str]:
     from dndllm26.game.class_features import class_notes
 
     features = [] if on_sheet else [*_from_class(character), *class_notes(character)]
+    features += _from_folk(character) if not on_sheet else []
     return features + _from_the_rest(character)
+
+
+def _from_folk(character: Character) -> list[str]:
+    from dndllm26.game.ancestry import RELENTLESS_FLAG
+    from dndllm26.game.folk import trait_lines
+
+    spent = _resources(character).get(RELENTLESS_FLAG)
+    return [
+        "Relentless Endurance (used until a long rest)"
+        if spent and trait.startswith("Relentless") else trait
+        for trait in trait_lines(character)
+    ]  # fmt: skip
 
 
 def _from_class(character: Character) -> list[str]:
@@ -164,12 +177,6 @@ def _from_the_rest(character: Character) -> list[str]:
     if note := mastery_note(character):
         features.append(note)
     features.extend(passive_save_features(character))
-    from dndllm26.game.ancestry import RELENTLESS_FLAG, ancestry_traits
-
-    for trait in ancestry_traits(character.ancestry):
-        if trait.startswith("Relentless") and resources.get(RELENTLESS_FLAG):
-            trait = "Relentless Endurance (used until a long rest)"
-        features.append(trait)
     from dndllm26.game.skills import expertise_skills
 
     if expert := expertise_skills(character):

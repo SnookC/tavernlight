@@ -4,6 +4,7 @@ from collections.abc import Sequence
 import json
 import re
 
+from dndllm26.game.darkness import DARKVISION
 from dndllm26.game.text import MAX_DM_CHARS, MAX_DM_WORDS, trim_dm_text
 from dndllm26.game.catalog import ENEMY_GUIDE
 from dndllm26.game.prices import price_guide
@@ -520,7 +521,6 @@ _TROUBLE = (
 )
 
 
-DARKVISION = frozenset({"elf", "dwarf", "half-elf", "half-orc", "gnome", "tiefling", "drow"})
 _LIGHT = re.compile(r"\b(?:torch|torches|lantern|candle|candles|lamp|everburning)\b", re.IGNORECASE)
 
 
@@ -586,7 +586,6 @@ def _context_block(context: CampaignContext) -> str:
         f"{_scores(character.abilities)}; skills {', '.join(character.skills)}; "
         f"inventory {', '.join(character.inventory)}; conditions {', '.join(character.conditions) or 'none'}"
         f"{'; ' + character.spells if character.spells else ''}"
-        f"{'; traits ' + character.traits if character.traits else ''}"
         f"{'; magic that works for them (remember it): ' + character.magic if character.magic else ''}. "
         f"Backstory: {character.backstory}"
         for character in context.characters

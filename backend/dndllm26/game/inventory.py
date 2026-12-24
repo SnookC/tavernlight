@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import re
+from functools import lru_cache
 from collections.abc import Iterable, Sequence
 
 COIN_VALUES = {"pp": 1000, "gp": 100, "ep": 50, "sp": 10, "cp": 1}
@@ -53,6 +54,7 @@ def _key(name: str) -> str:
     return _singular(name.casefold())
 
 
+@lru_cache(maxsize=4096)
 def parse_entry(text: str) -> tuple[str, int] | None:
     """Split an entry into (name, amount). Coins come back as ("gp", 25) etc.
 

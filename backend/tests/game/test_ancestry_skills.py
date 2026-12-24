@@ -3,8 +3,8 @@ Intimidation (Menacing), and dwarves gain an extra hit point every level (Dwarve
 
 from __future__ import annotations
 
-from dndllm26.game.ancestry import ancestry_traits
 from dndllm26.game.catalog import build_hero_sheet
+from dndllm26.game.folk import FOLK
 
 
 def test_elves_and_half_orcs_get_their_skill() -> None:
@@ -24,22 +24,23 @@ def test_dwarves_start_with_one_more_hit_point() -> None:
         "Wizard",
         {"constitution": 12}
         | {a: 10 for a in ("strength", "dexterity", "intelligence", "wisdom", "charisma")},
-        apply_ancestry_bonuses=False,
+        raises={},
     )
     human = build_hero_sheet(
         "Human",
         "Wizard",
         {"constitution": 12}
         | {a: 10 for a in ("strength", "dexterity", "intelligence", "wisdom", "charisma")},
-        apply_ancestry_bonuses=False,
+        raises={},
     )
     assert dwarf["max_hp"] == human["max_hp"] + 1
 
 
 def test_the_traits_are_named_on_the_sheet() -> None:
-    assert any("Keen Senses" in t for t in ancestry_traits("Elf"))
-    assert any("Menacing" in t for t in ancestry_traits("Half-Orc"))
-    assert any("Dwarven Toughness" in t for t in ancestry_traits("Dwarf"))
+    names = {folk: {name for _level, name, _text in one.traits} for folk, one in FOLK.items()}
+    assert "Keen Senses" in names["Elf"]
+    assert "Menacing" in names["Half-Orc"]
+    assert "Dwarven Toughness" in names["Dwarf"]
 
 
 def test_dwarves_gain_the_extra_hit_point_on_level_up(engine) -> None:

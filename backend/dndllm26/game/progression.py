@@ -239,6 +239,8 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
         return "The Alarm wakes everyone at once: the party is up and ready."
     watcher = max(awake, key=_perception)
     natural = roll_formula("1d20", random_source=dice).rolls[0]
+    if any((one.ancestry or "").casefold() == "elf" for one in awake):  # Trance
+        natural = max(natural, roll_formula("1d20", random_source=dice).rolls[0])
     bonus = _perception(watcher)
     total = natural + bonus
     check = f"(Perception {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} vs DC {WATCH_DC})"
@@ -617,6 +619,14 @@ def celestial_comforts(party: Sequence[Character]) -> list[str]:
 def party_comforts(party: Sequence[Character], kind: str) -> list[str]:
     """Temporary hit points from an Inspiring Leader's words, or a Chef's breakfast."""
     awake = [member for member in party if member.current_hp > 0]
+    player = next((member for member in awake if has_feat(member, "musician")), None)
+    hero = next((member for member in awake if member.role == "protagonist"), None)
+    tunes = []
+    if player and hero and not (sheet := json.loads(hero.resources_json or "{}")).get(
+        "inspiration"
+    ):  # fmt: skip
+        hero.resources_json = json.dumps({**sheet, "inspiration": True})
+        tunes = [f"{player.name}'s music leaves {hero.name} with Heroic Inspiration."]
     offers = []
     for member in awake:
         if has_feat(member, "inspiring_leader"):
@@ -625,13 +635,13 @@ def party_comforts(party: Sequence[Character], kind: str) -> list[str]:
         if kind == "long" and has_feat(member, "chef"):
             offers.append((proficiency_bonus(member.level), f"{member.name}'s breakfast"))
     if not offers:
-        return []
+        return tunes
     amount, source = max(offers)  # they don't add up
     for member in awake:
         sheet = json.loads(member.resources_json or "{}")
         sheet[TEMP_HP] = max(int(sheet.get(TEMP_HP, 0) or 0), amount)
         member.resources_json = json.dumps(sheet)
-    return [f"{source} put heart into the party: {amount} temporary HP each."]
+    return [*tunes, f"{source} put heart into the party: {amount} temporary HP each."]
 
 
 def apply_levels(session: Session, campaign: Campaign) -> list[str]:

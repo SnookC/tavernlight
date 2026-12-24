@@ -289,8 +289,10 @@ def always_ready(character: Character) -> list[str]:
         own.append("mage_armor")
     if picked(character, "fiendish_vigor"):
         own.append("false_life")
+    from dndllm26.game.folk import born_magic
     from dndllm26.game.path_magic import AT_WILL
 
+    own += born_magic(character)
     own += [key for key, invocation in AT_WILL.items() if picked(character, invocation)]
     if character.character_class == "Bard" and level >= 20:  # Words of Creation
         own += ["power_word_heal", "power_word_kill"]

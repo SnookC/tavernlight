@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from dndllm26.game.folk import FOLK
+
 UNDERGROUND = re.compile(
     r"\b(cave|caves|cavern|mine|mines|dungeon|crypt|tomb|catacombs?|sewers?|tunnels?|underdark|"
     r"cellar|barrow|vault|depths)\b",
@@ -16,7 +18,7 @@ INDOORS = re.compile(
     re.I,
 )
 LIGHT = re.compile(r"\b(torch|torches|lantern|candle|candles|lamp|everburning)\b", re.I)
-DARKVISION = frozenset({"elf", "dwarf", "half-elf", "half-orc", "gnome", "tiefling", "drow"})
+DARKVISION = frozenset({"drow", *(name.casefold() for name, folk in FOLK.items() if folk.dark)})
 
 
 def is_dark(location: str, time_of_day: str) -> bool:
