@@ -7,7 +7,7 @@ from random import SystemRandom
 from typing import Callable, Sequence
 
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
@@ -867,7 +867,7 @@ def start_encounter(
     session.flush()
     if encounter.id is None:
         raise RuntimeError("Encounter id was not generated")
-    rng = SystemRandom()
+    rng = FIGHT_DICE or SystemRandom()
     characters = session.exec(
         select(Character)
         .where(Character.campaign_id == campaign_id)
@@ -970,12 +970,68 @@ def start_encounter(
             )
         )
     session.flush()
+    if not off_guard:
+        ambush = _ambush(session, campaign_id, encounter, rng)
+        if ambush and opening_events is not None:
+            opening_events.append(ambush)
     encounter.turn_index = 0
     session.add(encounter)
     resolved_opening = run_opening_turns(session, encounter)
     if opening_events is not None:
         opening_events.extend(resolved_opening)
     return encounter
+
+
+def _ambushed(session: Session, campaign_id: int) -> bool:
+    """Trouble on the road just now: the newest encounter check found trouble, with at most the
+    travelling move since."""
+    from dndllm26.game.road import NOTE_PREFIX
+
+    rows = session.exec(
+        select(Turn.speaker, Turn.content)
+        .where(Turn.campaign_id == campaign_id)
+        .order_by(col(Turn.id).desc())
+        .limit(6)
+    ).all()
+    moves = 0
+    for speaker, content in rows:
+        if speaker == "System" and content.startswith(NOTE_PREFIX):
+            return "Trouble finds" in content and moves <= 1
+        moves += speaker == "Player"
+    return False
+
+
+def _ambush(session: Session, campaign_id: int, encounter: Encounter, rng: RandomSource) -> str:
+    """The foes' Stealth against each hero's passive Perception (2024 rules). Heroes who miss
+    them roll initiative again and keep the lower. Alert heroes can't be caught out."""
+    if not _ambushed(session, campaign_id):
+        return ""
+    from dndllm26.game.skills import skill_bonus
+
+    stealth = rng.randint(1, 20) + 2
+    caught, alert = [], []
+    for item in _combatants(session, encounter.id):
+        character = session.get(Character, item.character_id) if item.character_id else None
+        if item.side != "party" or character is None:
+            continue
+        if "alert" in feats_of(character.resources_json):
+            alert.append(item.name)
+            continue
+        if stealth > 10 + skill_bonus(character, "Perception"):
+            item.initiative = min(item.initiative, hero_initiative(character, rng))
+            session.add(item)
+            caught.append(item.name)
+    if caught:
+        who = ", ".join(caught)
+        return (
+            f"Ambush! The foes' Stealth {stealth} beats {who}'s passive Perception: "
+            f"{who} {'is' if len(caught) == 1 else 'are'} surprised and rolls initiative with "
+            "disadvantage."
+        )
+    return f"The foes try an ambush (Stealth {stealth}), but the party spots them in time."
+
+
+FIGHT_DICE: RandomSource | None = None  # tests swap in fixed dice
 
 
 def foe_initiative(rng: RandomSource, *, surprised: bool) -> int:

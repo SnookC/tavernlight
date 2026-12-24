@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.99.4",
+    title: "Ambush!",
+    items: [
+      "When the encounter roll finds trouble on the road and a fight breaks out, the foes may be lying in wait. Their Stealth roll goes against each hero's passive Perception (10 + Perception). Anyone who doesn't notice them is surprised and rolls initiative with disadvantage. The fight log says who was caught out, or that the party spotted them in time.",
+      "Heroes with the Alert feat can't be caught by an ambush."
+    ]
+  },
+  {
     version: "0.99.3",
     title: "Surprise and hiding, 2024 rules",
     items: [
