@@ -65,6 +65,7 @@ class WorldSnapshot:
     magic_at_work: tuple[str, ...] = ()
     just_cast: tuple[str, ...] = ()
     bastion: str = ""
+    jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
 
 
 @dataclass(frozen=True, slots=True)

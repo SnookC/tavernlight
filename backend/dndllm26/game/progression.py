@@ -890,6 +890,10 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
                 content=f"Quest completed: {quest.title}.",
             )
         )
+    from dndllm26.game.jobs import pay_for
+
+    if paid := pay_for(session, campaign.id or 0, quest.title):
+        session.add(Turn(campaign_id=campaign.id, speaker="System", content=paid))
     award_deeds(session, campaign.id or 0)
 
 

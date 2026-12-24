@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.13.0",
+    title: "Work for hire",
+    items: [
+      "Work, in the Journal: wherever people hire, four jobs are on offer, with new ones every few days. Forty-two of them, from a cellar that drains a barrel a night to a parrot that knows too much.",
+      "Each says who pays, how much, and whether to expect a fight. One is always an errand without any, for a hero in no state for one. Think it's worth more? Ask once; it's a Persuasion check.",
+      "The GM gets the whole job: the place, the foes, matched to your party, and a secret that only comes out if you look for it.",
+      "When the job is done the game pays exactly what was promised, once. The pay grows from about 15 gp at level 1 to thousands.",
+      "Set out and Report back put the way there and back into your next move. Two jobs at a time.",
+      "A plain question or a walk somewhere no longer waits for the rules helper: those moves are about six seconds quicker."
+    ]
+  },
+  {
     version: "1.12.1",
     title: "Kinder people, better ideas",
     items: [

@@ -217,6 +217,8 @@ def test_just_asking_takes_no_roll(engine) -> None:
     assert not _roll(
         engine, "I want to buy a shop of my own! where can I buy one and how much is it?"
     )
+    assert not _roll(engine, "I count my gold, then ask Kael what's the cheapest thing he has")
+    assert not _roll(engine, "I ask the old man about the stones")
     assert not _roll(engine, "who are you?", skill="Insight")
     # Wanting something out of somebody still does.
     assert _roll(engine, "can you give me a better price?")
@@ -247,6 +249,34 @@ def test_a_shop_isnt_a_hundred_gold() -> None:
     assert "5,000 gp" in told and "keep" in told.casefold()
     assert "keep: 50,000" not in price_guide("I buy a rope").casefold()
     assert "10,000 gp" in price_guide("how much for a sailing ship?")
+
+
+@pytest.mark.parametrize(("move", "plain"), [
+    ("I ask Lila what people here like to buy", True),
+    ("Hello! Who are you and what do you sell?", True),
+    ("I walk back to the harbor", True),
+    ("I go home to Thistledown Hall.", True),
+    ("I sneak back to the harbor", False),
+    ("I walk to the bridge and attack the toll keeper", False),
+    ("I ask her to give me a better price, ok?", False),
+    ("I head into the dark tunnel", False),
+    ("I tell him I'm the king", False),
+    ("What do I hear behind the door?", False),
+    ("I look around", False),
+])  # fmt: skip
+def test_what_needs_no_referee(engine, move, plain) -> None:
+    """The model isn't asked about a plain question or a walk, which saves seconds."""
+
+    class Count(Model):
+        asked = 0
+
+        async def chat_structured(self, *args, **more):
+            self.asked += 1
+            return await super().chat_structured(*args, **more)
+
+    model = Count(RollDecisionOutput(requires_roll=False))
+    decision = asyncio.run(decide_roll(model, _context(engine), move))
+    assert model.asked == (0 if plain else 1) and not decision.requires_roll
 
 
 def test_a_skill_brings_its_own_ability() -> None:

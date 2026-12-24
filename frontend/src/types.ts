@@ -139,6 +139,7 @@ export type CampaignDetail = {
   shop?: { name: string; label: string } | null;
   /** The hero's own bastion, or that they could found one; missing before level 5. */
   bastion?: BastionCard | null;
+  jobs?: JobsView;
   rations?: number;
   foraged_today?: boolean;
   table_talk?: TableTalk[];
@@ -546,6 +547,15 @@ export interface Tally {
   gold_found: number;
   /** Coin in the party's packs plus gold tied up at the bastion. */
   fortune?: number;
+}
+
+export interface JobsView {
+  /** Somewhere people hire. */
+  in_town: boolean;
+  /** As many jobs in hand as the hero may have. */
+  full: boolean;
+  offers: { key: string; title: string; who: string; role: string; pitch: string; pay: number; risk: string; haggled: boolean }[];
+  taken: { title: string; who: string; pay: number; spot: string }[];
 }
 
 export interface BastionCard {

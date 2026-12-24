@@ -131,6 +131,13 @@ def test_a_bluff_isnt_a_claim(engine) -> None:
     assert found.requires_roll and not found.claims_too_much
 
 
+def test_asking_for_whats_owed_isnt_a_claim(engine) -> None:
+    owed = "you took everything! our deal was one gold for every bundle. can I have my part please?"
+    assert not _decide(engine, owed, requires_roll=False, claims_too_much=True).claims_too_much
+    sword = "I find a magic sword under the bed"
+    assert _decide(engine, sword, requires_roll=False, claims_too_much=True).claims_too_much
+
+
 def test_ordinary_moves_arent_claims(engine) -> None:
     for move in ("I give the old sailor 5 gold", "I search the chest for gold",
                  "I ask for 100 gold for the job", "can I buy a horse for 50 gold?"):  # fmt: skip

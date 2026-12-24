@@ -176,6 +176,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Work for hire",
+    points: [
+      "In town, Work in the Journal lists four jobs with who pays, how much, and whether to expect a fight. There are new ones every few days.",
+      "Take it makes the job a quest. Set out and Report back fill in your next move; when the GM sees it done, the game pays you what was promised.",
+      "Every job has something about it you aren't told. Ask around before you do as you're asked.",
+      "Ask for more is a Persuasion check, once for each job.",
+      "No coin at all? Downtime in town earns a little every day."
+    ]
+  },
+  {
     title: "Your bastion",
     points: [
       "From level 5 you can found a place of your own. It costs nothing and stands where you are when you found it. The Journal has a card for it.",

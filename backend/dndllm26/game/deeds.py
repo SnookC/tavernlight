@@ -35,6 +35,7 @@ class Stats:
     stories_told: int = 0
     has_bastion: bool = False
     fortune: int = 0
+    jobs_paid: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -99,6 +100,7 @@ DEEDS: tuple[Deed, ...] = (
         "Find 500 gp of coin.",
         lambda s: s.gold_found >= 500,
     ),
+    Deed("honest_work", "Honest Work", "Be paid for 5 jobs.", lambda s: s.jobs_paid >= 5),
     Deed("hearth", "Hearth and Home", "Found a bastion of your own.", lambda s: s.has_bastion),
     Deed("rich", "Well Off", "Have 1,000 gp to your name.", lambda s: s.fortune >= 1_000),
     Deed(
@@ -188,6 +190,11 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         deadly_win=deadly_win,
         has_bastion=read(session, campaign_id) is not None,
         fortune=tally["fortune"],
+        jobs_paid=count(
+            select(func.count())
+            .select_from(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "job_paid")
+        ),
         stories_told=len(
             set(
                 session.exec(

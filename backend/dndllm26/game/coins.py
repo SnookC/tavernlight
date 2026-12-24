@@ -163,6 +163,11 @@ _OWN = re.compile(r"\b(?:out of|from) my\b|\bif\b", re.I)
 A_FORTUNE = 50
 
 
+def says_they_get(action: str) -> bool:
+    """The move has the hero come by something in so many words: "I find a magic sword"."""
+    return "?" not in action and _GETS.search(action) is not None
+
+
 def is_tall_tale(action: str, story: str) -> bool:
     """The player says they come by a fortune that nobody in the story has mentioned."""
     told = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)

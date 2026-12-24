@@ -6,7 +6,7 @@ import logging
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game import style
-from dndllm26.game.coins import is_tall_tale
+from dndllm26.game.coins import is_tall_tale, says_they_get
 from dndllm26.game.checks import recent_failed_checks, record_failed_check
 from dndllm26.game.prompts import build_roll_decision_messages
 from dndllm26.game.schemas import (
@@ -14,6 +14,7 @@ from dndllm26.game.schemas import (
     fallback_roll_decision,
     normalise_roll_decision,
 )
+from dndllm26.game.traders import moves_on
 from dndllm26.game.types import CampaignContext
 from dndllm26.llm.client import ModelService
 
@@ -96,6 +97,10 @@ _SAID_TO_SOMEONE = re.compile(
 )  # fmt: skip
 
 
+_ASKS_ABOUT = re.compile(
+    r"\bask(?:s|ing)? (?:[\w']+ ){0,4}?(?:what|who|where|when|how|why|which|about|"
+    r"(?:if|whether) (?:there|he|she|they|it|anyone|anybody|somebody|someone))\b", re.I,
+)  # fmt: skip
 _KIND_DEED = re.compile(
     r"^(?!.*\b(?:ask|sell|sold|shout)).*\b(?:thank\w*|gives?|gave|returns?|brings? (?:back|the|her|him|them)|"
     r"hands? (?:over|back)|honest|shares?|pays? back|apologi[sz]e|sorry|greets?|smiles?|waves?|bows?)\b",
@@ -108,8 +113,44 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     skill = (decision.skill or "").casefold()
     if _WANTS_SOMETHING.search(action):
         return False
-    asks = action.rstrip().endswith("?") and skill in {"persuasion", "insight", "history", ""}
-    return asks or (skill == "persuasion" and bool(_KIND_DEED.search(action)))
+    asks = (action.rstrip().endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
+        "persuasion",
+        "insight",
+        "history",
+        "",
+    }
+    return bool(asks) or (skill == "persuasion" and bool(_KIND_DEED.search(action)))
+
+
+_RISKY = re.compile(
+    r"\b(?:sneak\w*|hid(?:e|ing)|climb\w*|jump\w*|leap\w*|swim\w*|chas\w*|follow\w*|break\w*|forc\w*|"
+    r"steal\w*|pick\w*|grab\w*|search\w*|look for|listen\w*|watch\w*|inspect\w*|examin\w*|check\w*|"
+    r"disarm\w*|dodg\w*|escap\w*|flee\w*|run\w*|rush\w*|squeez\w*|crawl\w*|crep\w*|creep\w*|slip\w*|"
+    r"past|across|over the|through|dark|trap\w*|cast\w*|spell\w*|ritual|kill\w*|fight\w*|attack\w*|"
+    r"throw\w*|push\w*|pull\w*|open\w*|touch\w*|drink\w*|eat\w*|swear|swore|draw\w*|aim\w*)\b", re.I,
+)  # fmt: skip
+_GREETS = re.compile(
+    r"\b(?:ask|say|tell|greet|hello|hi|hey|good (?:morning|evening|day)|talk|speak|chat)\b", re.I
+)
+LONGEST_PLAIN = 30  # words
+
+
+def plainly_safe(action: str, context: CampaignContext) -> bool:
+    """A move no referee would ask a roll for: a question to somebody, or a walk somewhere. Asking
+    the model about it takes the player seconds to be told what's plain."""
+    if (
+        len(action.split()) > LONGEST_PLAIN
+        or _RISKY.search(action)
+        or _WANTS_SOMETHING.search(action)
+    ):
+        return False
+    guess = fallback_roll_decision(action, context.world.npcs)
+    if guess.requires_roll or guess.encounter_enemies or context.world.trouble:
+        return False
+    if any(one.conditions for one in context.characters):
+        return False
+    question = action.rstrip().endswith("?") or _ASKS_ABOUT.search(action)
+    return bool(question and _GREETS.search(action)) or moves_on(action)
 
 
 async def decide_roll(
@@ -118,6 +159,8 @@ async def decide_roll(
     action: str,
 ) -> RollDecisionOutput:
     fallback = fallback_roll_decision(action, context.world.npcs)
+    if plainly_safe(action, context):
+        return fallback
     system, user = build_roll_decision_messages(context, action)
     try:
         decision = await models.chat_structured(
@@ -134,7 +177,9 @@ async def decide_roll(
         decision = fallback
     normalised = normalise_roll_decision(decision, action=action)
     story = " ".join([context.world.scene_summary, *(turn.content for turn in context.turns[-4:])])
-    claims = normalised.claims_too_much and not _SAID_TO_SOMEONE.search(action)
+    claims = (
+        normalised.claims_too_much and says_they_get(action) and not _SAID_TO_SOMEONE.search(action)
+    )
     if claims or is_tall_tale(action, story):
         normalised = normalised.model_copy(
             update={"claims_too_much": True, "requires_roll": False, "narration": ""}

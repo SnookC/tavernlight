@@ -314,6 +314,10 @@ class DowntimeRequest(BaseModel):
     topic: str = Field(default="", max_length=120)
 
 
+class JobRequest(BaseModel):
+    job: str = Field(max_length=40)
+
+
 class FoundBastionRequest(BaseModel):
     name: str = Field(min_length=3, max_length=60)
     kind: str = Field(max_length=20)
@@ -533,6 +537,7 @@ class CampaignDetailOut(BaseModel):
     in_the_wild: bool = False
     shop: dict[str, str] | None = None
     bastion: dict[str, object] | None = None
+    jobs: dict[str, object] = {}
     rations: int = 0
     foraged_today: bool = False
     table_talk: list[dict[str, str]] = []

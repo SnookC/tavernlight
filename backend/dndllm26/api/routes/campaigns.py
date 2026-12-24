@@ -45,6 +45,7 @@ from dndllm26.api.schemas import (
     BastionRoomRequest,
     DowntimeRequest,
     FoundBastionRequest,
+    JobRequest,
     AskRequest,
     FactsEdit,
     ForgetPerson,
@@ -350,6 +351,24 @@ def downtime(
     from dndllm26.game.downtime import spend_downtime
 
     return spend_downtime(session, campaign_id, payload.activity, payload.days, topic=payload.topic)
+
+
+@router.post("/{campaign_id}/jobs/take")
+def take_job(
+    campaign_id: int, payload: JobRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.jobs import take_job as take
+
+    return take(session, campaign_id, payload.job)
+
+
+@router.post("/{campaign_id}/jobs/haggle")
+def haggle_for_job(
+    campaign_id: int, payload: JobRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.jobs import ask_for_more
+
+    return ask_for_more(session, campaign_id, payload.job)
 
 
 @router.get("/{campaign_id}/bastion")

@@ -81,6 +81,7 @@ import { useDocks } from "../../lib/useDocks";
 import { Dock } from "./Dock";
 import { AdventureDialog } from "./AdventureDialog";
 import { AdventureRow } from "./AdventureRow";
+import { JobsPanel } from "./JobsPanel";
 import { BastionPanel } from "./BastionPanel";
 import type { BastionHandlers } from "./BastionDialog";
 import { MagicDialog, type CastRequest, type Caster } from "./MagicDialog";
@@ -127,6 +128,7 @@ export function PlayScreen({
   onRest,
   onDowntime,
   bastion,
+  jobs,
   market,
   magic,
   onSetPlotPull,
@@ -204,6 +206,7 @@ export function PlayScreen({
   onTurnThePage?: () => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   bastion?: BastionHandlers;
+  jobs?: { take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
@@ -346,6 +349,9 @@ export function PlayScreen({
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+            onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           {bastion && detail.bastion && <BastionPanel card={detail.bastion} handlers={bastion}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}

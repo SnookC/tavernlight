@@ -642,6 +642,15 @@ def _passive_perception(character: CharacterSnapshot) -> int:
     )
 
 
+def _jobs_block(jobs: Sequence[str]) -> str:
+    if not jobs:
+        return ""
+    listed = "\n".join(f"- {job}" for job in jobs)
+    return (
+        f"Jobs the hero has taken (keep their secrets until the hero finds them out):\n{listed}\n"
+    )
+
+
 def _context_block(context: CampaignContext) -> str:
     player_character = protagonist_name(context)
     player_label = player_character or "the selected protagonist"
@@ -693,7 +702,7 @@ Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
 Roads the hero has travelled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
 How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelings, 1500, newest_first=True)) or "no one has strong feelings yet"}
-{_factions_line(context.world.factions)}{f"The hero's own bastion: {context.world.bastion}{chr(10)}" if context.world.bastion else ""}Selected references: {references or "None"}
+{_factions_line(context.world.factions)}{_jobs_block(context.world.jobs)}{f"The hero's own bastion: {context.world.bastion}{chr(10)}" if context.world.bastion else ""}Selected references: {references or "None"}
 
 Player-character identity (authoritative): The human player controls {player_label}.
 In all narration, "you" and "your" mean {player_label}. Never portray {player_label}
