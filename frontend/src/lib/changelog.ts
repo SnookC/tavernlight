@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.1",
+    title: "Looking for work",
+    items: [
+      "The GM knows the job board. Ask anybody for work, or look for whoever wants something done, and they tell you what the board says. Answer \"Yes, I'll do it\" and the job is yours.",
+      "Nobody has to be persuaded to give you their own job, unless you want more money for it.",
+      "A mystery you solved under another name is closed too, and nobody hires you for a ghost that's gone.",
+      "Looking something over is Investigation, not Sleight of Hand."
+    ]
+  },
+  {
     version: "1.25.0",
     title: "Made by hand",
     items: [

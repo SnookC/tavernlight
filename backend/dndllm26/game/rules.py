@@ -7,7 +7,8 @@ import logging
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game import style
 from dndllm26.game.downtime import long_move
-from dndllm26.game.paying import price_paid, short_of_money
+from dndllm26.game.jobs import meant
+from dndllm26.game.paying import _sums, price_paid, short_of_money
 from dndllm26.game.coins import is_tall_tale, says_they_get
 from dndllm26.game.checks import recent_failed_checks, record_failed_check
 from dndllm26.game.prompts import SEARCHES, build_roll_decision_messages
@@ -65,6 +66,15 @@ _TRACKING = re.compile(
 )  # fmt: skip
 
 
+_LOOKS_AT = re.compile(
+    r"\bi (?:\w+ ){0,3}?(?:look (?:closely )?(?:at|over)|inspect|examine|study|check|look (?:him|her|it|them) over)\b", re.I,
+)  # fmt: skip
+_HANDS_ON = re.compile(
+    r"\b(?:pick|steal|lift|palm|slip|unlock|disarm|pocket|swap|switch|cut|climb|jump|balance|force|break|push|pull|"
+    r"tak(?:e|ing)|grab|untie|open)\b", re.I,
+)  # fmt: skip
+
+
 def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
     """The check is for what the player does, not for what went wrong a moment ago: somebody who
     looks for a loose stone isn't sneaking, however noisy the climb was."""
@@ -72,6 +82,13 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     if skill in {"stealth", "athletics", "acrobatics"} and _TRACKING.search(action):
         return {"ability": "Wisdom", "skill": "Survival",
                 "reason": "You follow a trail, one sign at a time."}  # fmt: skip
+    if (
+        skill in {"sleight of hand", "acrobatics", "athletics"}
+        and _LOOKS_AT.search(action)
+        and not _HANDS_ON.search(action)
+    ):
+        return {"ability": "Intelligence", "skill": "Investigation",
+                "reason": "You look it over for what doesn't fit."}  # fmt: skip
     if skill != "stealth" or _QUIETLY.search(action):
         return {}
     if SEARCHES.search(action):
@@ -219,7 +236,13 @@ def _with_the_employer(decision: RollDecisionOutput, action: str, context: Campa
     is nothing to win from them but better pay."""
     if (decision.skill or "").casefold() not in {"persuasion", "insight", ""}:
         return False
-    if _CHEATS.search(action) or (_AGAINST_THEM.search(action) and not _REPORTS.search(action)):
+    if _CHEATS.search(action):
+        return False
+    for _who, _title, line in meant(action, context.world.work_on_offer):
+        named, pay = set(_sums(action)), re.search(r"Pays ([\d,]+) gp", line)
+        if pay and named <= {int(pay[1].replace(",", "")) * 100}:
+            return True  # they want this done, at the pay they named: there's nobody to win over
+    if _AGAINST_THEM.search(action) and not _REPORTS.search(action):
         return False
     employers = [job.partition(": ")[2].partition(",")[0].strip() for job in context.world.jobs]
     return any(

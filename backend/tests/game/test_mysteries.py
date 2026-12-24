@@ -301,3 +301,31 @@ def test_one_ghost_laid_to_rest_closes_both_quests(engine) -> None:
         assert status["Investigate the ghost"] == status["Banish the ghost"] == "complete"
         said = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()
         assert sum("Quest completed" in line and "ghost" in line for line in said) == 2
+
+
+def test_a_riddle_solved_under_another_name_is_solved(engine) -> None:
+    """Cora banished the ghost, and "Investigate the ghost" stayed open for good."""
+    from dndllm26.db.models import Campaign, Turn
+    from dndllm26.game.play import _track_quests
+    from dndllm26.game.types import WorldUpdate
+
+    with Session(engine) as session:
+        cid = _ghost(session)
+        _known(engine, cid)
+        session.add(Quest(campaign_id=cid, title="Banish the ghost", objective="Get rid of it.",
+                          status="active"))  # fmt: skip
+        session.commit()
+        _known(engine, cid)
+        solved = session.exec(select(Quest).where(Quest.title == "Banish the ghost")).one()
+        solved.status = "complete"
+        session.add(solved)
+        session.commit()
+        level = session.get(Campaign, cid)
+        assert level is not None
+        nothing = WorldUpdate(location="Playhouse", objective="", summary="", choices=("Go.",))
+        _track_quests(session, cid, nothing, "The stage is quiet.")
+        session.commit()
+        left = session.exec(select(Quest).where(Quest.title == "Investigate the ghost")).one()
+        assert left.status == "complete" and left.milestone_reward == 0
+        said = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()
+        assert any("Investigate the ghost" in one for one in said)

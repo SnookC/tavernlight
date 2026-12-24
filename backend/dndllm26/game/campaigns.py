@@ -356,6 +356,7 @@ def build_campaign_context(
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
+            work_on_offer=_work_on_offer(session, campaign_id),
             claimed_done=_claimed_done(session, campaign_id),
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
@@ -927,6 +928,12 @@ def _jobs_for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
     from dndllm26.game.jobs import for_the_gm
 
     return for_the_gm(session, campaign_id)
+
+
+def _work_on_offer(session: Session, campaign_id: int) -> tuple[tuple[str, str, str], ...]:
+    from dndllm26.game.jobs import on_offer
+
+    return on_offer(session, campaign_id)
 
 
 def _bastion(session: Session, campaign_id: int) -> dict[str, object] | None:

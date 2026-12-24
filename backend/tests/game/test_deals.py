@@ -90,3 +90,102 @@ def test_only_the_coins_that_went_are_forgiven(engine) -> None:
         gained, lost = without_settled(session, cid, ["note"], ["200 gp", "5 gp", "coins", "rope"])
         assert gained == ["note"] and lost == ["5 gp", "rope"]
         assert without_settled(session, cid, [], ["200 gp"])[1] == ["200 gp"]
+
+
+def _offer(session: Session, cid: int):
+    from dndllm26.game.jobs import on_offer
+
+    return on_offer(session, cid)[0]
+
+
+def test_whoever_has_work_says_what_the_board_says(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session)
+        who, title, _line = _offer(session, cid)
+        for move in (f"I look for {who}. I heard there's work?", "Is there any work here for me?"):
+            context = _say(session, cid, move).context
+            told = build_dm_prompt(context, move, [])[1]
+            assert title in told and "nothing is agreed until the hero says yes" in told
+            _finish(session, cid)
+        context = _say(session, cid, "I look at the sky.").context
+        assert title not in build_dm_prompt(context, "I look at the sky.", [])[1]
+
+
+def _finish(session: Session, cid: int) -> None:
+    from dndllm26.db.models import ActionRequest
+
+    for one in session.exec(select(ActionRequest)).all():
+        one.status = "complete"
+        session.add(one)
+    session.commit()
+
+
+@pytest.mark.parametrize(
+    ("answer", "taken"),
+    [
+        ("Deal! I'll do it.", True),
+        ("250 gold? Yes! But who are you fighting, and why?", True),
+        ("Sure.", True),
+        ("Yes, but not today.", False),
+        ("What does it pay?", False),
+    ],
+)
+def test_yes_is_said_to_whoever_asked(engine, answer: str, taken: bool) -> None:
+    from dndllm26.db.models import Turn
+
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session)
+        who, title, _line = _offer(session, cid)
+        session.add(Turn(campaign_id=cid, speaker="DM", content=f'{who} nods. "Will you do it?"'))
+        session.commit()
+        _say(session, cid, answer)
+        assert [each["title"] for each in open_jobs(session, cid)] == ([title] if taken else [])
+
+
+def test_nobody_needs_persuading_to_give_you_their_job(engine) -> None:
+    from dndllm26.game.rules import _with_the_employer
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session)
+        who, _title, line = _offer(session, cid)
+        pay = line.split("Pays ")[1].split(" gp")[0]
+        check = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion")
+        context = _say(session, cid, "I look around.").context
+        assert _with_the_employer(check, f"I hear you pay {pay} gold, {who}? What is it?", context)
+        assert not _with_the_employer(check, f"Make it 900 gold, {who}, and I'm yours.", context)
+        assert not _with_the_employer(check, f"I threaten {who}.", context)
+
+
+def test_a_job_on_the_board_is_no_second_quest(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session)
+        who, title, _line = _offer(session, cid)
+        ready = _say(session, cid, f"I ask {who} what the trouble is.")
+        update = WorldUpdate(location="Market square", objective="", summary="", choices=("Go.",),
+                             quest_started=f"Help with {title}", quest_objective="Do it.")  # fmt: skip
+        persist_narrative(session, request_id=ready.request_id, world_update=update,
+                          dm_text=f'{who} explains it all. "Will you?"')  # fmt: skip
+        session.commit()
+        titles = session.exec(select(Quest.title).where(Quest.campaign_id == cid)).all()
+        assert f"Help with {title}" not in titles
+
+
+@pytest.mark.parametrize(
+    ("move", "skill"),
+    [
+        (
+            "Before it starts I look at the other man's blade. Is anything wrong with it?",
+            "Investigation",
+        ),
+        ("I examine the lock.", "Investigation"),
+        ("I check his pockets and take the key.", None),
+        ("I pick the lock.", None),
+    ],
+)
+def test_looking_takes_eyes_and_not_fingers(move: str, skill: str | None) -> None:
+    from dndllm26.game.rules import what_was_tried
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    check = RollDecisionOutput(requires_roll=True, ability="Dexterity", skill="Sleight of Hand")
+    assert what_was_tried(check, move).get("skill") == skill

@@ -989,6 +989,32 @@ def _same_riddle(
     ]  # fmt: skip
 
 
+def _is_on_the_board(session: Session, campaign_id: int, title: str, told: str) -> bool:
+    """A job that somebody here has on offer becomes a quest when it is taken, with its own name and
+    pay: "Duel as second" is Garrick Stone's "A Second at Dawn"."""
+    from dndllm26.game.jobs import meant, on_offer
+
+    return any(
+        _words(title) & _words(f"{job} {line}")
+        for _who, job, line in meant(told, on_offer(session, campaign_id))
+    )
+
+
+def _without_solved(
+    session: Session, campaign: Campaign, active: Sequence[Quest], dm_text: str
+) -> list[Quest]:
+    """Close what is still open although its riddle was solved under another name."""
+    over = session.exec(
+        select(Quest.title).where(Quest.campaign_id == campaign.id, Quest.status == "complete")
+    ).all()
+    for title in over:
+        for quest in _same_riddle(session, campaign.id or 0, title, active):
+            quest.milestone_reward = 0
+            finish_quest(session, campaign, quest, dm_text)
+            add_event(session, campaign.id or 0, "quest_completed", {"title": quest.title})
+    return [quest for quest in active if quest.status == "active"]
+
+
 def _track_quests(
     session: Session, campaign_id: int, world_update: WorldUpdate, dm_text: str = ""
 ) -> None:
@@ -999,6 +1025,7 @@ def _track_quests(
     active = session.exec(
         select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
     ).all()
+    active = _without_solved(session, campaign, active, dm_text)
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         met = next((quest.title for quest in active if _met(quest.title, dm_text)), "")
         world_update = replace(world_update, quest_completed=met) if met else world_update
@@ -1063,6 +1090,7 @@ def _track_quests(
         and _quest_cooldown_over(session, campaign_id)
         and len(active) < MAX_ACTIVE_QUESTS
         and not any(_same_quest(quest.title, title) for quest in active)
+        and not _is_on_the_board(session, campaign_id, title, f"{world_update.said} {dm_text}")
     ):
         session.add(
             Quest(

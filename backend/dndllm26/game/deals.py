@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import re
 
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import AppError
+from dndllm26.db.models import Turn
 from dndllm26.game.paying import _sums
 
 _PUTS_IN = re.compile(
@@ -20,6 +21,13 @@ _TAKES = re.compile(
     r"\b(?:take|accept|sign up for|i'm in|i am in|agree to|count me in|i'll do)\b", re.I
 )
 _WORK = re.compile(r"\b(?:job|work|offer|it|task|commission|contract)\b", re.I)
+_YES = re.compile(
+    r"\b(?:deal|i accept|i'll do it|i will do it|i'll take it|i'm in|count me in|you have a deal|i agree|"
+    r"i'll be there|i'm your (?:man|woman|halfling|hero)|it's a deal)\b", re.I,
+)  # fmt: skip
+_PLAIN_YES = re.compile(
+    r"^\W*(?:oh |well )?(?:yes|yeah|yep|aye|sure|okay|ok|gladly|of course|happily)\b", re.I
+)
 _UNSURE = re.compile(
     r"\b(?:if|might|maybe|could|would|should|think(?:ing)? about|don't|not|won't|never|later|tomorrow|ask|"
     r"about|how|whether)\b", re.I,
@@ -94,14 +102,33 @@ def _business(session: Session, campaign_id: int, said: str) -> str:
 
 
 def _job(session: Session, campaign_id: int, said: str) -> str:
-    from dndllm26.game.jobs import jobs_view, take_job
+    from dndllm26.game.jobs import jobs_view, names_in, take_job
 
-    if not _TAKES.search(said) or not _WORK.search(said):
-        return ""
-    for one in jobs_view(session, campaign_id)["offers"]:
-        if _named(said, one["who"], one["title"]):
-            return str(take_job(session, campaign_id, one["key"], in_a_move=True)["note"])
-    return ""
+    offers = jobs_view(session, campaign_id)["offers"]
+    wanted = [one for one in offers if _named(said, one["who"], one["title"])]
+    if not (wanted and _TAKES.search(said) and _WORK.search(said)):
+        plain = bool(_PLAIN_YES.search(said))
+        if not plain and not _YES.search(said):
+            return ""
+        # "Deal, I'll do it": to whoever made the offer in the last scene. A bare "yes" answers a question.
+        told = _last_scene(session, campaign_id)
+        if plain and "?" not in told[-240:]:
+            return ""
+        wanted = [one for one in offers if any(name in told for name in names_in(one["who"]))]
+        if len(wanted) != 1:
+            return ""
+    return str(take_job(session, campaign_id, wanted[0]["key"], in_a_move=True)["note"])
+
+
+def _last_scene(session: Session, campaign_id: int) -> str:
+    return (
+        session.exec(
+            select(Turn.content)
+            .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+            .order_by(col(Turn.id).desc())
+        ).first()
+        or ""
+    )
 
 
 def _paid(session: Session, campaign_id: int, gold: int) -> None:

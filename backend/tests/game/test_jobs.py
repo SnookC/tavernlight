@@ -346,3 +346,12 @@ def test_a_street_is_in_town(engine, place: str, work: bool) -> None:
         cid = _town(session)
         _in(session, cid, place)
         assert jobs_view(session, cid)["in_town"] is work
+
+
+def test_nobody_hires_you_for_a_ghost_that_is_gone(engine) -> None:
+    from dndllm26.game.jobs import _same_trouble
+
+    ghost = {"title": "The Ghost Wants a Part"}
+    assert _same_trouble(ghost, "Banish the ghost")
+    assert not _same_trouble(ghost, "Clear the mill")
+    assert not _same_trouble({"title": "Two Farms and a Ditch"}, "Banish the ghost")

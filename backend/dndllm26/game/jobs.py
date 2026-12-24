@@ -74,6 +74,17 @@ def _offer(
     }  # fmt: skip
 
 
+_TROUBLES = re.compile(
+    r"\b(ghosts?|haunt\w*|dragons?|wyrmlings?|wolves|goblins?|bandits?|rats?|bees)\b", re.I
+)
+
+
+def _same_trouble(offer: dict[str, Any], done: str) -> bool:
+    """ "The Ghost Wants a Part", after "Banish the ghost"."""
+    named = {one.casefold().rstrip("s") for one in _TROUBLES.findall(done)}
+    return bool(named & {one.casefold().rstrip("s") for one in _TROUBLES.findall(offer["title"])})
+
+
 def _board(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     """What's on offer these days: the same until the days are over or a job is taken."""
     from dndllm26.game.clock import current_time
@@ -87,7 +98,17 @@ def _board(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     for job in order:
         offers.append(_offer(job, party, random.Random(f"{campaign_id}:{job.key}"), met))
         met |= {offers[-1]["who"]} if job.key not in had else set()
-    fresh = [one for one in offers if one["key"] not in had]
+    # Nobody looks for help with a ghost that the hero has just laid to rest.
+    from dndllm26.game.play import _same_subject
+
+    over = session.exec(
+        select(Quest.title).where(Quest.campaign_id == campaign_id, Quest.status == "complete")
+    ).all()
+    fresh = [
+        one for one in offers
+        if one["key"] not in had
+        and not any(_same_subject(one["title"], title) or _same_trouble(one, title) for title in over)
+    ]  # fmt: skip
     # A quiet errand is always among them, for a hero in no state to fight.
     quiet = next((one for one in fresh if BY_KEY[one["key"]].risk == 0), None)
     deadly = [one for one in fresh if BY_KEY[one["key"]].risk == 2][1:]  # one of those is plenty
@@ -108,6 +129,50 @@ def open_jobs(session: Session, campaign_id: int) -> list[dict[str, Any]]:
         ).all()
     }
     return [one for one in _events(session, campaign_id, TAKEN) if one["title"] in active]
+
+
+def on_offer(session: Session, campaign_id: int) -> tuple[tuple[str, str, str], ...]:
+    """The board, for the GM: so that Garrick Stone in the story wants what he wants on the board."""
+    from dndllm26.game.progression import settled
+
+    if not settled(session, campaign_id) or len(open_jobs(session, campaign_id)) >= MOST:
+        return ()
+    return tuple(
+        (one["who"], one["title"],
+         f"{one['who']}, {one['role']}, offers a job, \"{one['title']}\": \"{one['pitch']}\" Pays "
+         f"{one['pay']:,} gp when {one['done']}. Where: {one['spot']}.")
+        for one in _board(session, campaign_id)
+    )  # fmt: skip
+
+
+_ABOUT_WORK = re.compile(
+    r"\b(?:work|jobs?|hir(?:e|ing)|employ\w*|earn|errands?|bount(?:y|ies)|notice board|need(?:s)? (?:a hand|help))\b", re.I,
+)  # fmt: skip
+
+
+def names_in(who: str) -> list[str]:
+    """The parts of a name somebody is called by: not "old" or "captain"."""
+    return [one for one in who.split() if one.casefold() not in _NOT_A_NAME and len(one) > 2]
+
+
+def meant(said: str, offers: Sequence[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """The offers whose client is named."""
+    return [
+        one for one in offers
+        if any(re.search(rf"\b{re.escape(name)}\b", said) for name in names_in(one[0]))
+    ]  # fmt: skip
+
+
+def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
+    """For the GM, when the player asks for work or speaks to somebody who offers some."""
+    chosen = meant(action, offers) or (list(offers)[:3] if _ABOUT_WORK.search(action) else [])
+    if not chosen:
+        return ""
+    return (
+        f"Work on offer here, for the hero to take or leave: {' '.join(one[2] for one in chosen)} Keep "
+        "to these people, sums and facts. Whoever offers it is easy to find and glad to explain it, and "
+        "nothing is agreed until the hero says yes."
+    )
 
 
 def jobs_view(session: Session, campaign_id: int) -> dict[str, Any]:

@@ -579,7 +579,7 @@ def scene_ideas(scene: str) -> list[str]:
     """Suggestions drawn from what the narration describes (a passage, a light, a door)."""
     scene = re.sub(r"[\"“][^\"“”]*[\"”]", " ", scene or "")  # what people say isn't what's there
     speaker = _SPEAKS.search(scene)
-    ideas = [f"Ask {speaker.group(1)} for more."] if speaker else []
+    ideas = [f"Talk some more with {speaker.group(1)}."] if speaker else []
     for pattern, template in _SCENE_IDEAS:
         match = pattern.search(scene or "")
         if match:

@@ -253,7 +253,7 @@ def test_an_idea_not_yet_tried_beats_a_bland_one() -> None:
     kept = fresh_choices([again], [old], scene="Gulls wheel overhead.", done=[old])
     assert again not in kept
     assert old not in fresh_choices([old], [old], scene="Gulls wheel overhead.", done=[])
-    assert scene_ideas("Maren leans closer. She waits.")[0] == "Ask Maren for more."
+    assert scene_ideas("Maren leans closer. She waits.")[0] == "Talk some more with Maren."
 
 
 def test_the_place_changes_when_the_story_says_so() -> None:
