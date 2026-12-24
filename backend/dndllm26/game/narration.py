@@ -7,6 +7,7 @@ import logging
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game.prompts import (
     build_identity_retry_messages,
+    needs_rewriting,
     protagonist_identity_violations,
     safe_second_person_narration,
 )
@@ -52,9 +53,10 @@ async def ensure_second_person(
     text: str,
     protagonist: str,
 ) -> str:
-    violations = protagonist_identity_violations(text, protagonist)
-    if not violations:
+    if not protagonist_identity_violations(text, protagonist):
         return text
+    if not needs_rewriting(text, protagonist):  # another trip to the model takes seconds
+        return safe_second_person_narration(text, protagonist)
     system, prompt = build_identity_retry_messages(text, protagonist)
     try:
         retry = await collect_dm_narration(

@@ -29,7 +29,9 @@ NARRATION_SYSTEM = (
 
 TRUE_GM_RULES = (
     " Be an impartial Game Master: the world does not bend for the player. NPCs pursue their own "
-    "goals and may refuse, lie, bargain, or turn hostile. Actions the character could not "
+    "goals and may refuse, lie, bargain, or turn hostile. But most people are decent: they help when "
+    "it costs them little, work is there for whoever asks for it, and somebody who refuses says what "
+    "would change their mind. Never let the same person refuse twice for the same reason. Actions the character could not "
     "possibly achieve simply fail. Information, treasure, and favours are earned, never handed "
     "out. Never soften a consequence: failure costs something, and heroes can die."
     " Play every NPC consistent with how they feel about the hero: grudges and favours are"
@@ -261,7 +263,16 @@ def party_identity_aliases(context: CampaignContext) -> tuple[str, ...]:
     return tuple(aliases)
 
 
+_SPEECH = re.compile(r"(\"[^\"]*\"|“[^”]*”)")
+
+
+def _told(text: str) -> str:
+    """The narration without what people say: in speech, the hero may be called by name."""
+    return _SPEECH.sub(" ", text)
+
+
 def protagonist_identity_violations(text: str, name: str) -> tuple[str, ...]:
+    text = _told(text)
     aliases = (name.strip(), name.split()[0].strip() if name.strip() else "")
     return tuple(
         alias
@@ -350,7 +361,38 @@ def _you_agree(text: str) -> str:
     )
 
 
+def needs_rewriting(text: str, name: str) -> bool:
+    """Whether calling the hero "you" takes more than swapping the name: a "she" or "his" that
+    has to change with it."""
+    first = name.split()[0] if name.strip() else ""
+    return any(
+        first
+        and re.search(rf"\b{re.escape(first)}\b", sentence, re.I)
+        and re.search(r"\b(?:she|he|her|hers|his|him|herself|himself)\b", sentence, re.I)
+        for sentence in re.split(r"(?<=[.!?])\s+", _told(text))
+    )
+
+
 def safe_second_person_narration(text: str, name: str) -> str:
+    """The hero as "you", everywhere but in what people say."""
+    if not _SPEECH.search(text):
+        return _as_you(text, name)
+    pieces = _SPEECH.split(text)
+    for at in range(0, len(pieces), 2):
+        piece = pieces[at]
+        if not protagonist_identity_violations(piece, name):
+            continue
+        lead = piece[: len(piece) - len(piece.lstrip())]
+        tail = piece[len(piece.rstrip()) :]
+        starts = at == 0 or re.search(r"[.!?][\"”]$", pieces[at - 1]) is not None
+        told = _as_you(piece.strip(), name)
+        if not starts or piece.lstrip()[:1].islower():
+            told = told[:1].lower() + told[1:]
+        pieces[at] = f"{lead}{told}{tail}"
+    return trim_dm_text("".join(pieces))
+
+
+def _as_you(text: str, name: str) -> str:
     rewritten = text
     aliases = sorted(
         {name.strip(), name.split()[0].strip() if name.strip() else ""}, key=len, reverse=True
@@ -1135,7 +1177,8 @@ def _record_notes(current: WorldSnapshot | None, adventure: AdventureSnapshot | 
         "present, never with the hero.",
         "changed_hands": "every item or sum of money that really went from one owner to another in "
         'this move, and who has it now: "hero", "someone else" or "gone" (used up, broken). A purchase '
-        "has two: the money, now with someone else, and the goods, now with the hero. Write each with "
+        "has two: the money, now with someone else, and the goods, now with the hero. Things handed to "
+        "the hero to carry, sell or keep safe are with the hero now. Write each with "
         'its amount: "2 healing potions", "15 gold pieces", "silver dagger"; coins nobody counted are '
         '"gold coins". Leave out what was only seen, shown, offered, asked about, or already the '
         'hero\'s. Magic gear by its standard name: "+1 longsword", "cloak of protection". Usually empty.',

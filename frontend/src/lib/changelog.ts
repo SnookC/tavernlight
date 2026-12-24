@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.12.1",
+    title: "Kinder people, better ideas",
+    items: [
+      "People in the story are more like people: most help when it costs them little, there's work for whoever asks, and somebody who says no tells you what would change their mind.",
+      "Honest and kind deeds take no dice roll any more; talking somebody into something still does.",
+      "Downtime is there wherever you're in town among traders, so you can work a few days for coin after you've lost everything. Shops, boutiques, libraries and the like are safe places to sleep.",
+      "People may call your hero by name. The game used to have the whole scene written again when they did, which took seconds and made it worse.",
+      "Handing somebody their share no longer empties your whole purse: when nobody names a sum, a share is half.",
+      "The GM no longer nods or agrees on your behalf, and suggested actions come from what the GM thought of before they come from words in the scene."
+    ]
+  },
+  {
     version: "1.12.0",
     title: "A place of your own",
     items: [

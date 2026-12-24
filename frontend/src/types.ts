@@ -132,6 +132,8 @@ export type CampaignDetail = {
   foes_at_large?: string[];
   factions?: Faction[];
   safe_place?: boolean;
+  /** Somewhere days can be spent: a safe place, or in town among traders. */
+  can_downtime?: boolean;
   in_the_wild?: boolean;
   /** The shop, market, inn or trader the party is with: the Market button shows only then. */
   shop?: { name: string; label: string } | null;

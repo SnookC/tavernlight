@@ -85,7 +85,8 @@ def trim_dm_text(text: str) -> str:
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“])|(?<=[.!?][\"”])\s+(?=[A-Z\"“])")
 _DECIDES = re.compile(
     r"\byou (?:\w+ly |then |finally |now )?(?:decide|choose|resolve|opt|make up your mind|"
-    r"set your mind|settle on|determine) (?:to|on|that)\b", re.I,
+    r"set your mind|settle on|determine) (?:to|on|that)\b|"
+    r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)", re.I,
 )  # fmt: skip
 _SAYS = (
     r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
@@ -114,10 +115,15 @@ def leave_to_player(text: str, action: str) -> str:
         quote = found["before"] or found["quote"] or ""
         return found.group(0) if _spoken_by_player(quote, action) else ""
 
+    def decided(sentence: str) -> bool:
+        found = _DECIDES.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
+        verb = found.group(0).split()[-1].casefold() if found else ""
+        return bool(found) and not re.search(rf"\b{re.escape(verb[:5])}", action, re.I)
+
     kept = []
     for paragraph in text.split("\n"):
         quiet = " ".join(_HERO_SPEAKS.sub(silence, paragraph).split())
-        kept.append(" ".join(one for one in _SENTENCE.split(quiet) if not _DECIDES.search(one)))
+        kept.append(" ".join(one for one in _SENTENCE.split(quiet) if not decided(one)))
     told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
     return told if len(told) >= max(40, len(text) // 4) else text
 
@@ -212,7 +218,9 @@ _SCENE_IDEAS: tuple[tuple[re.Pattern[str], str], ...] = (
         "Press on down the {0} and see where it leads.",
     ),
     (
-        re.compile(r"\b(light|glow|flicker\w*|torchlight|lantern)\b", re.I),
+        re.compile(
+            r"\b(glow|glimmer|light) (?:ahead|beyond|in the distance|further|at the end)\b", re.I
+        ),
         "Creep toward the light to see what's there.",
     ),
     # Small letters only: the Lantern Gate is a place, not a way in.
@@ -242,7 +250,8 @@ _NEEDS_FAILURE = "Change your approach entirely."
 
 def scene_ideas(scene: str) -> list[str]:
     """Suggestions drawn from what the narration describes (a passage, a light, a door)."""
-    speaker = _SPEAKS.search(scene or "")
+    scene = re.sub(r"[\"“][^\"“”]*[\"”]", " ", scene or "")  # what people say isn't what's there
+    speaker = _SPEAKS.search(scene)
     ideas = [f"Ask {speaker.group(1)} for more."] if speaker else []
     for pattern, template in _SCENE_IDEAS:
         match = pattern.search(scene or "")
@@ -267,8 +276,8 @@ def fresh_choices(
     done: list[str] | None = None,
 ) -> list[str]:
     """Drop suggestions that repeat recent suggestions or things the player already did. When
-    too few are left, top up first with ideas from the scene, then with ones offered before that
-    the player hasn't `done`, then with general ones that fit it (asking around only when someone
+    too few are left, top up first with ones offered before that the player hasn't `done`, then with
+    ideas from the scene, then with general ones that fit it (asking around only when someone
     is there)."""
     kept = [
         choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
@@ -288,9 +297,13 @@ def fresh_choices(
         for choice in choices
         if done is not None and not any(is_similar_choice(choice, old) for old in done)
     ]
+    # What the model thought of fits the scene better than an idea cut from a word in it, unless
+    # it's word for word on the buttons already.
+    offered = {old.casefold().strip(" .") for old in recent}
+    again = [choice for choice in open_still if choice.casefold().strip(" .") in offered]
     unused = [
+        *(choice for choice in open_still if choice not in again),
         *fresh,
-        *open_still,
         *(spare for spare in general if not any(is_similar_choice(spare, old) for old in recent)),
     ]
     for spare in [*unused, *spares]:

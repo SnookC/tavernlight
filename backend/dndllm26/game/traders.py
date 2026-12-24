@@ -23,7 +23,7 @@ PLACES: dict[str, str] = {
     "magic": r"(?:magic|curio|curiosity|wizard's|arcane) (?:shop|store|emporium)|"
              r"enchanter(?:'s)?|curios",
     "inn": r"inn|tavern|taproom|alehouse|hostel|lodging house|coaching house|common room",
-    "general": r"shops?|(?:general )?store|storefront|market(?:place)?|bazaar|trading (?:post|house)|"
+    "general": r"shops?|boutiques?|(?:general )?store|storefront|market(?:place)?|bazaar|trading (?:post|house)|"
                r"emporium|mercantile|provisions|provisioner(?:'s)?|outfitter(?:'s)?|coster|"
                r"(?:market |merchant's |trader's )?stalls?|chandler(?:y|'s)?|peddler's (?:cart|wagon)",
 }  # fmt: skip

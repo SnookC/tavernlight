@@ -84,7 +84,8 @@ def _not_asked(context: CampaignContext) -> tuple[str, ...]:
 _WANTS_SOMETHING = re.compile(
     r"\b(?:convinc\w*|persuad\w*|haggl\w*|bargain\w*|discount|cheaper|better|lower|less|deal|let me|"
     r"lie|lies|lying|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|beg|plead|flirt\w*|charm|"
-    r"give me|lend|loan|free|favou?r|join|come with|help|secret|truth|trust|spare|promise)\b", re.I,
+    r"give me|lend|loan|free|favou?r|join|come with|help|secret|truth|trust|spare|promise|offer|"
+    r"together|(?:if|whether) (?:i|we) (?:can|may|could|might)|talk (?:him|her|them|my way))\b", re.I,
 )  # fmt: skip
 
 
@@ -95,10 +96,20 @@ _SAID_TO_SOMEONE = re.compile(
 )  # fmt: skip
 
 
+_KIND_DEED = re.compile(
+    r"^(?!.*\b(?:ask|sell|sold|shout)).*\b(?:thank\w*|gives?|gave|returns?|brings? (?:back|the|her|him|them)|"
+    r"hands? (?:over|back)|honest|shares?|pays? back|apologi[sz]e|sorry|greets?|smiles?|waves?|bows?)\b",
+    re.I | re.S,
+)
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
-    """A plain question to somebody: people answer those, or don't, without any dice."""
-    talk = (decision.skill or "").casefold() in {"persuasion", "insight", "history", ""}
-    return talk and action.rstrip().endswith("?") and not _WANTS_SOMETHING.search(action)
+    """A plain question to somebody, or a kind or honest deed: no dice for those."""
+    skill = (decision.skill or "").casefold()
+    if _WANTS_SOMETHING.search(action):
+        return False
+    asks = action.rstrip().endswith("?") and skill in {"persuasion", "insight", "history", ""}
+    return asks or (skill == "persuasion" and bool(_KIND_DEED.search(action)))
 
 
 async def decide_roll(

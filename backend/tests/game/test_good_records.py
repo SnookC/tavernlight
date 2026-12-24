@@ -124,6 +124,36 @@ def test_every_question_has_its_answer_explained(engine) -> None:
         at = found
 
 
+def test_a_day_of_honest_work_in_the_market(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.db.models import Turn, WorldState
+    from dndllm26.game.campaigns import campaign_detail
+    from dndllm26.game.downtime import spend_downtime
+    from tests.game.test_inventory_tracking import _ready_party
+
+    def scene(place: str, told: str) -> dict:
+        state.current_location = place
+        session.add_all([state, Turn(campaign_id=cid, speaker="DM", content=told)])
+        session.commit()
+        return campaign_detail(session, cid, turn_limit=5)
+
+    with Session(engine) as session:
+        cid = _ready_party(session)
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        shown = scene("Grand Market", "Merchants hawk their wares.")
+        assert shown["can_downtime"] and not shown["safe_place"]
+        assert "earned" in str(spend_downtime(session, cid, "work", 2)["note"])
+        assert not scene("Deep Forest", "You walk into the forest.")["can_downtime"]
+        assert scene("Lila's Boutique", "Lila looks up.")["safe_place"]
+
+
+def test_ideas_come_from_what_is_there_not_from_talk() -> None:
+    from dndllm26.game.text import scene_ideas
+
+    assert scene_ideas('"I keep my goods safe behind that door," she says.') == []
+
+
 # --- The storyteller ------------------------------------------------------------------------------
 
 
@@ -191,6 +221,11 @@ def test_just_asking_takes_no_roll(engine) -> None:
     # Wanting something out of somebody still does.
     assert _roll(engine, "can you give me a better price?")
     assert _roll(engine, "I lie to her: is that your brother in jail?", skill="Deception")
+    assert not _roll(engine, "I bring the money back to Lila and show her I am honest")
+    assert not _roll(engine, "I thank the old man and give him my bread")
+    assert _roll(engine, "I shout FRESH HERBS! and sell as many bundles as I can")
+    assert _roll(engine, "I ask Lila if I can come to her next party")
+    assert _roll(engine, "I offer to work with him, he digs and I sell")
     assert _roll(engine, "I convince the guard to let me in, ok?")
     assert _roll(engine, "what do I hear behind the door?", skill="Perception")
 

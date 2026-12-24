@@ -181,7 +181,7 @@ def spend_downtime(
     from dndllm26.game.clock import sleep_until_morning
     from dndllm26.game.progression import (
         _require_idle,
-        _safe_to_rest,
+        settled,
         playable_campaign,
         rest_party,
     )
@@ -193,7 +193,7 @@ def spend_downtime(
     topic = " ".join(topic.split())[:120]
     if activity == "research" and not topic:
         raise ValidationError("Say what you want to research.")
-    if not _safe_to_rest(session, campaign_id):
+    if not settled(session, campaign_id):
         raise ConflictError(
             "Downtime needs a safe place in a settlement: an inn, a temple, a home, a town."
         )

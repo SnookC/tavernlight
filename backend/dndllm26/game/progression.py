@@ -89,6 +89,20 @@ def _require_idle(session: Session, campaign_id: int) -> None:
 
 SAFE_PLACES = (
     "inn",
+    "boutique",
+    "shop",
+    "store",
+    "bakery",
+    "library",
+    "academy",
+    "monastery",
+    "abbey",
+    "palace",
+    "cottage",
+    "farmhouse",
+    "hostel",
+    "lodge",
+    "barracks",
     "tavern",
     "temple",
     "shrine",
@@ -118,6 +132,15 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
         or at_home(session, campaign_id)
         or working(session, campaign_id, "tiny_hut")
     )
+
+
+def settled(session: Session, campaign_id: int) -> bool:
+    """Somewhere the hero can spend days: a safe place, or anywhere in town with somebody trading."""
+    from dndllm26.game.traders import shop_here
+
+    if _safe_to_rest(session, campaign_id):
+        return True
+    return not in_the_wild(session, campaign_id) and shop_here(session, campaign_id) is not None
 
 
 def sheltered(session: Session, campaign_id: int) -> bool:
@@ -320,7 +343,7 @@ def rest_party(
             "The party only just woke from a long rest. Another one does no good until later "
             "in the day; a short rest is fine."
         )
-    if kind == "long" and not _safe_to_rest(session, campaign_id):
+    if kind == "long" and not downtime and not _safe_to_rest(session, campaign_id):
         roll = roll_formula("1d6", random_source=dice).rolls[0]
         if roll == 1:
             from dndllm26.game.clock import advance_clock

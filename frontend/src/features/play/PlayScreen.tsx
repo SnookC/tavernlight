@@ -1361,7 +1361,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
           <button type="button" disabled={mutationPending !== null || interactionBlocked} onClick={() => setConfirmation({ kind: "long" })}>
             {mutationPending === "rest-long" ? "Resting..." : "Long Rest"}
           </button>
-          {onDowntime && detail.safe_place && <button type="button" disabled={mutationPending !== null || interactionBlocked}
+          {onDowntime && (detail.can_downtime ?? detail.safe_place) && <button type="button" disabled={mutationPending !== null || interactionBlocked}
             onClick={() => setPlanningDowntime(true)}>
             {mutationPending === "downtime" ? "Passing the days..." : "Downtime"}
           </button>}

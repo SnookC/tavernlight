@@ -28,7 +28,7 @@ from dndllm26.game.npc_memory import record_attitudes
 from dndllm26.game.spellcasting import spend_spells
 from dndllm26.game.story_magic import least_on, party_stealth
 from dndllm26.game.harm import apply_harm
-from dndllm26.game.coins import count_coins
+from dndllm26.game.coins import count_coins, settle_payments
 from dndllm26.game.dice import RandomSource
 from dndllm26.game.clock import advance_clock, current_time
 from dndllm26.game.recruits import apply_recruits
@@ -655,6 +655,7 @@ def _apply_inventory(
 ) -> None:
     """Put what the story says the hero gained or lost into their inventory."""
     from dndllm26.game.loot import without_paid_loot
+    from dndllm26.game.market import purse_copper
 
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     world_update = replace(world_update, items_gained=tuple(gained))
@@ -674,7 +675,13 @@ def _apply_inventory(
             said=world_update.said,
             recount=not _just_counted(session, campaign_id),
         )
-        world_update = replace(world_update, items_gained=tuple(gained))
+        lost, paid = settle_payments(
+            world_update.items_lost, dm_text, world_update.said, purse_copper(hero)
+        )
+        world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
+        if paid:
+            line = f"You hand over {paid}."
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
         if counted:
             add_event(session, campaign_id, COINS_COUNTED, {"gold": counted})
             line = f"You count the coins: {counted}."

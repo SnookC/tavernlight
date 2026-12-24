@@ -632,6 +632,12 @@ def _table_talk(session: Session, campaign_id: int) -> list[dict[str, str]]:
     return table_talk(session, campaign_id)
 
 
+def _settled(session: Session, campaign_id: int) -> bool:
+    from dndllm26.game.progression import settled
+
+    return settled(session, campaign_id)
+
+
 def _safe_place(session: Session, campaign_id: int) -> bool:
     from dndllm26.game.progression import _safe_to_rest
 
@@ -689,6 +695,7 @@ def campaign_detail(
         "foes_at_large": foes_at_large(session, campaign_id),
         "factions": faction_journal(session, campaign_id),
         "safe_place": _safe_place(session, campaign_id),
+        "can_downtime": _settled(session, campaign_id),
         **_food(session, campaign_id),
         "shop": _shop(session, campaign_id),
         "bastion": _bastion(session, campaign_id),

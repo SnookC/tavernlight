@@ -110,6 +110,40 @@ def count_coins(
     return kept, counted
 
 
+_ALL_OF_IT = re.compile(
+    r"\b(?:all (?:of )?(?:my|the|it|your|her|his)|everything|every (?:last )?(?:coin|copper)|"
+    r"(?:my|your|the) (?:whole |entire )?purse|whatever (?:i|you) have)\b", re.I,
+)  # fmt: skip
+_TAKEN = re.compile(
+    r"\b(?:rob(?:s|bed)?|steals?|stole|stolen|snatch\w*|strips?|empties|emptied|lifts?|makes? off with|"
+    r"confiscat\w*|pickpocket\w*)\b", re.I,
+)  # fmt: skip
+_A_SHARE = re.compile(r"\b(?:half|share|split|cut|part|some|a few)\b", re.I)
+
+
+def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tuple[list[str], str]:
+    """What the hero paid, when nobody said how much. A model that only reads "you hand him the
+    coins" empties the whole purse (`purse`, in copper); then a share is half of it, and otherwise
+    nothing goes until somebody names a sum. Returns the losses and what the player is told."""
+    stated = _numbers_in(f"{text} {said}")
+    told = f"{said} {text}"
+    kept: list[str] = []
+    paid = ""
+    for item in lost:
+        coin = _coin(item)
+        if coin is None or coin[1] is None or coin[1] in stated:
+            kept.append(item)
+        elif coin[1] * COIN_VALUES[coin[0]] * 10 < purse * 9:
+            kept.append(item)  # part of the purse: somebody had a price in mind
+        elif _TAKEN.search(text) or (_ALL_OF_IT.search(told) and not _A_SHARE.search(said)):
+            kept.append(item)
+        elif _A_SHARE.search(told) and coin[1] >= 2:
+            half = f"{coin[1] // 2} {coin[0]}"
+            kept.append(half)
+            paid = f"{paid}, {half}" if paid else half
+    return kept, paid
+
+
 def without_coins(gained: Sequence[str], text: str) -> list[str]:
     """What's left of the finds after a tall tale: no money, and only things the story shows."""
     words = set(re.findall(r"[a-z]{3,}", text.casefold()))

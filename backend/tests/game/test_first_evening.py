@@ -185,6 +185,33 @@ def test_or_speak_for_them() -> None:
     assert leave_to_player(said, 'I say "Hand it over"') == said
 
 
+def test_nor_agree_for_them() -> None:
+    said = (
+        'Lila folds her arms. "Five gold pieces for a room and dinner," she says. You nod, relieved to '
+        "have a place to rest. A stair creaks somewhere above."
+    )  # fmt: skip
+    assert "You nod" not in leave_to_player(said, "can I sleep here tonight?")
+    assert "You nod" in leave_to_player(said, "I nod and follow her")
+    assert "you agree" in leave_to_player('"So you agree," she says. She smiles at the coin.', "hm")
+
+
+def test_people_may_call_the_hero_by_name() -> None:
+    from dndllm26.game.prompts import (
+        needs_rewriting, protagonist_identity_violations, safe_second_person_narration,
+    )  # fmt: skip
+
+    name = "Cora Thistledown"
+    said = 'Lila looks up. "What happened to you, Cora?" she asks. "Cora Thistledown, robbed!"'
+    assert protagonist_identity_violations(said, name) == ()
+    assert safe_second_person_narration(said, name) == said
+    mixed = 'Lila waves at Cora. "Come in, Cora!" she calls. Cora steps over the sill.'
+    assert safe_second_person_narration(mixed, name) == (
+        'Lila waves at you. "Come in, Cora!" she calls. You step over the sill.'
+    )
+    assert needs_rewriting("Cora wipes the mud off her boots.", name)
+    assert not needs_rewriting('Cora stops. "She owes me," he growls.', name)
+
+
 def test_a_scene_isnt_whittled_away() -> None:
     said = "You decide to wait."
     assert leave_to_player(said, "I wait") == said
@@ -193,12 +220,13 @@ def test_a_scene_isnt_whittled_away() -> None:
 def test_an_idea_not_yet_tried_beats_a_bland_one() -> None:
     from dndllm26.game.text import fresh_choices, scene_ideas
 
-    old = "Ask the harbor master about the next ship."
-    kept = fresh_choices([old, "Buy a barrel of salted fish."], [old], scene="Gulls wheel overhead.",
+    old, again = "Ask the harbor master about ships.", "Ask the harbor master about the next ship."
+    kept = fresh_choices([again, "Buy a barrel of salted fish."], [old], scene="Gulls wheel overhead.",
                          done=["I look at the ships"])  # fmt: skip
-    assert kept == ["Buy a barrel of salted fish.", old]
-    kept = fresh_choices([old], [old], scene="Gulls wheel overhead.", done=[old])
-    assert old not in kept
+    assert kept == ["Buy a barrel of salted fish.", again]
+    kept = fresh_choices([again], [old], scene="Gulls wheel overhead.", done=[old])
+    assert again not in kept
+    assert old not in fresh_choices([old], [old], scene="Gulls wheel overhead.", done=[])
     assert scene_ideas("Maren leans closer. She waits.")[0] == "Ask Maren for more."
 
 
@@ -232,6 +260,22 @@ def test_a_number_the_story_gave_stands_within_reason() -> None:
     wild = "The chest holds 1,000,000 gold pieces!"
     counted, said = count_coins(["1000000 gold pieces"], wild, 1, Show(3))
     assert counted == ["120 gp"] and said == "120 gp"
+
+
+@pytest.mark.parametrize(("lost", "told", "said", "left"), [
+    ("16 gp", "You hand him the coins, and he counts them.", "I give him his share", (["8 gp"], "8 gp")),
+    ("16 gp", "He counts the coins and nods.", "I pay him", ([], "")),
+    ("5 gold pieces", "She pockets the coins.", "I give her 5 gold", (["5 gold pieces"], "")),
+    ("5 gold pieces", "That will be five gold pieces, and you pay.", "ok", (["5 gold pieces"], "")),
+    ("16 gp", "He snatches your purse and runs.", "hey!", (["16 gp"], "")),
+    ("16 gp", "The beggar weeps.", "I give him all my gold", (["16 gp"], "")),
+    ("silver ring", "She takes the ring.", "here", (["silver ring"], "")),
+])  # fmt: skip
+def test_nobody_empties_the_purse_by_accident(lost, told, said, left) -> None:
+    from dndllm26.game.coins import settle_payments
+
+    assert settle_payments([lost], told, said, 1600 if lost == "16 gp" else 500) == left
+    assert settle_payments([lost], told, said, 100_000) == ([lost], "")  # a price, not the purse
 
 
 def test_richer_foes_carry_richer_purses() -> None:

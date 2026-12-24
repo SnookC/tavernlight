@@ -529,6 +529,7 @@ class CampaignDetailOut(BaseModel):
     foes_at_large: list[str] = []
     factions: list[dict[str, Any]] = []
     safe_place: bool = False
+    can_downtime: bool = False
     in_the_wild: bool = False
     shop: dict[str, str] | None = None
     bastion: dict[str, object] | None = None
