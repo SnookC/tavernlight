@@ -81,3 +81,24 @@ def test_foes_who_win_initiative_take_their_whole_turn(engine, monkeypatch) -> N
         events: list[str] = []
         start_encounter(session, campaign_id, ["mage"], ["Iarno"], events, picked=True)
         assert any("fireball" in e for e in events), events
+
+
+@pytest.mark.parametrize(
+    ("said", "model", "key", "name"),
+    [
+        ("I attack the goblin", "bandit", "goblin", "Goblin"),
+        ("I attack the ogre", "bandit", "ogre", "Ogre"),
+        ("I attack the dire wolf", "wolf", "dire_wolf", "Dire Wolf"),
+        ("I attack the bandit captain", "bandit", "bandit_captain", "Bandit Captain"),
+        ("I attack the mage", "bandit", "mage", "Mage"),
+        ("I attack the guard", "veteran", "veteran", "Guard"),  # a tougher guard: the GM's call
+        ("I attack the wolf", "dire_wolf", "wolf", "Wolf"),
+    ],
+)
+def test_the_foe_you_name_is_the_foe_you_fight(said, model, key, name) -> None:
+    from dndllm26.game.combat import assess_combat
+
+    found = assess_combat(said, model_enemy_keys=(model,))
+    assert found.enemy_keys == (key,) and found.display_names == (name,)
+    alone = assess_combat(said)
+    assert alone.display_names == (name,)

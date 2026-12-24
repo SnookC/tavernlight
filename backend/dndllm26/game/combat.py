@@ -327,11 +327,18 @@ def _mentioned_npc(text: str, known_npcs: Sequence[str]) -> str:
     return matches[0] if len(matches) == 1 else ""
 
 
+PLAIN_FOLK = frozenset({"guard", "thug", "bandit", "cultist", "mage", "knight", "gladiator"})
+
+
 def _explicit_target(text: str) -> tuple[str, bool]:
     match = _TARGET_ROLE_RE.search(text)
+    named = _monster_target(text)
     if not match:
-        return _monster_target(text)
-    return match.group(1).capitalize(), bool(match.group(2))
+        return named
+    role = match.group(1)
+    if role.casefold() in named[0].casefold() and len(named[0]) > len(role):
+        return named  # "the dire wolf", "the bandit captain": the whole name, not just "wolf"
+    return role.capitalize(), bool(match.group(2))
 
 
 def _monster_target(text: str) -> tuple[str, bool]:
@@ -403,8 +410,12 @@ def assess_combat(
         )
 
     named_monster = _monster_target(trigger_text)[0]
-    if named_monster and len(valid_model_keys) == 1 and not _TARGET_ROLE_RE.search(trigger_text):
-        valid_model_keys = (_enemy_template(named_monster),)
+    if named_monster and len(valid_model_keys) == 1:
+        # The foe the player names is the foe they fight. For ordinary people the referee may
+        # know better (this guard is a veteran), unless it only shrugged and said "bandit".
+        sure = _enemy_template(named_monster)
+        if sure not in PLAIN_FOLK or valid_model_keys[0] == "bandit":
+            valid_model_keys = (sure,)
     if valid_model_keys:
         names = cleaned_model_names[: len(valid_model_keys)]
         if target and len(valid_model_keys) == 1:

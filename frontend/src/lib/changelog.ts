@@ -12,6 +12,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Venom is real: a giant spider's bite now burns for 2d8 more, half on a Constitution save. Before, it only gave you a penalty. Dwarves shrug off half of it.",
       "Wolves, dire wolves and big cats drag you to the ground unless you make a Strength save.",
       "A dragon is a dragon. A foe too strong for you used to be swapped, without a word, for a bandit's stats, so a \"dragon\" could have 11 hit points. Now if you pick a fight with something, you get exactly that, with a warning when it's far beyond you. If the Game Master springs a foe that's too strong, you meet a lesser one of its kind and the story says so.",
+      "Fixed: the foe you name is now always the foe you fight. \"I attack the goblin\" could start a fight with a bandit called Goblin, and a dire wolf became an ordinary wolf.",
       "Foes who beat your initiative now take their whole turn, as in the book. They used to get one plain attack.",
       "I checked all the older monsters against the book. Dragons hit and breathe much harder, veterans and thugs get their extra attacks, and mages throw a full fireball. Ogres and young dragons lost a Legendary Resistance they never should have had.",
       "A solo tip: study a foe before you commit, and know when to run."
