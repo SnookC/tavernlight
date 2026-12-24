@@ -134,23 +134,43 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
     )
 
 
+# Whatever it was once: "a ruined temple" isn't a place to lay your head. Inns have odd names, so
+# "The Dead Rat" is fine.
+_NOBODY_THERE = re.compile(
+    r"\b(?:ruin(?:s|ed)?|abandoned|deserted|sunken|collapsed|forsaken|(?:dead|lost|cursed) "
+    r"(?:city|town|village|temple|house|keep|castle))\b", re.I,
+)  # fmt: skip
+_IN_TOWN = re.compile(
+    r"\b(?:streets?|lane|avenue|alley|square|plaza|promenade|boulevard|quays?|docks?|dockside|harbou?r|wharf|"
+    r"playhouse|theat(?:er|re)|district|quarter|suburb|office|workshop|courthouse|bathhouse|bank)\b", re.I,
+)  # fmt: skip
+
+
 def settled(session: Session, campaign_id: int) -> bool:
-    """Somewhere the hero can spend days: a safe place, or anywhere in town with somebody trading."""
+    """Somewhere the hero can spend days: a safe place, a street in town, or anywhere there with
+    somebody trading."""
+    from dndllm26.db.models import WorldState
     from dndllm26.game.traders import shop_here
 
     if _safe_to_rest(session, campaign_id):
         return True
-    return not in_the_wild(session, campaign_id) and shop_here(session, campaign_id) is not None
+    if in_the_wild(session, campaign_id):
+        return False
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    place = state.current_location if state else ""
+    if _IN_TOWN.search(place) and not _NOBODY_THERE.search(place):
+        return True
+    return shop_here(session, campaign_id) is not None
 
 
 def sheltered(session: Session, campaign_id: int) -> bool:
     """Somewhere civilised: a safe place by its name, or with a room taken for the night."""
-    import re
-
     from dndllm26.db.models import WorldState
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     place = (state.current_location if state else "").casefold()
+    if _NOBODY_THERE.search(place):
+        return False
     if any(re.search(rf"\b{word}s?\b", place) for word in SAFE_PLACES):
         return True
     from dndllm26.game.market import room_tonight

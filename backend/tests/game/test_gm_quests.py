@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 
+import pytest
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Campaign, CampaignOpening, Character, Quest, Turn
@@ -24,7 +25,9 @@ def _ready(session: Session) -> int:
     return campaign_id
 
 
-def _turn(session: Session, campaign_id: int, key: str, **changes: str) -> None:
+def _turn(
+    session: Session, campaign_id: int, key: str, told: str = "Story.", **changes: str
+) -> None:
     action = prepare_action(
         session,
         campaign_id=campaign_id,
@@ -36,7 +39,7 @@ def _turn(session: Session, campaign_id: int, key: str, **changes: str) -> None:
     update = WorldUpdate(
         location="Road", objective="Go on", summary="Things happen.", choices=("Go on.",), **changes
     )
-    persist_narrative(session, request_id=action.request_id, dm_text="Story.", world_update=update)
+    persist_narrative(session, request_id=action.request_id, dm_text=told, world_update=update)
     session.commit()
 
 
@@ -255,3 +258,31 @@ def test_real_values_survive_the_filler_check() -> None:
 def test_an_objective_that_repeats_the_title_keeps_the_quest() -> None:
     result = _echo(quest_started="Rescue Sildar", quest_objective="Rescue Sildar")
     assert result.quest_started == "Rescue Sildar"
+
+
+@pytest.mark.parametrize(("first", "second", "same"), [
+    ("Investigate the ghost", "Banish the ghost", True),
+    ("Find the missing miners", "Rescue the miners", True),
+    ("Find the bell", "Find the bell-ringer's daughter", False),
+    ("Investigate the ghost", "Investigate the mill", False),
+    ("Solve the mystery", "Solve the riddle", False),
+    ("Help", "Help", False),
+])  # fmt: skip
+def test_two_quests_about_one_thing_are_one(first: str, second: str, same: bool) -> None:
+    from dndllm26.game.play import _same_subject
+
+    assert _same_subject(first, second) is same
+
+
+def test_a_second_quest_about_the_ghost_updates_the_first(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _turn(session, cid, "g-1", quest_started="Investigate the ghost", quest_objective="Look.")
+        for number in range(3):
+            _turn(session, cid, f"g-w{number}")
+        _turn(session, cid, "g-2", quest_started="Banish the ghost",
+              quest_objective="Get rid of it for 160 gp.")  # fmt: skip
+        titles = [title for title, _status in _quests(session, cid)]
+        assert titles == ["Answer the opening call", "Investigate the ghost"]
+        ghost = session.exec(select(Quest).where(Quest.title == "Investigate the ghost")).one()
+        assert ghost.objective == "Get rid of it for 160 gp."

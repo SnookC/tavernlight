@@ -46,10 +46,33 @@ def price_paid(action: str, context: CampaignContext) -> int:
     price = max((one for one in named if one >= min(asked)), default=0) if named else asked[-1]
     if named and price not in asked:
         return 0
+    return price if price <= _held(context) else 0
+
+
+def _held(context: CampaignContext) -> int:
+    """The hero's purse, in copper."""
     hero = next((one for one in context.characters if one.role == "protagonist"), None)
     purse = [parse_entry(item) for item in hero.inventory] if hero else []
-    held = sum(one[1] * COIN_VALUES[one[0]] for one in purse if one and one[0] in COIN_VALUES)
-    return price if price <= held else 0
+    return sum(one[1] * COIN_VALUES[one[0]] for one in purse if one and one[0] in COIN_VALUES)
+
+
+def short_of_money(action: str, context: CampaignContext) -> str:
+    """For the GM, when the player pays with money they don't have."""
+    if "?" in action or not re.search(
+        r"\bi (?:\w+ )?(?:pay|give|hand|count out|buy)\b", action, re.I
+    ):
+        return ""
+    if re.search(r"\b(?:if|will|promise|later|owe)\b", action, re.I):
+        return ""
+    held, sums = _held(context), _sums(action)
+    if not sums or max(sums) <= held:
+        return ""
+    gold = f"{held // 100:,} gp" if held >= 100 else "less than one gold piece"
+    return (
+        f"The hero doesn't have that much: the whole purse holds {gold}. It comes out while they are "
+        "counting, nothing is bought and no coin changes hands, and whoever wanted the money says what "
+        "they think of that."
+    )
 
 
 SOLD_LINE = (

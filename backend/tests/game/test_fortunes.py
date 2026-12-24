@@ -13,6 +13,7 @@ from dndllm26.game.campaigns import build_campaign_context, campaign_detail
 from dndllm26.game.clock import sleep_until_morning
 from dndllm26.game.fortunes import (
     LADDER,
+    about_the_rich,
     climb,
     fortune,
     ladder_view,
@@ -101,6 +102,14 @@ def test_asked_who_is_rich_the_gm_knows(engine) -> None:
         asked = build_dm_prompt(world, "Who's the richest person in town?", [])[1]
         assert told in asked
         assert told not in build_dm_prompt(world, "I look at the fountain.", [])[1]
+
+
+def test_the_gm_knows_the_people_on_the_list() -> None:
+    told = about_the_rich("I find Dobbin Marsh and ask for his best trick.")
+    assert "delighted for anyone who gets on" in told and "worth 250 gp" in told
+    assert "salt merchant" in about_the_rich("What does Ashlock pay for salt?")
+    assert about_the_rich("I open the nine doors for the captain and the king.") == ""
+    assert "nobody has ever seen" in about_the_rich("Who is the Banker of Nine Doors?")
 
 
 def test_the_richest_in_history(engine) -> None:

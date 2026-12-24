@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from sqlmodel import Session, col, select
@@ -262,6 +263,33 @@ def pay_for(session: Session, campaign_id: int, title: str, told: str = "") -> s
     return _pay(session, campaign_id, job)
 
 
+def after_advances(
+    session: Session, campaign_id: int, gained: Sequence[str], told: str, *, done: bool
+) -> list[str]:
+    """The story pays for a job before it's done: then that was the pay, and whoever hands over the
+    same sum at the end is telling it again. Returns the finds that count. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.coins import _coin
+    from dndllm26.game.inventory import COIN_VALUES
+
+    def worth(item: str) -> int:
+        coin = _coin(item)
+        return (coin[1] or 0) * COIN_VALUES[coin[0]] if coin else 0
+
+    kept = list(gained)
+    paid = {one["title"] for one in _events(session, campaign_id, PAID)}
+    for job in open_jobs(session, campaign_id):
+        same = next((one for one in kept if worth(one) == job["pay"] * COIN_VALUES["gp"]), None)
+        if same is None:
+            continue
+        if job["title"] in paid:
+            kept.remove(same)
+        elif not done and _here(job["who"], told):
+            add_event(session, campaign_id, PAID, {"title": job["title"], "pay": job["pay"]})
+            return kept
+    return kept
+
+
 def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.coins import _coin
@@ -305,9 +333,9 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
         foes = f" Foes there, exactly these: {one['foes']}." if one["foes"] else ""
         lines.append(
             f"{one['title']}: {one['who']}, {one['role']}, pays {one['pay']} gp when {one['done']}. "
-            f"Where: {one['spot']}.{foes} The secret behind it, the "
-            f"only one (invent no other): {one['twist']} When it's done, {one['who']} "
-            f"pays exactly {one['pay']} gp."
+            f"Where: {one['spot']}.{foes} The secret behind it, the only one (invent no other), "
+            f"which nobody tells at the start and the hero has to find out: {one['twist']} "
+            f"{one['who']} pays exactly {one['pay']} gp when it's done, and nothing before."
         )
     for one in owed(session, campaign_id):
         lines.append(

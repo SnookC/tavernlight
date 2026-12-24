@@ -143,7 +143,7 @@ BY_KEY = {one.key: one for one in HOLDINGS}
 _PLACE = (
     r"(?:stall|stand|shop|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|mine|"
     r"barge|boat|ferry|ship|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
-    r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop|business)"
+    r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop)"
 )
 BUSINESS = re.compile(
     rf"\b(?:business(?:es)?|invest(?:ment)?|for sale)\b|\b(?:buy|own|purchase|run|take over)\b[^.!?]{{0,40}}"
@@ -185,6 +185,27 @@ def _from(event: dict[str, Any]) -> Holding | None:
                    "who minds it for the hero", "", trouble, twist, event["title"], False)  # fmt: skip
 
 
+def _name_of(action: str, told: str) -> str:
+    """What to call a place bought in the story: "Marlon's Spice Stall"."""
+    named = [found["name"] for found in _A_PLACE.finditer(action)]
+    noun = max(named, key=len)
+    # "his stall": the story may have a fuller name for the same thing
+    kind = noun.split()[-1].casefold()
+    fuller = [
+        found["name"] for text in (action, told) for found in _A_PLACE.finditer(text)
+        if found["name"].casefold().endswith(kind) and re.search(r"['’]s ", found["name"])
+    ]  # fmt: skip
+    name = fuller[0] if fuller else noun
+    if not re.search(r"['’]s ", name):
+        owner = re.search(
+            r"\b(?:pay|give|hand|tell|from|to|with|buy) (?P<who>[A-Z][a-z]+)\b", action
+        )
+        if owner:
+            name = f"{owner['who']}'s {name}"
+    title = " ".join(word[:1].upper() + word[1:] for word in name.replace("’", "'").split())
+    return title if "'" in title else f"The {title}"
+
+
 def bought_in_story(
     session: Session, campaign_id: int, action: str, told: str, lost: Sequence[str]
 ) -> str:
@@ -194,19 +215,19 @@ def bought_in_story(
     from dndllm26.game.coins import _coin
     from dndllm26.game.inventory import COIN_VALUES
     from dndllm26.game.jobs import MEN, WOMEN
+    from dndllm26.game.market import purse_copper
 
+    hero = _hero(session, campaign_id)
     coins = [coin for item in lost if (coin := _coin(item)) and coin[1]]
     paid = sum(int(amount or 0) * COIN_VALUES[name] for name, amount in coins) // 100
     place = _A_PLACE.search(action) or _A_PLACE.search(told)
+    if hero is None or paid * 100 > purse_copper(hero):
+        return ""  # nobody sells for money that isn't there
     if paid < 20 or place is None or not (_BUYING.search(action) and _YOURS.search(told)):
         return ""
     if not re.search(rf"\b{_PLACE}\b", action, re.I):
         return ""
-    names = [found["name"] for text in (action, told) for found in _A_PLACE.finditer(text)]
-    name = max(names, key=lambda one: ("'" in one or "’" in one, len(one)))
-    title = " ".join(word[:1].upper() + word[1:] for word in name.replace("’", "'").split())
-    if "'" not in title:
-        title = f"The {title}"
+    title = _name_of(action, told)
     key = _event_key(title)
     if any(one.key == key for one, _bad in owned(session, campaign_id)):
         return ""
@@ -504,6 +525,29 @@ def good_day(session: Session, campaign_id: int, place: str) -> str:
     )
 
 
+_TAKINGS = re.compile(
+    r"\b(?:takings?|earned|earnings?|earns?|profits?|proceeds|revenue|till|cash ?box|day's (?:money|sales|coin)|"
+    r"(?:sales|ledger)\b[^.!?]{0,60}\b(?:gold|silver|coins?))\b", re.I,
+)  # fmt: skip
+
+
+def without_takings(
+    session: Session, campaign_id: int, gained: Sequence[str], told: str, place: str
+) -> list[str]:
+    """What the hero's own business earns is paid at the week's end, so a scene that counts the
+    till doesn't pay it too."""
+    from dndllm26.game.coins import _coin
+
+    if not _TAKINGS.search(told) or not any(_coin(item) for item in gained):
+        return list(gained)
+    about = f"{place} {told}".casefold().replace("’", "'")
+    mine = [one.title.casefold().removeprefix("the ") for one, _bad in owned(session, campaign_id)]
+    if not mine or not (any(title in about for title in mine) or re.search(
+        rf"\byour (?:\w+ )?{_PLACE}\b", told, re.I)):  # fmt: skip
+        return list(gained)
+    return [item for item in gained if _coin(item) is None]
+
+
 def _shares(session: Session, campaign_id: int, total: int) -> int:
     """What's left when whoever bought a tenth of everything has had theirs."""
     tenths = len(_events(session, campaign_id, "tenth_sold"))
@@ -533,4 +577,9 @@ def for_the_gm(session: Session, campaign_id: int) -> str:
     names = "; ".join(f"{one.title} (run by {one.who}, {one.role})" for one, _bad in mine[:5])
     more = f" and {len(mine) - 5} smaller ones" if len(mine) > 5 else ""
     bad = [f"At {one.title} {one.trouble}." for one, trouble in mine if trouble]
-    return " ".join([f"The hero owns businesses: {names}{more}.", *bad[:2]])
+    weekly = sum(one.price // WEEKLY for one, trouble in mine if not trouble)
+    pay_day = (
+        f"Their takings, about {weekly:,} gp a week, reach the purse by themselves at the week's end: "
+        "a scene may say what a day brings in (a seventh of that), but nobody hands it over."
+    )
+    return " ".join([f"The hero owns businesses: {names}{more}. {pay_day}", *bad[:2]])

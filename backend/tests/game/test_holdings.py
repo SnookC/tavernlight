@@ -17,6 +17,7 @@ from dndllm26.game.holdings import (
     BY_KEY,
     HOLDINGS,
     WEEK,
+    _name_of,
     bought_in_story,
     buy,
     good_day,
@@ -27,6 +28,7 @@ from dndllm26.game.holdings import (
     take_over,
     week_passes,
     without_buildings,
+    without_takings,
 )
 from dndllm26.game.jobs import open_jobs
 from dndllm26.game.market import purse_copper
@@ -151,17 +153,28 @@ def test_a_stall_bought_in_the_story_is_a_business(engine) -> None:
     with Session(engine) as session:
         cid, hero = _rich(session, "420 gp")
         line = bought_in_story(session, cid, pay, told, ["200 gp"])
-        assert "The Spice Stall is yours" in line and "10 gp a week" in line
+        assert "Marlon's Spice Stall is yours" in line and "10 gp a week" in line
         assert owned(session, cid)[0][0].price == 200
         assert bought_in_story(session, cid, pay, told, ["200 gp"]) == ""  # not twice
         assert week_passes(session, cid, 1, 7, Dice(10)) == [
-            "The week's takings from The Spice Stall: 10 gp."]  # fmt: skip
+            "The week's takings from Marlon's Spice Stall: 10 gp."]  # fmt: skip
         week_passes(session, cid, 7, 14, Dice(1))
-        mend(session, cid, "own:the-spice-stall", in_person=True)
-        assert open_jobs(session, cid)[0]["title"] == "Trouble at The Spice Stall"
+        mend(session, cid, "own:marlon-s-spice-stall", in_person=True)
+        assert open_jobs(session, cid)[0]["title"] == "Trouble at Marlon's Spice Stall"
+
+
+def test_a_bought_place_has_a_proper_name() -> None:
+    told = "Your new business venture is off to a promising start. The stall is now yours."
+    assert _name_of("I pay Bertrand 200 gold for his stall. Deal!", told) == "Bertrand's Stall"
+    assert _name_of("I buy the old mill for 90 gp", "It's yours.") == "The Old Mill"
+    assert (
+        _name_of("Deal! I buy the stall.", "Marlon's spice stall is yours.")
+        == "Marlon's Spice Stall"
+    )
 
 
 @pytest.mark.parametrize(("action", "told", "lost"), [
+    ("I pay 500 gp for the stall.", "“It's yours.”", ["500 gp"]),  # there are only 420
     ("I pay for a bun at the bakery.", "The bun is yours.", ["2 cp"]),
     ("I ask Marlon about his spice stall.", "“It could be yours,” he says.", []),
     ("I pay the innkeeper 30 gp for the week.", "“The room is yours.”", ["30 gp"]),
@@ -194,6 +207,22 @@ def test_a_good_day_in_your_own_shop_pays_once_a_week(engine) -> None:
         for _ in range(7):
             sleep_until_morning(session, cid)
         assert good_day(session, cid, "the second-best inn") != "" or owned(session, cid)[0][1]
+
+
+def test_counting_the_till_doesnt_pay_twice(engine) -> None:
+    told = "Marlon informs you that your stall earned 50 gold pieces today. He hands you the money."
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "420 gp")
+        place = "Marlon's spice stall"
+        assert without_takings(session, cid, ["50 gp"], told, place) == ["50 gp"]  # not hers yet
+        bought_in_story(
+            session, cid, "I buy Marlon's spice stall for 200 gold.", "“It's yours.”", ["200 gp"]
+        )
+        assert without_takings(session, cid, ["50 gp", "ledger"], told, place) == ["ledger"]
+        found = "Under the counter of Marlon's spice stall you find a purse of 5 gp."
+        assert without_takings(session, cid, ["5 gp"], found, place) == ["5 gp"]
+        world = build_campaign_context(session, cid, turn_limit=5)
+        assert "about 10 gp a week" in build_dm_prompt(world, "I look around.", [])[1]
 
 
 # --- Letters --------------------------------------------------------------------------------------

@@ -44,12 +44,26 @@ _A_CROWD = re.compile(
 )  # fmt: skip
 
 
+_SOMEBODY = re.compile(
+    r"\b(?:ghost|spirit|guards?|soldiers?|innkeeper|barkeep|merchant|priest|priestess|captain|sailor|child|boy|"
+    r"girl|old (?:man|woman)|stranger|beggar|thief|bandits?|goblins?|orcs?|ogre|troll|dragon|wolf|dog|horse|"
+    r"witch|wizard|king|queen|lord|lady|smith|farmer|clerk|servant|prisoner|knight|monk|bard)\b", re.I,
+)  # fmt: skip
+
+
 def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | None:
     """Whoever the hero is dealing with: named in the move, or else in the last scene. A crowd is
     nobody in particular."""
     known = _remembered(session, campaign_id)
-    if _A_CROWD.search(action) and not any(_named(one.name, action) for one in known):
-        return None
+    if not any(_named(one.name, action) for one in known):
+        if _A_CROWD.search(action):
+            return None
+        # "I call out to the ghost": that isn't the manager who stood there a moment ago.
+        others = {found.casefold() for found in _SOMEBODY.findall(action)}
+        known = [
+            one for one in known
+            if not others or any(other in f"{one.name} {one.notes_json}".casefold() for other in others)
+        ]  # fmt: skip
     if named := [one for one in known if _named(one.name, action)]:
         # "Piet hired me, Harrow": the one who is here counts, not everyone who is mentioned.
         here = [one for one in named if _named(one.name, _last_scene(session, campaign_id))]

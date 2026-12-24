@@ -15,10 +15,12 @@ from dndllm26.game.combat import _enemy_template
 from dndllm26.game.job_list import BY_KEY, JOBS
 from dndllm26.game.jobs import (
     PAY,
+    after_advances,
     ask_for_more,
     collect,
     jobs_view,
     open_jobs,
+    owed,
     pay_for,
     take_job,
 )
@@ -241,6 +243,26 @@ def test_pay_waits_until_you_report_back(engine) -> None:
         assert jobs_view(session, cid)["owed"] == []
 
 
+def test_paid_in_advance_is_paid(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        take_job(session, cid, offer["key"])
+        pay = f"{offer['pay']} gp"
+        told = f"{offer['who']} hands you the letter and pays you {offer['pay']} gold pieces."
+        assert after_advances(session, cid, ["3 gp"], told, done=False) == ["3 gp"]
+        assert after_advances(session, cid, ["note", pay], told, done=False) == ["note", pay]
+        # At the end somebody hands over the same sum again.
+        assert after_advances(session, cid, [pay, "ring"], "A woman pays you.", done=True) == [
+            "ring"
+        ]
+        before = purse_copper(_hero(session, cid))
+        quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
+        finish_quest(session, session.get(Campaign, cid), quest, told)
+        assert quest.status == "complete" and purse_copper(_hero(session, cid)) == before
+        assert owed(session, cid) == [] and jobs_view(session, cid)["owed"] == []
+
+
 def test_the_one_you_went_to_see_is_the_one_who_answers(engine) -> None:
     with Session(engine) as session:
         cid = _town(session)
@@ -300,3 +322,16 @@ def test_a_job_isnt_done_when_its_goal_is_first_in_sight(engine) -> None:
         session.commit()
         stubborn = _Doubter(offer["title"], False)
         assert look(stubborn).quest_completed == offer["title"] and stubborn.asked == 0
+
+
+@pytest.mark.parametrize(("place", "work"), [
+    ("Lantern Street", True), ("the last house on Lantern Street", True), ("The Old Playhouse", True),
+    ("Harbor docks", True), ("the quarry road", False), ("A dark forest", False), ("a cave", False),
+    ("Ruined street of a dead city", False), ("an abandoned farmhouse", False),
+    ("The Dead Rat tavern", True),
+])  # fmt: skip
+def test_a_street_is_in_town(engine, place: str, work: bool) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        _in(session, cid, place)
+        assert jobs_view(session, cid)["in_town"] is work

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
 import logging
 
@@ -11,7 +11,7 @@ from dndllm26.game.prompts import (
     protagonist_identity_violations,
     safe_second_person_narration,
 )
-from dndllm26.game.text import MAX_DM_CHARS, trim_dm_text
+from dndllm26.game.text import MAX_DM_CHARS, mostly_told_before, trim_dm_text
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
@@ -46,6 +46,30 @@ async def collect_dm_narration(
             ]
         )
     )
+
+
+_AGAIN = (
+    "\n\nYour first draft repeated the last scene. Write this one new: nobody says a line again that "
+    "they have said before, whatever the player asked is answered in the first two sentences, and "
+    "something happens that hasn't happened yet."
+)
+
+
+async def told_afresh(
+    models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
+    *, narration_style: str,
+) -> str:  # fmt: skip
+    """A scene that is mostly a copy of the last one gets written once more."""
+    if not mostly_told_before(draft, told):
+        return draft
+    logger.info("The scene mostly repeated the last one; asking for another.")
+    try:
+        again = await collect_dm_narration(
+            models, system, prompt + _AGAIN, narration_style=narration_style
+        )
+    except (ModelUnavailableError, ModelResponseError):
+        return draft
+    return again if again and not mostly_told_before(again, told) else draft
 
 
 async def ensure_second_person(

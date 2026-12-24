@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
 from sqlmodel import Session, select
 
 from dndllm26.db.models import CampaignOpening
 from dndllm26.game.campaigns import build_campaign_context, campaign_detail
-from dndllm26.game.clock import advance_clock, current_time, sleep_until_morning
+from dndllm26.game.clock import time_in_words, advance_clock, current_time, sleep_until_morning
 from dndllm26.game.play import persist_narrative, prepare_action
 from dndllm26.game.prompts import build_dm_prompt, build_world_update_messages
 from dndllm26.game.types import WorldUpdate
@@ -188,3 +189,18 @@ def test_a_day_never_ends_by_itself(engine) -> None:
         for number in range(2, 20):
             _move(session, cid, number, "Inn")
         assert current_time(session, cid) == (1, "night")
+
+
+@pytest.mark.parametrize(("move", "time"), [
+    ("I climb onto the empty stage at midnight and call out: Ghost! Who killed you?", "night"),
+    ("I wait until dawn.", "dawn"),
+    ("After dark I sneak into the yard.", "night"),
+    ("I meet her at noon by the well.", "afternoon"),
+    ("What happened at midnight?", ""),
+    ("I ask him what he does at night.", ""),
+    ("\"Come back at dawn,\" I say.", ""),
+    ("I look at the night sky.", ""),
+    ("I knock on the door.", ""),
+])  # fmt: skip
+def test_the_time_a_move_names_is_the_time(move: str, time: str) -> None:
+    assert time_in_words(move) == time

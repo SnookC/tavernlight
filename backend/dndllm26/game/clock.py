@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from sqlmodel import Session, select
 
@@ -75,6 +76,31 @@ def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
         new_day_without_rest(session, campaign_id, day, day + 1)
         day += 1
     _set(session, campaign_id, day, time)
+
+
+_WHEN = tuple(
+    (re.compile(rf"\b(?:at|until|till|by|around|before|after|this|wait for(?: the)?|toward) ?(?:the )?(?:{said})\b", re.I), time)
+    for said, time in (
+        ("midnight|night|nightfall|dark", "night"), ("dawn|sunrise|first light|daybreak", "dawn"),
+        ("morning", "morning"), ("noon|midday|afternoon", "afternoon"),
+        ("dusk|sunset|sundown|evening", "evening"),
+    )
+)  # fmt: skip
+_ONLY_TALK = re.compile(
+    r"\?|\b(?:ask\w*|tell|promise\w*|plan\w*|will|should|if|when|usually|every|last|yesterday|happened|"
+    r"about|look\w* at)\b", re.I,
+)  # fmt: skip
+
+
+def time_in_words(action: str) -> str:
+    """ "At midnight I climb onto the stage": the time a move happens at, or ''."""
+    for sentence in re.split(r"(?<=[.!?:])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
+        if _ONLY_TALK.search(sentence):
+            continue
+        for words, time in _WHEN:
+            if words.search(sentence):
+                return time
+    return ""
 
 
 WEARS_ON = 9  # moves in one time of day; going somewhere counts for three

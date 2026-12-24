@@ -4,6 +4,7 @@ in history, with the hero somewhere on it: every rung passed is news, and the pe
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -132,6 +133,36 @@ def who_is_rich(session: Session, campaign_id: int) -> str:
         f"hero is worth {worth:,} gp.{just} Whoever is asked about rich people names some of these, "
         "and says how they came by it or where to find them."
     )
+
+
+_COMMON = {
+    "the",
+    "mother",
+    "captain",
+    "lord",
+    "sisters",
+    "king",
+    "banker",
+    "nine",
+    "doors",
+    "gilded",
+}
+
+
+def about_the_rich(text: str) -> str:
+    """For the GM, when the player speaks of or to somebody on the list."""
+    said = text.casefold()
+    lines = []
+    for one in LADDER:
+        names = [part for part in one.name.casefold().split() if part not in _COMMON | {"of"}]
+        if one.name.casefold() in said or any(re.search(rf"\b{name}\b", said) for name in names):
+            head = one.name[:1].upper() + one.name[1:]
+            lines.append(
+                f"{head}, {one.who}, is worth {one.worth:,} gp and {one.ways}. Asked about money, "
+                "they give one definite piece of advice of their own."
+                if one is not LADDER[-1] else f"{head}: {one.who}."
+            )  # fmt: skip
+    return " ".join(lines[:2])
 
 
 def talk_of_the_town(session: Session, campaign_id: int) -> str:

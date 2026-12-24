@@ -1,4 +1,4 @@
 {
-  "version": "1.19.0",
-  "notes": "Own a business, from a fruit stall to a whole valley, and get letters from the rich you pass. A move can take days, jobs end when they're really done, and paying the price is a sale."
+  "version": "1.19.1",
+  "notes": "Fixes from play: takings and advances are paid once, no buying without the money, letters in their own words, and the clock follows your move."
 }

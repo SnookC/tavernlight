@@ -31,7 +31,12 @@ from dndllm26.game.play import (
     prepare_action,
     prepare_roll_resolution,
 )
-from dndllm26.game.narration import bounded_narration, collect_dm_narration, ensure_second_person
+from dndllm26.game.narration import (
+    bounded_narration,
+    collect_dm_narration,
+    ensure_second_person,
+    told_afresh,
+)
 from dndllm26.game.prompts import (
     build_dm_prompt,
     build_combat_transition_retry_messages,
@@ -271,6 +276,11 @@ async def stream_action(
                     context_text=combat_context,
                 )
                 corrected = await validate_transition(dm_text) if combat.starts else dm_text
+                if not combat.starts:
+                    corrected = await told_afresh(
+                        resources.models, system, prompt, corrected,
+                        last_scenes(preparation.context), narration_style=resources.narration_style,
+                    )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
                 corrected = without_echoes(corrected, last_scenes(preparation.context))
@@ -496,10 +506,16 @@ async def resolve_roll_stream(
             dm_text = trim_dm_text("".join(parts))
             if not dm_text and not fighting:
                 raise ModelResponseError("The narrator returned no playable text.")
+            written = dm_text
+            if not fighting:
+                dm_text = await told_afresh(
+                    resources.models, system, prompt, dm_text,
+                    last_scenes(preparation.context), narration_style=style,
+                )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
             corrected = without_echoes(corrected, last_scenes(preparation.context))
-            identity_changed = corrected != dm_text
+            identity_changed = corrected != written
             dm_text = corrected
             if combat_events:
                 dm_text = ground_combat_narration(

@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.campaigns import build_campaign_context
-from dndllm26.game.paying import SOLD_LINE, not_taken, price_paid
+from dndllm26.game.paying import SOLD_LINE, not_taken, price_paid, short_of_money
 from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.rules import decide_roll
 from tests.game.test_gm_quests import _ready
@@ -78,3 +78,14 @@ def test_without_the_money_or_a_price_it_isnt_a_sale(engine) -> None:
 def test_money_offered_in_vain_stays(told: str, left: list[str]) -> None:
     assert not_taken(["200 gp"], told) == left
     assert not_taken(["lantern"], told) == ["lantern"]
+
+
+def test_nobody_buys_with_money_they_havent_got(engine) -> None:
+    with Session(engine) as session:
+        context = _context(session, purse="95 gp")
+        move = "I pay Bertrand 200 gold for his stall. Deal!"
+        assert "whole purse holds 95 gp" in short_of_money(move, context)
+        assert short_of_money(move, context) in build_dm_prompt(context, move, [])[1]
+        assert short_of_money("I pay him 90 gold.", context) == ""
+        assert short_of_money("Will you take 200 gold?", context) == ""
+        assert short_of_money("I promise I will pay you 200 gold.", context) == ""

@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.19.1",
+    title: "Straight dealing",
+    items: [
+      "What your own business earns comes once, at the week's end. Counting the till in the story used to pay you as well.",
+      "Paid in advance is paid: whoever hired you no longer pays the same money again at the end.",
+      "You can't buy a stall for 200 gp with 95 in your purse. The GM knows what you have, and so does the seller.",
+      "A place you buy gets a proper name, like Bertrand's Stall.",
+      "Notes, letters, songs and whispers come in their own words. No more messages that are only called cryptic.",
+      "When the storyteller mostly repeats the last scene, it's asked for a new one before you see it.",
+      "At midnight means at midnight: the clock follows the time you name in your move.",
+      "A street, the docks and the playhouse are in town, so there's work and business there. A ruined temple is no longer a safe bed.",
+      "Being friends with the manager doesn't help you with his ghost. Somebody saying no doesn't fail a quest any more, and two quests about one ghost are one.",
+      "People on the ladder of the rich act like themselves when you meet them."
+    ]
+  },
+  {
     version: "1.19.0",
     title: "In business",
     items: [

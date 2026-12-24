@@ -40,7 +40,7 @@ from dndllm26.game.coins import (
     without_promises,
 )
 from dndllm26.game.dice import RandomSource
-from dndllm26.game.clock import advance_clock, current_time, day_wears_on
+from dndllm26.game.clock import advance_clock, current_time, day_wears_on, time_in_words
 from dndllm26.game.recruits import apply_recruits
 from dndllm26.game.paying import not_taken
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
@@ -723,7 +723,7 @@ def _apply_inventory(
     from dndllm26.game.loot import without_paid_loot
     from dndllm26.game.market import purse_copper
 
-    from dndllm26.game.holdings import bought_in_story, without_buildings
+    from dndllm26.game.holdings import bought_in_story, without_buildings, without_takings
     from dndllm26.game.offers import find_offers, without_settled
 
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
@@ -767,8 +767,15 @@ def _apply_inventory(
             purse_copper(hero),
             bought=any(_coin(item) is None for item in gained),
         )
-        gained = without_buildings(gained)
+        gained = without_takings(
+            session, campaign_id, without_buildings(gained), dm_text, world_update.location
+        )
         bought_in_story(session, campaign_id, world_update.said, dm_text, lost)
+        from dndllm26.game.jobs import after_advances
+
+        gained = after_advances(
+            session, campaign_id, gained, dm_text, done=bool(world_update.quest_completed)
+        )
         world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
         if paid:
             line = f"You hand over {paid}."
@@ -796,6 +803,19 @@ def _apply_inventory(
             "lost": list(world_update.items_lost),
         },
     )
+
+
+def _drop_stale_ideas(session: Session, campaign_id: int, state: WorldState) -> None:
+    """A quest that has just ended is no longer an idea for the next move."""
+    session.flush()
+    over = session.exec(
+        select(Quest.title).where(Quest.campaign_id == campaign_id, Quest.status != "active")
+    ).all()
+    ideas = [str(one) for one in json.loads(state.choices_json or "[]")]
+    kept = [one for one in ideas if not any(f"“{title}”" in one for title in over)]
+    if kept and len(kept) < len(ideas):
+        state.choices_json = json.dumps(kept, ensure_ascii=False)
+        session.add(state)
 
 
 MAX_ACTIVE_QUESTS = 5
@@ -826,6 +846,20 @@ def _a_step_of(quest: Quest, title: str, objective: str, *, job: bool = False) -
     return len(_words(f"{title} {objective}") & _words(f"{quest.title} {quest.objective}")) >= 2
 
 
+_DOING = frozenset(
+    "ask banish catch chase clear confront deal defeat deliver discover end escort examine explore "
+    "expose follow free gather haunt hunt kill lift locate meet protect question recover remove rescue "
+    "retrieve return reveal rid save search secret solve stop trace track uncover unmask visit watch "
+    "missing lost strange mysteriou matter case problem trouble truth behind about".split()
+)
+
+
+def _same_subject(first: str, second: str) -> bool:
+    """ "Investigate the ghost" and "Banish the ghost" are one piece of business."""
+    subject = [_words(title) - _DOING for title in (first, second)]
+    return bool(subject[0]) and subject[0] == subject[1]
+
+
 def _is_about(quest: Quest, told: str) -> bool:
     """Whether a scene has anything to do with a quest: selling wine doesn't finish the business
     with Varrick's herbs. The opening's own quest is too general to tell."""
@@ -847,6 +881,13 @@ def _met(title: str, told: str) -> bool:
     spoken = re.search(r"[\"“”]", told)
     return bool(spoken and re.search(rf"\b{re.escape(found['who'])}\b", told, re.I))
 
+
+# Somebody saying no isn't the end of a quest: something has to be over.
+_LOST_FOR_GOOD = re.compile(
+    r"\b(?:dead|dies|died|kill\w*|destroy\w*|too late|never (?:again|be)|gone for good|lost forever|forever|"
+    r"burn(?:s|ed|t)|ash(?:es)?|sinks?|sank|collaps\w*|shatter\w*|vanish\w*|sealed|no longer|execut\w*|"
+    r"impossible|for ever|has left|have left|is over)\b", re.I,
+)  # fmt: skip
 
 QUEST_COOLDOWN_TURNS = 3
 
@@ -918,7 +959,7 @@ def _track_quests(
             finish_quest(session, campaign, done, dm_text)
             add_event(session, campaign_id, "quest_completed", {"title": done.title})
             active = [quest for quest in active if quest.id != done.id]
-    if world_update.quest_failed:
+    if world_update.quest_failed and (not dm_text or _LOST_FOR_GOOD.search(dm_text)):
         lost = next(
             (quest for quest in active if _same_quest(quest.title, world_update.quest_failed)),
             None,
@@ -938,6 +979,15 @@ def _track_quests(
             add_event(session, campaign_id, "quest_failed", {"title": lost.title})
             active = [quest for quest in active if quest.id != lost.id]
     title = world_update.quest_started.strip()
+    if re.match(
+        r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest)\b", title, re.I
+    ):
+        title = ""  # that's life, and has no end to reach
+    if title and (twin := next((one for one in active if _same_subject(one.title, title)), None)):
+        if world_update.quest_objective:  # "Banish the ghost", after "Investigate the ghost"
+            twin.objective = world_update.quest_objective[:500]
+            session.add(twin)
+        title = ""
     from dndllm26.game.jobs import open_jobs
 
     jobs = {str(job["title"]) for job in open_jobs(session, campaign_id)}
@@ -1103,6 +1153,7 @@ def persist_narrative(
     came_home(session, request.campaign_id)
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update, dm_text)
+    _drop_stale_ideas(session, request.campaign_id, state)
     if world_update.quest_not_yet:
         add_event(
             session, request.campaign_id, "job_not_done", {"title": world_update.quest_not_yet}
@@ -1136,8 +1187,8 @@ def persist_narrative(
     apply_harm(session, request.campaign_id, world_update)
     apply_recruits(session, request.campaign_id, world_update)
     was = current_time(session, request.campaign_id)
-    if world_update.time_of_day:
-        advance_clock(session, request.campaign_id, world_update.time_of_day)
+    if when := time_in_words(world_update.said) or world_update.time_of_day:
+        advance_clock(session, request.campaign_id, when)
     if current_time(session, request.campaign_id) == was:
         day_wears_on(session, request.campaign_id)
     from dndllm26.game.fortunes import climb

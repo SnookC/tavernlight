@@ -204,9 +204,8 @@ def _bare(sentence: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
 
 
-def without_echoes(text: str, told: Iterable[str]) -> str:
-    """A small model sometimes copies whole lines of its last scenes into the next. They have been
-    told: leave them out, and what a copied line of speech was said with."""
+def _new_in(text: str, told: Iterable[str]) -> str:
+    """The lines of a scene that weren't told before."""
     before = " | ".join(_bare(scene) for scene in told)
     if not before:
         return text
@@ -226,8 +225,19 @@ def without_echoes(text: str, told: Iterable[str]) -> str:
         )
 
     kept = [fresh_part(paragraph) for paragraph in text.split("\n")]
-    fresh = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
+def without_echoes(text: str, told: Iterable[str]) -> str:
+    """A small model sometimes copies whole lines of its last scenes into the next. They have been
+    told: leave them out, and what a copied line of speech was said with."""
+    fresh = _new_in(text, told)
     return fresh if len(fresh) >= max(40, len(text) // 3) else text
+
+
+def mostly_told_before(text: str, told: Iterable[str]) -> bool:
+    """When more than two fifths of a scene is copied, what's left is no answer to anything."""
+    return len(text) >= 120 and len(_new_in(text, told)) < 0.6 * len(text)
 
 
 def clean_choice_value(value: Any) -> str:
