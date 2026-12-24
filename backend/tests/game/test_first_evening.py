@@ -108,6 +108,17 @@ def test_wild_claims_are_caught_whatever_the_model_says(engine, claim) -> None:
     assert found.claims_too_much and not found.requires_roll
 
 
+def test_the_referee_is_asked_only_what_it_decides(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        context = build_campaign_context(session, cid, turn_limit=5)
+    model = Model(RollDecisionOutput(requires_roll=False))
+    asyncio.run(decide_roll(model, context, "I wave"))
+    assert set(model.left_out) == {"narration", "formula", "lore_query", "repeat_of_failed"}
+
+
 def test_ordinary_moves_arent_claims(engine) -> None:
     for move in ("I give the old sailor 5 gold", "I search the chest for gold",
                  "I ask for 100 gold for the job", "can I buy a horse for 50 gold?"):  # fmt: skip

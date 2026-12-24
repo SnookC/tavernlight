@@ -130,7 +130,7 @@ def open_window() -> None:
     if edge:
         profile = DATA_DIR / "window"
         subprocess.Popen(
-            [edge, f"--app={URL}", "--window-size=1440,920", f"--user-data-dir={profile}",
+            [edge, f"--app={URL}", "--start-maximized", f"--user-data-dir={profile}",
              "--no-first-run", "--disable-features=Translate"],
             creationflags=NO_WINDOW,
         )

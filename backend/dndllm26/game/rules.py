@@ -71,6 +71,16 @@ def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> boo
     }  # fmt: skip
 
 
+def _not_asked(context: CampaignContext) -> tuple[str, ...]:
+    """What the referee needn't answer: every field costs the player a moment of waiting."""
+    out = ["narration", "formula"]  # the game writes both itself
+    if not context.lore_documents:
+        out.append("lore_query")
+    if not context.failed_checks:
+        out.append("repeat_of_failed")
+    return tuple(out)
+
+
 async def decide_roll(
     models: ModelService,
     context: CampaignContext,
@@ -86,6 +96,7 @@ async def decide_roll(
             model=models.utility_model,
             temperature=0.0,
             num_predict=260,
+            leave_out=_not_asked(context),
         )
     except (ModelUnavailableError, ModelResponseError) as exc:
         logger.warning("Utility roll decision fell back to deterministic rules: %s", exc)
