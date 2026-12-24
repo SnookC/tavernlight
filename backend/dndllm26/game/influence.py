@@ -38,9 +38,18 @@ def _named(name: str, text: str) -> bool:
     )
 
 
+_A_CROWD = re.compile(
+    r"\b(?:people|crowd|customers?|everyone|everybody|passers-?by|audience|townsfolk|onlookers|strangers?|"
+    r"anyone|shoppers|guests)\b", re.I,
+)  # fmt: skip
+
+
 def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | None:
-    """Whoever the hero is dealing with: named in the move, or else in the last scene."""
+    """Whoever the hero is dealing with: named in the move, or else in the last scene. A crowd is
+    nobody in particular."""
     known = _remembered(session, campaign_id)
+    if _A_CROWD.search(action) and not any(_named(one.name, action) for one in known):
+        return None
     if named := [one for one in known if _named(one.name, action)]:
         # "Piet hired me, Harrow": the one who is here counts, not everyone who is mentioned.
         here = [one for one in named if _named(one.name, _last_scene(session, campaign_id))]

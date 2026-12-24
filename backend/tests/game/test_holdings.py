@@ -1,0 +1,309 @@
+"""Businesses of the hero's own, and letters from the rich."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from sqlmodel import Session, select
+
+from dndllm26.core.errors import ConflictError, NotFoundError
+from dndllm26.db.models import Campaign, Character, Quest, Turn
+from dndllm26.game.campaigns import build_campaign_context, campaign_detail
+from dndllm26.game.clock import sleep_until_morning
+from dndllm26.game.fortunes import LADDER, PASSED, climb, fortune
+from dndllm26.game.campaigns import add_event
+from dndllm26.game.holdings import (
+    BY_KEY,
+    HOLDINGS,
+    WEEK,
+    bought_in_story,
+    buy,
+    good_day,
+    holdings_view,
+    mend,
+    owned,
+    sell,
+    take_over,
+    week_passes,
+    without_buildings,
+)
+from dndllm26.game.jobs import open_jobs
+from dndllm26.game.market import purse_copper
+from dndllm26.game.progression import finish_quest
+from dndllm26.game.prompts import build_dm_prompt
+from dndllm26.game.proposals import (
+    BACK,
+    BOX,
+    DAYS,
+    LETTERS,
+    answer_letter,
+    collect_debts,
+    letter_view,
+    owed,
+    waiting,
+)
+from dndllm26.game.stories.shape import LADDERS
+from dndllm26.game.combat import _enemy_template
+from dndllm26.game.treasury import BY_NAME as MAGIC
+from tests.game.test_fortunes import _rich
+from tests.game.test_inspiration import Dice
+
+
+def _purse(hero: Character) -> int:
+    return purse_copper(hero) // 100
+
+
+def test_every_business_is_whole() -> None:
+    assert len(BY_KEY) == len(HOLDINGS) and len({one.title for one in HOLDINGS}) == len(HOLDINGS)
+    sold = [one for one in HOLDINGS if one.for_sale]
+    assert [one.price for one in sold] == sorted(one.price for one in sold)
+    # Nobody has to save up for more than two and a half times what the last one cost.
+    assert all(b.price <= 2.5 * a.price for a, b in zip(sold, sold[1:], strict=False))
+    for one in HOLDINGS:
+        assert one.price % 20 == 0, one.key
+        assert bool(one.pitch) == one.for_sale and one.twist.endswith("."), one.key
+        assert not one.trouble.endswith(".") and one.trouble[0].islower(), one.key
+    average = sum(
+        next(part for top, part in WEEK if roll <= top) for roll in range(1, 21)
+    ) / 20  # fmt: skip
+    assert 95 <= average <= 100
+
+
+def test_buy_a_stall_and_be_paid_every_week(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "300 gp")
+        view = holdings_view(session, cid)
+        assert [(one["key"], one["can"]) for one in view["for_sale"]] == [
+            ("stall", True), ("bees", True), ("baths", False)]  # fmt: skip
+        before = fortune(session, cid)
+        assert "5 gp a week" in buy(session, cid, "stall")
+        assert _purse(hero) == 200 and fortune(session, cid) == before
+        with pytest.raises(NotFoundError):
+            buy(session, cid, "stall")
+        with pytest.raises(NotFoundError):
+            buy(session, cid, "corner")  # not for sale: it comes with a letter
+        assert week_passes(session, cid, 1, 6) == []
+        assert week_passes(session, cid, 6, 7, Dice(10)) == [
+            "The week's takings from The Fruit Stall: 5 gp."]  # fmt: skip
+        assert week_passes(session, cid, 7, 22, Dice(20, 3)) == [
+            "2 weeks' takings from The Fruit Stall: 12 gp."]  # fmt: skip
+        assert _purse(hero) == 217
+        assert "sells The Fruit Stall for 90 gp" in sell(session, cid, "stall")
+        assert owned(session, cid) == [] and _purse(hero) == 307
+
+
+def test_trouble_stops_the_money_until_somebody_sees_to_it(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "2000 gp")
+        buy(session, cid, "inn")
+        news = week_passes(session, cid, 1, 14, Dice(1))
+        assert len(news) == 1 and "Trouble at The Second-Best Inn" in news[0]
+        assert week_passes(session, cid, 14, 21) == [] and _purse(hero) == 1000
+        world = build_campaign_context(session, cid, turn_limit=5)
+        told = build_dm_prompt(world, "I look around.", [])[1]
+        assert "run by Hob Larder" in told and "guests leave in the night" in told
+        mine = holdings_view(session, cid)["owned"][0]
+        assert mine["trouble"] and mine["mend"] == 100 and mine["sells_for"] == 500
+        mend(session, cid, "inn", in_person=False)
+        assert _purse(hero) == 900 and owned(session, cid)[0][1] is False
+        with pytest.raises(ConflictError, match="All is well"):
+            mend(session, cid, "inn", in_person=False)
+        assert week_passes(session, cid, 21, 28, Dice(10)) != []
+
+
+def test_trouble_seen_to_in_person_is_a_job(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "1000 gp")
+        buy(session, cid, "inn")
+        week_passes(session, cid, 1, 7, Dice(1))
+        mend(session, cid, "inn", in_person=True)
+        with pytest.raises(ConflictError, match="already promised"):
+            mend(session, cid, "inn", in_person=True)
+        assert owned(session, cid)[0][1] is True
+        assert open_jobs(session, cid)[0]["title"] == "Trouble at The Second-Best Inn"
+        quest = session.exec(select(Quest).where(Quest.title.startswith("Trouble at"))).one()
+        campaign = session.get(Campaign, cid)
+        finish_quest(session, campaign, quest)
+        assert owned(session, cid)[0][1] is False and _purse(hero) == 50
+        # The next trouble there is a new one, though it has the same name.
+        week_passes(session, cid, 7, 14, Dice(1))
+        assert owned(session, cid)[0][1] is True
+        mend(session, cid, "inn", in_person=True)
+        assert open_jobs(session, cid)[0]["title"] == "Trouble at The Second-Best Inn (2)"
+
+
+def test_the_days_bring_the_takings_by_themselves(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "100 gp")
+        buy(session, cid, "stall")
+        for _ in range(8):
+            sleep_until_morning(session, cid)
+        said = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()
+        assert any(
+            "Fruit Stall" in line and ("takings" in line or "Trouble" in line) for line in said
+        )
+
+
+def test_a_stall_bought_in_the_story_is_a_business(engine) -> None:
+    pay = "I pay Marlon 200 gold for his spice stall."
+    told = "Marlon counts the coins twice and hands you a small brass key. “She's yours, stall and all.”"
+    with Session(engine) as session:
+        cid, hero = _rich(session, "420 gp")
+        line = bought_in_story(session, cid, pay, told, ["200 gp"])
+        assert "The Spice Stall is yours" in line and "10 gp a week" in line
+        assert owned(session, cid)[0][0].price == 200
+        assert bought_in_story(session, cid, pay, told, ["200 gp"]) == ""  # not twice
+        assert week_passes(session, cid, 1, 7, Dice(10)) == [
+            "The week's takings from The Spice Stall: 10 gp."]  # fmt: skip
+        week_passes(session, cid, 7, 14, Dice(1))
+        mend(session, cid, "own:the-spice-stall", in_person=True)
+        assert open_jobs(session, cid)[0]["title"] == "Trouble at The Spice Stall"
+
+
+@pytest.mark.parametrize(("action", "told", "lost"), [
+    ("I pay for a bun at the bakery.", "The bun is yours.", ["2 cp"]),
+    ("I ask Marlon about his spice stall.", "“It could be yours,” he says.", []),
+    ("I pay the innkeeper 30 gp for the week.", "“The room is yours.”", ["30 gp"]),
+    ("I buy the ruby for 200 gp.", "“It's yours.”", ["200 gp"]),
+    ("I pay 200 gp for the stall.", "Marlon shakes his head. “Three hundred.”", ["200 gp"]),
+])  # fmt: skip
+def test_what_isnt_buying_a_business(engine, action, told, lost) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "420 gp")
+        assert bought_in_story(session, cid, action, told, lost) == ""
+
+
+def test_the_gm_knows_what_is_for_sale_when_asked(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "420 gp")
+        world = build_campaign_context(session, cid, turn_limit=5)
+        asked = build_dm_prompt(world, "Who would sell a small business to a beginner?", [])[1]
+        assert "Forty Hives of Bees, 240 gp, ask Barnaby Comb" in asked
+        assert "Forty Hives" not in build_dm_prompt(world, "I look at the sky.", [])[1]
+        assert without_buildings(["spice stall", "key"]) == ["key"]
+
+
+def test_a_good_day_in_your_own_shop_pays_once_a_week(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "1000 gp")
+        buy(session, cid, "inn")
+        assert good_day(session, cid, "The market") == ""
+        assert "25 gp more than usual" in good_day(session, cid, "The Second-Best Inn, taproom")
+        assert good_day(session, cid, "The Second-Best Inn") == "" and _purse(hero) == 25
+        for _ in range(7):
+            sleep_until_morning(session, cid)
+        assert good_day(session, cid, "the second-best inn") != "" or owned(session, cid)[0][1]
+
+
+# --- Letters --------------------------------------------------------------------------------------
+
+
+def test_everybody_on_the_list_writes() -> None:
+    assert [one.name for one in LETTERS] == [one.name for one in LADDER]
+    for letter in LETTERS:
+        assert 2 <= len(letter.answers) <= 3, letter.name
+        assert any(one.cost == 0 or one.cost <= 5_000 for one in letter.answers), letter.name
+        for one in letter.answers:
+            assert not one.holding or not BY_KEY[one.holding].for_sale, one.key
+            assert not one.cost or f"{one.cost:,}" in one.what, (letter.name, one.key)
+            for item in one.gain:
+                name = item.partition(" (")[0]
+                assert name in MAGIC or name in {"gold bar"} or "patent" in name, item
+            if one.holding:
+                assert f"{BY_KEY[one.holding].price:,} gp" in one.what, one.key
+            if one.errand and one.errand.foes:
+                assert any(_enemy_template(one.errand.foes) in rung for rung in LADDERS.values()) or (
+                    _enemy_template(one.errand.foes) == "adult_dragon")  # fmt: skip
+
+
+def _pass(session: Session, cid: int, *names: str) -> None:
+    for name in names:
+        add_event(session, cid, PASSED, {"name": name})
+    session.commit()
+
+
+def test_a_letter_waits_for_an_answer(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "900 gp")
+        assert letter_view(session, cid) is None
+        climb(session, cid)
+        letter = letter_view(session, cid)
+        assert letter and letter["name"] == "Dobbin Marsh" and letter["more"] == 1
+        with pytest.raises(NotFoundError):
+            answer_letter(session, cid, "Mother Tansy", "nonsense")
+        line = answer_letter(session, cid, "Dobbin Marsh", "box", Dice(19))
+        assert "stone of good luck" in line and "d20: 19" in line
+        assert "stone of good luck" in json.loads(hero.inventory_json) and _purse(hero) == 875
+        assert letter_view(session, cid)["name"] == "Mother Tansy"
+        answer_letter(session, cid, "Mother Tansy", "corner")
+        assert owned(session, cid)[0][0].title == "Tansy's Other Corner" and _purse(hero) == 625
+        assert waiting(session, cid) == []
+        assert campaign_detail(session, cid, turn_limit=5)["fortune"]["letter"] is None
+
+
+def test_the_box_holds_something_on_every_roll() -> None:
+    assert BOX[-1][0] == 20 and [row[0] for row in BOX] == sorted(row[0] for row in BOX)
+
+
+def test_a_loan_comes_back_with_interest(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "13000 gp")
+        _pass(session, cid, "the Pell sisters")
+        before = fortune(session, cid)
+        answer_letter(session, cid, "the Pell sisters", "loan")
+        assert _purse(hero) == 23_000 and owed(session, cid) == BACK
+        assert fortune(session, cid) == before - 2_000
+        assert collect_debts(session, cid, DAYS) == []
+        hero.inventory_json = '["7000 gp"]'
+        late = collect_debts(session, cid, DAYS + 1)
+        assert "take 7,000 gp" in late[0] and "still owe them 5,500 gp" in late[0]
+        world = build_campaign_context(session, cid, turn_limit=5)
+        assert "collectors are about" in build_dm_prompt(world, "I look around.", [])[1]
+        hero.inventory_json = '["6000 gp"]'
+        assert "You're even" in collect_debts(session, cid, DAYS + 8)[0]
+        assert _purse(hero) == 500 and owed(session, cid) == 0
+
+
+def test_undercutting_is_a_check(engine) -> None:
+    with Session(engine) as session:
+        for roll, purse in ((20, 3_500), (1, 1_000)):
+            cid, hero = _rich(session, "2000 gp")
+            _pass(session, cid, "Corvin Ashlock")
+            answer_letter(session, cid, "Corvin Ashlock", "undercut", Dice(roll))
+            assert _purse(hero) == purse
+
+
+def test_a_tenth_is_a_tenth_for_ever(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "1000 gp")
+        _pass(session, cid, "Orsolya Quill")
+        answer_letter(session, cid, "Orsolya Quill", "tenth")
+        assert _purse(hero) == 26_000
+        take_over(session, cid, "inn")
+        week_passes(session, cid, 1, 7, Dice(10))
+        assert _purse(hero) == 26_045
+
+
+def test_every_answer_can_be_given(engine) -> None:
+    """Whatever the letter and whatever the answer: it works, once, and the GM can go on."""
+    with Session(engine) as session:
+        for letter in LETTERS:
+            for one in letter.answers:
+                cid, _hero = _rich(session, "600000 gp", level=10)
+                _pass(session, cid, letter.name)
+                line = answer_letter(session, cid, letter.name, one.key, Dice(12))
+                assert one.told in line and "  " not in line
+                assert bool(open_jobs(session, cid)) == bool(one.errand)
+                with pytest.raises(NotFoundError):
+                    answer_letter(session, cid, letter.name, one.key)
+                build_dm_prompt(build_campaign_context(session, cid, turn_limit=5), "I go.", [])
+
+
+def test_without_the_money_there_is_no_answer(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "100 gp")
+        _pass(session, cid, "Hadrak Goldvein")
+        assert [one["can"] for one in letter_view(session, cid)["answers"]] == [False, False]
+        with pytest.raises(ConflictError, match="doesn't have 50,000 gp"):
+            answer_letter(session, cid, "Hadrak Goldvein", "scale")

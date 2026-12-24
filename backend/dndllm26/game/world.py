@@ -4,8 +4,12 @@ import logging
 import re
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
-from dndllm26.game.prompts import build_world_update_messages, safe_second_person_narration
-from dndllm26.game.schemas import WorldUpdateOutput
+from dndllm26.game.prompts import (
+    build_come_true_messages,
+    build_world_update_messages,
+    safe_second_person_narration,
+)
+from dndllm26.game.schemas import ComeTrueOutput, WorldUpdateOutput
 from dndllm26.game.coins import without_coins
 from dndllm26.game.combat import normalise_npc_identity
 from dndllm26.game.text import (
@@ -257,6 +261,45 @@ def _errands(current: WorldSnapshot) -> list[str]:
     return moves
 
 
+_JOB = re.compile(r"(?P<title>[^:]+): .*? pays [\d,]+ gp when (?P<done>.+?)\. Where:")
+
+
+async def _really_done(
+    models: ModelService, title: str, current: WorldSnapshot, told: str
+) -> tuple[bool, str]:
+    """A job ends with money, so the claim that it's done gets a second look. Returns whether it is,
+    and otherwise what's left to do."""
+    from dndllm26.game.text import is_similar_choice
+
+    job = next(
+        (
+            found
+            for line in current.jobs
+            if (found := _JOB.match(line))
+            and (
+                found["title"].casefold() == title.casefold()
+                or is_similar_choice(found["title"], title)
+            )
+        ),
+        None,
+    )
+    if job is None or job["title"] in current.claimed_done:
+        return True, ""
+    system, user = build_come_true_messages(job["done"], current.scene_summary, told)
+    try:
+        answer = await models.chat_structured(
+            system,
+            user,
+            ComeTrueOutput,
+            model=models.utility_model,
+            temperature=0.0,
+            num_predict=80,
+        )
+    except (ModelUnavailableError, ModelResponseError):
+        return True, ""
+    return answer.true_now, " ".join(answer.still_to_do.split())[:120]
+
+
 async def analyse_world_update(
     models: ModelService,
     dm_text: str,
@@ -355,7 +398,17 @@ async def analyse_world_update(
     completed = " ".join(extracted.quest_completed.split())[:160]
     if started and completed.casefold().strip(" .!") == started.casefold():
         started = completed = ""  # opening and closing the same quest at once is an echo
+    not_yet = ""
+    if completed:
+        done, left = await _really_done(models, completed, current, f"{action}\n{dm_text}")
+        if not done:
+            not_yet, completed = completed, ""
+            if left and left.casefold().strip(" .") != "nothing":
+                extracted = extracted.model_copy(
+                    update={"objective": left[:1].upper() + left[1:], "objective_changed": True}
+                )
     return WorldUpdate(
+        quest_not_yet=not_yet,
         location=clean_extracted_text(
             extracted.location
             if bootstrap or _moved(extracted, current.current_location, dm_text)

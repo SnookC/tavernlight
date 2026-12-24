@@ -328,9 +328,11 @@ def rest_party(
     *,
     dice: RandomSource | None = None,
     downtime: bool = False,
+    in_a_move: bool = False,
 ) -> list[str]:
     campaign = playable_campaign(session, campaign_id)
-    _require_idle(session, campaign_id)
+    if not in_a_move:
+        _require_idle(session, campaign_id)
     active = session.exec(
         select(Encounter)
         .where(Encounter.campaign_id == campaign_id)
@@ -606,7 +608,8 @@ def rest_party(
         from dndllm26.game.clock import sleep_until_morning
 
         sleep_until_morning(session, campaign_id)
-    session.commit()
+    if not in_a_move:
+        session.commit()
     return events
 
 
@@ -872,8 +875,9 @@ def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:
     )
 
 
-def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
-    """Mark a quest complete and award its milestone once. Does not commit."""
+def finish_quest(session: Session, campaign: Campaign, quest: Quest, told: str = "") -> None:
+    """Mark a quest complete and award its milestone once. Does not commit. `told` is the scene it
+    ended in: a job is paid by the person it was for, if they are there."""
     from dndllm26.game.deeds import award_deeds
 
     quest.status = "complete"
@@ -892,8 +896,11 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest) -> None:
         )
     from dndllm26.game.jobs import pay_for
 
-    if paid := pay_for(session, campaign.id or 0, quest.title):
+    if paid := pay_for(session, campaign.id or 0, quest.title, told):
         session.add(Turn(campaign_id=campaign.id, speaker="System", content=paid))
+    from dndllm26.game.holdings import errand_done
+
+    errand_done(session, campaign.id or 0, quest.title)
     award_deeds(session, campaign.id or 0)
 
 

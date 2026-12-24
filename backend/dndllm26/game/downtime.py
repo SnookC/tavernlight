@@ -5,6 +5,7 @@ came of it."""
 from __future__ import annotations
 
 import json
+import re
 
 from sqlmodel import Session, select
 
@@ -15,7 +16,8 @@ from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 from dndllm26.game.skills import skill_bonus
 
 MAX_DAYS = 7
-ACTIVITIES = ("work", "brew", "carouse", "research")
+ACTIVITIES = ("work", "brew", "carouse", "research", "wait")
+LONGEST = {"work": 28, "wait": 28}  # the others take what a week holds
 POTION_COST_GP = 25  # half a healing potion's 50 gp price, for the herbs
 CAROUSE_GP_PER_DAY = 5
 WORK_SKILLS = ("Athletics", "Performance", "Sleight of Hand", "Persuasion", "Survival")
@@ -143,6 +145,7 @@ _DOING = {
     "brew": "brewing potions",
     "carouse": "carousing",
     "research": "researching",
+    "wait": "letting the days go by",
     "home": "at the hero's own bastion",
 }
 
@@ -169,6 +172,79 @@ def time_passed(session: Session, campaign_id: int) -> str:
     return f"{days} day{'s' if days != 1 else ''} of downtime ({doing})"
 
 
+_COUNTS = {word: n for n, word in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen".split()
+)} | {"a": 1, "an": 1, "the": 1, "another": 1, "a full": 1, "a whole": 1, "the next": 1, "the whole": 1, "the rest of the": 1, "a few": 3, "a couple of": 2,
+      "several": 4}  # fmt: skip
+_COUNT = rf"(?P<n>\d{{1,2}}|{'|'.join(sorted(_COUNTS, key=len, reverse=True))})"
+_SPAN = re.compile(
+    rf"\b(?:(?P<for>for)|(?P<spend>spend(?:ing)?)|(?P<wait>wait(?:ing)?|until)) (?:about |around |the next |the )?"
+    rf"{_COUNT} (?P<unit>days?|weeks?|fortnight|month)\b(?! (?:ago|old|from|away|walk|ride|journey|trip))",
+    re.I,
+)  # fmt: skip
+_LIVES = (
+    ("research", r"research\w*|stud(?:y|ies|ying)|dig(?:ging)? through|read(?:ing)?"),
+    ("carouse", r"carous\w*|drink(?:ing)?|party(?:ing)?|celebrat\w*|feast(?:ing)?"),
+    ("work", r"work(?:s|ing)?|labor|labour|help(?:s|ing)? out|perform(?:ing)?|run(?:ning)? the|serv(?:e|ing)|"
+             r"mind(?:ing)? the|tend(?:ing)?|apprentice|earn(?:ing)?|learn(?:ing)?"),
+    ("wait", r"wait(?:s|ing)?|rest(?:s|ing)?|stay(?:s|ing)?|sleep(?:ing)?|lie low|lay low|relax\w*|recover\w*|"
+             r"train(?:ing)?|practi[cs]\w*|live|spend|let the|take it easy|heal(?:ing)?|settle"),
+)  # fmt: skip
+_NOT_NOW = re.compile(
+    r"\?|\b(?:pay|rent|hire|suppl(?:y|ies)|rations?|provisions?|food|promise|offer|ask|asks|if|will you|"
+    r"could|would|travel|walk|ride|sail|march|journey|every|each)\b", re.I,
+)  # fmt: skip
+
+
+def long_move(action: str) -> tuple[str, int]:
+    """ "I work at his stall for a week": what kind of downtime a move is, and how many days."""
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
+        span = _SPAN.search(sentence)
+        if span is None or _NOT_NOW.search(sentence):
+            continue
+        doing = next(
+            (kind for kind, words in _LIVES if re.search(rf"\b(?:{words})\b", sentence, re.I)), ""
+        )
+        if not doing:
+            continue
+        count = span["n"].casefold()
+        n = int(count) if count.isdigit() else _COUNTS[count]
+        unit = {"d": 1, "w": 7, "f": 14, "m": 28}[span["unit"][0].casefold()]
+        return doing, min(n * unit, LONGEST.get(doing, MAX_DAYS))
+    return "", 0
+
+
+def spend_days_in_words(session: Session, campaign_id: int, action: str) -> bool:
+    """The move itself takes days, and the hero is somewhere they can: then those days pass, the
+    way they do in the Downtime window. Returns whether they did. No commit of its own."""
+    from dndllm26.game.combat import active_encounter
+    from dndllm26.game.progression import settled
+
+    activity, days = long_move(action)
+    if not days or active_encounter(session, campaign_id) or not settled(session, campaign_id):
+        return False
+    if activity == "carouse" and _hero_gold(session, campaign_id) < CAROUSE_GP_PER_DAY * days:
+        activity = "wait"
+    if activity == "research":
+        topic = action
+    else:
+        topic = ""
+    try:
+        spend_downtime(session, campaign_id, activity, days, topic=topic, in_a_move=True)
+    except (ConflictError, ValidationError):
+        return False
+    return True
+
+
+def _hero_gold(session: Session, campaign_id: int) -> int:
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    return _gold(hero) if hero else 0
+
+
 def spend_downtime(
     session: Session,
     campaign_id: int,
@@ -177,6 +253,7 @@ def spend_downtime(
     *,
     topic: str = "",
     dice: RandomSource | None = None,
+    in_a_move: bool = False,
 ) -> dict[str, object]:
     from dndllm26.game.clock import sleep_until_morning
     from dndllm26.game.progression import (
@@ -187,9 +264,10 @@ def spend_downtime(
     )
 
     if activity not in ACTIVITIES:
-        raise ValidationError("Choose work, brew, carouse or research.")
-    if not 1 <= days <= MAX_DAYS:
-        raise ValidationError(f"Downtime lasts from 1 to {MAX_DAYS} days.")
+        raise ValidationError("Choose work, brew, carouse, research or wait.")
+    most = LONGEST.get(activity, MAX_DAYS)
+    if not 1 <= days <= most:
+        raise ValidationError(f"Downtime lasts from 1 to {most} days.")
     topic = " ".join(topic.split())[:120]
     if activity == "research" and not topic:
         raise ValidationError("Say what you want to research.")
@@ -205,7 +283,8 @@ def spend_downtime(
     if hero is None or hero.current_hp <= 0:
         raise ConflictError("The hero needs to be on their feet for downtime.")
     playable_campaign(session, campaign_id)
-    _require_idle(session, campaign_id)
+    if not in_a_move:
+        _require_idle(session, campaign_id)
     from dndllm26.game.combat import active_encounter
 
     if active_encounter(session, campaign_id) is not None:
@@ -216,6 +295,9 @@ def spend_downtime(
         note, success = _brew(hero, days, dice)
     elif activity == "carouse":
         note, success = _carouse(session, campaign_id, hero, days, dice)
+    elif activity == "wait":
+        span = "a day" if days == 1 else f"{days} days"
+        note, success = f"{hero.name} lets {span} go by.", True
     else:
         note, success = _research(hero, days, topic, dice)
     session.add(hero)
@@ -229,8 +311,9 @@ def spend_downtime(
         {"activity": activity, "days": days, "topic": topic, "success": success},
     )
     session.flush()
-    events = rest_party(session, campaign_id, "long", 0, downtime=True)
+    events = rest_party(session, campaign_id, "long", 0, downtime=True, in_a_move=in_a_move)
     for _ in range(days - 1):
         sleep_until_morning(session, campaign_id)
-    session.commit()
+    if not in_a_move:
+        session.commit()
     return {"activity": activity, "days": days, "success": success, "note": note, "events": events}

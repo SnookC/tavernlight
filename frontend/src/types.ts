@@ -559,6 +559,8 @@ export interface JobsView {
   full: boolean;
   offers: { key: string; title: string; who: string; role: string; pitch: string; pay: number; risk: string; haggled: boolean }[];
   taken: { title: string; who: string; pay: number; spot: string }[];
+  /** Done, but the one who pays doesn't know it yet. */
+  owed?: { title: string; who: string; pay: number }[];
 }
 
 export interface BastionCard {
@@ -695,6 +697,19 @@ export type SpellCard = {
 export type Offer = { item: string; who: string; price: string; count: number; haggled: boolean };
 
 export type RichPerson = { name: string; who: string; worth: number };
+/** Businesses: what the hero owns, and what's for sale here. */
+export type Holdings = {
+  weekly: number;
+  owned: { key: string; title: string; who: string; price: number; weekly: number; trouble: string; mend: number; sells_for: number }[];
+  for_sale: { key: string; title: string; who: string; role: string; pitch: string; price: number; weekly: number; can: boolean }[];
+};
+export type RichLetter = {
+  name: string;
+  says: string;
+  /** Others waiting behind this one. */
+  more: number;
+  answers: { key: string; label: string; what: string; can: boolean }[];
+};
 /** What the party is worth, who is just above and below, and money at work. */
 export type Fortune = {
   worth: number;
@@ -709,4 +724,8 @@ export type Fortune = {
     offers: { key: string; title: string; who: string; role: string; pitch: string; risk: string; weeks: number }[];
     running: { title: string; who: string; stake: number; due: number }[];
   };
+  holdings?: Holdings;
+  letter?: RichLetter | null;
+  /** Owed to the moneylenders. */
+  debt?: number;
 };

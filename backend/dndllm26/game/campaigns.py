@@ -352,9 +352,12 @@ def build_campaign_context(
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
+            claimed_done=_claimed_done(session, campaign_id),
             stalled=_stalled(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
             rich_talk=_rich_talk(session, campaign_id),
+            the_rich=_the_rich(session, campaign_id),
+            for_sale=_for_sale(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -836,17 +839,40 @@ def _just_cast(session: Session, campaign_id: int) -> tuple[str, ...]:
     return tuple(cast_with(session, campaign_id, [int(one) for one in waiting if one])["told"])
 
 
+def _for_sale(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.holdings import for_sale_here
+
+    return for_sale_here(session, campaign_id)
+
+
+def _the_rich(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.fortunes import who_is_rich
+
+    return who_is_rich(session, campaign_id)
+
+
 def _rich_talk(session: Session, campaign_id: int) -> str:
     from dndllm26.game.fortunes import talk_of_the_town
+    from dndllm26.game.holdings import for_the_gm as businesses
+    from dndllm26.game.proposals import for_the_gm as letters
 
-    return talk_of_the_town(session, campaign_id)
+    told = (one(session, campaign_id) for one in (businesses, talk_of_the_town, letters))
+    return " ".join(line for line in told if line)
 
 
 def _fortune(session: Session, campaign_id: int) -> dict[str, object]:
     from dndllm26.game.fortunes import ladder_view
+    from dndllm26.game.holdings import holdings_view
+    from dndllm26.game.proposals import letter_view, owed
     from dndllm26.game.ventures import ventures_view
 
-    return {**ladder_view(session, campaign_id), "ventures": ventures_view(session, campaign_id)}
+    return {
+        **ladder_view(session, campaign_id),
+        "ventures": ventures_view(session, campaign_id),
+        "holdings": holdings_view(session, campaign_id),
+        "letter": letter_view(session, campaign_id),
+        "debt": owed(session, campaign_id),
+    }
 
 
 def _trade_talk(session: Session, campaign_id: int) -> str:
@@ -871,6 +897,12 @@ def _jobs(session: Session, campaign_id: int) -> dict[str, object]:
     from dndllm26.game.jobs import jobs_view
 
     return jobs_view(session, campaign_id)
+
+
+def _claimed_done(session: Session, campaign_id: int) -> tuple[str, ...]:
+    from dndllm26.game.jobs import claimed_twice
+
+    return claimed_twice(session, campaign_id)
 
 
 def _jobs_for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:

@@ -34,10 +34,26 @@ _TENS = {
     word: 10 * n for n, word in enumerate(
         "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)
 }  # fmt: skip
+_HANDFUL = {
+    "": ("2d6", "sp"),
+    "silver": ("2d6", "sp"),
+    "copper": ("3d6", "cp"),
+    "gold": ("2d4", "gp"),
+}
 _BIG = {"dozen": 12, "hundred": 100, "thousand": 1000, "million": 1_000_000}
 _UNCOUNTED = re.compile(
     r"\b(?:gold|silver|copper|platinum|electrum)\b.*\b(?:coins?|pieces?)\b|"
     r"\b(?:coins|money)$|\bof (?:gold|silver|coins?)$|^(?:some |the |a little )?(?:gold|silver)$", re.I,
+)  # fmt: skip
+
+
+_BARE = re.compile(
+    r"^(?:(?:a|an|the|some|few|several|handful|couple|bag|pouch|purse|of|small|little|more|heavy|loose) )*"
+    r"(?:coins?|money)$", re.I,
+)  # fmt: skip
+_FEW = re.compile(
+    r"\b(?:a few|some|several|a couple of|a handful of|(?:his|her|their) last) (?:(?!gold|silver|copper)\w+ )?"
+    r"(?P<metal>gold |silver |copper )?(?:coins?|pieces|coppers|silvers)\b", re.I,
 )  # fmt: skip
 
 
@@ -71,6 +87,8 @@ def purse_for(level: int, dice: RandomSource | None = None, *, chest: bool) -> i
 
 def _coin(item: str) -> tuple[str, int | None] | None:
     """The coin and how many of it, None for how many when nobody said; None if it isn't money."""
+    if _BARE.match(item.strip()):
+        return ("gp", None)
     parsed = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
     if parsed is not None:
         return parsed if parsed[0] in COIN_VALUES else None
@@ -105,9 +123,56 @@ def count_coins(
         if (amount in stated and worth <= most) or (amount in agreed and worth <= most // 8):
             kept.append(item)
         elif recount and not counted:  # copper and silver split off it are part of the same find
-            counted = f"{purse_for(level, dice, chest=bool(_CHEST.search(text)))} gp"
+            chest = bool(_CHEST.search(text))
+            few = None if chest else _FEW.search(text)
+            if few:
+                dice_and_coin = _HANDFUL.get((few["metal"] or "").strip().casefold(), _HANDFUL[""])
+                counted = (
+                    f"{roll_formula(dice_and_coin[0], random_source=dice).total} {dice_and_coin[1]}"
+                )
+            else:
+                counted = f"{purse_for(level, dice, chest=chest)} gp"
             kept.append(counted)
     return kept, counted
+
+
+_GIVES = re.compile(
+    r"\b(?:i|and|then) (?:also |then |gladly |carefully )?(?:give|hand|pass|deliver|return)\b(?: over| back)?"
+    r"(?P<rest>[^.!?;]{3,90})", re.I,
+)  # fmt: skip
+_TURNED_DOWN = re.compile(
+    r"\brefus|\bwon't take\b|\bwill not take\b|\bdeclin|\bkeep (?:it|them)\b|\bback to you\b|"
+    r"\b(?:push|wave|hand|give|slide|press)(?:es|s)? (?:it|them|the \w+) (?:back|away|off)\b", re.I,
+)  # fmt: skip
+
+
+def gave_in_words(action: str, told: str, pack: Sequence[str]) -> list[str]:
+    """What the hero hands over in so many words, "I give her the note", unless it's turned down.
+    Of several of a kind it can't tell how many, so it says nothing. Never money."""
+    if "?" in action and not _GIVES.search(action.split("?")[-1]):
+        return []
+    if _TURNED_DOWN.search(told):
+        return []
+    aside = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    given = " ".join(found["rest"].casefold() for found in _GIVES.finditer(aside))
+    if not given or re.search(r"\b(?:if|copy|half|some|show)\b", given):
+        return []
+    out = []
+    for item in pack:
+        parsed = parse_entry(item)
+        if _coin(item) is not None or parsed is None or parsed[1] != 1:
+            continue
+        if re.search(
+            rf"(?<!for )\b(?:the|my|this|that|his|her|their|a|an) (?:\w+ )?{re.escape(parsed[0])}\b",
+            given,
+        ):
+            out.append(item)
+    return out
+
+
+def _quiet(text: str) -> str:
+    """The scene without what people say in it."""
+    return re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
 
 
 _WILL_PAY = re.compile(
@@ -152,12 +217,13 @@ _YOU_HAND = re.compile(
 )  # fmt: skip
 
 
-def still_haggling(gained: Sequence[str], text: str) -> bool:
+def still_haggling(gained: Sequence[str], text: str, *, on_the_table: bool = False) -> bool:
     """Somebody has named what they'd pay for the hero's goods, and nobody has said yes: the goods
-    stay where they are."""
-    offered = len(without_promises(gained, text)) < len(gained)
+    stay where they are. `on_the_table`: the scene has an offer in so many words."""
     told = re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
-    return offered and not _YOU_HAND.search(told)
+    if _YOU_HAND.search(told) or (on_the_table and _PAID_OVER.search(told)):
+        return False
+    return on_the_table or len(without_promises(gained, text)) < len(gained)
 
 
 _ALL_OF_IT = re.compile(

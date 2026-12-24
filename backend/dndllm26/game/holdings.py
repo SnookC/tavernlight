@@ -1,0 +1,536 @@
+"""Businesses the hero owns, from a fruit stall to the dues of a harbor. Each brings in a twentieth
+of its price in an ordinary week; a d20 says what kind of week it was. On a 1 there is trouble, and
+nothing comes in until the hero sees to it, or sends somebody with money."""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from sqlmodel import Session, col, select
+
+from dndllm26.core.errors import ConflictError, NotFoundError
+from dndllm26.db.models import Character, GameEvent, Turn
+from dndllm26.game.dice import RandomSource, roll_formula
+
+BOUGHT, SOLD, TROUBLE, MENDED = (
+    "holding_bought", "holding_sold", "holding_trouble", "holding_mended",
+)  # fmt: skip
+GOOD_DAY = "holding_good_day"
+WEEKLY = 20  # a week is worth one part in this many of the price
+MEND = 10  # and sending money after trouble costs one part in this many
+# How the week went: up to this on the d20, this many hundredths of the usual takings.
+WEEK = ((1, 0), (5, 50), (16, 100), (19, 150), (20, 200))
+
+
+@dataclass(frozen=True)
+class Holding:
+    key: str
+    title: str
+    price: int
+    who: str  # runs it for the hero
+    role: str
+    pitch: str
+    trouble: str  # what everybody can see
+    twist: str  # and what is behind it, for the GM alone
+    spot: str
+    for_sale: bool = True  # the others come from people the hero gets to know
+
+
+HOLDINGS = (
+    Holding("stall", "The Fruit Stall", 100, "Nan Pickle", "a fruit seller",
+            "Good corner, bad knees. I sell, you own, we split.",
+            "somebody tips the stall over every night",
+            "It's the baker's goat, and the baker knows.", "the corner by the pump"),
+    Holding("bees", "Forty Hives of Bees", 240, "Barnaby Comb", "a beekeeper",
+            "They do the work. I only apologize to them.",
+            "the bees have moved out",
+            "They moved into the shrine, and the priest is making honey and saying nothing.",
+            "an orchard with empty hives"),
+    Holding("baths", "The Warm Baths", 500, "Dame Ottoline Frisk", "a bathhouse keeper",
+            "Everyone comes here to be clean. They talk while they soak.",
+            "the water runs cold and smells of eggs",
+            "Something warm-blooded has moved into the boiler, and it has laid eggs.",
+            "the boiler room under the baths"),
+    Holding("inn", "The Second-Best Inn", 1_000, "Hob Larder", "an innkeeper",
+            "The best inn is full. That's the whole idea.",
+            "guests leave in the night and won't say why",
+            "The best inn pays a man to moan in the cellar.", "a cellar with a second door"),
+    Holding("brewery", "The Black Swan Brewery", 1_800, "Marget Stout", "a brewer",
+            "My grandmother's recipe, my grandmother's debts. You'd be buying both.",
+            "every barrel has gone sour",
+            "A rival has a key. He got it from somebody who works there and drinks.",
+            "a brewery that smells of vinegar"),
+    Holding("barges", "Six River Barges", 3_200, "Tam Weir", "a bargeman",
+            "They're slow, they're ugly, and everything in town came here on one.",
+            "a chain is stretched across the river, and nobody admits to it",
+            "The toll-taker upstream is dead, and somebody is wearing his hat.",
+            "a toll house upstream"),
+    Holding("salt", "The Salt Pans", 5_500, "Isolde Marsh", "a salt boiler",
+            "Sea goes in, money comes out. It only takes patience and a hat.",
+            "the salt comes out red",
+            "It's harmless rust from a wreck in the inlet, and the wreck isn't empty.",
+            "the salt pans at low tide"),
+    Holding("print", "The Printing House", 9_000, "Fenwick Tolle", "a printer",
+            "Almanacs, ballads, and whatever the council wants people to think.",
+            "somebody prints lies at night, on your press",
+            "They aren't lies. That is why there is trouble.", "a print shop after dark"),
+    Holding("ship", "The Good Intention", 15_000, "Captain Roz Tarn", "a sea captain",
+            "She's fast, she's dry, and she has never once been where she shouldn't.",
+            "she's been seized by the harbor master, with all her cargo",
+            "The harbor master owes money to a rival, and this is how he pays.",
+            "a guarded dock"),
+    Holding("theater", "The Grand Theater", 25_000, "Madame Celestine", "an impresario",
+            "Four hundred seats, two ghosts, and every one of them pays.",
+            "the leading lady refuses to go on, and won't say who frightened her",
+            "One of the two ghosts has started to give notes.", "backstage, after the last act"),
+    Holding("mine", "The Silver Mine", 42_000, "Durra Stonehand", "a dwarven mine captain",
+            "It's a hole with money at the bottom. We have a ladder.",
+            "the miners have walked out and stand at the gate with their arms folded",
+            "They broke through into somebody's cellar, and somebody was at home.",
+            "the deepest gallery"),
+    Holding("spice", "The Spice Exchange", 70_000, "Yusuf al-Sadar", "a master of the exchange",
+            "Nobody here ever touches a spice. We only touch what it costs.",
+            "there's a rumor that the cinnamon is poisoned",
+            "One sack is. It was meant for one person.", "a warehouse full of cinnamon"),
+    Holding("bank", "The Bank on the Bridge", 120_000, "Aurelia Penhallow", "a banker",
+            "People bring us their money and thank us for taking it.",
+            "there's a queue at the door, and everybody in it wants everything back",
+            "The rumor was started by someone who is in the vault at this moment.",
+            "a vault under a bridge"),
+    Holding("fleet", "The Amber Fleet", 220_000, "Admiral Odo Vance", "a retired admiral",
+            "Thirty sails. When we're late, a city has no breakfast.",
+            "three ships are missing on a calm sea",
+            "They are at anchor behind an island that isn't on the charts.",
+            "an island that isn't on the charts"),
+    Holding("harbor", "The Dues of a Harbor", 400_000, "Lady Sunniva Holm", "a harbor warden",
+            "Whatever comes in pays. Whatever goes out pays. I love the tide.",
+            "a ship nobody can board lies across the harbor mouth",
+            "Its captain signed a contract with something under the water, and is a day late.",
+            "a silent ship in the harbor mouth"),
+    Holding("valley", "A Valley, with Everything in It", 750_000, "Steward Anselm Roe", "a steward",
+            "Nine villages, two rivers, a castle with most of a roof.",
+            "the nine villages have stopped paying, all on the same day",
+            "Somebody with a crown and a good story says that the valley is his.",
+            "a castle with most of a roof"),
+    # What the people on the list of the rich have to offer.
+    Holding("corner", "Tansy's Other Corner", 500, "Mother Tansy", "a pie seller",
+            "", "somebody sells bad pies under her name",
+            "It's her brother. They haven't spoken in thirty years.", "a rival pie cart", False),
+    Holding("ferry", "The Third Ferry", 1_400, "Captain Ilse Varn", "a ferry owner",
+            "", "the third ferry won't float, and she's shouting at it",
+            "Someone bored nine neat holes in it. She was once married to him.",
+            "a boatyard full of shouting", False),
+    Holding("house", "The House Next to Lord Thane's", 26_000, "Mistress Prewitt", "a housekeeper",
+            "", "the walls knock back at night",
+            "Lord Thane pays a man to live in the wall. The man would like to stop.",
+            "a very good street", False),
+    Holding("shaft", "A Shaft in Goldvein's Mountain", 130_000, "Hadrak Goldvein",
+            "a dwarven mine king", "", "the shaft has begun to sing",
+            "Something asleep under the mountain is having a pleasant dream.",
+            "a singing mine shaft", False),
+    Holding("door", "An Account behind the Fourth Door", 40_000, "the Banker of Nine Doors",
+            "whom nobody has ever seen", "", "the fourth door is locked from the inside",
+            "It's an examination.", "a corridor with nine doors", False),
+)  # fmt: skip
+BY_KEY = {one.key: one for one in HOLDINGS}
+
+
+_PLACE = (
+    r"(?:stall|stand|shop|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|mine|"
+    r"barge|boat|ferry|ship|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
+    r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop|business)"
+)
+BUSINESS = re.compile(
+    rf"\b(?:business(?:es)?|invest(?:ment)?|for sale)\b|\b(?:buy|own|purchase|run|take over)\b[^.!?]{{0,40}}"
+    rf"\b{_PLACE}\b", re.I,
+)  # fmt: skip
+_A_PLACE = re.compile(
+    rf"\b(?P<name>(?:[A-Z][\w-]+(?: [A-Z][\w-]+)?['’]s )?(?:(?!the\b|this\b|that\b|your\b|my\b|his\b|her\b|"
+    rf"a\b|for\b|own\b)[a-z-]+ )?{_PLACE})\b"
+)  # fmt: skip
+_BUYING = re.compile(r"\b(?:buy|purchase|pay|take over|deal|agree|hand|count|give)\b", re.I)
+_YOURS = re.compile(
+    r"\byours\b|\bnew owner\b|\b(?:now|you) own\b|\bbelongs? to you\b|\bdeeds?\b|\bsign\w* (?:it )?over\b|"
+    r"\bkeys?\b", re.I,
+)  # fmt: skip
+_TROUBLES = (
+    ("the lock has been changed, and it wasn't you who changed it",
+     "A cousin of the last owner says it was never his to sell."),
+    ("nobody has come in for a week, and across the street they are laughing",
+     "Somebody is telling people that there's a curse on it, and has bought chalk to prove it."),
+    ("things go missing at night, always the second-best ones",
+     "A child sleeps in the roof, and leaves a coin for each thing taken."),
+    ("a man with a ledger says there are nine years of dues to pay",
+     "The ledger is real. The man isn't: the real one is locked in his own office."),
+)  # fmt: skip
+
+
+def _event_key(title: str) -> str:
+    return "own:" + "-".join(re.findall(r"[a-z]+", title.casefold()))[:32]
+
+
+def _from(event: dict[str, Any]) -> Holding | None:
+    """What an event is about: one of the list, or a place bought in the story."""
+    if event["key"] in BY_KEY:
+        return BY_KEY[event["key"]]
+    if "title" not in event:
+        return None
+    trouble, twist = _TROUBLES[len(event["title"]) % len(_TROUBLES)]
+    return Holding(event["key"], event["title"], int(event["price"]), event["who"],
+                   "who minds it for the hero", "", trouble, twist, event["title"], False)  # fmt: skip
+
+
+def bought_in_story(
+    session: Session, campaign_id: int, action: str, told: str, lost: Sequence[str]
+) -> str:
+    """The hero pays for a stall or an inn, and the story says it's theirs: then it is, and it
+    earns like any other. Returns the line for the story. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.coins import _coin
+    from dndllm26.game.inventory import COIN_VALUES
+    from dndllm26.game.jobs import MEN, WOMEN
+
+    coins = [coin for item in lost if (coin := _coin(item)) and coin[1]]
+    paid = sum(int(amount or 0) * COIN_VALUES[name] for name, amount in coins) // 100
+    place = _A_PLACE.search(action) or _A_PLACE.search(told)
+    if paid < 20 or place is None or not (_BUYING.search(action) and _YOURS.search(told)):
+        return ""
+    if not re.search(rf"\b{_PLACE}\b", action, re.I):
+        return ""
+    names = [found["name"] for text in (action, told) for found in _A_PLACE.finditer(text)]
+    name = max(names, key=lambda one: ("'" in one or "’" in one, len(one)))
+    title = " ".join(word[:1].upper() + word[1:] for word in name.replace("’", "'").split())
+    if "'" not in title:
+        title = f"The {title}"
+    key = _event_key(title)
+    if any(one.key == key for one, _bad in owned(session, campaign_id)):
+        return ""
+    who = random.Random(f"{campaign_id}:{key}").choice(WOMEN + MEN)
+    price = paid // WEEKLY * WEEKLY
+    add_event(
+        session, campaign_id, BOUGHT, {"key": key, "title": title, "price": price, "who": who}
+    )
+    return _say(
+        session, campaign_id,
+        f"{title} is yours. {who} minds it for you, and it should bring in about "
+        f"{price // WEEKLY:,} gp a week.",
+    )  # fmt: skip
+
+
+def without_buildings(gained: Sequence[str]) -> list[str]:
+    """Nobody carries a stall in a pack."""
+    return [item for item in gained if not re.search(rf"\b{_PLACE}$", item.strip(), re.I)]
+
+
+def _events(session: Session, campaign_id: int, *kinds: str) -> list[dict[str, Any]]:
+    rows = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, col(GameEvent.event_type).in_(kinds))
+        .order_by(col(GameEvent.id))
+    ).all()
+    return [{**json.loads(row.payload_json), "id": row.id, "kind": row.event_type} for row in rows]
+
+
+def _hero(session: Session, campaign_id: int) -> Character | None:
+    return session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+
+
+def owned(session: Session, campaign_id: int) -> list[tuple[Holding, bool]]:
+    """What the hero owns, the biggest first, and whether there is trouble there."""
+    mine: dict[str, tuple[Holding, bool]] = {}
+    for event in _events(session, campaign_id, BOUGHT, SOLD, TROUBLE, MENDED):
+        key = event["key"]
+        if event["kind"] == SOLD:
+            mine.pop(key, None)
+        elif event["kind"] == BOUGHT and (place := _from(event)):
+            mine[key] = (place, False)
+        elif key in mine:
+            mine[key] = (mine[key][0], event["kind"] == TROUBLE)
+    return sorted(mine.values(), key=lambda pair: -pair[0].price)
+
+
+def _errand_title(session: Session, campaign_id: int, holding: Holding) -> str:
+    """The second trouble at a place is a job of its own, with a name of its own."""
+    times = sum(one["key"] == holding.key for one in _events(session, campaign_id, TROUBLE))
+    return f"Trouble at {holding.title}" + (f" ({times})" if times > 1 else "")
+
+
+def errand_done(session: Session, campaign_id: int, title: str) -> None:
+    """A quest is finished: if it was trouble at one of the hero's places, that's over. No commit."""
+    from dndllm26.game.campaigns import add_event
+
+    for holding, bad in owned(session, campaign_id):
+        if bad and title == _errand_title(session, campaign_id, holding):
+            add_event(session, campaign_id, MENDED, {"key": holding.key})
+
+
+def worth_of_holdings(session: Session, campaign_id: int) -> int:
+    return sum(one.price for one, _bad in owned(session, campaign_id))
+
+
+def _for_sale(session: Session, campaign_id: int, purse: int) -> list[Holding]:
+    """The two biggest the hero could buy today, and the next one, to dream about."""
+    mine = {one.key for one, _bad in owned(session, campaign_id)}
+    free = [one for one in HOLDINGS if one.for_sale and one.key not in mine]
+    can = [one for one in free if one.price <= purse]
+    return can[-2:] + free[len(can) : len(can) + 1]
+
+
+def holdings_view(session: Session, campaign_id: int) -> dict[str, Any]:
+    from dndllm26.game.market import purse_copper
+    from dndllm26.game.progression import settled
+
+    hero = _hero(session, campaign_id)
+    purse = purse_copper(hero) // 100 if hero else 0
+    here = settled(session, campaign_id)
+    mine = owned(session, campaign_id)
+    return {
+        "owned": [
+            {"key": one.key, "title": one.title, "who": one.who, "price": one.price,
+             "weekly": one.price // WEEKLY, "trouble": one.trouble if bad else "",
+             "mend": one.price // MEND, "sells_for": _sells_for(one, bad)}
+            for one, bad in mine
+        ],
+        "weekly": sum(one.price // WEEKLY for one, bad in mine if not bad),
+        "for_sale": [
+            {"key": one.key, "title": one.title, "who": one.who, "role": one.role,
+             "pitch": one.pitch, "price": one.price, "weekly": one.price // WEEKLY,
+             "can": one.price <= purse}
+            for one in _for_sale(session, campaign_id, purse)
+        ] if here else [],
+    }  # fmt: skip
+
+
+def _sells_for(holding: Holding, bad: bool) -> int:
+    return holding.price * (5 if bad else 9) // 10
+
+
+def _ready(session: Session, campaign_id: int) -> Character:
+    from dndllm26.game.progression import _require_idle, playable_campaign, settled
+
+    playable_campaign(session, campaign_id)
+    _require_idle(session, campaign_id)
+    hero = _hero(session, campaign_id)
+    if hero is None or not settled(session, campaign_id):
+        raise ConflictError("There's no business to be done out here. Try in town.")
+    return hero
+
+
+def pay(hero: Character, gold: int) -> None:
+    """Gold out of the hero's purse, or into it when it's negative."""
+    from dndllm26.game.inventory import apply_inventory_changes
+    from dndllm26.game.market import purse_copper
+
+    if gold > 0 and gold * 100 > purse_copper(hero):
+        raise ConflictError(f"{hero.name} doesn't have {gold:,} gp.")
+    if gold:
+        coins = [f"{abs(gold)} gp"]
+        out, into = (coins, []) if gold > 0 else ([], coins)
+        hero.inventory_json = json.dumps(
+            apply_inventory_changes(json.loads(hero.inventory_json or "[]"), into, out),
+            ensure_ascii=False,
+        )
+
+
+def _say(session: Session, campaign_id: int, line: str) -> str:
+    session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+    return line
+
+
+def take_over(session: Session, campaign_id: int, key: str) -> None:
+    """The hero owns it from today. No commit."""
+    from dndllm26.game.campaigns import add_event
+
+    add_event(session, campaign_id, BOUGHT, {"key": key})
+
+
+def buy(session: Session, campaign_id: int, key: str) -> str:
+    from dndllm26.game.market import purse_copper
+
+    hero = _ready(session, campaign_id)
+    holding = next(
+        (one for one in _for_sale(session, campaign_id, purse_copper(hero) // 100)
+         if one.key == key), None,
+    )  # fmt: skip
+    if holding is None:
+        raise NotFoundError("That isn't for sale.")
+    pay(hero, holding.price)
+    session.add(hero)
+    take_over(session, campaign_id, key)
+    line = _say(
+        session, campaign_id,
+        f"{hero.name} buys {holding.title} for {holding.price:,} gp. {holding.who}, {holding.role}, "
+        f"runs it, and sends about {holding.price // WEEKLY:,} gp a week.",
+    )  # fmt: skip
+    session.commit()
+    return line
+
+
+def _mine(session: Session, campaign_id: int, key: str) -> tuple[Holding, bool]:
+    found = next((pair for pair in owned(session, campaign_id) if pair[0].key == key), None)
+    if found is None:
+        raise NotFoundError("You don't own that.")
+    return found
+
+
+def sell(session: Session, campaign_id: int, key: str) -> str:
+    from dndllm26.game.campaigns import add_event
+
+    hero = _ready(session, campaign_id)
+    holding, bad = _mine(session, campaign_id, key)
+    price = _sells_for(holding, bad)
+    pay(hero, -price)
+    session.add(hero)
+    add_event(session, campaign_id, SOLD, {"key": key})
+    line = _say(session, campaign_id, f"{hero.name} sells {holding.title} for {price:,} gp.")
+    session.commit()
+    return line
+
+
+def mend(session: Session, campaign_id: int, key: str, *, in_person: bool) -> str:
+    """See to trouble: with money, or by taking it on as a job."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.jobs import MOST as MOST_JOBS
+    from dndllm26.game.jobs import give, open_jobs
+
+    hero = _ready(session, campaign_id)
+    holding, bad = _mine(session, campaign_id, key)
+    if not bad:
+        raise ConflictError(f"All is well at {holding.title}.")
+    if not in_person:
+        cost = holding.price // MEND
+        pay(hero, cost)
+        session.add(hero)
+        add_event(session, campaign_id, MENDED, {"key": key})
+        line = _say(
+            session, campaign_id,
+            f"{hero.name} sends {cost:,} gp and two sensible people to {holding.title}. By evening "
+            "it's open again.",
+        )  # fmt: skip
+    else:
+        jobs = open_jobs(session, campaign_id)
+        title = _errand_title(session, campaign_id, holding)
+        if any(one["title"] == title for one in jobs):
+            raise ConflictError("You've already promised to see to it.")
+        if len(jobs) >= MOST_JOBS:
+            raise ConflictError(f"{MOST_JOBS} jobs at a time is plenty. Finish one first.")
+        line = give(session, campaign_id, {
+            "key": f"holding:{key}", "title": title, "who": holding.who,
+            "role": holding.role, "pitch": f"Come quickly: {holding.trouble}.",
+            "pay": holding.price // WEEKLY, "risk": "May come to a fight", "spot": holding.spot,
+            "twist": holding.twist, "foes": "",
+            "done": "the cause of the trouble is found and dealt with",
+        }, milestone=1)  # fmt: skip
+    session.commit()
+    return line
+
+
+def week_passes(
+    session: Session, campaign_id: int, before: int, day: int, dice: RandomSource | None = None
+) -> list[str]:
+    """New days: for every week's end among them, everything the hero owns pays. No commit."""
+    from dndllm26.game.campaigns import add_event
+
+    weeks = day // 7 - before // 7
+    hero = _hero(session, campaign_id) if weeks > 0 else None
+    mine = owned(session, campaign_id) if hero else []
+    if hero is None or not mine:
+        return []
+    shut = {one.key for one, bad in mine if bad}
+    total, news = 0, []
+    for _week in range(weeks):
+        for one, _bad in mine:
+            if one.key in shut:
+                continue
+            roll = roll_formula("1d20", random_source=dice).total
+            total += one.price // WEEKLY * next(part for top, part in WEEK if roll <= top) // 100
+            if roll == 1:
+                shut.add(one.key)
+                add_event(session, campaign_id, TROUBLE, {"key": one.key})
+                news.append(
+                    f"Trouble at {one.title}: {one.trouble}. {one.who} sends for you, and nothing "
+                    "comes in until it's settled."
+                )
+    total = _shares(session, campaign_id, total)
+    pay(hero, -total)
+    session.add(hero)
+    if total:
+        what = mine[0][0].title if len(mine) == 1 else f"your {len(mine)} businesses"
+        span = "The week's" if weeks == 1 else f"{weeks} weeks'"
+        news.insert(0, f"{span} takings from {what}: {total:,} gp.")
+    for line in news:
+        _say(session, campaign_id, line)
+    if news:
+        from dndllm26.game.fortunes import climb
+
+        climb(session, campaign_id)
+    return news
+
+
+def good_day(session: Session, campaign_id: int, place: str) -> str:
+    """The hero stands in their own shop and does something well: half a week's takings more, once
+    a week for each. Returns the line for the story. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.clock import current_time
+
+    here = place.casefold().replace("’", "'")
+    mine = [
+        one for one, bad in owned(session, campaign_id)
+        if not bad and one.title.casefold().removeprefix("the ") in here
+    ]  # fmt: skip
+    hero = _hero(session, campaign_id)
+    if not mine or hero is None:
+        return ""
+    day = current_time(session, campaign_id)[0]
+    last = [one["day"] for one in _events(session, campaign_id, GOOD_DAY)
+            if one["key"] == mine[0].key]  # fmt: skip
+    extra = _shares(session, campaign_id, mine[0].price // WEEKLY // 2)
+    if extra < 1 or (last and day - last[-1] < 7):
+        return ""
+    pay(hero, -extra)
+    session.add(hero)
+    add_event(session, campaign_id, GOOD_DAY, {"key": mine[0].key, "day": day})
+    return _say(
+        session, campaign_id, f"A good day at {mine[0].title}: {extra:,} gp more than usual."
+    )
+
+
+def _shares(session: Session, campaign_id: int, total: int) -> int:
+    """What's left when whoever bought a tenth of everything has had theirs."""
+    tenths = len(_events(session, campaign_id, "tenth_sold"))
+    return total * max(0, 10 - tenths) // 10
+
+
+def for_sale_here(session: Session, campaign_id: int) -> str:
+    """For the GM, when the player asks after a business to buy: what the Journal shows too."""
+    from dndllm26.game.market import purse_copper
+    from dndllm26.game.progression import settled
+
+    hero = _hero(session, campaign_id)
+    if hero is None or not settled(session, campaign_id):
+        return ""
+    shown = _for_sale(session, campaign_id, purse_copper(hero) // 100)
+    names = "; ".join(f"{one.title}, {one.price:,} gp, ask {one.who}, {one.role}" for one in shown)
+    return (
+        f"Businesses for sale in town: {names}. Each earns about a twentieth of its price a week. "
+        "Whoever is asked names one of these, or one the story has already named."
+    ) if names else ""  # fmt: skip
+
+
+def for_the_gm(session: Session, campaign_id: int) -> str:
+    mine = owned(session, campaign_id)
+    if not mine:
+        return ""
+    names = "; ".join(f"{one.title} (run by {one.who}, {one.role})" for one, _bad in mine[:5])
+    more = f" and {len(mine) - 5} smaller ones" if len(mine) > 5 else ""
+    bad = [f"At {one.title} {one.trouble}." for one, trouble in mine if trouble]
+    return " ".join([f"The hero owns businesses: {names}{more}.", *bad[:2]])

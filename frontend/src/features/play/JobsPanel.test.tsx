@@ -36,6 +36,14 @@ it("helps with the jobs in hand, and says why there are no others", async () => 
   expect(screen.queryByRole("button", { name: /Take it/ })).toBeNull();
 });
 
+it("sends you to collect your pay when a job is done", async () => {
+  const on = run();
+  render(<JobsPanel jobs={{ ...board, owed: [{ title: "A Sealed Letter", who: "Osric Tannen", pay: 1200 }] }} {...on} />);
+  expect(screen.getByText(/Osric Tannen will pay when you tell them/)).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Collect the pay: A Sealed Letter" }));
+  expect(on.onMove).toHaveBeenCalledWith("I go to Osric Tannen, tell them the job is done, and ask for my pay.");
+});
+
 it("shows what went wrong", async () => {
   const on = run();
   on.onTake.mockRejectedValueOnce(new Error("Somebody else has taken that job."));

@@ -41,7 +41,8 @@ from tests.game.party import make_party
 def _update(part: str = "", on_plot: bool = False, **more):
     return SimpleNamespace(
         adventure_part=part, on_plot=on_plot,
-        **{"quest_completed": "", "quest_failed": "", "quest_started": "", **more},
+        **{"quest_completed": "", "quest_not_yet": "", "quest_failed": "", "quest_started": "",
+           **more},
     )  # fmt: skip
 
 

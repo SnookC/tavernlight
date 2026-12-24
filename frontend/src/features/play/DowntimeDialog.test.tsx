@@ -27,6 +27,17 @@ test("research needs something to look into", async () => {
   expect(onSpend).toHaveBeenCalledWith("research", 1, "the Shattered Gate");
 });
 
+test("waiting can take a month, and a week is the most for the rest", () => {
+  const onSpend = vi.fn();
+  render(<DowntimeDialog onSpend={onSpend} onClose={() => undefined} />);
+  fireEvent.click(screen.getByRole("radio", { name: /Let the days go by/ }));
+  fireEvent.change(screen.getByLabelText("Days"), { target: { value: "28" } });
+  fireEvent.click(screen.getByRole("button", { name: "Spend the days" }));
+  expect(onSpend).toHaveBeenCalledWith("wait", 28, "");
+  fireEvent.click(screen.getByRole("radio", { name: /Carouse/ }));
+  expect(screen.getByLabelText("Days")).toHaveValue("7");
+});
+
 test("the dialog is accessible", async () => {
   const { axe } = await import("vitest-axe");
   const { container } = render(<DowntimeDialog onSpend={() => undefined} onClose={() => undefined} />);

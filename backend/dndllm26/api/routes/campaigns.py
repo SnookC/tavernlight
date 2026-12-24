@@ -47,6 +47,8 @@ from dndllm26.api.schemas import (
     FoundBastionRequest,
     JobRequest,
     OfferRequest,
+    HoldingRequest,
+    LetterRequest,
     StakeRequest,
     AskRequest,
     FactsEdit,
@@ -381,6 +383,31 @@ def put_in_money(
     from dndllm26.game.ventures import stake
 
     return {"note": stake(session, campaign_id, payload.venture, payload.gold)}
+
+
+@router.post("/{campaign_id}/holdings")
+def businesses(
+    campaign_id: int, payload: HoldingRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Own a business: buy it, sell it, or see to trouble there."""
+    from dndllm26.game import holdings
+
+    if payload.what == "buy":
+        return {"note": holdings.buy(session, campaign_id, payload.holding)}
+    if payload.what == "sell":
+        return {"note": holdings.sell(session, campaign_id, payload.holding)}
+    in_person = payload.what == "visit"
+    return {"note": holdings.mend(session, campaign_id, payload.holding, in_person=in_person)}
+
+
+@router.post("/{campaign_id}/letters")
+def write_back(
+    campaign_id: int, payload: LetterRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Answer a letter from somebody the hero has become richer than."""
+    from dndllm26.game.proposals import answer_letter
+
+    return {"note": answer_letter(session, campaign_id, payload.name, payload.answer)}
 
 
 @router.post("/{campaign_id}/offers/accept")

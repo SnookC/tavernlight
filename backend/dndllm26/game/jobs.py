@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from typing import Any
 
 from sqlmodel import Session, col, select
@@ -16,7 +17,7 @@ from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.job_list import BY_KEY, JOBS, MEN, WOMEN, Job
 from dndllm26.game.stories.shape import Foe, muster
 
-TAKEN, PAID, HAGGLED = "job_taken", "job_paid", "job_haggled"
+TAKEN, DONE, PAID, HAGGLED = "job_taken", "job_done", "job_paid", "job_haggled"
 OFFERED, LASTS = 4, 3  # jobs at a time, and days before there are others
 MOST = 2  # open jobs at once
 HAGGLE_DC = 13
@@ -48,7 +49,9 @@ def _round(gold: float) -> int:
     return max(5, int(round(gold / step)) * step)
 
 
-def _offer(job: Job, party: list[Character], dice: random.Random) -> dict[str, Any]:
+def _offer(
+    job: Job, party: list[Character], dice: random.Random, met: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     level = max((one.level for one in party), default=1)
     pay = _round(PAY[min(20, max(1, level)) - 1] * RISK[job.risk][0] * dice.choice((0.9, 1.0, 1.2)))
     foes = ""
@@ -59,8 +62,12 @@ def _offer(job: Job, party: list[Character], dice: random.Random) -> dict[str, A
         key, count = muster(Foe(job.ladder, "", boss=job.risk == 2), levels, heads)
         foes = f"{count} {PLURAL.get(key, key)}" if count > 1 else f"one {key.replace('_', ' ')}"
     names = {"f": WOMEN, "m": MEN, "": WOMEN + MEN}.get(job.who, (job.who,))
+    # Somebody new each time: the innkeeper of last month isn't this month's moneylender.
+    first = dice.randrange(len(names))
+    turn = [*names[first:], *names[:first]]
+    who = next((name for name in turn if name not in met), turn[0])
     return {
-        "key": job.key, "title": job.title, "who": dice.choice(names), "role": job.role,
+        "key": job.key, "title": job.title, "who": who, "role": job.role,
         "pitch": job.pitch, "pay": pay, "risk": RISK[job.risk][1], "spot": dice.choice(job.spots),
         "twist": dice.choice(job.twists), "done": job.done, "foes": foes,
     }  # fmt: skip
@@ -74,7 +81,11 @@ def _board(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     dice = random.Random(f"jobs:{campaign_id}:{current_time(session, campaign_id)[0] // LASTS}")
     order = dice.sample(JOBS, len(JOBS))
     had = {one["key"] for one in _events(session, campaign_id, TAKEN)}
-    offers = [_offer(job, party, random.Random(f"{campaign_id}:{job.key}")) for job in order]
+    met = frozenset(one["who"] for one in _events(session, campaign_id, TAKEN))
+    offers = []
+    for job in order:
+        offers.append(_offer(job, party, random.Random(f"{campaign_id}:{job.key}"), met))
+        met |= {offers[-1]["who"]} if job.key not in had else set()
     fresh = [one for one in offers if one["key"] not in had]
     # A quiet errand is always among them, for a hero in no state to fight.
     quiet = next((one for one in fresh if BY_KEY[one["key"]].risk == 0), None)
@@ -110,6 +121,10 @@ def jobs_view(session: Session, campaign_id: int) -> dict[str, Any]:
         "offers": [{name: one[name] for name in shown} for one in _board(session, campaign_id)]
         if here else [],
         "taken": [{name: one[name] for name in ("title", "who", "pay", "spot")} for one in taken],
+        "owed": [
+            {name: one[name] for name in ("title", "who", "pay")}
+            for one in owed(session, campaign_id)
+        ],
         "full": len(taken) >= MOST,
     }  # fmt: skip
 
@@ -186,20 +201,77 @@ def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone
     return note
 
 
-def pay_for(session: Session, campaign_id: int, title: str) -> str:
-    """The job behind a finished quest is paid, once. Returns what to say. No commit."""
+_NOT_A_NAME = {"old", "captain", "professor", "brother", "sister", "mother", "father", "the"}
+
+
+def _here(who: str, told: str, action: str = "") -> bool:
+    """Whether somebody is in a scene, and not only spoken of. When the hero went looking for them
+    and somebody answers, it's them."""
+    names = [
+        re.escape(name)
+        for name in dict.fromkeys((who, who.split()[0]))
+        if name[:1].isupper() and name.casefold() not in _NOT_A_NAME
+    ] or [re.escape(who)]
+    scene = re.sub(r"[\"“][^\"“”]*[\"”]", " ", told)
+    if any(
+        re.search(rf"(?<!for )(?<!from )(?<!of )(?<!about )\b{name}\b(?!['’]s)", scene, re.I)
+        for name in names
+    ):
+        return True
+    spoken = re.search(r"[\"“]", told) is not None
+    return spoken and any(re.search(rf"\b{name}\b", action, re.I) for name in names)
+
+
+def owed(session: Session, campaign_id: int) -> list[dict[str, Any]]:
+    """Jobs that are done, whose paymaster doesn't know it yet."""
+    paid = {one["title"] for one in _events(session, campaign_id, PAID)}
+    done = {one["title"] for one in _events(session, campaign_id, DONE)} - paid
+    return [one for one in _events(session, campaign_id, TAKEN) if one["title"] in done]
+
+
+def claimed_twice(session: Session, campaign_id: int) -> tuple[str, ...]:
+    titles = [one["title"] for one in _events(session, campaign_id, "job_not_done")]
+    return tuple(sorted({title for title in titles if titles.count(title) >= 2}))
+
+
+def collect(session: Session, campaign_id: int, told: str, action: str = "") -> list[str]:
+    """After a scene: whoever owes the hero for a job and is there pays up. No commit."""
+    lines = []
+    for job in owed(session, campaign_id):
+        if _here(job["who"], told, action) and (line := _pay(session, campaign_id, job)):
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+            lines.append(line)
+    if lines:
+        from dndllm26.game.deeds import award_deeds
+
+        award_deeds(session, campaign_id)
+    return lines
+
+
+def pay_for(session: Session, campaign_id: int, title: str, told: str = "") -> str:
+    """The job behind a finished quest: paid on the spot when the one it was for is there (or
+    nobody can say), and otherwise owed until the hero reports back. No commit."""
+    from dndllm26.game.campaigns import add_event
+
+    job = next((one for one in _events(session, campaign_id, TAKEN) if one["title"] == title), None)
+    if job is None or any(one["title"] == title for one in _events(session, campaign_id, PAID)):
+        return ""
+    if told and not _here(job["who"], told):
+        add_event(session, campaign_id, DONE, {"title": title})
+        return f"{job['who']} owes you {job['pay']:,} gp: go and tell them it's done."
+    return _pay(session, campaign_id, job)
+
+
+def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.coins import _coin
     from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes
     from dndllm26.game.loot import LOOT_EVENT
 
-    job = next((one for one in _events(session, campaign_id, TAKEN) if one["title"] == title), None)
-    if job is None or any(one["title"] == title for one in _events(session, campaign_id, PAID)):
-        return ""
     hero = _hero(_party(session, campaign_id))
     if hero is None:
         return ""
-    add_event(session, campaign_id, PAID, {"title": title, "pay": job["pay"]})
+    add_event(session, campaign_id, PAID, {"title": job["title"], "pay": job["pay"]})
     if job["who"] in WOMEN + MEN:
         from dndllm26.game.influence import grateful
 
@@ -236,5 +308,10 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"Where: {one['spot']}.{foes} The secret behind it, the "
             f"only one (invent no other): {one['twist']} When it's done, {one['who']} "
             f"pays exactly {one['pay']} gp."
+        )
+    for one in owed(session, campaign_id):
+        lines.append(
+            f"{one['title']} is done. {one['who']}, {one['role']}, doesn't know it yet, and gladly "
+            f"pays the hero exactly {one['pay']} gp when they meet."
         )
     return tuple(lines)

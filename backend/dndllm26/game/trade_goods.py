@@ -228,6 +228,24 @@ def word_from_the_road(session: Session, campaign_id: int) -> list[str]:
     return lines
 
 
+def dear_next_week(session: Session, campaign_id: int) -> tuple[str, list[str]]:
+    """Up to two goods that will be dear next week, at the market the party was last at."""
+    from dndllm26.game.places import travel_map
+    from dndllm26.game.traders import trades_goods
+
+    _here, day, _level = _where(session, campaign_id)
+    been = [str(one["name"]) for one in travel_map(session, campaign_id)["places"]]  # type: ignore[call-overload]
+    name = next((one for one in reversed(been) if trades_goods(one)), "")
+    if not name:
+        return "the market", []
+    key = town_of(session, campaign_id, name)
+    rates = {good: _rate(campaign_id, key, day // 7 + 1, good) for good in GOODS}
+    best = sorted(
+        (good for good, rate in rates.items() if rate >= 1.2), key=lambda one: -rates[one]
+    )
+    return name, best[:2]
+
+
 def worth_of(entries: list[str]) -> int:
     """The book value of the trade goods in a pack, in copper."""
     total = 0

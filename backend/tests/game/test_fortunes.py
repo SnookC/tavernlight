@@ -11,7 +11,14 @@ from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Quest, Turn, WorldState
 from dndllm26.game.campaigns import build_campaign_context, campaign_detail
 from dndllm26.game.clock import sleep_until_morning
-from dndllm26.game.fortunes import LADDER, climb, fortune, ladder_view, talk_of_the_town
+from dndllm26.game.fortunes import (
+    LADDER,
+    climb,
+    fortune,
+    ladder_view,
+    talk_of_the_town,
+    who_is_rich,
+)
 from dndllm26.game.jobs import open_jobs
 from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.ventures import (
@@ -82,6 +89,18 @@ def test_passing_somebody_is_news_once_and_the_gm_hears(engine) -> None:
         session.add(hero)
         session.commit()
         assert climb(session, cid) == []
+
+
+def test_asked_who_is_rich_the_gm_knows(engine) -> None:
+    with Session(engine) as session:
+        cid, _ = _rich(session, "445 gp")
+        told = who_is_rich(session, cid)
+        assert "Lord Emeric Thane" in told and "worth 445 gp" in told and "Mother Tansy" in told
+        assert "Dobbin Marsh" not in told
+        world = build_campaign_context(session, cid, turn_limit=5)
+        asked = build_dm_prompt(world, "Who's the richest person in town?", [])[1]
+        assert told in asked
+        assert told not in build_dm_prompt(world, "I look at the fountain.", [])[1]
 
 
 def test_the_richest_in_history(engine) -> None:

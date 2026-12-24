@@ -1,0 +1,42 @@
+"""What leaves the hero's hands in so many words, and coins nobody numbered."""
+
+from __future__ import annotations
+
+import pytest
+
+from dndllm26.game.coins import _coin, count_coins, gave_in_words
+from tests.game.test_inspiration import Dice
+
+PACK = ["note", "290 gp", "rapier", "box of cloves", "bolt of linen (2)", "lantern"]
+
+
+@pytest.mark.parametrize(("move", "given"), [
+    ("I tell her they are alive. Then I give her the note from Elric.", ["note"]),
+    ("I hand over the box of cloves and my lantern.", ["box of cloves", "lantern"]),
+    ("I give her the linen.", []),  # which of the two bolts?
+    ("I give him 5 gp for the note.", []),
+    ("I show her the note.", []),
+    ("I give her a copy of the note.", []),
+    ("\"I give you the note when you pay,\" I say.", []),
+    ("Can I give her the note?", []),
+    ("I give her a hug.", []),
+])  # fmt: skip
+def test_what_is_given_in_words_is_given(move: str, given: list[str]) -> None:
+    assert gave_in_words(move, "Rufina reads it and smiles.", PACK) == given
+
+
+def test_what_is_turned_down_stays() -> None:
+    move = "I give her the note."
+    assert gave_in_words(move, 'She pushes it back across the table. "Keep it."', PACK) == []
+
+
+def test_a_few_coins_are_a_few(engine) -> None:
+    assert _coin("coins") == ("gp", None) == _coin("a few coins")
+    assert _coin("counterfeit coins") is None
+    told = "Elric hands you a small bag containing a note and a few coins."
+    assert count_coins(["note", "coins"], told, 5, Dice(3, 4)) == (["note", "7 sp"], "7 sp")
+    told = "He counts a few gold coins into your palm."
+    assert count_coins(["gold coins"], told, 5, Dice(1, 2)) == (["3 gp"], "3 gp")
+    told = "The chest holds a few coins and a crown."
+    kept, _ = count_coins(["coins"], told, 1, Dice(1, 2))
+    assert kept == ["60 gp"]

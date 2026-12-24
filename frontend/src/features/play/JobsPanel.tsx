@@ -36,6 +36,16 @@ export function JobsPanel({ jobs, disabled = false, onTake, onHaggle, onMove }: 
           </span>
         </li>)}
       </ul>}
+      {(jobs.owed ?? []).length > 0 && <ul className="job-list" aria-label="Jobs to be paid for">
+        {(jobs.owed ?? []).map((job) => <li key={job.title} className="taken">
+          <strong>{job.title}</strong> <b>{job.pay.toLocaleString("en-US")} gp</b>
+          <small>Done! {job.who} will pay when you tell them.</small>
+          <span className="job-actions">
+            <button type="button" className="link-button" disabled={disabled} aria-label={`Collect the pay: ${job.title}`}
+              onClick={() => onMove(`I go to ${job.who}, tell them the job is done, and ask for my pay.`)}>Collect your pay</button>
+          </span>
+        </li>)}
+      </ul>}
       <p className="panel-help">{!jobs.in_town ? "There's no work out here. Look for some in town."
         : jobs.full ? "Two jobs at a time is plenty. Others will come up."
           : "Honest coin, more or less. There are new jobs every few days, and the pay grows with your name."}</p>

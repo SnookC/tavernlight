@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -12,11 +13,21 @@ from dndllm26.db.models import Campaign, Character, GameEvent, Quest, Turn, Worl
 from dndllm26.game.campaigns import add_event, build_campaign_context, campaign_detail
 from dndllm26.game.combat import _enemy_template
 from dndllm26.game.job_list import BY_KEY, JOBS
-from dndllm26.game.jobs import PAY, ask_for_more, jobs_view, open_jobs, pay_for, take_job
+from dndllm26.game.jobs import (
+    PAY,
+    ask_for_more,
+    collect,
+    jobs_view,
+    open_jobs,
+    pay_for,
+    take_job,
+)
 from dndllm26.game.market import purse_copper
 from dndllm26.game.progression import complete_quest, finish_quest
 from dndllm26.game.prompts import build_dm_prompt
+from dndllm26.game.schemas import ComeTrueOutput, WorldUpdateOutput
 from dndllm26.game.stories.shape import LADDERS
+from dndllm26.game.world import analyse_world_update
 from tests.game.test_first_evening import Show
 from tests.game.test_inventory_tracking import _ready_party
 
@@ -190,3 +201,102 @@ def test_five_jobs_are_a_deed(engine) -> None:
         ])  # fmt: skip
         award_deeds(session, cid)
         assert "honest_work" in earned_ids(session, cid)
+
+
+def test_new_jobs_come_from_new_people(engine) -> None:
+    from dndllm26.game.jobs import _board, take_job
+
+    with Session(engine) as session:
+        cid = _town(session)
+        board = _board(session, cid)
+        names = [one["who"] for one in board]
+        assert len(set(names)) == len(names)
+        take_job(session, cid, board[0]["key"])
+        after = {one["key"]: one["who"] for one in _board(session, cid)}
+        for one in board[1:]:  # and nobody changes their name when one of them is hired
+            assert after.get(one["key"], one["who"]) == one["who"]
+        assert board[0]["who"] not in after.values()
+
+
+def test_pay_waits_until_you_report_back(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        before = purse_copper(_hero(session, cid))
+        offer = jobs_view(session, cid)["offers"][0]
+        first = offer["who"].split()[0]
+        take_job(session, cid, offer["key"])
+        quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
+        campaign = session.get(Campaign, cid)
+        finish_quest(session, campaign, quest, f'The rats are dead. "Tell {first} it\'s over!"')
+        assert purse_copper(_hero(session, cid)) == before
+        assert [one["who"] for one in jobs_view(session, cid)["owed"]] == [offer["who"]]
+        told = build_dm_prompt(build_campaign_context(session, cid, turn_limit=5), "I go", [])[1]
+        assert f"{offer['title']} is done" in told
+        # Being spoken of isn't being there.
+        assert collect(session, cid, f"A letter for {first} lies on the table.") == []
+        assert collect(session, cid, f"You stand in front of {first}'s house.") == []
+        assert collect(session, cid, f"{first} looks up from her ledger and smiles.") != []
+        assert purse_copper(_hero(session, cid)) == before + offer["pay"] * 100
+        assert collect(session, cid, f"{first} pours you a cup of tea.") == []
+        assert jobs_view(session, cid)["owed"] == []
+
+
+def test_the_one_you_went_to_see_is_the_one_who_answers(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        take_job(session, cid, offer["key"])
+        quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
+        finish_quest(session, session.get(Campaign, cid), quest, "The rats are dead.")
+        go = f"I go back to {offer['who']} and report on the job."
+        assert collect(session, cid, "The road is long and wet.", go) == []
+        assert collect(session, cid, 'The door opens. "You did it!"', go) != []
+
+
+class _Doubter:
+    """Closes the job, and has second thoughts when asked again."""
+
+    utility_model = "helper"
+
+    def __init__(self, title: str, true_now: bool, left: str = "") -> None:
+        self.title, self.true_now, self.left, self.asked = title, true_now, left, 0
+
+    async def chat_structured(self, _system, user, response_model, **_kwargs):
+        if response_model is ComeTrueOutput:
+            self.asked += 1
+            assert "The miners are trapped behind the rocks." in user
+            return ComeTrueOutput(still_to_do=self.left, true_now=self.true_now)
+        return WorldUpdateOutput(
+            location="Mine",
+            objective="o",
+            summary="s",
+            choices=["Dig."],
+            quest_completed=self.title,
+        )
+
+
+def test_a_job_isnt_done_when_its_goal_is_first_in_sight(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        take_job(session, cid, offer["key"])
+        told = "The miners are trapped behind the rocks."
+
+        def look(model: _Doubter):
+            world = build_campaign_context(session, cid, turn_limit=5).world
+            return asyncio.run(analyse_world_update(model, told, world, action="I look."))
+
+        doubt = _Doubter(offer["title"], False, "dig the miners out")
+        update = look(doubt)
+        assert update.quest_completed == "" and update.quest_not_yet == offer["title"]
+        assert update.objective == "Dig the miners out" and doubt.asked == 1
+        assert look(_Doubter(offer["title"], True)).quest_completed == offer["title"]
+        # A quest that isn't a job is taken at its word.
+        other = _Doubter("Find the lost bell", False)
+        assert look(other).quest_completed == "Find the lost bell" and other.asked == 0
+        # And after two refusals the story's word is good enough.
+        for _ in range(2):
+            add_event(session, cid, "job_not_done", {"title": offer["title"]})
+        session.commit()
+        stubborn = _Doubter(offer["title"], False)
+        assert look(stubborn).quest_completed == offer["title"] and stubborn.asked == 0

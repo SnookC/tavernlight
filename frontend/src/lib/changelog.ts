@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.19.0",
+    title: "In business",
+    items: [
+      "Own a business. Businesses, in the Journal, has sixteen for sale one after another, from a fruit stall for 100 gp to a valley with everything in it for 750,000. Each earns about a twentieth of its price every week, for good. A d20 says what kind of week it was.",
+      "On a 1 there's trouble, and nothing comes in until it's settled. Send money, or go yourself: then it's a job, with a secret behind it.",
+      "Buy a stall or an inn in the story (\"I pay Marlon 200 gold for his spice stall\") and it's yours in the Journal too, and pays like the others. Ask around, and people know what is for sale.",
+      "Letters from the rich. Everybody you pass on the ladder of fortunes writes to you, with two or three ways to answer: a partnership, a loan with interest, a price war, a purse on a scale, an invitation from a dragon.",
+      "A move can take days. \"I work at the stall for a week\" or \"I wait three days\" now does what it says: the days pass, you sleep, you're paid, and the GM tells how it went. Downtime can also just let the days go by, up to four weeks.",
+      "A job ends when what was asked is done, not when it's first in sight: miners you've found still have to get out. If whoever hired you isn't there, you're paid when you tell them. Collect your pay is in the Journal, under Work.",
+      "Pay the price somebody asked and it's a sale. No more checks for buying something, and no more money gone when the answer was no.",
+      "Two prices in a breath, 40 for the linen and 50 for the cloves, are two offers on the table. They used to be taken as sold.",
+      "What you hand over in so many words leaves your pack, \"a few coins\" are a few, and if you ask who's rich, people know.",
+      "New jobs come from new people. Do something well in a shop of your own and it has a good day. A friend in the crowd no longer helps you sway the whole crowd."
+    ]
+  },
+  {
     version: "1.18.0",
     title: "A tidier Journal",
     items: [

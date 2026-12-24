@@ -1,0 +1,68 @@
+"""Paying what is asked. When somebody has named a price and the hero pays it, that's a sale: no
+check, and no second thoughts. And money the hero offered in vain stays in the purse."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+
+from dndllm26.game.coins import _PAID_OVER, _WILL_PAY, _coin, _numbers_in, _quiet
+from dndllm26.game.inventory import COIN_VALUES, parse_entry
+from dndllm26.game.offers import _NO, _SUM
+from dndllm26.game.types import CampaignContext
+
+_PAYS = re.compile(
+    r"\b(?:pay|buy|purchase|deal|agreed|i(?:'ll| will)? take (?:it|them|one|the|both)|"
+    r"(?:hand|give|count out|slide)\b[^.!?]{0,30}\b(?:gold|silver|coppers?|coins?|gp|sp|cp))\b", re.I,
+)  # fmt: skip
+_TAKEN = re.compile(
+    r"\b(?:takes?|pockets?|snatch(?:es)?|grabs?|keeps?|counts?|accepts?|steals?|gone|lighter)\b",
+    re.I,
+)
+
+
+def _sums(text: str) -> list[int]:
+    """The prices a text names, in copper."""
+    coins = {"g": "gp", "s": "sp", "c": "cp", "p": "pp"}
+    return [
+        max(_numbers_in(found["count"]), default=0)
+        * COIN_VALUES[coins[found["coin"][0].casefold()]]
+        for found in _SUM.finditer(text)
+    ]
+
+
+def price_paid(action: str, context: CampaignContext) -> int:
+    """What the hero hands over when they pay just what was asked, in copper; 0 for anything else."""
+    if "?" in action.split("!")[0] or not _PAYS.search(action) or _NO.search(action):
+        return 0
+    asked: list[int] = []
+    for turn in [one for one in context.turns if one.speaker in {"DM", "GM"}][-2:]:
+        for sentence in re.split(r"(?<=[.!?])[\"”]?\s+", turn.content):
+            if not _WILL_PAY.search(sentence):  # that would be money for the hero
+                asked += _sums(sentence)
+    if not asked:
+        return 0
+    named = _sums(action)
+    price = max((one for one in named if one >= min(asked)), default=0) if named else asked[-1]
+    if named and price not in asked:
+        return 0
+    hero = next((one for one in context.characters if one.role == "protagonist"), None)
+    purse = [parse_entry(item) for item in hero.inventory] if hero else []
+    held = sum(one[1] * COIN_VALUES[one[0]] for one in purse if one and one[0] in COIN_VALUES)
+    return price if price <= held else 0
+
+
+SOLD_LINE = (
+    "The hero pays exactly the price that was asked, so the sale goes through now, with no test and no "
+    "new condition: the seller takes the money, hands over what was bought, and says one true and "
+    "useful thing about it."
+)
+
+
+def not_taken(lost: Sequence[str], told: str) -> list[str]:
+    """After a check that failed: money goes only if the scene shows somebody taking it."""
+    scene = _quiet(told)
+    if _PAID_OVER.search(scene) or (_TAKEN.search(scene) and re.search(r"\b(?:coins?|gold|purse|"
+                                    r"money|silver)\b", scene, re.I)):  # fmt: skip
+        return list(lost)
+    return [item for item in lost if _coin(item) is None]

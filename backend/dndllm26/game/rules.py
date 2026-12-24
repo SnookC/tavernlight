@@ -6,6 +6,8 @@ import logging
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game import style
+from dndllm26.game.downtime import long_move
+from dndllm26.game.paying import price_paid
 from dndllm26.game.coins import is_tall_tale, says_they_get
 from dndllm26.game.checks import recent_failed_checks, record_failed_check
 from dndllm26.game.prompts import SEARCHES, build_roll_decision_messages
@@ -245,8 +247,9 @@ async def decide_roll(
     action: str,
 ) -> RollDecisionOutput:
     fallback = fallback_roll_decision(action, context.world.npcs)
-    if plainly_safe(action, context):
-        return fallback
+    days_gone = context.world.time_passed and long_move(action)[1]  # the days had their own check
+    if days_gone or plainly_safe(action, context) or price_paid(action, context):
+        return fallback.model_copy(update={"requires_roll": False})
     blows = bool(_COULD_COME_TO_BLOWS.search(action)) or context.world.trouble
     system, user = build_roll_decision_messages(context, action, blows=blows)
     try:

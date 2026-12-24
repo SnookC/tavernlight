@@ -84,7 +84,9 @@ import { useDocks } from "../../lib/useDocks";
 import { Dock } from "./Dock";
 import { AdventureDialog } from "./AdventureDialog";
 import { AdventureRow } from "./AdventureRow";
+import { BusinessPanel, type BusinessAct } from "./BusinessPanel";
 import { FortunePanel } from "./FortunePanel";
+import { LetterCard } from "./LetterCard";
 import { JobsPanel } from "./JobsPanel";
 import { OffersCard } from "./OffersCard";
 import { goldIn } from "../../lib/purse";
@@ -138,6 +140,7 @@ export function PlayScreen({
   jobs,
   offers,
   onPutIn,
+  riches,
   market,
   magic,
   onSetPlotPull,
@@ -218,6 +221,8 @@ export function PlayScreen({
   jobs?: { take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string> };
   offers?: { accept: (item: string) => Promise<string>; haggle: (item: string) => Promise<string> };
   onPutIn?: (venture: string, gold: number) => Promise<string>;
+  /** Businesses of the hero's own, and letters from the rich. */
+  riches?: { business: (what: BusinessAct, holding: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
@@ -366,6 +371,8 @@ export function PlayScreen({
           {onPutIn && detail.fortune && <FortunePanel fortune={detail.fortune} onStake={onPutIn}
             purse={goldIn(detail.characters.find((character) => character.role === "protagonist")?.inventory_json)}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+          {riches && detail.fortune?.holdings && <BusinessPanel holdings={detail.fortune.holdings} onAct={riches.business}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {bastion && detail.bastion && <BastionPanel card={detail.bastion} handlers={bastion}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
@@ -508,6 +515,8 @@ export function PlayScreen({
               </div>
             )}
             {offers && <OffersCard key={detail.campaign.id} offers={detail.offers ?? []} onAccept={offers.accept} onHaggle={offers.haggle}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {riches && <LetterCard letter={detail.fortune?.letter} onAnswer={riches.writeBack}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             <WieldNudge move={state.action} onOpen={showParty} />
             {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (

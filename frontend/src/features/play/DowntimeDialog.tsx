@@ -2,14 +2,17 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { Dialog } from "../../components/Dialog";
 
-export type DowntimeActivity = "work" | "brew" | "carouse" | "research";
+export type DowntimeActivity = "work" | "brew" | "carouse" | "research" | "wait";
 
 const ACTIVITIES: { id: DowntimeActivity; label: string; blurb: (days: number) => string }[] = [
   { id: "work", label: "Work a trade", blurb: (days) => `Earn coin with your best skill: from a few silver to about ${4 * days} gp.` },
   { id: "brew", label: "Brew potions", blurb: (days) => `One healing potion a day, for ${25 * days} gp of herbs. A Medicine check decides if the batch comes out whole.` },
   { id: "carouse", label: "Carouse", blurb: (days) => `${5 * days} gp on good company. A fine showing can make friends and lift your spirits (Inspiration).` },
-  { id: "research", label: "Research", blurb: () => "Ask around and dig through records. Each extra day helps, and a good find gives the GM a true lead to share." }
+  { id: "research", label: "Research", blurb: () => "Ask around and dig through records. Each extra day helps, and a good find gives the GM a true lead to share." },
+  { id: "wait", label: "Let the days go by", blurb: (days) => `${days === 1 ? "A quiet day" : `${days} quiet days`}, for wounds to heal, ventures to come home and businesses to pay.` }
 ];
+/** Work and waiting can take a month; the rest is a week's fun at most. */
+const spans = (activity: DowntimeActivity) => activity === "work" || activity === "wait" ? [1, 2, 3, 4, 5, 6, 7, 14, 21, 28] : [1, 2, 3, 4, 5, 6, 7];
 
 /** Days in town between adventures. The party sleeps each night and ends them fully rested. */
 export function DowntimeDialog({ onSpend, onClose }: {
@@ -31,7 +34,7 @@ export function DowntimeDialog({ onSpend, onClose }: {
         {ACTIVITIES.map((entry) => (
           <label key={entry.id}>
             <input type="radio" name="downtime-activity" value={entry.id} checked={activity === entry.id}
-              onChange={() => setActivity(entry.id)} />
+              onChange={() => { setActivity(entry.id); setDays((chosenDays) => Math.min(chosenDays, spans(entry.id).at(-1)!)); }} />
             <span>{entry.label}</span>
           </label>
         ))}
@@ -39,7 +42,7 @@ export function DowntimeDialog({ onSpend, onClose }: {
       <p className="dialog-copy">{chosen.blurb(days)}</p>
       <label className="rest-dice-field"><span>Days</span>
         <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
-          {[1, 2, 3, 4, 5, 6, 7].map((value) => <option key={value} value={value}>{value}</option>)}
+          {spans(activity).map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
       {activity === "research" && <label className="rest-dice-field"><span>What to research</span>
         <input type="text" maxLength={120} value={topic} onChange={(event) => setTopic(event.target.value)}

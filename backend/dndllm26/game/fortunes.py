@@ -52,7 +52,9 @@ LADDER = (
 def fortune(session: Session, campaign_id: int) -> int:
     """Everything the party owns that is money or as good as money, in gold."""
     from dndllm26.game.bastions.house import read, worth
+    from dndllm26.game.holdings import worth_of_holdings
     from dndllm26.game.market import purse_copper
+    from dndllm26.game.proposals import owed
     from dndllm26.game.trade_goods import worth_of
     from dndllm26.game.ventures import at_work
 
@@ -60,7 +62,8 @@ def fortune(session: Session, campaign_id: int) -> int:
     packs = [str(entry) for member in party for entry in json.loads(member.inventory_json or "[]")]
     purse = (sum(purse_copper(member) for member in party) + worth_of(packs)) // 100
     staked = sum(int(one["stake"]) for one in at_work(session, campaign_id))
-    return purse + worth(read(session, campaign_id)) + staked
+    business = worth_of_holdings(session, campaign_id) - owed(session, campaign_id)
+    return max(0, purse + worth(read(session, campaign_id)) + staked + business)
 
 
 def _best(session: Session, campaign_id: int) -> int:
@@ -114,6 +117,21 @@ def ladder_view(session: Session, campaign_id: int) -> dict[str, Any]:
         "above": [{"name": one.name, "who": one.who, "worth": one.worth} for one in above[:2]],
         "below": [{"name": one.name, "who": one.who, "worth": one.worth} for one in below[-1:]],
     }
+
+
+def who_is_rich(session: Session, campaign_id: int) -> str:
+    """For the GM, when the player asks: the list, and where the hero stands on it."""
+    worth = fortune(session, campaign_id)
+    below = [one for one in LADDER if one.worth < worth]
+    ahead = LADDER[len(below) :]
+    names = "; ".join(f"{one.name}, {one.who} ({one.worth:,} gp)" for one in reversed(LADDER[3:-1]))
+    just = f" Next above the hero is {ahead[0].name}, {ahead[0].who}." if ahead else ""
+    king = LADDER[-1]
+    return (
+        f"The rich of these lands, richest first: {names}. In history: {king.name}, {king.who}. The "
+        f"hero is worth {worth:,} gp.{just} Whoever is asked about rich people names some of these, "
+        "and says how they came by it or where to find them."
+    )
 
 
 def talk_of_the_town(session: Session, campaign_id: int) -> str:

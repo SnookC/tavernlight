@@ -46,7 +46,7 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
         <li className="you"><span>You<small>{fortune.rank === 1 ? "The richest in history" : `Number ${fortune.rank} on the list`}</small></span><b>{gold(fortune.worth)}</b></li>
         {fortune.below.map(rung)}
       </ol>
-      <p className="panel-help">Coin, trade goods, what lies in your bastion and money at work all count.</p>
+      <p className="panel-help">Coin, trade goods, businesses, what lies in your bastion and money at work all count.{fortune.debt ? ` You owe ${gold(fortune.debt)}, and that's taken off.` : ""}</p>
       {ventures.running.length > 0 && <ul className="job-list" aria-label="Money at work">
         {ventures.running.map((one) => <li key={one.title} className="taken"><strong>{one.title}</strong>
           <small>{gold(one.stake)} with {one.who}. News around day {one.due}.</small></li>)}

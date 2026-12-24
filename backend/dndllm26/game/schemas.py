@@ -27,6 +27,15 @@ _SKILL_CHOICES = [
 ]  # fmt: skip
 
 
+class ComeTrueOutput(BaseModel):
+    """A second look at whether a job is done: what's left first, and only then yes or no."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    still_to_do: str = ""
+    true_now: StrictBool = False
+
+
 class RollDecisionOutput(BaseModel):
     """The order counts: a small model decides better when it first says what's being tried, who
     says it's so, and what could go wrong."""

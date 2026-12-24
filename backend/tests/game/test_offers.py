@@ -146,3 +146,45 @@ def test_the_routes_take_and_argue() -> None:
     paths = {route.path for route in router.routes}
     assert any(path.endswith("/offers/accept") for path in paths)
     assert any(path.endswith("/offers/haggle") for path in paths)
+
+
+BERTRAND = (
+    "You head to the Grand Bazaar, the rain tapping gently on the cobblestones. Bertrand, a stout "
+    "merchant with a keen eye, greets you with a nod. “Cora, I see you have some linen and cloves. "
+    "These are quite the hot commodities this week. I’ll give you 40 gold for the linen and 50 gold "
+    "for the cloves.”"
+)
+
+
+def test_two_prices_in_a_breath_are_two_offers_and_not_a_sale(engine) -> None:
+    pack = ["bolt of linen (2)", "box of cloves", "290 gp"]
+    move = "I walk to the Grand Bazaar to sell my linen and cloves."
+    found = find_offers(BERTRAND, move, pack, 6)
+    assert [(one["item"], one["price"]) for one in found] == [
+        ("bolt of linen", 4000), ("box of cloves", 5000)]  # fmt: skip
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json, hero.level = json.dumps(pack), 6
+        session.add(hero)
+        session.commit()
+        # What the model made of it: sold, for a sum nobody named.
+        _scene(session, cid, "bazaar", move, BERTRAND, location="Bertrand's stall",
+               items_gained=("130 gp",), items_lost=("bolt of linen (2)", "box of cloves"))  # fmt: skip
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == pack
+        assert [one["price"] for one in offers_view(session, cid)] == ["40 gp", "50 gp"]
+
+
+def test_a_sale_the_story_shows_is_a_sale(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["box of cloves", "10 gp"])
+        session.add(hero)
+        session.commit()
+        told = "“I’ll give you 50 gold for the cloves.” He counts out the gold, and you hand over the box."
+        _scene(session, cid, "sale", "I sell him the cloves", told, items_gained=("50 gp",),
+               items_lost=("box of cloves",))  # fmt: skip
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["60 gp"]

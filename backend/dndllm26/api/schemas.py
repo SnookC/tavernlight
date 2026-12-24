@@ -277,6 +277,18 @@ class StakeRequest(BaseModel):
     gold: int = Field(ge=1, le=1_000_000)
 
 
+class HoldingRequest(BaseModel):
+    """Buy a business, sell it, or see to trouble there: with money, or in person."""
+
+    holding: str = Field(max_length=40)
+    what: Literal["buy", "sell", "mend", "visit"]
+
+
+class LetterRequest(BaseModel):
+    name: str = Field(max_length=60)
+    answer: str = Field(max_length=20)
+
+
 class GiveRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
     to: int
@@ -318,8 +330,8 @@ class AskRequest(BaseModel):
 
 
 class DowntimeRequest(BaseModel):
-    activity: Literal["work", "brew", "carouse", "research"]
-    days: int = Field(default=1, ge=1, le=7)
+    activity: Literal["work", "brew", "carouse", "research", "wait"]
+    days: int = Field(default=1, ge=1, le=28)
     topic: str = Field(default="", max_length=120)
 
 

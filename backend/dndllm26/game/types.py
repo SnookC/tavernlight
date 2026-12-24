@@ -67,8 +67,11 @@ class WorldSnapshot:
     just_sold: tuple[str, ...] = ()  # goods and coin the game has moved for this move
     bastion: str = ""
     trade_talk: str = ""  # what's cheap and dear where the party is trading
+    for_sale: str = ""  # businesses in town, for when the player asks
+    the_rich: str = ""  # the list of the rich, for when the player asks
     rich_talk: str = ""  # whom the hero has just become richer than
     stalled: int = 0  # moves in one place that nothing came of
+    claimed_done: tuple[str, ...] = ()  # jobs said to be done twice already, and not believed
     jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
 
 
@@ -184,6 +187,7 @@ class WorldUpdate:
     quest_started: str = ""
     quest_objective: str = ""
     quest_completed: str = ""
+    quest_not_yet: str = ""  # a job said to be done that isn't
     quest_failed: str = ""
     npc_attitudes: tuple[str, ...] = ()
     faction_standing: tuple[str, ...] = ()

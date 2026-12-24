@@ -51,6 +51,11 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
         from dndllm26.game.ventures import come_home
 
         come_home(session, campaign_id, day)
+        from dndllm26.game.holdings import week_passes
+        from dndllm26.game.proposals import collect_debts
+
+        week_passes(session, campaign_id, before, day)
+        collect_debts(session, campaign_id, day)
 
 
 def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:

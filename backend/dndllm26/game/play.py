@@ -33,6 +33,7 @@ from dndllm26.game.harm import apply_harm
 from dndllm26.game.coins import (
     _coin,
     count_coins,
+    gave_in_words,
     settle_payments,
     still_haggling,
     without_echo,
@@ -41,6 +42,7 @@ from dndllm26.game.coins import (
 from dndllm26.game.dice import RandomSource
 from dndllm26.game.clock import advance_clock, current_time, day_wears_on
 from dndllm26.game.recruits import apply_recruits
+from dndllm26.game.paying import not_taken
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import (
@@ -393,6 +395,14 @@ def prepare_action(
                     trouble=bool(is_travel(action) and trouble),
                 ),
             )  # fmt: skip
+        from dndllm26.game.downtime import spend_days_in_words
+
+        if spend_days_in_words(session, campaign_id, action):
+            session.flush()
+            context = build_campaign_context(
+                session, campaign_id, turn_limit=prompt_history_limit,
+                exclude_turn_id=player_turn.id,
+            )  # fmt: skip
         from dndllm26.game.offers import accept_in_words
 
         if sold := accept_in_words(session, campaign_id, action):
@@ -713,7 +723,8 @@ def _apply_inventory(
     from dndllm26.game.loot import without_paid_loot
     from dndllm26.game.market import purse_copper
 
-    from dndllm26.game.offers import without_settled
+    from dndllm26.game.holdings import bought_in_story, without_buildings
+    from dndllm26.game.offers import find_offers, without_settled
 
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     gained = _not_twice(session, campaign_id, gained, world_update.said)
@@ -728,8 +739,18 @@ def _apply_inventory(
         return
     if dm_text:
         given_up = without_promises(world_update.items_lost, dm_text)
-        if still_haggling(gained, dm_text):
+        pack = [str(one) for one in json.loads(hero.inventory_json)]
+        offered = bool(find_offers(dm_text, world_update.said, pack, hero.level))
+        if still_haggling(gained, dm_text, on_the_table=offered):
             given_up = [item for item in given_up if _coin(item) is not None]
+            gained = [item for item in gained if _coin(item) is None]  # it isn't paid yet
+        elif world_update.said:
+            named = " ".join(given_up).casefold()
+            given_up += [
+                item
+                for item in gave_in_words(world_update.said, dm_text, pack)
+                if item.casefold() not in named and item not in gained
+            ]
         gained = without_echo(gained, world_update.items_lost, dm_text)
         gained, counted = count_coins(
             without_promises(gained, dm_text),
@@ -746,6 +767,8 @@ def _apply_inventory(
             purse_copper(hero),
             bought=any(_coin(item) is None for item in gained),
         )
+        gained = without_buildings(gained)
+        bought_in_story(session, campaign_id, world_update.said, dm_text, lost)
         world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
         if paid:
             line = f"You hand over {paid}."
@@ -879,7 +902,7 @@ def _track_quests(
     active = session.exec(
         select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
     ).all()
-    if not world_update.quest_completed and dm_text:
+    if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         met = next((quest.title for quest in active if _met(quest.title, dm_text)), "")
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
@@ -892,7 +915,7 @@ def _track_quests(
         if done is not None and not _is_about(done, f"{world_update.said} {dm_text}"):
             done = None
         if done is not None and _quest_old_enough(session, campaign_id, done.title):
-            finish_quest(session, campaign, done)
+            finish_quest(session, campaign, done, dm_text)
             add_event(session, campaign_id, "quest_completed", {"title": done.title})
             active = [quest for quest in active if quest.id != done.id]
     if world_update.quest_failed:
@@ -1064,6 +1087,12 @@ def persist_narrative(
     state.npcs_json = json.dumps(list(world_update.npcs), ensure_ascii=False)
     state.updated_at = now_utc()
     session.add(state)
+    outcome = session.exec(
+        select(DiceRoll.outcome).where(DiceRoll.pending_roll_id == request.pending_roll_id)
+    ).first() if request.pending_roll_id else None  # fmt: skip
+    if "fail" in str(outcome or ""):
+        lost = tuple(not_taken(world_update.items_lost, dm_text))
+        world_update = replace(world_update, items_lost=lost)
     _apply_inventory(session, request.campaign_id, world_update, dm_text)
     from dndllm26.game.offers import note_offers
 
@@ -1074,13 +1103,21 @@ def persist_narrative(
     came_home(session, request.campaign_id)
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update, dm_text)
+    if world_update.quest_not_yet:
+        add_event(
+            session, request.campaign_id, "job_not_done", {"title": world_update.quest_not_yet}
+        )
+    from dndllm26.game.jobs import collect
+
+    collect(session, request.campaign_id, dm_text, world_update.said or request.action_text or "")
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
-    outcome = session.exec(
-        select(DiceRoll.outcome).where(DiceRoll.pending_roll_id == request.pending_roll_id)
-    ).first() if request.pending_roll_id else None  # fmt: skip
     asked_for = session.get(PendingRoll, request.pending_roll_id or 0)
     good_turn(session, request.campaign_id, asked_for.action_text if asked_for else
               request.action_text, dm_text, failed="fail" in str(outcome or ""))  # fmt: skip
+    if "success" in str(outcome or ""):
+        from dndllm26.game.holdings import good_day
+
+        good_day(session, request.campaign_id, world_update.location)
     from dndllm26.game.factions import record_factions
 
     record_factions(session, request.campaign_id, world_update.faction_standing)

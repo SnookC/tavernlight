@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn, WorldState
 from dndllm26.game.clock import current_time
-from dndllm26.game.downtime import spend_downtime
+from dndllm26.game.downtime import long_move, spend_downtime
 from tests.game.test_gm_quests import _ready
 
 
@@ -139,8 +139,82 @@ def test_downtime_needs_a_safe_place_and_a_sensible_length(engine) -> None:
         with pytest.raises(ConflictError):
             spend_downtime(session, cid, "work", 2, dice=Die(10))
         _in(session, cid)
-        for days in (0, 8):
+        for days in (0, 29):
             with pytest.raises(ValidationError):
                 spend_downtime(session, cid, "work", days, dice=Die(10))
         with pytest.raises(ValidationError):
             spend_downtime(session, cid, "juggle", 2, dice=Die(10))
+
+
+@pytest.mark.parametrize(("move", "what"), [
+    ("I agree, and I work at the stall for a week and learn everything about spices.", ("work", 7)),
+    ("I wait three days for the ship.", ("wait", 3)),
+    ("I spend two weeks resting at the inn.", ("wait", 14)),
+    ("I stay at the inn for a few days.", ("wait", 3)),
+    ("I study the old maps for 5 days.", ("research", 5)),
+    ("We celebrate for a month!", ("carouse", 7)),
+    ("I spend the next week training with the guard.", ("wait", 7)),
+    ("I pay the innkeeper for a week.", ("", 0)),
+    ("Can I stay for a week?", ("", 0)),
+    ("I ask if I can work here for a week.", ("", 0)),
+    ("I walk for two days.", ("", 0)),
+    ("I buy food for three days.", ("", 0)),
+    ('"I\'ll work here for a week," I lie.', ("", 0)),
+    ("I work on the lock.", ("", 0)),
+    ("I follow the trail from three days ago.", ("", 0)),
+])  # fmt: skip
+def test_a_move_can_take_days(move: str, what: tuple[str, int]) -> None:
+    assert long_move(move) == what
+
+
+def test_a_week_in_words_is_a_week_on_the_clock(engine) -> None:
+    from dndllm26.game.play import persist_narrative, prepare_action
+    from dndllm26.game.prompts import build_dm_prompt
+    from dndllm26.game.types import WorldUpdate
+
+    move = "I agree, and I work at the stall for a week."
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _in(session, cid, "Market square")
+        hero.current_hp = 1
+        session.add(hero)
+        session.commit()
+        day, _ = current_time(session, cid)
+        ready = prepare_action(session, campaign_id=cid, idempotency_key="week", action=move)
+        assert current_time(session, cid) == (day + 7, "morning")
+        told = build_dm_prompt(ready.context, move, [])[1]
+        assert (
+            "7 days of downtime (working)" in told and "The move is those days themselves" in told
+        )
+        session.refresh(hero)
+        assert hero.current_hp == hero.max_hp and _purse(session, hero) != ["100 gp"]
+        said = session.exec(select(Turn.speaker).where(Turn.campaign_id == cid)).all()
+        assert said.index("Player") < len(said) - 1 - said[::-1].index("System")
+        update = WorldUpdate(location="Market square", objective="", summary="", choices=("Go.",))
+        persist_narrative(
+            session, request_id=ready.request_id, dm_text="A week goes by.", world_update=update
+        )
+        session.commit()
+        assert current_time(session, cid)[0] == day + 7
+
+
+def test_in_the_wild_a_week_is_only_words(engine) -> None:
+    from dndllm26.game.play import prepare_action
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _in(session, cid, "A dark forest")
+        day, _ = current_time(session, cid)
+        prepare_action(session, campaign_id=cid, idempotency_key="w", action="I wait for a week.")
+        assert current_time(session, cid)[0] == day
+
+
+def test_a_month_can_go_by(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _in(session, cid)
+        day, _ = current_time(session, cid)
+        assert "lets 28 days go by" in str(spend_downtime(session, cid, "wait", 28)["note"])
+        assert current_time(session, cid)[0] == day + 28
+        with pytest.raises(ValidationError):
+            spend_downtime(session, cid, "carouse", 14)

@@ -25,6 +25,10 @@ _NUMBER = rf"(?:\d[\d,]*|(?:(?:{'|'.join([*_ONES, *_TENS, *_BIG, 'a'])})[ -])+)"
 _SUM = re.compile(
     rf"(?P<count>{_NUMBER})\s*(?P<coin>gold|silver|copper|platinum|gp|sp|cp|pp)\b", re.I
 )
+_AND_ANOTHER = re.compile(
+    rf"(?:,? and|,|;|,? plus) (?=(?:another |a further |maybe )?{_NUMBER}\s*(?:gold|silver|copper|platinum|"
+    r"gp|sp|cp|pp)\b[^,;.]{0,24}\bfor\b)", re.I,
+)  # fmt: skip
 _FOR_IT = re.compile(
     r"\bfor (?:it|them|that|this|these|those|everything|both|all|your|the)\b|\b(?:each|apiece)\b",
     re.I,
@@ -101,10 +105,16 @@ def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dic
     most = _tier(max(1, level))[2] * COIN_VALUES["gp"] // 4
     talked_of = _mentioned(action, entries)
     offers: dict[str, dict[str, Any]] = {}
-    for sentence in re.split(r"(?<=[.!?;])[\"”]?\s+", text):
+    clauses = [
+        (part, bool(_WILL_PAY.search(sentence)))
+        for sentence in re.split(r"(?<=[.!?;])[\"”]?\s+", text)
+        # "40 gold for the linen and 50 for the cloves" is two offers
+        for part in (_AND_ANOTHER.split(sentence) if _WILL_PAY.search(sentence) else [sentence])
+    ]
+    for sentence, offered in clauses:
         named = _mentioned(sentence, entries)
         everything = named + [one for one in talked_of if one not in named]
-        price = _price(sentence) if _WILL_PAY.search(sentence) else 0
+        price = _price(sentence) if offered else 0
         if price and (named or _FOR_IT.search(sentence)):
             goods = everything if _ALL_OF_THEM.search(sentence) else named or talked_of
             if goods and price <= most:

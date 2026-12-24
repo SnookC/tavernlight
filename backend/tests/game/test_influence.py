@@ -38,6 +38,9 @@ def test_a_friend_is_easier_to_sway_and_an_enemy_harder(engine) -> None:
         assert edge_from_feelings(session, cid, None, ask) == ("", "")
         # Whoever is here counts, not everyone the hero mentions.
         assert edge_from_feelings(session, cid, "Persuasion", "Mister Harrow, Kael sent me")[0]
+        # A crowd isn't Old Man Harrow, though he is standing there.
+        crowd = "I shout to the people walking by that my spices are the best"
+        assert edge_from_feelings(session, cid, "Persuasion", crowd) == ("", "")
 
 
 def test_wary_and_neutral_people_change_nothing(engine) -> None:
