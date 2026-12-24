@@ -157,9 +157,44 @@ def _goes_elsewhere(sentence: str, action: str) -> bool:
     return bool(where) and not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
 
 
+_BARE_QUOTE = re.compile(rf"^\s*{_QUOTE}\s*$")
+_YOU_THEN_SPEAK = re.compile(
+    r"\byou\b[^\"“.!?]*\b(?:offer|suggest|propose|ask|reply|respond|counter|say|press on|venture|answer|"
+    rf"continue|add|agree|explain)\b[^\"“]*[.,:]?\s*(?P<quote>{_QUOTE})", re.I,
+)  # fmt: skip
+
+
+def stop_where_the_hero_speaks(text: str, action: str) -> str:
+    """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
+    the player's, so the scene ends where they would answer."""
+    paragraphs = [one for one in text.split("\n") if one.strip()]
+    for number, one in enumerate(paragraphs[1:], start=1):
+        before = paragraphs[number - 1]
+        if not re.search(_QUOTE, before):
+            continue
+        after = paragraphs[number + 1] if number + 1 < len(paragraphs) else ""
+        led = _YOU_THEN_SPEAK.search(one)
+        quote = led["quote"] if led else one if _BARE_QUOTE.match(one) else ""
+        if not quote or _spoken_by_player(quote, action):
+            continue
+        names = set(re.findall(r"\b[A-Z][a-z]{2,}", re.sub(_QUOTE, " ", before)))
+        answers = re.search(
+            rf"{_QUOTE}[^\"“]*\b(?:he|she|they|[A-Z][a-z]+) \w+s\b", after
+        ) or re.search(
+            r"\b(?:he|she|they|[A-Z][a-z]+) (?:\w+ )?(?:nods?|replies|gestures?|shakes?|answers?|shrugs?)\b",
+            after,
+        )
+        if led or "?" in quote or any(name in quote for name in names) or answers:
+            kept = "\n\n".join(paragraphs[:number]).strip()
+            return kept if len(kept) >= 120 else text
+    return text
+
+
 def leave_to_player(text: str, action: str) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
+
+    text = stop_where_the_hero_speaks(text, action)
 
     def silence(found: re.Match[str]) -> str:
         quote = found["before"] or found["quote"] or ""

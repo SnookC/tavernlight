@@ -143,6 +143,8 @@ export type CampaignDetail = {
   /** What people here have offered for things in the pack. */
   offers?: Offer[];
   fortune?: Fortune;
+  /** Quests with something to find out: the clues so far, and the truth once it's over. */
+  mysteries?: QuestMystery[];
   rations?: number;
   foraged_today?: boolean;
   table_talk?: TableTalk[];
@@ -695,6 +697,8 @@ export type SpellCard = {
 };
 
 export type Offer = { item: string; who: string; price: string; count: number; haggled: boolean };
+
+export type QuestMystery = { title: string; clues: string[]; left: number; truth: string };
 
 export type RichPerson = { name: string; who: string; worth: number };
 /** Businesses: what the hero owns, and what's for sale here. */

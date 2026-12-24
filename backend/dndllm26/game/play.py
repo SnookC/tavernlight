@@ -1152,6 +1152,13 @@ def persist_narrative(
 
     came_home(session, request.campaign_id)
     _track_adventure(session, request.campaign_id, world_update)
+    from dndllm26.game.mysteries import note_clues
+
+    check = session.get(PendingRoll, request.pending_roll_id or 0)
+    note_clues(
+        session, request.campaign_id, dm_text, action=world_update.said,
+        won=(check.skill or "") if check and "success" in str(outcome or "") else "",
+    )  # fmt: skip
     _track_quests(session, request.campaign_id, world_update, dm_text)
     _drop_stale_ideas(session, request.campaign_id, state)
     if world_update.quest_not_yet:

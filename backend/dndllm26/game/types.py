@@ -32,6 +32,20 @@ class TurnSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class Mystery:
+    """What is behind a quest, and which of its clues the hero has."""
+
+    title: str
+    who: str
+    what: str
+    truth: str
+    clues: tuple[str, ...]
+    found: tuple[int, ...]
+    where: str
+    done: str
+
+
+@dataclass(frozen=True, slots=True)
 class WorldSnapshot:
     current_location: str
     active_objective: str
@@ -71,6 +85,7 @@ class WorldSnapshot:
     the_rich: str = ""  # the list of the rich, for when the player asks
     rich_talk: str = ""  # whom the hero has just become richer than
     stalled: int = 0  # moves in one place that nothing came of
+    mysteries: tuple[Mystery, ...] = ()  # what is behind the open quests
     claimed_done: tuple[str, ...] = ()  # jobs said to be done twice already, and not believed
     jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
 

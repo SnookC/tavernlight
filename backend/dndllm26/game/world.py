@@ -283,9 +283,22 @@ async def _really_done(
         ),
         None,
     )
-    if job is None or job["title"] in current.claimed_done:
+    if job is not None:
+        name, condition = job["title"], job["done"]
+    else:
+        riddle = next(
+            (one for one in current.mysteries
+             if one.title.casefold() == title.casefold() or is_similar_choice(one.title, title)), None,
+        )  # fmt: skip
+        if riddle is None:
+            return True, ""
+        name = riddle.title
+        condition = (
+            f"{riddle.done}, or it is settled another way and {riddle.who} won't go on with it"
+        )
+    if name in current.claimed_done:
         return True, ""
-    system, user = build_come_true_messages(job["done"], current.scene_summary, told)
+    system, user = build_come_true_messages(condition, current.scene_summary, told)
     try:
         answer = await models.chat_structured(
             system,

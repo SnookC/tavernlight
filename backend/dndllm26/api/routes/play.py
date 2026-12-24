@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 from sqlmodel import Session
 
 from dndllm26.api.deps import get_resources
@@ -31,6 +32,7 @@ from dndllm26.game.play import (
     prepare_action,
     prepare_roll_resolution,
 )
+from dndllm26.game.mysteries import work_out
 from dndllm26.game.narration import (
     bounded_narration,
     collect_dm_narration,
@@ -392,6 +394,7 @@ async def stream_action(
         events(),
         media_type="text/event-stream",
         headers=stream_headers(correlation_id),
+        background=BackgroundTask(work_out, resources.engine, resources.models, campaign_id),
     )
 
 
@@ -606,4 +609,5 @@ async def resolve_roll_stream(
         events(),
         media_type="text/event-stream",
         headers=stream_headers(correlation_id),
+        background=BackgroundTask(work_out, resources.engine, resources.models, campaign_id),
     )

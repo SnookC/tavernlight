@@ -560,6 +560,7 @@ class CampaignDetailOut(BaseModel):
     bastion: dict[str, object] | None = None
     jobs: dict[str, object] = {}
     offers: list[dict[str, object]] = []
+    mysteries: list[dict[str, object]] = []
     fortune: dict[str, object] = {}
     rations: int = 0
     foraged_today: bool = False

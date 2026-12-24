@@ -2521,6 +2521,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .offers-card small { color: var(--muted); }
 .offers-card p { margin: 4px 0 0; }
 .offers-card p:empty { display: none; }
+.quest-clues { flex-basis: 100%; margin-top: 4px; }
+.quest-clues ul { list-style: disc; margin: 0 0 3px; padding-left: 18px; }
+.quest-clues li { display: list-item; margin: 2px 0; padding: 0; border: 0; background: none; font-size: 0.9rem; }
+.quest-clues small { color: var(--muted); }
+.quest-truth { margin-top: 4px; font-size: 0.9rem; }
+.quest-truth summary { cursor: pointer; color: var(--muted); }
+.quest-truth p { margin: 4px 0 6px; }
 .letter-card h3 { margin: 0; flex-wrap: wrap; }
 .letter-card h3 small { font-weight: 400; }
 .letter-card blockquote { margin: 8px 0 10px; padding: 0; font-family: var(--story-font, Georgia, serif); font-style: italic; font-size: 1.02rem; line-height: 1.5; max-width: 70ch; }

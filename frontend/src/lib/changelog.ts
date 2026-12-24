@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.20.0",
+    title: "Every mystery has an answer",
+    items: [
+      "When the story opens a quest with something to find out, the game works out the truth while you read: who is behind it and why, three clues, and how it can end. The GM used to make it up as it went, so a ghost could stay a riddle for ever.",
+      "The clues come one at a time, when you ask somebody who could know or look in a likely place, and a check you win always turns one up. Each one is written under its quest in the Journal, with how many are left.",
+      "The first clue is easy, the second may point at the wrong person, the third doesn't. Go straight for the culprit if you think you know: whoever is under the sheet is really there.",
+      "A quest like that is over when it's settled, one way or another. Then the Journal tells you what was behind it.",
+      "Quests you have open now get their truth too, one after each of your next moves.",
+      "The GM no longer holds a whole conversation for you: when it's your turn to say something, the scene stops."
+    ]
+  },
+  {
     version: "1.19.1",
     title: "Straight dealing",
     items: [

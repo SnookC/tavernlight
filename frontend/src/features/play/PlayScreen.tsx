@@ -89,6 +89,7 @@ import { FortunePanel } from "./FortunePanel";
 import { LetterCard } from "./LetterCard";
 import { JobsPanel } from "./JobsPanel";
 import { OffersCard } from "./OffersCard";
+import { QuestClues, TruthsTold } from "./QuestClues";
 import { goldIn } from "../../lib/purse";
 import { BastionPanel } from "./BastionPanel";
 import type { BastionHandlers } from "./BastionDialog";
@@ -1328,6 +1329,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
               <ul className="quest-list">
                 {activeQuests.map((quest) => (
                   <li key={quest.id}><strong>{quest.title}</strong><span>{quest.objective}</span>
+                    <QuestClues mystery={detail.mysteries?.find((one) => one.title === quest.title)} />
                     {onSeek && givingUp !== quest.id && <button type="button" className="link-button" aria-label={`Work on it: ${quest.title}`}
                       onClick={() => onSeek(`I work on the quest: ${quest.title}.`)}>Work on it</button>}
                     {onAbandonQuest && (givingUp === quest.id
@@ -1389,6 +1391,7 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
         <dd>
           {milestoneLabel(detail.campaign.milestone_points)}
           {finishedQuests.length > 0 && <small className="quest-done">Completed: {finishedQuests.map((quest) => quest.title).join(", ")}</small>}
+          <TruthsTold mysteries={detail.mysteries ?? []} />
           {failedQuests.length > 0 && <small className="quest-done">Failed or given up: {failedQuests.map((quest) => quest.title).join(", ")}</small>}
         </dd>
       </dl>

@@ -61,6 +61,7 @@ from dndllm26.game.magic_card import magic_card, magic_line
 from dndllm26.game.scores import score
 from dndllm26.game.skills import expertise_skills
 from dndllm26.game.types import (
+    Mystery,
     CampaignContext,
     CharacterSnapshot,
     PendingRollSnapshot,
@@ -353,6 +354,7 @@ def build_campaign_context(
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
             claimed_done=_claimed_done(session, campaign_id),
+            mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
             rich_talk=_rich_talk(session, campaign_id),
@@ -709,6 +711,7 @@ def campaign_detail(
         "jobs": _jobs(session, campaign_id),
         "offers": _offers(session, campaign_id),
         "fortune": _fortune(session, campaign_id),
+        "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
@@ -897,6 +900,18 @@ def _jobs(session: Session, campaign_id: int) -> dict[str, object]:
     from dndllm26.game.jobs import jobs_view
 
     return jobs_view(session, campaign_id)
+
+
+def _mysteries(session: Session, campaign_id: int) -> tuple[Mystery, ...]:
+    from dndllm26.game.mysteries import open_mysteries
+
+    return open_mysteries(session, campaign_id)
+
+
+def _clues(session: Session, campaign_id: int) -> list[dict[str, object]]:
+    from dndllm26.game.mysteries import journal
+
+    return journal(session, campaign_id)
 
 
 def _claimed_done(session: Session, campaign_id: int) -> tuple[str, ...]:

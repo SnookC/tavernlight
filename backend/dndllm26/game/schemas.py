@@ -27,6 +27,18 @@ _SKILL_CHOICES = [
 ]  # fmt: skip
 
 
+class QuestTruthOutput(BaseModel):
+    """What is behind a quest: who, why, three clues, and how it can end."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    behind_it: str
+    truth: str
+    clues: list[str]
+    where: str
+    done: str
+
+
 class ComeTrueOutput(BaseModel):
     """A second look at whether a job is done: what's left first, and only then yes or no."""
 
