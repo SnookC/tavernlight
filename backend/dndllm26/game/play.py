@@ -886,6 +886,11 @@ def persist_narrative(
     return world_update
 
 
+def _lifted(dice: RollResult, extra: int) -> RollResult:
+    """A roll with a bonus die on top (Bless, Bardic Inspiration)."""
+    return RollResult(dice.formula, dice.rolls, dice.modifier + extra, dice.total + extra)
+
+
 def prepare_roll_resolution(
     session: Session,
     *,
@@ -1048,7 +1053,7 @@ def prepare_roll_resolution(
                 helper = roll_context["helped_by"]
                 notes.append(
                     f"{helper}: advantage"
-                    if helper in SAVE_TRAITS
+                    if helper in SAVE_TRAITS or pending.purpose == "combat_action"
                     else f"{helper} helped: advantage"
                 )
             if disadvantage:
@@ -1110,6 +1115,16 @@ def prepare_roll_resolution(
                     total=dice.total - natural + 10,
                 )
                 natural = 10
+            for what, extra_die in (roll_context.get("bonus_dice") or {}).items():
+                extra = roll_formula(str(extra_die)).total
+                dice = _lifted(dice, extra)
+                roll_note += f" ({what}: +{extra})"
+            spark_die = roll_context.get("inspiration_die")
+            if spark_die and natural != 1 and outcome_for(dice.total, pending.dc) == "failure":
+                spark = roll_formula(str(spark_die)).total
+                dice = _lifted(dice, spark)
+                roll_note += f" (Bardic Inspiration: +{spark})"
+                pending.context_json = json.dumps({**roll_context, "inspiration_used": True})
             outcome = outcome_for(dice.total, pending.dc)
             if dice.formula.startswith(("1d20", "2d20kh1", "2d20kl1")) and dice.rolls:
                 if natural == 20:

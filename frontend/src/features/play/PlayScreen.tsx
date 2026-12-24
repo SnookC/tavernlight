@@ -1502,7 +1502,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
         </div>
       )}
       {fightsWon !== undefined && <FightTips fightsWon={fightsWon} />}
-      {encounter.legal_actions.some((action) => action.edge?.includes("Shooting in melee"))
+      {encounter.legal_actions.some((action) => [action.edge, ...Object.values(action.edges ?? {})].some((edge) => edge?.includes("Shooting in melee")))
         && encounter.legal_actions.some((action) => action.id === "disengage") && (
         <p className="close-quarters-hint">{encounter.legal_actions.some((action) => action.id === "cunning_action")
           ? "Your shot is at disadvantage with a foe this close. Cunning Action slips you to the back lane as a bonus action, and you can still shoot this turn."
@@ -1516,6 +1516,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
           const choosesSlot = Boolean(action.slot_levels && action.slot_levels.length > 1);
           const wrongTarget = Boolean(action.only_targets && actionTarget !== null &&
             !action.only_targets.includes(actionTarget));
+          const edge = (actionTarget !== null ? action.edges?.[String(actionTarget)] : undefined) ?? action.edge;
           return <div className={`combat-action-control${isMovement || choosesSlot ? " movement" : ""}`} key={action.id}>
             {isMovement && <label className="lane-choice"><span>Destination</span><select value={destinationLane}
               disabled={disabled} onChange={(event) => setDestinationLane(event.target.value as "front" | "back")}
@@ -1540,7 +1541,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
                 action.slot_levels && action.slot_levels.length > 1 ? (slotChoice[action.id] ?? null) : null)}>
               <strong>{index < 9 && <kbd className="action-key" aria-hidden="true">{index + 1}</kbd>}{action.label}</strong>
               <small>{action.description}{action.resource ? ` · ${action.resource}` : ""}</small>
-              {action.edge && <small className="action-edge" data-good={action.edge.startsWith("Advantage:") ? "yes" : undefined}>{action.edge}</small>}
+              {edge && <small className="action-edge" data-good={edge.startsWith("Advantage:") ? "yes" : undefined}>{edge}</small>}
               {targetName && (wrongTarget
                 ? <small className="action-target">Won't work on {targetName}: pick another foe</small>
                 : <small className="action-target">Target: {targetName}</small>)}

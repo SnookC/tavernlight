@@ -17,14 +17,17 @@ def test_stat_blocks_give_multiattack() -> None:
 
 
 def test_a_troll_strikes_three_times_in_a_real_round(engine, monkeypatch) -> None:
-    from dndllm26.game import combat
+    from dndllm26.game import combat, edges
 
     class High:
         def randint(self, _low: int, high: int) -> int:
             return high
 
     real = combat.roll_formula
-    monkeypatch.setattr(combat, "roll_formula", lambda f, *a, **k: real(f, random_source=High()))
+    for module in (combat, edges):
+        monkeypatch.setattr(
+            module, "roll_formula", lambda f, *a, **k: real(f, random_source=High())
+        )
     monkeypatch.setattr(combat, "regenerate", lambda *a, **k: None)
     with Session(engine) as session:
         cid = make_party(session, companions=0)
@@ -41,14 +44,17 @@ def test_a_troll_strikes_three_times_in_a_real_round(engine, monkeypatch) -> Non
 
 
 def test_a_level_five_companion_fighter_gets_extra_attack(engine, monkeypatch) -> None:
-    from dndllm26.game import combat
+    from dndllm26.game import combat, edges
 
     class High:
         def randint(self, _low: int, high: int) -> int:
             return high
 
     real = combat.roll_formula
-    monkeypatch.setattr(combat, "roll_formula", lambda f, *a, **k: real(f, random_source=High()))
+    for module in (combat, edges):
+        monkeypatch.setattr(
+            module, "roll_formula", lambda f, *a, **k: real(f, random_source=High())
+        )
     with Session(engine) as session:
         cid = make_party(session, companions=1)
         for member in session.exec(select(Character).where(Character.campaign_id == cid)).all():
@@ -101,7 +107,7 @@ def test_the_heros_extra_attack_is_its_own_roll_and_finds_a_new_foe(engine) -> N
 def test_a_natural_twenty_from_a_monster_is_a_critical_hit_and_a_one_always_misses(
     engine, monkeypatch
 ) -> None:
-    from dndllm26.game import combat
+    from dndllm26.game import combat, edges
 
     class Fixed:
         def __init__(self, value: int) -> None:
@@ -112,9 +118,10 @@ def test_a_natural_twenty_from_a_monster_is_a_critical_hit_and_a_one_always_miss
 
     real = combat.roll_formula
     for face, expect_crit, expect_hit in ((20, True, True), (1, False, False)):
-        monkeypatch.setattr(
-            combat, "roll_formula", lambda f, *a, _v=face, **k: real(f, random_source=Fixed(_v))
-        )
+        for module in (combat, edges):
+            monkeypatch.setattr(
+                module, "roll_formula", lambda f, *a, _v=face, **k: real(f, random_source=Fixed(_v))
+            )
         with Session(engine) as session:
             cid = make_party(session, companions=0)
             for member in session.exec(select(Character).where(Character.campaign_id == cid)).all():

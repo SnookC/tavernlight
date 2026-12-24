@@ -1,0 +1,173 @@
+"""Advantage and disadvantage on attacks: two dice, the better or the worse kept.
+
+By the book (2024): conditions on either side tilt an attack. Any advantage and any disadvantage
+cancel out, however many of each there are. Hits on someone paralyzed or asleep are critical when
+struck from up close.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Sequence
+
+from dndllm26.db.models import Combatant
+from dndllm26.game.dice import RandomSource, RollResult, roll_formula
+from dndllm26.game.monsters import keys_where, kind_of
+
+# Conditions on the target that give whoever attacks it advantage.
+TARGET_OPEN = {
+    "blinded": "Blinded",
+    "restrained": "Restrained",
+    "paralyzed": "Paralyzed",
+    "stunned": "Stunned",
+    "sleeping": "Asleep",
+    "exposed": "Outlined in light",
+    "reckless": "Reckless",
+}
+# Conditions on the attacker that give them disadvantage.
+ACTOR_SPOILED = {
+    "poisoned": "Poisoned",
+    "frightened": "Frightened",
+    "terrified": "Terrified",
+    "prone": "On the ground",
+    "restrained": "Restrained",
+    "blinded": "Blinded",
+    "sapped": "Reeling",
+    "hindered": "Hindered",
+}
+HELPLESS = frozenset({"paralyzed", "sleeping"})
+PACK = frozenset({"wolf", "dire_wolf", "kobold"}) | keys_where("pack")
+# People without darkvision: in the dark they're as lost as the hero.
+DAY_EYES = frozenset(
+    {"bandit", "bandit_captain", "cultist", "guard", "mage", "priest", "thug", "veteran"}
+)  # fmt: skip
+
+
+def conditions_of(item: Combatant) -> set[str]:
+    try:
+        return set(json.loads(item.conditions_json or "[]"))
+    except (TypeError, ValueError):
+        return set()
+
+
+def _key(item: Combatant) -> str:
+    try:
+        return str(json.loads(item.resources_json or "{}").get("enemy_key") or "")
+    except (TypeError, ValueError):
+        return ""
+
+
+def sees_by_night(item: Combatant) -> bool:
+    """Most monsters see in the dark; ordinary people don't."""
+    key = _key(item)
+    if not key:
+        return "in_darkness" not in conditions_of(item)
+    if key in DAY_EYES:
+        return False
+    return not (kind_of(key) == "humanoid" and key in _human_folk())
+
+
+def _human_folk() -> frozenset[str]:
+    from dndllm26.game.monsters import MONSTERS
+
+    return frozenset(
+        key
+        for key, monster in MONSTERS.items()
+        if monster.kind == "humanoid" and monster.people and key not in {"drow", "duergar"}
+    )
+
+
+def in_melee(actor: Combatant, target: Combatant) -> bool:
+    """Close enough to strike by hand."""
+    return actor.lane == "front" and target.lane == "front"
+
+
+def crowded(actor: Combatant, everyone: Sequence[Combatant]) -> bool:
+    """A foe is close enough to spoil this one's aim."""
+    return actor.lane == "front" and any(
+        item.side != actor.side
+        and item.lane == "front"
+        and not item.defeated
+        and item.current_hp > 0
+        and not (HELPLESS | {"stunned"}) & conditions_of(item)
+        for item in everyone
+    )
+
+
+def swing_edges(
+    actor: Combatant,
+    target: Combatant,
+    everyone: Sequence[Combatant],
+    *,
+    melee: bool,
+    ranged: bool = False,
+    blurred: bool = False,
+) -> tuple[list[str], list[str]]:
+    """What gives this attack advantage, and what gives it disadvantage, each named."""
+    mine, theirs = conditions_of(actor), conditions_of(target)
+    good = [label for state, label in TARGET_OPEN.items() if state in theirs]
+    bad = [label for state, label in ACTOR_SPOILED.items() if state in mine]
+    if "hidden" in mine:
+        good.append("Hidden")
+    if "distracted" in theirs and actor.side == "party":
+        good.append("Help")
+    if "prone" in theirs:
+        (good if melee else bad).append("Prone" if melee else "Prone, from afar")
+    if _key(actor) in PACK and any(
+        other is not actor
+        and other.side == actor.side
+        and not other.defeated
+        and other.current_hp > 0
+        and _key(other) in PACK
+        for other in everyone
+    ):
+        good.append("Pack")
+    if "in_darkness" in mine and "in_darkness" not in theirs:
+        if actor.side == "party" and not sees_by_night(target):
+            pass  # both are fighting blind: it evens out
+        else:
+            bad.append("In the dark")
+    if "in_darkness" in theirs and sees_by_night(actor):
+        good.append("In the dark")
+    if "hidden" in theirs:
+        bad.append("Can't see them")
+    if "dodging" in theirs:
+        bad.append("Dodging")
+    if blurred:
+        bad.append("Blurred")
+    if ranged and crowded(actor, everyone):
+        bad.append("Shooting in melee")
+    return good, bad
+
+
+def roll_swing(
+    bonus: int,
+    good: Sequence[str],
+    bad: Sequence[str],
+    *,
+    dice: RandomSource | None = None,
+    roll: Callable[..., RollResult] = roll_formula,
+) -> RollResult:
+    """The attack roll: one d20, or two when it's tilted one way. `roll` is what rolls a die."""
+    formula = f"1d20{bonus:+d}" if bonus else "1d20"
+    first = roll("1d20", random_source=dice).total
+    if bool(good) == bool(bad):
+        return RollResult(formula, [first], bonus, first + bonus)
+    second = roll("1d20", random_source=dice).total
+    kept = max(first, second) if good else min(first, second)
+    return RollResult(formula, [kept], bonus, kept + bonus)
+
+
+def helpless_hit(target: Combatant, *, melee: bool) -> bool:
+    """A blow struck up close at someone paralyzed or asleep is a critical hit."""
+    return melee and bool(HELPLESS & conditions_of(target))
+
+
+def edge_line(good: Sequence[str], bad: Sequence[str]) -> str:
+    if good and bad:
+        return f"Advantage ({', '.join(good)}) and disadvantage ({', '.join(bad)}) cancel out"
+    if good:
+        return f"Advantage: {', '.join(good)}"
+    if bad:
+        return f"Disadvantage: {', '.join(bad)}"
+    return ""

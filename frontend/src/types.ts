@@ -396,6 +396,8 @@ export type CombatActionOption = {
   slot_levels?: number[];
   bonus?: boolean;
   edge?: string;
+  /** What tilts this attack, by foe, when they differ. */
+  edges?: Record<string, string>;
   /** Set when the action works only on some foes (Hold Person on people): their ids. */
   only_targets?: number[];
 };

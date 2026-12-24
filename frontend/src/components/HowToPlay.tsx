@@ -57,7 +57,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
       "Weather counts outdoors: in thick fog archers can't pick out your back line, and in a thunderstorm Call Lightning deals an extra d10.",
-      "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight half-blind (−2 to hit).",
+      "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight blind: disadvantage on their attacks, and foes who see in the dark have advantage on them.",
       "Ancestry counts. Halflings are Lucky: a natural 1 on your d20 is rolled again. A half-orc knocked to 0 HP stays up on 1 instead, once a long rest (Relentless Endurance). Tieflings take half damage from fire, dwarves from poison. Dragonborn have a Breath Weapon in fights (1d10 at every foe, growing at levels 5 and 11), as many times as their proficiency bonus between long rests. Elves, dwarves, half-elves, half-orcs, gnomes and tieflings see in the dark.",
       "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard: they roll initiative with disadvantage, and you start the fight unseen, with advantage on your first attack.",
       "A Wizard, Sorcerer or Warlock of level 5 or more snuffs out an enemy mage's fireball with Counterspell, spending a 3rd-level slot.",
@@ -66,7 +66,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Your Weapon Attack uses your chosen weapon: its damage (a greataxe 1d12, a dagger 1d4) plus your Strength or Dexterity bonus. Carrying more than one? Pick with Fights with under Inventory on the Party tab, between fights. A versatile weapon (longsword, spear, quarterstaff...) does more damage in two hands, when you carry no shield. Bows use your Dexterity, finesse weapons like a dagger or rapier the better of Strength and Dexterity, other melee weapons Strength.",
       "Your AC comes from the armour you carry: light armour adds your Dexterity, medium up to +2, heavy none, and a shield adds 2, if your class is trained in it. With none, it's 10 + Dexterity (barbarians add Constitution, monks Wisdom). Heavy armour, and padded, scale or half plate, is noisy: disadvantage on Stealth.",
       "Between fights you can hand things to each other (a potion for the healer, coin for a friend) or leave junk behind, with Give or leave behind under Inventory.",
-      "Fighters, barbarians, paladins, rangers and rogues (companions too) know their weapon's mastery. A longsword saps the foe (−2 to its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
+      "Fighters, barbarians, paladins, rangers and rogues (companions too) know their weapon's mastery. A longsword saps the foe (disadvantage on its next attack), a rapier sets up your next attack, a greataxe cleaves into a second foe, a greatsword grazes even on a miss, a bow stops foes running away, and more. Your Weapon Attack button says which one you have.",
       "Spells that grow with a bigger slot (Magic Missile, Fireball, Cure Wounds and more) have a Cast at picker: choose a higher slot level for a stronger spell.",
       "Some moves are bonus actions (Rage, Cunning Action, Flurry of Blows, Healing Word, drinking a potion and more): use one first and you still get your main action that turn.",
       "Shove knocks a foe prone with an Athletics check, so everyone hits it more easily until it gets up. Huge foes can't be shoved.",
@@ -102,7 +102,10 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Conditions",
     points: [
-      "Poisoned, frightened, prone and the like show on the Party sheet. Hover one to see what it does; most cost 2 in fights."
+      "Poisoned, frightened, prone and the like show on the Party sheet. Hover one to see what it does.",
+      "In a fight they give advantage or disadvantage: two dice, and you keep the better or the worse. However many of each there are, one of each cancels out. Under each attack you can see what tilts it against the foe you've picked.",
+      "Prone: easy to hit up close, hard to hit from afar. Asleep or paralyzed: a hit from up close is a critical.",
+      "A paralyzed hero loses their turns until a saving throw shakes it off, so keep away from ghouls."
     ]
   },
   {

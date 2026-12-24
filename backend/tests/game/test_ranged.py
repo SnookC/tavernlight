@@ -86,4 +86,4 @@ def test_the_attack_button_says_what_tilts_the_roll(engine) -> None:
         attack = next(
             a for a in encounter_detail(session, cid)["legal_actions"] if a["id"] == "weapon_attack"
         )
-        assert attack["edge"] == "Advantage and disadvantage cancel out"
+        assert attack["edge"] == ("Advantage (Vex) and disadvantage (Shooting in melee) cancel out")

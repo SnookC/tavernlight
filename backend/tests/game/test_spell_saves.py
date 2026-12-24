@@ -11,6 +11,7 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Combatant
+from dndllm26.game import combat
 from dndllm26.game.catalog import COMBAT_ACTIONS
 from dndllm26.game.combat import HALF_ON_SAVE
 from tests.game.test_barbarian_paladin import _fight
@@ -111,6 +112,7 @@ def test_vicious_mockery_hinders_only_on_a_failed_save(engine, monkeypatch) -> N
             foe.max_hp = foe.current_hp = 100
             session.add(foe)
             session.commit()
+            monkeypatch.setattr(combat, "_run_automatic_turns", lambda *_a, **_k: None)
             _act(session, encounter, "vicious_mockery", f"vm-{saved}", target_id=foe.id, total=3)
             session.refresh(foe)
             assert ("hindered" in json.loads(foe.conditions_json)) is (not saved)

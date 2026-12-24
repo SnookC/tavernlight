@@ -35,7 +35,7 @@ TRAITS = {
     "young_dragon": "Breathes fire over the whole party; a quick dodge halves it.",
     "adult_dragon": "A torrent of fire over the whole party, three blows a turn, and it shrugs off spells twice.",
     "fire_giant": "Two greatsword blows a turn, each enough to fell a lesser hero.",
-    "ghoul": "Its claws can paralyse (elves are immune): other foes find you easier to hit.",
+    "ghoul": "Its claws can paralyse (Constitution DC 10; elves are immune): you lose your turns until you shake it off.",
     "harpy": "Swoops past your front line at whoever looks weakest.",
     "gargoyle": "Stone skin: ordinary weapons do half damage; magic weapons and spells don't.",
     "mimic": "Whatever it hits sticks fast to it until they act.",

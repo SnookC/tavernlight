@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Combatant, PendingRoll
 from dndllm26.game import combat
 from dndllm26.game.combat import encounter_detail, start_encounter
+from dndllm26.game.dice import roll_formula
 from tests.game.party import make_party, protagonist
 from tests.game.test_barbarian_paladin import _resolve
 
@@ -96,10 +97,12 @@ def test_adamantine_turns_a_critical_into_a_hit(engine, monkeypatch) -> None:
     for armour, lands in (("chain mail", True), ("adamantine chain mail", False)):
         with Session(engine) as session:
             encounter, _who = begin(session, ["ogre"], "longsword", armour)
-            monkeypatch.setattr(combat, "roll_formula", _twenties(combat.roll_formula))
-            events = _resolve(session, encounter, "dodge", None)
-            monkeypatch.undo()
-            monkeypatch.setattr(combat, "hero_initiative", lambda *_a, **_k: 99)
+            with monkeypatch.context() as patched:
+                from dndllm26.game import edges
+
+                for module in (combat, edges):
+                    patched.setattr(module, "roll_formula", _twenties(roll_formula))
+                events = _resolve(session, encounter, "dodge", None)
             assert any("critical hit" in line for line in events) is lands, events
 
 
@@ -111,14 +114,12 @@ def _twenties(real):
 
 
 def test_a_cloak_of_displacement_spoils_the_first_attack(engine) -> None:
-    from dndllm26.game.dice import RollResult
+    from dndllm26.game.edges import swing_edges
 
     with Session(engine) as session:
         encounter, _who = begin(session, ["ogre"], "cloak of displacement")
         mine, ogre = me(session, encounter), foe(session, encounter)
-        clean = RollResult("1d20+6", [18], 6, 24)
-        blurred = combat.unseen_attack(ogre, mine, clean, dice=Fixed(2), blurred=True)
-        assert blurred.rolls == [2]
+        assert swing_edges(ogre, mine, [ogre, mine], melee=True, blurred=True)[1] == ["Blurred"]
         assert held(mine)["gear"]["blur"] is True
 
 

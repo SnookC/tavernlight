@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.3.0",
+    title: "Two dice",
+    items: [
+      "Advantage and disadvantage in fights are now two dice, as in the book. Until now most conditions were worth plus or minus two. Being poisoned, frightened, restrained, blinded or knocked down, dodging, hiding, fighting in packs and fighting in the dark all roll twice and keep the better or the worse. One of each cancels out.",
+      "Under each attack you can see what tilts it against the foe you've picked, and why.",
+      "Someone on the ground is easy to hit up close and hard to hit from afar.",
+      "A hit from up close on someone paralyzed or asleep is a critical hit. That goes for you too.",
+      "If you're paralyzed you lose your turns until a saving throw shakes it off. Ghouls are now as nasty as the book means them to be.",
+      "Sleep keeps a foe asleep until it's hurt or a friend spends its turn shaking it awake. Before, everyone woke up after one turn.",
+      "Confusion uses the book's table: the confused wander, freeze or strike their own friends. Webs hold until a foe tears free. Faerie Fire lights up every foe who fails a save.",
+      "Bless adds a d4 to attacks and saving throws. Bardic Inspiration adds a die that grows with the bard's level, spent only when a roll falls short.",
+      "Sneak Attack follows the rule exactly: you need advantage or an ally beside the foe, and no disadvantage.",
+      "Fixed: a natural 20 rolled with disadvantage didn't count as a critical hit."
+    ]
+  },
+  {
     version: "1.2.0",
     title: "The Treasury",
     items: [

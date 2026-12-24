@@ -35,8 +35,8 @@ def test_mage_armor_and_restrained_modify_engine_calculations() -> None:
         attack_bonus=5,
         conditions_json='["mage_armor", "restrained"]',
     )
-    assert _effective_defense(combatant) == 13
-    assert _action_roll_formula(combatant, {"kind": "attack"}) == "1d20+3"
+    assert _effective_defense(combatant) == 15  # 13 + Dex 2: being stuck gives foes advantage
+    assert _action_roll_formula(combatant, {"kind": "attack"}) == "1d20+5"
 
 
 def _fighter(*conditions: str) -> Combatant:
@@ -55,19 +55,16 @@ def _fighter(*conditions: str) -> Combatant:
 
 
 def test_conditions_from_outside_fights_count_in_fights() -> None:
-    assert _action_roll_formula(_fighter("poisoned"), {"kind": "attack"}) == "1d20+3"
-    assert _action_roll_formula(_fighter("frightened"), {"kind": "attack"}) == "1d20+3"
-    assert _action_roll_formula(_fighter("wounded"), {"kind": "attack"}) == "1d20+5"
-    assert _effective_defense(_fighter("prone")) == 14
-    assert _effective_defense(_fighter("poisoned")) == 16
+    """They tilt the dice (edges.py) and leave the numbers alone."""
+    from dndllm26.game.edges import swing_edges
 
-
-def test_several_hindrances_cost_two_not_more() -> None:
-    assert (
-        _action_roll_formula(_fighter("poisoned", "prone", "frightened"), {"kind": "attack"})
-        == "1d20+3"
-    )
-    assert _effective_defense(_fighter("prone", "blinded")) == 14
+    foe = _fighter()
+    foe.side = "enemy"
+    for state, spoiled in (("poisoned", True), ("frightened", True), ("wounded", False)):
+        hurt = _fighter(state)
+        assert _action_roll_formula(hurt, {"kind": "attack"}) == "1d20+5"
+        assert bool(swing_edges(hurt, foe, [hurt, foe], melee=True)[1]) is spoiled
+    assert _effective_defense(_fighter("prone")) == 16
 
 
 def test_combat_action_applies_once_and_automates_round(engine) -> None:

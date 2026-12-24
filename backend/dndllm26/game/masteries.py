@@ -3,7 +3,7 @@
 Fighters, Barbarians, Paladins, Rangers and Rogues get an extra effect from the first weapon in
 their pack whenever they hit with a Weapon Attack:
 
-- Sap / Push: the foe reels: -2 to its next attack.
+- Sap / Push: the foe reels: disadvantage on its next attack.
 - Vex: your next attack has advantage.
 - Topple: the foe saves (d20+1 against 8 + proficiency + your attack modifier) or falls prone.
 - Cleave: the blow carries on into another foe in the same lane (weapon dice only, if it hits).
@@ -58,8 +58,8 @@ def weapon_mastery(character: Character) -> tuple[str, str] | None:
 
 
 NOTES = {
-    "sap": "−2 to the foe's next attack",
-    "push": "−2 to the foe's next attack",
+    "sap": "disadvantage on the foe's next attack",
+    "push": "disadvantage on the foe's next attack",
     "vex": "advantage on your next attack",
     "topple": "the foe may fall prone",
     "cleave": "carries into another foe in the same lane",
@@ -70,7 +70,7 @@ NOTES = {
 
 
 def mastery_note(character: Character) -> str:
-    """'Longsword mastery (Sap): −2 to the foe's next attack', or empty."""
+    """'Longsword mastery (Sap): disadvantage on the foe's next attack', or empty."""
     found = weapon_mastery(character)
     if found is None:
         return ""
@@ -128,7 +128,7 @@ def mastery_on_hit(
     if mastery in {"sap", "push"} and not target.defeated:
         _add(target, "sapped")
         verb = "is knocked off balance" if mastery == "push" else "reels from the blow"
-        events.append(f"{target.name} {verb} (−2 to its next attack).")
+        events.append(f"{target.name} {verb} (disadvantage on its next attack).")
     elif mastery == "vex" and not target.defeated:
         _add(actor, "vexing")
         events.append(

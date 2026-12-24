@@ -15,7 +15,8 @@ def test_spells_and_actions_explain_themselves() -> None:
     )
     assert describe_action("cure_wounds") == "1st-level spell. Heal an ally: 1d8+3 HP."
     assert (
-        describe_action("bless") == "1st-level spell. The whole party is blessed (+2 to attacks)."
+        describe_action("bless")
+        == "1st-level spell. The whole party is blessed (+1d4 to attacks and saving throws)."
     )
     assert (
         describe_action("fireball")
@@ -31,7 +32,7 @@ def test_spells_and_actions_explain_themselves() -> None:
     )
     assert describe_action("vicious_mockery") == (
         "Cantrip. An enemy at any range makes a Wisdom save or takes 1d4 damage and is hindered "
-        "(worse at attacking). Two damage dice from level 5."
+        "(disadvantage on its attacks). Two damage dice from level 5."
     )
 
 

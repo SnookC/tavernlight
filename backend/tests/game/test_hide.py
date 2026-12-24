@@ -99,7 +99,7 @@ def test_hidden_heroes_strike_better_and_foes_look_elsewhere(engine) -> None:
             ),
             destination_lane=None,
         )
-        assert json.loads(pending.context_json)["helped_by"] == "Hiding"  # rolled with advantage
+        assert json.loads(pending.context_json)["helped_by"] == "Hidden"  # rolled with advantage
         friend = Combatant(
             id=999,
             encounter_id=1,

@@ -226,7 +226,7 @@ def test_life_clerics_heal_more_and_thieves_drink_deep(engine) -> None:
         assert hero.current_hp == 12 + 10
 
 
-def test_moon_druids_and_shadow_monks_and_archfey_warlocks(engine) -> None:
+def test_moon_druids_and_shadow_monks_and_archfey_warlocks(engine, monkeypatch) -> None:
     with Session(engine) as session:
         encounter, _ = _with_path(session, "Druid", 3, "moon")
         _act(session, encounter, "wild_shape", None, 15, "m1")
@@ -240,6 +240,10 @@ def test_moon_druids_and_shadow_monks_and_archfey_warlocks(engine) -> None:
         encounter, _ = _with_path(session, "Warlock", 3, "archfey", foes=("bandit", "bandit"))
         ids = {a["id"] for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]}
         assert "fey_presence" in ids
+        from dndllm26.game import bosses, combat
+
+        monkeypatch.setattr(bosses, "_spell_save", lambda *_a, **_k: -99)  # nobody resists
+        monkeypatch.setattr(combat, "_run_automatic_turns", lambda *_a, **_k: None)
         _, events = _act(session, encounter, "fey_presence", None, 15, "f1")
         foes = [
             c

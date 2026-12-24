@@ -633,7 +633,7 @@ describe("PlayScreen recovery and accessibility", () => {
     });
     const conditions = screen.getByRole("list", { name: "Mira Voss's conditions" });
     const chip = within(conditions).getByText("Poisoned");
-    expect(chip).toHaveAttribute("title", "Poisoned: −2 to your attacks in fights and disadvantage on checks. A short rest ends it.");
+    expect(chip).toHaveAttribute("title", "Poisoned: Disadvantage on your attacks and checks. A short rest ends it.");
   });
 
   test("the Journal shows the day and time of day", () => {

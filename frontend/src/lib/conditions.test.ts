@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { conditionName, describeCondition, exhaustionLevel, readConditions } from "./conditions";
 
 test("each condition explains what it does in plain words", () => {
-  expect(describeCondition("poisoned")).toBe("Poisoned: −2 to your attacks in fights and disadvantage on checks. A short rest ends it.");
-  expect(describeCondition("prone")).toBe("Prone: −2 to attacks and −2 to defense in fights. Stand up to end it.");
+  expect(describeCondition("poisoned")).toBe("Poisoned: Disadvantage on your attacks and checks. A short rest ends it.");
+  expect(describeCondition("prone")).toBe("Prone: On the ground: disadvantage on attacks. Up close, attacks against you have advantage; from afar, disadvantage. Standing up ends it.");
   expect(describeCondition("mage_armor")).toBe("Mage Armor: defense of at least 13 + Dex.");
   expect(describeCondition("strange_glow")).toBe("Strange Glow");
 });
@@ -18,7 +18,7 @@ test("a held foe explains the grip", () => {
 });
 
 test("weapon mastery conditions explain themselves", () => {
-  expect(describeCondition("sapped")).toMatch(/−2 to its next attack/);
+  expect(describeCondition("sapped")).toMatch(/disadvantage on its next attack/);
   expect(describeCondition("vexing")).toMatch(/advantage on your next weapon attack/);
   expect(describeCondition("slowed")).toMatch(/can't get away/);
 });

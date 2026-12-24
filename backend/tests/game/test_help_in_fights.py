@@ -47,21 +47,24 @@ def test_helping_marks_the_foe_for_a_companion(engine) -> None:
         assert any("distracts" in e for e in events)
 
 
-def test_a_companion_strikes_a_distracted_foe_with_advantage() -> None:
-    class Rolls:
-        def __init__(self, *values: int) -> None:
-            self.values = list(values)
+def test_a_companion_strikes_a_distracted_foe_with_advantage(engine) -> None:
+    from dndllm26.game.edges import swing_edges
+    from tests.game.party import make_party
 
-        def randint(self, _low: int, _high: int) -> int:
-            return self.values.pop(0)
-
-    foe = Combatant(encounter_id=1, name="Ogre", side="enemy", initiative=1, max_hp=50,
-                    current_hp=50, armor_class=11, conditions_json=json.dumps(["distracted"]))  # fmt: skip
-    ally = Combatant(encounter_id=1, name="Mara", side="party", initiative=1, max_hp=20,
-                     current_hp=20, armor_class=14, attack_bonus=4)  # fmt: skip
-    events: list[str] = []
-    natural = combat.helped_attack_roll(ally, foe, events, dice=Rolls(3, 17))
-    assert natural == 17
-    assert "distracted" not in json.loads(foe.conditions_json)
-    assert any("advantage" in e for e in events)
-    assert combat.helped_attack_roll(ally, foe, [], dice=Rolls(3, 17)) == 3  # used up
+    with Session(engine) as session:
+        campaign_id = make_party(session, companions=1)
+        encounter = combat.start_encounter(session, campaign_id, ["ogre"])
+        everyone = combat._combatants(session, encounter.id)
+        ogre = next(item for item in everyone if item.side == "enemy")
+        ally = next(item for item in everyone if item.name.startswith("Ally"))
+        combat._add_condition(ogre, "distracted")
+        ogre.max_hp = ogre.current_hp = 500
+        session.add(ogre)
+        assert "Help" in swing_edges(ally, ogre, everyone, melee=True)[0]
+        friend = session.get(Character, ally.character_id)
+        friend.character_class = "Fighter"  # a cleric would spend the turn on Bless
+        session.add(friend)
+        events: list[str] = []
+        combat._run_automatic_turns(session, encounter, events)
+        assert any("takes the opening" in line for line in events)
+        assert "distracted" not in json.loads(ogre.conditions_json)  # used up

@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 
 from dndllm26.db.models import Combatant
-from dndllm26.game.combat import dragon_breath, pack_bonus, undead_fortitude
+from dndllm26.game.combat import dragon_breath, undead_fortitude
+from dndllm26.game.edges import swing_edges
 
 
 class Rolls:
@@ -31,13 +32,16 @@ def _c(key: str, side: str = "enemy", hp: int = 20, **extra) -> Combatant:
 
 
 def test_wolves_hunt_better_in_packs() -> None:
+    def hunts(one, *others) -> bool:
+        prey = _c("", side="party")
+        return swing_edges(one, prey, [one, prey, *others], melee=True) == (["Pack"], [])
+
     wolf, other, bandit = _c("wolf"), _c("wolf"), _c("bandit")
-    assert pack_bonus(wolf, [wolf, other]) == 2
-    assert pack_bonus(wolf, [wolf, bandit]) == 0
-    kobold, friend = _c("kobold"), _c("kobold")
-    assert pack_bonus(kobold, [kobold, friend]) == 2
+    assert hunts(wolf, other)
+    assert not hunts(wolf, bandit)
+    assert hunts(_c("kobold"), _c("kobold"))
     other.defeated = True
-    assert pack_bonus(wolf, [wolf, other]) == 0
+    assert not hunts(wolf, other)
 
 
 def test_a_zombie_can_shrug_off_a_killing_blow_but_not_a_critical() -> None:

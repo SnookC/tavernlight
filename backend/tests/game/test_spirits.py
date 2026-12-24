@@ -9,9 +9,9 @@ from dndllm26.db.models import Combatant
 from dndllm26.game.bestiary import TRAITS
 from dndllm26.game.catalog import ENEMIES, ENEMY_GUIDE
 from dndllm26.game.combat import (
+    lingering_penalty,
     ENEMY_COSTS,
     FEARLESS,
-    HINDERED_ATTACK,
     UNDEAD,
     _enemy_template,
     chilling_touch,
@@ -56,7 +56,8 @@ def test_a_shadows_touch_chills_for_the_rest_of_the_fight() -> None:
     hero = _c("Hero", side="party")
     events: list[str] = []
     chilling_touch(_c("shadow"), hero, events)
-    assert "chilled" in json.loads(hero.conditions_json) and "chilled" in HINDERED_ATTACK
+    assert "chilled" in json.loads(hero.conditions_json)
+    assert lingering_penalty(hero) == -2
     other = _c("Hero", side="party")
     chilling_touch(_c("orc"), other, [])
     assert "chilled" not in json.loads(other.conditions_json or "[]")

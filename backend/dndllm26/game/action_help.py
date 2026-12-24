@@ -7,30 +7,34 @@ from dndllm26.game.spellcasting import CANTRIPS
 
 _ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
 _CONDITIONS = {
-    "dodging": "dodging (+2 defense)",
-    "blessed": "blessed (+2 to attacks)",
-    "inspired": "inspired (+2 to attacks)",
+    "dodging": "dodging (attacks against you have disadvantage)",
+    "blessed": "blessed (+1d4 to attacks and saving throws)",
+    "inspired": "inspired (a die to add when a roll falls short)",
     "shielded": "shielded (+5 defense)",
     "mage_armor": "protected by mage armor (defense at least 13 + Dex)",
     "surging": "surging (an extra action this turn)",
-    "hindered": "hindered (worse at attacking)",
-    "exposed": "exposed (easier to hit)",
+    "hindered": "hindered (disadvantage on its attacks)",
+    "exposed": "outlined in light (attacks against it have advantage)",
     "marked": "marked (takes extra damage from you)",
-    "restrained": "restrained (−2 to attacks and defense)",
+    "restrained": "restrained (its attacks have disadvantage, attacks against it advantage)",
     "asleep": "asleep",
     "sleeping": "asleep or dazed (loses its turns until hurt)",
+    "confused": "confused (may waste its turn or strike a friend)",
+    "hasted": "quickened (+2 defense and one more weapon attack a turn)",
 }
 _NOTES = {
-    "reckless_attack": " Rolled with advantage, but foes get +2 to hit you until your next turn.",
+    "reckless_attack": " Rolled with advantage, but foes have advantage against you until your next turn.",
     "hypnotic_pattern": " Each foe may shake it off with a save; a hit wakes it.",
     "fey_presence": " Recharges on a short rest.",
     "action_surge": " Costs nothing itself: you then take two actions this turn.",
     "move_lane": " Stepping back out of the front line lets a foe there take a parting swing.",
     "cunning_action": " Slips away without drawing a parting swing.",
-    "sleep": " Only works on a foe with about 22 HP or less left (5d8); a hit wakes it.",
-    "web": " The foe may shake it off with a save.",
-    "hold_person": " People only (not beasts or monsters); a held foe loses its turns, is easier to "
-    "hit, and tries to break free each turn.",
+    "sleep": " Only works on a foe with about 22 HP or less left (5d8). It sleeps until it is hurt or a friend shakes it awake, and a blow struck up close at a sleeper is a critical hit.",
+    "web": " The foe may jump clear with a save. Once stuck, it can spend its turn tearing free.",
+    "confusion": " Each foe rolls a d10 on its turn: 1 to 6 it does nothing, 7 or 8 it swings at whoever is nearest. A save each turn clears its head.",
+    "faerie_fire": " Each foe may dodge it with a save.",
+    "hold_person": " People only (not beasts or monsters); a held foe loses its turns, is hit "
+    "with advantage (and critically up close), and tries to break free each turn.",
     "wild_shape": " A wolf, then a black bear from level 4 and a brown bear from level 8.",
 }
 _TARGETS = {
@@ -207,7 +211,7 @@ def describe_action(key: str) -> str:
         trade = {
             "cunning_trip": "the foe makes a Dexterity save or falls prone (not huge foes)",
             "cunning_withdraw": "you slip back to the back lane afterwards, with no parting swing",
-            "cunning_poison": "the foe makes a Constitution save or is poisoned, -2 on its "
+            "cunning_poison": "the foe makes a Constitution save or is poisoned, disadvantage on its "
             "attacks for the rest of the fight (you need a poisoner's kit)",
         }[key]
         return (

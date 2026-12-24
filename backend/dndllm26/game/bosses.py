@@ -68,7 +68,7 @@ SPELL_SAVE_ABILITY: dict[str, str] = {
     **{key: "dexterity" for key in (
         "fireball", "burning_hands", "lightning_bolt", "ice_storm", "call_lightning",
         "chain_lightning", "fire_storm", "meteor_swarm", "breath_weapon", "guardian_of_faith",
-        "sacred_flame", "web", "cunning_trip", "throw_acid", "throw_alchemists_fire",
+        "sacred_flame", "web", "faerie_fire", "cunning_trip", "throw_acid", "throw_alchemists_fire",
         "throw_holy_water",
     )},
     **{key: "constitution" for key in (
@@ -77,6 +77,7 @@ SPELL_SAVE_ABILITY: dict[str, str] = {
     )},
     **{key: "wisdom" for key in (
         "spirit_guardians", "vicious_mockery", "hold_person", "hypnotic_pattern", "turn_undead",
+        "confusion", "fey_presence",
     )},
 }  # fmt: skip
 
@@ -97,13 +98,20 @@ MAGIC_RESISTANT = keys_where("magic_resist")
 
 def _spell_save(foe: Combatant, dice: RandomSource | None, ability: str | None) -> int:
     """The foe's save against a spell: twice, keeping the better, with Magic Resistance."""
+    states = set(_conditions(foe))
+    if ability in {"strength", "dexterity"} and states & {"paralyzed", "stunned", "sleeping"}:
+        return HOPELESS  # someone who can't move can't jump clear
+    better = _key(foe) in MAGIC_RESISTANT
+    worse = ability == "dexterity" and "restrained" in states
     roll = roll_formula("1d20", random_source=dice).total
-    if _key(foe) in MAGIC_RESISTANT:
-        roll = max(roll, roll_formula("1d20", random_source=dice).total)
+    if better != worse:
+        second = roll_formula("1d20", random_source=dice).total
+        roll = max(roll, second) if better else min(roll, second)
     return roll + foe_save_bonus(foe, ability)
 
 
 MAX_STRIKES = 3
+HOPELESS = -99
 LEGENDARY_ACTORS = frozenset({"adult_dragon", "vampire", "lich", "mummy_lord"})
 DISABLED = frozenset({"sleeping", "stunned", "paralyzed", "surprised"})
 

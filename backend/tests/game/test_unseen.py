@@ -10,8 +10,8 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Combatant, Turn
 from dndllm26.game import combat
-from dndllm26.game.combat import _run_automatic_turns, start_encounter, unseen_attack
-from dndllm26.game.dice import roll_formula
+from dndllm26.game.combat import _run_automatic_turns, start_encounter
+from dndllm26.game.edges import roll_swing, swing_edges
 from tests.game.party import make_party
 from tests.game.test_ambush import Rolls, _trouble
 from tests.game.test_inspiration import _ready
@@ -29,8 +29,8 @@ def _c(name: str, *conditions: str) -> Combatant:
 )
 def test_hidden_attackers_and_targets(actor, target, kept) -> None:
     second = 15 if "hidden" in actor else 3
-    first = roll_formula("1d20+4", random_source=Rolls(8))
-    roll = unseen_attack(_c("A", *actor), _c("B", *target), first, dice=Rolls(second))
+    pair = _c("A", *actor), _c("B", *target)
+    roll = roll_swing(4, *swing_edges(*pair, pair, melee=True), dice=Rolls(8, second))
     assert roll.rolls == [kept] and roll.total == kept + 4
 
 

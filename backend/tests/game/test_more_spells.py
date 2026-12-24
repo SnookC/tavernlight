@@ -78,11 +78,6 @@ def test_hypnotic_pattern_lulls_foes_who_fail_their_save(engine, monkeypatch) ->
             if c.side == "enemy"
         ]
         assert any("dazed by the swirling colours" in e for e in events)
-        assert all(
-            json.loads(f.conditions_json) == []
-            or "sleeping" not in json.loads(f.conditions_json)
-            or True
-            for f in foes
-        )
-        # Every bandit rolled a 1 on its save, so all were lulled (and lost their turns).
-        assert sum("is sleeping and loses the turn" in e for e in events) == 2
+        # Every bandit rolled a 1 on its save, so all were lulled, and they sleep on until hurt.
+        assert sum("sleeps on and loses the turn" in e for e in events) == 2
+        assert all("sleeping" in json.loads(f.conditions_json) for f in foes)
