@@ -50,11 +50,11 @@ export function BattleMap({ encounter, scene, classes, portraits, selectedId, on
               {portrait ? <img src={portrait} alt="" />
                 : <span className="token-art" data-icon={icon} style={{ WebkitMaskImage: mask, maskImage: mask }} />}
             </span>
-            <span className="token-name" aria-hidden="true">{combatant.name}</span>
+            <span className="token-name" aria-hidden="true">{combatant.name}</span>{" "}
             {combatant.conditions.length > 0 && !combatant.defeated && (
               <span className="token-marks" aria-hidden="true">
                 {combatant.conditions.slice(0, 2).map((condition) => (
-                  <i key={condition} title={describeCondition(condition)}>{conditionName(condition)}</i>
+                  <i key={condition} title={describeCondition(condition)}>{conditionName(condition)}{" "}</i>
                 ))}
                 {combatant.conditions.length > 2 && <i data-more={`+${combatant.conditions.length - 2}`} />}
               </span>
