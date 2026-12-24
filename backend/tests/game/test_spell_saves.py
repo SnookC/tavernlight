@@ -5,6 +5,8 @@ full damage every time. Magic Missile still always hits in full."""
 from __future__ import annotations
 
 
+import json
+
 import pytest
 from sqlmodel import Session, select
 
@@ -60,3 +62,55 @@ def test_magic_missile_never_halves(engine, monkeypatch) -> None:
     full, _ = _blast(engine, monkeypatch, False, "magic_missile", "Wizard", 3)
     same, _ = _blast(engine, monkeypatch, True, "magic_missile", "Wizard", 3)
     assert full == same
+
+
+def test_sacred_flame_and_vicious_mockery_are_saves_not_attack_rolls() -> None:
+    from dndllm26.game.combat import SAVE_NEGATES
+
+    for key in ("sacred_flame", "vicious_mockery"):
+        assert COMBAT_ACTIONS[key]["kind"] == "auto_damage"
+        assert key in SAVE_NEGATES
+
+
+def test_a_saved_sacred_flame_does_nothing(engine, monkeypatch) -> None:
+    hit, _ = _blast(engine, monkeypatch, False, "sacred_flame", "Cleric", 5)
+    missed, events = _blast(engine, monkeypatch, True, "sacred_flame", "Cleric", 5)
+    assert hit > 0 and missed == 0, events
+    assert any("dodges" in e for e in events), events
+
+
+def test_sacred_flame_still_grows_at_level_five(engine) -> None:
+    with Session(engine) as session:
+        encounter, _hero = _fight(session, "Cleric", level=5)
+        from dndllm26.game.combat import encounter_detail
+
+        action = next(
+            a
+            for a in encounter_detail(session, encounter.campaign_id)["legal_actions"]
+            if a["id"] == "sacred_flame"
+        )
+        assert "2d8" in json.dumps(action)
+
+
+def test_vicious_mockery_hinders_only_on_a_failed_save(engine, monkeypatch) -> None:
+    for saved in (False, True):
+        from dndllm26.game import bosses
+
+        monkeypatch.setattr(
+            bosses, "_foe_save_roll", lambda *a, saved=saved, **k: 99 if saved else -99
+        )
+        with Session(engine) as session:
+            encounter, _hero = _fight(session, "Bard", level=3)
+            foe = next(
+                c
+                for c in session.exec(
+                    select(Combatant).where(Combatant.encounter_id == encounter.id)
+                ).all()
+                if c.side == "enemy"
+            )
+            foe.max_hp = foe.current_hp = 100
+            session.add(foe)
+            session.commit()
+            _act(session, encounter, "vicious_mockery", f"vm-{saved}", target_id=foe.id, total=3)
+            session.refresh(foe)
+            assert ("hindered" in json.loads(foe.conditions_json)) is (not saved)

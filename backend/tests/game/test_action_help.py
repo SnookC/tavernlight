@@ -10,7 +10,8 @@ from dndllm26.game.catalog import COMBAT_ACTIONS
 
 def test_spells_and_actions_explain_themselves() -> None:
     assert describe_action("sacred_flame") == (
-        "Cantrip. Attack an enemy at any range: 1d8 damage. Two damage dice from level 5."
+        "Cantrip. An enemy at any range makes a Dexterity save or takes 1d8 damage. Two damage "
+        "dice from level 5."
     )
     assert describe_action("cure_wounds") == "1st-level spell. Heal an ally: 1d8+3 HP."
     assert (
@@ -18,7 +19,8 @@ def test_spells_and_actions_explain_themselves() -> None:
     )
     assert (
         describe_action("fireball")
-        == "3rd-level spell (from level 5). Damage every enemy at any range: 8d6."
+        == "3rd-level spell (from level 5). Damage every enemy at any range: 8d6 (a foe that "
+        "makes its save takes half)."
     )
     assert (
         describe_action("second_wind")
@@ -28,7 +30,7 @@ def test_spells_and_actions_explain_themselves() -> None:
         "Move to the other lane (from level 2). Slips away without drawing a parting swing."
     )
     assert describe_action("vicious_mockery") == (
-        "Cantrip. Attack an enemy at any range: 1d4 damage, and the target is hindered "
+        "Cantrip. An enemy at any range makes a Wisdom save or takes 1d4 damage and is hindered "
         "(worse at attacking). Two damage dice from level 5."
     )
 

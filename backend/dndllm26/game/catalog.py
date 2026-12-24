@@ -946,7 +946,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
     },
     "sacred_flame": {
         "label": "Sacred Flame",
-        "kind": "attack",
+        "kind": "auto_damage",
         "target": "enemy",
         "damage": "1d8",
         "range": "any",
@@ -1138,7 +1138,7 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
     },
     "vicious_mockery": {
         "label": "Vicious Mockery",
-        "kind": "attack",
+        "kind": "auto_damage",
         "target": "enemy",
         "damage": "1d4",
         "condition": "hindered",

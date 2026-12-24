@@ -718,6 +718,13 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                             if action_id == "divine_smite"
                             else {**definition, "damage": offhand_formula(character)}
                             if action_id == "offhand_attack"
+                            else {
+                                **definition,
+                                "damage": attack_damage_formula(
+                                    action_id, str(definition["damage"]), character.level
+                                ),
+                            }
+                            if definition.get("damage")
                             else definition
                         )
                         + (
@@ -1340,7 +1347,13 @@ def prepare_combat_action(
         if definition.get("kind") == "study" and target
         else f"1d20{skill_bonus(character, 'Intimidation'):+d}"
         if definition.get("kind") == "intimidate"
-        else upcast_formula(_action_roll_formula(actor, definition), action_id, upcast)
+        else upcast_formula(
+            attack_damage_formula(
+                action_id, _action_roll_formula(actor, definition), character.level
+            ),
+            action_id,
+            upcast,
+        )
         if definition.get("kind") in {"heal", "auto_damage", "area_damage"}
         else _action_roll_formula(actor, definition),
         ability="Combat",
@@ -1681,7 +1694,24 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if action_id in HALF_ON_SAVE
             else set()
         )
+        missed: set[int] = set()
+        if action_id in SAVE_NEGATES:
+            from dndllm26.game.bosses import _foe_save_roll
+
+            for item in targets:
+                if (
+                    item is not None
+                    and item.side == "enemy"
+                    and _foe_save_roll(item) >= actor.save_dc
+                ):
+                    missed.add(item.id)
+                    events.append(SAVE_NEGATE_LINES[action_id].format(foe=item.name))
+            targets = [item for item in targets if item is not None and item.id not in missed]
+            if not targets:
+                events.append(f"{actor.name}'s {definition['label']} has no effect.")
         for recipient in targets:
+            if definition.get("condition") and recipient.side == "enemy":
+                _add_condition(recipient, str(definition["condition"]))
             dealt = blast_total // 2 if recipient.id in halved else blast_total
             recipient.current_hp = max(0, recipient.current_hp - dealt)
             _remove_condition(recipient, "sleeping")
@@ -2337,6 +2367,12 @@ def _plural_name(key: str) -> str:
     return PLURAL.get(key, f"{ENEMIES[key]['name']}s").title()
 
 
+# Cantrips a foe saves against: a success means no damage at all (and no condition).
+SAVE_NEGATES = frozenset({"sacred_flame", "vicious_mockery"})
+SAVE_NEGATE_LINES = {
+    "sacred_flame": "{foe} dodges the radiant flame.",
+    "vicious_mockery": "{foe} shrugs off the insult.",
+}
 # Damage spells a foe saves against for half damage, as in the book (Magic Missile always hits).
 HALF_ON_SAVE = frozenset(
     {

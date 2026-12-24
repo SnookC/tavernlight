@@ -42,6 +42,18 @@ _TARGETS = {
 }
 
 
+def _save_negates() -> frozenset[str]:
+    from dndllm26.game.combat import SAVE_NEGATES
+
+    return SAVE_NEGATES
+
+
+def _half_on_save() -> frozenset[str]:
+    from dndllm26.game.combat import HALF_ON_SAVE
+
+    return HALF_ON_SAVE
+
+
 def describe_action(key: str) -> str:
     entry = COMBAT_ACTIONS.get(key)
     if entry is None:
@@ -54,12 +66,18 @@ def describe_action(key: str) -> str:
         if entry.get("condition"):
             state = _CONDITIONS.get(str(entry["condition"]), str(entry["condition"]))
             effect = effect.rstrip(".") + f", and the target is {state}."
+    elif kind == "auto_damage" and key in _save_negates():
+        ability = "Wisdom" if key == "vicious_mockery" else "Dexterity"
+        effect = f"{target.capitalize()}{reach} makes a {ability} save or takes {entry['damage']} damage."
+        if entry.get("condition"):
+            state = _CONDITIONS.get(str(entry["condition"]), str(entry["condition"]))
+            effect = effect.rstrip(".") + f" and is {state}."
     elif kind == "auto_damage":
         effect = f"Never misses {target}{reach}: {entry['damage']} damage."
     elif kind == "area_damage":
         effect = f"Damage every enemy{reach}: {entry['damage']}."
     elif kind == "heal":
-        effect = f"Heal {target}: {entry['effect']} HP."
+        effect = f"Heal {target}: {str(entry['effect']).lstrip('=')} HP."
     elif kind == "condition":
         state = _CONDITIONS.get(str(entry.get("condition")), str(entry.get("condition")))
         if entry.get("target") == "party":
@@ -83,6 +101,8 @@ def describe_action(key: str) -> str:
         effect = "At 0 HP: roll to cling to life."
     else:
         effect = str(entry.get("label", key))
+    if key in _half_on_save():
+        effect = effect.rstrip(".") + " (a foe that makes its save takes half)."
     level = int(entry.get("spell_level") or 0)
     prefix = (
         "Cantrip. "
@@ -109,7 +129,11 @@ def describe_action(key: str) -> str:
         if entry.get("uses")
         else ""
     )
-    scaling = " Two damage dice from level 5." if key in CANTRIPS and kind == "attack" else ""
+    scaling = (
+        " Two damage dice from level 5."
+        if key in CANTRIPS and kind in {"attack", "auto_damage"}
+        else ""
+    )
     if key == "shove":
         return (
             "Athletics check to knock a foe prone (DC 10 + its toughness): until it gets up on its "

@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.98.1",
+    title: "Save cantrips by the book",
+    items: [
+      "Sacred Flame and Vicious Mockery work as in the book: the foe makes a saving throw against your spell save DC (Dexterity for Sacred Flame, Wisdom for Vicious Mockery) and takes nothing if it makes it. Before, they used an attack roll against the foe's armour. A Vicious Mockery that lands still leaves the foe hindered.",
+      "Fight buttons now show cantrip damage at your level (2d8 at level 5, and so on), and spell help says which spells a save halves."
+    ]
+  },
+  {
     version: "0.98.0",
     title: "Foes save against spells",
     items: [
