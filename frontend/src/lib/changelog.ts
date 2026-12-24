@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.1.0",
+    title: "The battle map",
+    items: [
+      "Fights now happen on a drawn battlefield. There are sixteen kinds of place, picked from where you are in the story: forests, roads, caves, crypts, taverns, ships, castles, swamps, snowfields, deserts, lava and more. It gets dark at night, and rain, snow and fog fall on you too.",
+      "Everyone in the fight has a token. All 116 monsters have their own picture, and big monsters get big tokens. Heroes show their class, or the portrait you gave them.",
+      "The ring around a token shows how hurt it is: exactly for your party, roughly for foes. Hits shake the token and the damage floats up. Someone knocked prone lies on their side, someone hidden fades, and the fallen turn grey.",
+      "Click a token to target it. The line under the map gives the details. If you prefer the old boxes, choose \"Show as a list\", and the game remembers.",
+      "Fixed: \"I attack the wolves\" now brings more than one wolf, and a winter wolf is no longer called \"Wolf\" because you once met an ordinary one.",
+      "Fixed: if a foe knocks you down before your first turn, you now stand up as your turn begins, as in the book."
+    ]
+  },
+  {
     version: "1.0.0",
     title: "The Bestiary",
     items: [

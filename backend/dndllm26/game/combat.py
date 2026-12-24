@@ -390,6 +390,8 @@ def assess_combat(
     role_target, plural_target = _explicit_target(trigger_text)
     # Resolve an explicit target before considering names from the surrounding scene.
     target = _mentioned_npc(trigger_text, known_npcs) or role_target
+    if target and target.casefold() in role_target.casefold():
+        target = role_target  # "the winter wolf" is not the plain Wolf from an earlier fight
     if not target:
         target = _mentioned_npc(combined_text, known_npcs)
     cleaned_model_names = tuple(
@@ -415,7 +417,7 @@ def assess_combat(
         # know better (this guard is a veteran), unless it only shrugged and said "bandit".
         sure = _enemy_template(named_monster)
         if sure not in PLAIN_FOLK or valid_model_keys[0] == "bandit":
-            valid_model_keys = (sure,)
+            valid_model_keys = (sure,) * (2 if plural_target else 1)
     if valid_model_keys:
         names = cleaned_model_names[: len(valid_model_keys)]
         if target and len(valid_model_keys) == 1:
@@ -838,6 +840,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 "death_failures": item.death_failures,
                 "defeated": item.defeated,
                 "concentrating": (_resources_of(item).get("concentrating") or {}).get("label"),
+                "kind": enemy_key(item) if item.side == "enemy" else None,
             }
             for item in combatants
         ],
@@ -2414,6 +2417,9 @@ def _run_automatic_turns(
                 _remove_condition(actor, "prone")  # up again: standing costs only movement
         session.add(actor)
     if opening:
+        for passing in ("prone", "paralyzed"):  # up on their feet as their own turn begins
+            _remove_condition(protagonist, passing)
+        session.add(protagonist)
         encounter.turn_index = protagonist_index
         encounter.updated_at = now_utc()
         session.add(encounter)

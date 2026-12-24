@@ -22,7 +22,8 @@ game-master projects is included.
 Copyright (c) 2022 3D Dice, https://github.com/3d-dice/dice-box-threejs), with
 three.js and cannon-es (MIT). The dice only show results the game has already rolled.
 
-Inventory icons are from game-icons.net (https://game-icons.net), licensed under
-Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
-Icons made by Lorc, Delapouite, Willdabeast, Carl Olsen, Lucas and SeregaCthtuf.
-The solid background squares were removed so the icons can be tinted.
+Inventory icons and the creatures on the battle map are from game-icons.net
+(https://game-icons.net), licensed under Creative Commons Attribution 3.0
+(https://creativecommons.org/licenses/by/3.0/). Icons made by Lorc, Delapouite,
+Willdabeast, Carl Olsen, Lucas, SeregaCthtuf, Caro Asercion, Cathelineau, DarkZaitzev
+and Skoll. The solid background squares were removed so the icons can be tinted.

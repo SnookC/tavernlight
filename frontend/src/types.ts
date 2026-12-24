@@ -379,6 +379,8 @@ export type Combatant = {
   death_failures: number;
   defeated: boolean;
   concentrating?: string | null;
+  /** A foe's kind of monster ("dire_wolf"), for its picture on the battle map. */
+  kind?: string | null;
 };
 
 export type CombatActionOption = {

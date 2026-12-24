@@ -10,7 +10,7 @@ import { initialPlayState } from "./state";
 import type { PlayState } from "./state";
 import { PlayScreen } from "./PlayScreen";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 const detail: CampaignDetail = {
   campaign: {
@@ -185,6 +185,7 @@ describe("PlayScreen recovery and accessibility", () => {
   });
 
   test("uses distinct acting and target states without a disabled combat composer", async () => {
+    localStorage.setItem("tavernlight.fightView", "list");
     const user = userEvent.setup();
     const combatDetail: CampaignDetail = {
       ...detail,
@@ -230,6 +231,7 @@ describe("PlayScreen recovery and accessibility", () => {
   });
 
   test("shows which lasting spell a hero is holding", () => {
+    localStorage.setItem("tavernlight.fightView", "list");
     const combatDetail: CampaignDetail = {
       ...detail,
       encounter: {

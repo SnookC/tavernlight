@@ -21,6 +21,7 @@ import {
   Users,
   X
 } from "lucide-react";
+import { BattleMap, type BattleScene } from "./BattleMap";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
@@ -32,7 +33,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { CampaignDetail, PlotPull, Character, Encounter, FallenHero, Hero, PendingRoll, StoryHit, Turn } from "../../types";
+import type { CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, Hero, PendingRoll, StoryHit, Turn } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { milestoneLabel } from "../../lib/milestones";
@@ -350,6 +351,9 @@ export function PlayScreen({
             <EncounterPanel encounter={activeEncounter} fightsWon={detail.tally?.fights_won ?? 0}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
+              portraits={Object.fromEntries(Object.entries(detail.portraits ?? {}).map(([id, version]) =>
+                [id, `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${version}`]))}
+              scene={{ place: detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
               onAct={onSubmitCombatAction} />
           </>) : (
             <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
@@ -1343,11 +1347,19 @@ export function QuickActions({
   );
 }
 
-export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fightsWon }: {
+const FIGHT_VIEW = "tavernlight.fightView";
+const readFightView = (): "map" | "list" => {
+  try { return localStorage.getItem(FIGHT_VIEW) === "list" ? "list" : "map"; } catch { return "map"; }
+};
+const NOWHERE: BattleScene = { place: "", time: "", weather: "" };
+
+export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portraits = {}, scene = NOWHERE, fightsWon }: {
   encounter: Encounter;
   fightsWon?: number;
   disabled: boolean;
   classes?: Record<number, string>;
+  portraits?: Record<number, string>;
+  scene?: BattleScene;
   onAct: (encounterId: number, actionId: string, targetId: number | null,
     destinationLane?: "front" | "back" | null, slotLevel?: number | null) => Promise<void>;
 }) {
@@ -1358,6 +1370,12 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fight
   const [selectedSide, setSelectedSide] = useState<"party" | "enemy">("enemy");
   const [destinationLane, setDestinationLane] = useState<"front" | "back">("front");
   const [slotChoice, setSlotChoice] = useState<Record<string, number>>({});
+  const [view, setView] = useState<"map" | "list">(readFightView);
+  const switchView = () => {
+    const next = view === "map" ? "list" : "map";
+    setView(next);
+    try { localStorage.setItem(FIGHT_VIEW, next); } catch { /* the choice lasts until the page closes */ }
+  };
   const actionButtons = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => {
     // Number keys 1-9 pick fight actions, unless you are typing somewhere.
@@ -1381,6 +1399,14 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fight
   }, [encounter.id, encounter.round_number, encounter.combatants, protagonist?.lane]);
   const selectedTargetId = selectedSide === "enemy" ? targetId : allyTargetId;
   const movementActions = new Set(["move_lane", "cunning_action", "misty_step", "step_of_the_wind"]);
+  const pick = (combatant: Combatant) => {
+    setSelectedSide(combatant.side);
+    if (combatant.side === "enemy") setTargetId(combatant.id);
+    else setAllyTargetId(combatant.id);
+  };
+  const spoken = (combatant: Combatant, acting: boolean) =>
+    `${combatant.name}, ${combatant.side === "enemy" ? enemyHealth(combatant).toLowerCase() : `${combatant.current_hp} of ${combatant.max_hp} hit points`}${acting ? ", acting now" : ""}`;
+  const chosen = encounter.combatants.find((combatant) => combatant.id === selectedTargetId);
   return (
     <section className="encounter-panel" aria-label="Active encounter">
       <div className="quick-title"><Shield size={16} /><span>{encounter.name} · Round {encounter.round_number}</span>
@@ -1389,11 +1415,26 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fight
             {encounter.danger} fight
           </span>
         )}
+        <button type="button" className="link-button fight-view" onClick={switchView}>
+          {view === "map" ? "Show as a list" : "Show the map"}
+        </button>
       </div>
       <div className="initiative-strip" aria-label="Initiative order">
         {encounter.combatants.map((combatant) => <span className={combatant.id === encounter.current_combatant_id ? "current" : ""}
           key={combatant.id}>{combatant.initiative} · {combatant.name}</span>)}
       </div>
+      {view === "map" ? (<>
+        <BattleMap encounter={encounter} scene={scene} classes={classes} portraits={portraits}
+          selectedId={selectedTargetId} onSelect={pick} label={spoken} />
+        {chosen && <p className="token-details" role="status" aria-label="Selected fighter">
+          <strong>{chosen.name}</strong>
+          <span>{chosen.side === "enemy" ? enemyHealth(chosen) : `HP ${chosen.current_hp}/${chosen.max_hp} · AC ${chosen.armor_class}`}</span>
+          <span>{chosen.lane} lane</span>
+          {chosen.current_hp === 0 && chosen.side === "party" && <span>Death saves {chosen.death_successes}✓ / {chosen.death_failures}✕</span>}
+          {chosen.conditions.map((condition) => <span key={condition} title={describeCondition(condition)}>{conditionName(condition)}</span>)}
+          {chosen.concentrating && <span title="A hard hit can break it">Holding {chosen.concentrating}</span>}
+        </p>}
+      </>) : (
       <div className="battlefield">
         {(["back", "front"] as const).map((lane) => {
           const laneCombatants = encounter.combatants.filter((combatant) => combatant.lane === lane);
@@ -1404,14 +1445,10 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fight
               const acting = encounter.current_combatant_id === combatant.id;
               return <button type="button" key={combatant.id} disabled={combatant.defeated}
                 className={`combatant${selected ? " selected" : ""}${acting ? " acting" : ""}`}
-                aria-label={`${combatant.name}, ${combatant.side === "enemy" ? enemyHealth(combatant).toLowerCase() : `${combatant.current_hp} of ${combatant.max_hp} hit points`}${acting ? ", acting now" : ""}`}
+                aria-label={spoken(combatant, acting)}
                 aria-pressed={selected}
                 aria-current={acting ? "true" : undefined}
-                onClick={() => {
-                  setSelectedSide(combatant.side);
-                  if (combatant.side === "enemy") setTargetId(combatant.id);
-                  else setAllyTargetId(combatant.id);
-                }}>
+                onClick={() => pick(combatant)}>
                 <span className="combatant-heading"><strong>{combatant.character_id && classes[combatant.character_id]
                   ? <><ClassIcon characterClass={classes[combatant.character_id]!} size={14} /> </> : null}{combatant.name}</strong>
                   {acting && <small className="acting-label">Acting</small>}
@@ -1430,6 +1467,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, fight
           </div>;
         })}
       </div>
+      )}
       {encounter.recent_events.length > 0 && (
         <div className="combat-round-log" role="log" aria-label="Recent combat results">
           <div><ScrollText size={14} aria-hidden="true" /><strong>Recent results</strong></div>
