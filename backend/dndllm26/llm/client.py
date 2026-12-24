@@ -132,6 +132,22 @@ def _chat_request(
     return "/chat/completions", payload
 
 
+def _speed_note(data: dict[str, Any]) -> str | None:
+    """'Writes about 15 words a second (took 6 seconds to load).' from Ollama's last line."""
+    try:
+        tokens, nanos = int(data.get("eval_count") or 0), int(data.get("eval_duration") or 0)
+        load = int(data.get("load_duration") or 0) / 1e9
+    except (TypeError, ValueError):
+        return None
+    if tokens < 5 or nanos <= 0:
+        return None
+    words = round(tokens / (nanos / 1e9) * 0.75)
+    note = f"Writes about {words} words a second"
+    if load >= 2:
+        note += f" (took {round(load)} seconds to load the model first)"
+    return note + "."
+
+
 class ModelService:
     """One transport for native Ollama, Claude and OpenAI-compatible APIs."""
 
@@ -338,6 +354,7 @@ class ModelService:
         )
         emitted = False
         terminal = False
+        speed: str | None = None
         deadline = asyncio.get_running_loop().time() + self.timeout
         try:
             # Do not leave an asyncio timeout armed across a yielded token.
@@ -364,6 +381,8 @@ class ModelService:
                             or data.get("type") == "message_stop"
                             or choice.get("finish_reason")
                         )
+                        if data.get("done") and self.endpoint.protocol == "ollama":
+                            speed = _speed_note(data)
                         content = _assistant_text(self.endpoint.protocol, data, stream=True)
                         if content:
                             if not emitted:
@@ -387,7 +406,7 @@ class ModelService:
         except (ModelUnavailableError, ModelResponseError) as exc:
             self._mark("narrator", "failed", exc.message)
             raise
-        self._mark("narrator", "healthy")
+        self._mark("narrator", "healthy", speed)
 
     async def chat_text(
         self,

@@ -367,6 +367,13 @@ def rest_party(
                 f"{character.name} completes a long rest"
                 + (f" (still exhausted, level {resources['exhaustion']})." if still else ".")
             )
+            if (
+                character.role == "protagonist"
+                and character.ancestry.casefold() == "human"
+                and not resources.get("inspiration")
+            ):
+                resources["inspiration"] = True  # 2024 rules: Resourceful
+                events.append(f"{character.name} wakes with Heroic Inspiration (Resourceful).")
         else:
             recharged = []
             short_uses = SHORT_REST_USES + (

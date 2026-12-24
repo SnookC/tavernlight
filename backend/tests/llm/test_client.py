@@ -251,3 +251,29 @@ def test_no_answer_about_the_card_is_no_problem() -> None:
             await service.close()
 
     asyncio.run(run())
+
+
+def test_the_status_panel_learns_how_fast_the_narrator_writes() -> None:
+    """Ollama's last line says how many tokens it wrote and how long that took."""
+    wire = (
+        '{"message":{"content":"You arrive."},"done":false}\n'
+        '{"message":{"content":""},"done":true,"eval_count":200,"eval_duration":10000000000,'
+        '"load_duration":6000000000}\n'
+    )
+
+    def endpoint(request):
+        return httpx.Response(200, text=wire)
+
+    async def run():
+        service = ModelService(
+            Settings(ollama_chat_model="qwen2.5:14b"), transport=httpx.MockTransport(endpoint)
+        )
+        try:
+            assert [t async for t in service.stream_dm("system", "prompt")] == ["You arrive."]
+            detail = service.runtime_status()["narrator"]["detail"] or ""
+            assert "15 words a second" in detail  # 20 tokens a second, about 0.75 words each
+            assert "6 seconds to load" in detail
+        finally:
+            await service.close()
+
+    asyncio.run(run())

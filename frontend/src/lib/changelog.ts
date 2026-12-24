@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.99.2",
+    title: "Resourceful humans, and how fast is your GM?",
+    items: [
+      "Humans now get their 2024 trait, Resourceful: a human hero wakes from every long rest with Heroic Inspiration. Mira will start each day able to roll one check with advantage.",
+      "The status panel (click the badge at the top) now shows how fast the Game Master writes, for example \"Writes about 15 words a second\", and how long the model took to load. Use it to compare models: under about 8 words a second feels slow."
+    ]
+  },
+  {
     version: "0.99.1",
     title: "Going hungry by the book",
     items: [
