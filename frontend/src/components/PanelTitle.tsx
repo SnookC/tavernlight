@@ -16,6 +16,16 @@ export function unfold(id: string): void {
   window.dispatchEvent(new CustomEvent(UNFOLD, { detail: id }));
 }
 
+/** Opens a panel and brings it into view. */
+export function showPanel(id: string): void {
+  unfold(id);
+  const title = document.querySelector(`[data-panel="${id}"]`);
+  window.setTimeout(() => {
+    title?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    title?.querySelector("button")?.focus({ preventScroll: true });
+  }, 0);
+}
+
 /** A Journal panel's heading. Clicking it folds the panel away; the choice is kept on this PC. The
  * panel itself (`.rail-panel`) hides the rest of its contents while the heading says it's folded. */
 export function PanelTitle({ id, icon, folded: atFirst = false, children }: {
@@ -36,7 +46,7 @@ export function PanelTitle({ id, icon, folded: atFirst = false, children }: {
     return () => window.removeEventListener(UNFOLD, open);
   }, [id]);
   return (
-    <div className="rail-title" data-folded={folded || undefined}>
+    <div className="rail-title" data-panel={id} data-folded={folded || undefined}>
       <button type="button" className="rail-fold" aria-expanded={!folded} onClick={() => keep(!folded)}>
         {icon}<span>{children}</span><ChevronDown size={16} aria-hidden="true" className="rail-chevron" />
       </button>

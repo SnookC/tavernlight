@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import pytest
+
 from dndllm26.game.text import (
+    before_a_stumble,
     called_rightly,
     leave_to_player,
+    mend_quotes,
     stop_where_the_hero_speaks,
     without_stock_endings,
 )
@@ -84,3 +88,57 @@ def test_a_halfling_is_called_a_halfling() -> None:
         '"What do you want, halfling?" it asks. A human, tall and thin, looks up. "Come in, Halfling."'
     )
     assert called_rightly(told, "") == told
+
+
+def test_a_scene_stops_before_the_model_stumbles() -> None:
+    fine = (
+        "Lucan's eyes widen as he recognizes the items. “You’ve resolved the matter with Ines "
+        "Valdry?” he asks, his voice tinged with relief."
+    )
+    told = f"{fine} “Yes, she wontheses4552\n\n“Thank you, Cora. You’ve done the city a great service.”"
+    assert before_a_stumble(told) == fine
+    for good in ("Room 101 is open.", "He counts 250gp onto the table.", "The B52 flies on.", fine):
+        assert before_a_stumble(good) == good
+
+
+def test_what_somebody_says_about_you_stays() -> None:
+    told = (
+        'Bertrand frowns at the crate. "These are fine goods," he says. "If you agree to pay the tax, '
+        "I'll take them. The authorities might come knocking otherwise.\" You decide to pay the tax. "
+        "A cart rattles by."
+    )
+    kept = leave_to_player(told, "I offer him the spices")
+    assert "If you agree to pay the tax, I'll take them. The authorities" in kept
+    assert "You decide" not in kept and kept.endswith("A cart rattles by.")
+
+
+BERTRAND = (
+    'Bertrand frowns at the crate. "These are good, but you\'ve paid no tax on them," he says, '
+    "his tone cautious. The authorities might come knocking, and I don't want to be caught.\""
+)
+
+
+@pytest.mark.parametrize(
+    ("scene", "mended"),
+    [
+        (BERTRAND, BERTRAND.replace("cautious. The", 'cautious. "The')),
+        # Never opened: the paragraph is all talk.
+        ('Come in, come in! Mind the step."', '"Come in, come in! Mind the step."'),
+        # Never closed before somebody else speaks.
+        (
+            '"Forty gold, and not a copper less. She folds her arms. "Well?"',
+            '"Forty gold, and not a copper less." She folds her arms. "Well?"',
+        ),
+        ('Mara leans in. "Not here.', 'Mara leans in. "Not here."'),
+        # A speech that runs on over two paragraphs is written like this.
+        (
+            '"It began in spring.\n\n"Then it stopped."',
+            '"It began in spring.\n\n"Then it stopped."',
+        ),
+        ('"Well," he says, "come in." He waits.', '"Well," he says, "come in." He waits.'),
+        ('A 6" nail lies on the bench.', 'A 6" nail lies on the bench.'),
+        ("“Well,” he says. Come in.”", "“Well,” he says. “Come in.”"),
+    ],
+)
+def test_quotation_marks_come_in_pairs(scene: str, mended: str) -> None:
+    assert mend_quotes(scene) == mended

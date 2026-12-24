@@ -216,6 +216,30 @@ _YOU_THEN_SPEAK = re.compile(
 )  # fmt: skip
 
 
+# "she wontheses4552": now and then a local model stumbles over its own tongue.
+_STUMBLES = re.compile(r"\b(?=[a-z\d]*[a-z]{4})[a-z]+\d{2,}[a-z\d]*\b|\ufffd|<\|[a-z_]+\|>", re.I)
+
+
+def before_a_stumble(text: str) -> str:
+    """The scene up to the sentence that falls to pieces."""
+    found = _STUMBLES.search(text)
+    if not found:
+        return text
+    start = max(
+        text.rfind("\n", 0, found.start()),
+        *(one.start() for one in _SENTENCE.finditer(text[: found.start()])),
+        0,
+    )
+    before = text[:start].rstrip()
+    # Not in the middle of what somebody says.
+    if before.count("“") > before.count("”"):
+        before = before[: before.rfind("“")].rstrip()
+    if len(before) >= 80:
+        return before
+    after = _SENTENCE.split(text[found.end() :], maxsplit=1)
+    return f"{before} {after[1]}".strip() if len(after) > 1 else text
+
+
 def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
@@ -246,7 +270,7 @@ def leave_to_player(text: str, action: str) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
-    text = stop_where_the_hero_speaks(text, action)
+    text = stop_where_the_hero_speaks(before_a_stumble(text), action)
 
     def silence(found: re.Match[str]) -> str:
         quote = found["before"] or found["quote"] or ""
@@ -273,18 +297,85 @@ def leave_to_player(text: str, action: str) -> str:
         if kept and _NOTE_TO_SELF.match(paragraph.strip()):
             continue
         quiet = " ".join(_HERO_SPEAKS.sub(silence, paragraph).split())
-        kept.append(
-            " ".join(
-                one
-                for number, one in enumerate(_SENTENCE.split(quiet))
-                if not decided(one) and not ((number or any(kept)) and _goes_elsewhere(one, action))
-            )
-        )
+        lines: list[str] = []
+        spoken = False  # "You agree to pay them, and I'll take it" is what somebody says
+        for number, one in enumerate(_SENTENCE.split(quiet)):
+            starts_spoken = spoken or one[:1] in '"“'
+            for mark in re.findall(r"[\"“”]", one):
+                spoken = {"“": True, "”": False}.get(mark, not spoken)
+            if not starts_spoken and (
+                decided(one) or ((number or any(kept)) and _goes_elsewhere(one, action))
+            ):
+                continue
+            lines.append(one)
+        kept.append(" ".join(lines))
     told = without_stock_endings(re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip())
     last = _SENTENCE.split(told)[-1]
     if _GOES_OFF.search(last) and not re.search(r"[\"“]", last) and not _wants_off(action):
         told = told[: -len(last)].strip()
     return told if len(told) >= max(40, len(text) // 4) else text
+
+
+_MARK = re.compile(r"(?<!\d)[\"“”]|(?<=\d)[\"“”](?!\s+[a-z])")
+_TOLD = re.compile(
+    r"(?:(?:He|She|It|You)\b|(?:His|Her|Their|Your) \w+ \w+s\b|They (?!are|will|have|say|know|want)|"
+    r"(?!This|That|Always)[A-Z][a-z]+ (?:\w+ly )?(?:says?|asks?|nods?|smiles?|leans?|looks?|turns?|"
+    r"shrugs?|sighs?|laughs?|frowns?|folds?|points?|waits?|grins?)\b)"
+)
+
+
+def _mend(paragraph: str, *, goes_on: bool) -> str:
+    """Give each spoken line the quotation mark it is missing."""
+    if len(_MARK.findall(paragraph)) % 2 == 0:
+        return paragraph
+    opened: int | None = None
+    since = 0  # where the narration after the last closing mark begins
+    put: list[tuple[int, str]] = []
+
+    def close(start: int, end: int, mark: str) -> None:
+        said = paragraph[start:end].rstrip()
+        stop = start + len(said)
+        for gap in _SENTENCE.finditer(said):
+            if _TOLD.match(said[gap.end() :]):
+                stop = start + gap.start()
+                break
+        put.append((stop, "”" if mark == "“" else '"'))
+
+    for found in _MARK.finditer(paragraph):
+        at, mark = found.start(), found.group(0)
+        before, after = paragraph[at - 1 : at], paragraph[at + 1 : at + 2]
+        opens = mark == "“" or (
+            mark == '"' and bool(after.strip()) and (not before.strip() or before in "(—-")
+        )
+        if opens:
+            if opened is not None:
+                close(opened, at, paragraph[opened])
+            opened = at
+            continue
+        if opened is None:
+            told = paragraph[since:at]
+            starts = [0] if not since else []
+            starts += [gap.end() for gap in _SENTENCE.finditer(told)]
+            first = next((one for one in starts if not _TOLD.match(told[one:])), None)
+            if first is not None:
+                put.append((since + first, "“" if mark == "”" else '"'))
+        opened, since = None, at + 1
+    if opened is not None and not goes_on:
+        close(opened, len(paragraph), paragraph[opened])
+    for at, mark in sorted(put, reverse=True):
+        paragraph = paragraph[:at] + mark + paragraph[at:]
+    return paragraph
+
+
+def mend_quotes(text: str) -> str:
+    """The model forgets a quotation mark now and then, and then nobody knows who is speaking."""
+    paragraphs = text.split("\n")
+    mended = []
+    for number, one in enumerate(paragraphs):
+        following = next((later for later in paragraphs[number + 1 :] if later.strip()), "")
+        # A speech over two paragraphs opens again without having been closed.
+        mended.append(_mend(one, goes_on=following[:1] in ('"', "“")))
+    return "\n".join(mended)
 
 
 def _bare(sentence: str) -> str:

@@ -205,6 +205,13 @@ def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone
 _NOT_A_NAME = {"old", "captain", "professor", "brother", "sister", "mother", "father", "the"}
 
 
+# "Sabine's face brightens" has Sabine in the room; "Sabine's house" may not.
+_OF_A_FACE = (
+    r"(?:\w+ )?(?:face|eyes?|expression|voice|smile|hands?|fingers|shoulders|brows?|eyebrows?|gaze|lips|"
+    r"mouth|jaw|cheeks|head|hair|laugh|breath|tone|grin|frown|demeanor|arms?|look|stare|ears)\b"
+)
+
+
 def _here(who: str, told: str, action: str = "") -> bool:
     """Whether somebody is in a scene, and not only spoken of. When the hero went looking for them
     and somebody answers, it's them."""
@@ -215,7 +222,11 @@ def _here(who: str, told: str, action: str = "") -> bool:
     ] or [re.escape(who)]
     scene = re.sub(r"[\"“][^\"“”]*[\"”]", " ", told)
     if any(
-        re.search(rf"(?<!for )(?<!from )(?<!of )(?<!about )\b{name}\b(?!['’]s)", scene, re.I)
+        re.search(
+            rf"(?<!for )(?<!from )(?<!of )(?<!about )\b{name}\b(?!['’]s (?!{_OF_A_FACE}))",
+            scene,
+            re.I,
+        )
         for name in names
     ):
         return True

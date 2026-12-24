@@ -108,3 +108,8 @@ def test_nobody_sneaks_without_saying_so() -> None:
     assert what_was_tried(check, "I look around the baths carefully.")["skill"] == "Perception"
     assert what_was_tried(check, "I search the tiles carefully.")["skill"] == "Investigation"
     assert what_was_tried(check, "I sneak past the guard.") == {}
+    trail = "I go back to the last footprint and follow the trail slowly."
+    assert what_was_tried(check, trail)["skill"] == "Survival"
+    assert not is_travel(trail, in_town=True) and is_travel(
+        "I follow the trail north.", in_town=True
+    )

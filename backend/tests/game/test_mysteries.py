@@ -243,3 +243,61 @@ def test_the_ideas_name_somebody_who_could_know(engine) -> None:
         world = build_campaign_context(session, cid, turn_limit=5).world
         world = replace(world, npcs=("Lucan Bright, a playwright", "Marlon, a spice seller"))
         assert "Ask Lucan Bright about “Investigate the ghost”." in _errands(world)
+
+
+class _Settled:
+    utility_model = "helper"
+
+    def __init__(self, settled: bool) -> None:
+        self.settled, self.asked = settled, 0
+
+    async def chat_structured(self, _system, _user, response_model, **_kwargs):
+        if response_model is ComeTrueOutput:
+            self.asked += 1
+            return ComeTrueOutput(still_to_do="", true_now=self.settled)
+        return WorldUpdateOutput(location="Playhouse", objective="o", summary="s", choices=["Go."])
+
+
+def test_face_to_face_the_game_asks_if_it_is_settled(engine) -> None:
+    with Session(engine) as session:
+        cid = _ghost(session)
+        _known(engine, cid)
+        who = mysteries(session, cid)["Investigate the ghost"].who
+        told = f"{who} takes your hand. She will be on the stage tomorrow, under her own name."
+
+        def look(model: _Settled, scene: str) -> str:
+            world = build_campaign_context(session, cid, turn_limit=5).world
+            return asyncio.run(analyse_world_update(model, scene, world)).quest_completed  # type: ignore[arg-type]
+
+        early = _Settled(True)
+        assert look(early, told) == "" and early.asked == 0  # too soon to know who she is
+        for clue in CLUES:
+            note_clues(session, cid, clue)
+        session.commit()
+        assert look(_Settled(True), told) == "Investigate the ghost"
+        assert look(_Settled(False), told) == ""
+        elsewhere = _Settled(True)
+        assert look(elsewhere, "Rain falls on the harbor.") == "" and elsewhere.asked == 0
+
+
+def test_one_ghost_laid_to_rest_closes_both_quests(engine) -> None:
+    from tests.game.test_gm_quests import _quests
+
+    with Session(engine) as session:
+        cid = _ghost(session)
+        _known(engine, cid)
+        session.add(Quest(campaign_id=cid, title="Banish the ghost", objective="Get rid of it.",
+                          status="active", milestone_reward=1))  # fmt: skip
+        session.commit()
+        _known(engine, cid)
+        _turn(
+            session,
+            cid,
+            "t-1",
+            "The ghost bows and is gone.",
+            quest_completed="Investigate the ghost",
+        )
+        status = dict(_quests(session, cid))
+        assert status["Investigate the ghost"] == status["Banish the ghost"] == "complete"
+        said = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()
+        assert sum("Quest completed" in line and "ghost" in line for line in said) == 2

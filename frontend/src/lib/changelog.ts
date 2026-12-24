@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.22.0",
+    title: "Loose ends",
+    items: [
+      "Loose ends, at the top of the Journal: who owes you money, where there's trouble, which job or mystery is waiting and what you could buy. A click fills in the move or opens the right panel.",
+      "Come face to face with whoever is behind a mystery, settle it with them, and the quest is done. Two quests about the same thing are done together, for one reward.",
+      "Following footprints is Survival, and no journey: no more trouble on the road in somebody's cellar.",
+      "A clue that doesn't fit the room you're in comes back to you as something you heard today.",
+      "If the model stumbles over its words, the scene stops before that. What people say about you (\"if you agree to pay...\") is no longer cut out of their mouths.",
+      "A forgotten quotation mark is put back, so you can see who is speaking."
+    ]
+  },
+  {
     version: "1.21.1",
     title: "Your money",
     items: [

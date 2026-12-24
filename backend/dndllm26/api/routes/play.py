@@ -55,7 +55,13 @@ from dndllm26.game.prompts import (
 )
 from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
 from dndllm26.game.types import CampaignContext
-from dndllm26.game.text import called_rightly, leave_to_player, trim_dm_text, without_echoes
+from dndllm26.game.text import (
+    called_rightly,
+    leave_to_player,
+    mend_quotes,
+    trim_dm_text,
+    without_echoes,
+)
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
 
@@ -293,7 +299,7 @@ async def stream_action(
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
-                corrected = without_echoes(corrected, last_scenes(preparation.context))
+                corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
                 if corrected != dm_text:
                     dm_text = corrected
                     yield emitter.emit("narration_replace", {"content": dm_text})
@@ -527,7 +533,7 @@ async def resolve_roll_stream(
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
             corrected = called_rightly(corrected, _ancestry(preparation.context))
-            corrected = without_echoes(corrected, last_scenes(preparation.context))
+            corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             identity_changed = corrected != written
             dm_text = corrected
             if combat_events:

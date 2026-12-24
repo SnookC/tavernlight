@@ -27,9 +27,14 @@ _FAR = re.compile(
 )  # fmt: skip
 
 
+_TRACKS = re.compile(r"\b(?:foot(?:prints?|steps?)|tracks|cobwebs?|blood|scent|drops)\b", re.I)
+
+
 def is_travel(action: str, *, in_town: bool = False) -> bool:
     """Whether a move takes the party on the road. Across town, "I set out for the bathhouse" is
     a walk down the street."""
+    if in_town and _TRACKS.search(action):
+        return False  # a trail of footprints, down in somebody's cellar
     return bool(_TRAVEL.search(action)) and (not in_town or bool(_FAR.search(action)))
 
 

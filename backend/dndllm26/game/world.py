@@ -490,6 +490,19 @@ async def analyse_world_update(
                 extracted = extracted.model_copy(
                     update={"objective": left[:1].upper() + left[1:], "objective_changed": True}
                 )
+    elif (
+        riddle := next(
+            (
+                one
+                for one in current.mysteries
+                if len(one.clues) - len(one.found) <= 1 and one.who.split()[0] in dm_text
+            ),
+            None,
+        )
+    ) and riddle.title not in current.claimed_done:
+        # The hero is face to face with whoever is behind it: is it settled?
+        done, _left = await _really_done(models, riddle.title, current, f"{action}\n{dm_text}")
+        completed = riddle.title if done else ""
     return WorldUpdate(
         quest_not_yet=not_yet,
         location=clean_extracted_text(

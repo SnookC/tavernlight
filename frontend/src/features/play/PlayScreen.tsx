@@ -88,6 +88,7 @@ import { BusinessPanel, type BusinessAct } from "./BusinessPanel";
 import { FortunePanel } from "./FortunePanel";
 import { LetterCard } from "./LetterCard";
 import { JobsPanel } from "./JobsPanel";
+import { LooseEnds } from "./LooseEnds";
 import { OffersCard } from "./OffersCard";
 import { QuestClues, TruthsTold } from "./QuestClues";
 import { goldIn } from "../../lib/purse";
@@ -356,6 +357,8 @@ export function PlayScreen({
           ...((detail.map?.places?.length ?? 0) < 2 ? ["journal-map"] : [])
         ]} />
         <div className="journal-stack">
+          <LooseEnds detail={detail} disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+            onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}

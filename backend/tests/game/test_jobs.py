@@ -15,6 +15,7 @@ from dndllm26.game.combat import _enemy_template
 from dndllm26.game.job_list import BY_KEY, JOBS
 from dndllm26.game.jobs import (
     PAY,
+    _here,
     after_advances,
     ask_for_more,
     collect,
@@ -237,6 +238,7 @@ def test_pay_waits_until_you_report_back(engine) -> None:
         # Being spoken of isn't being there.
         assert collect(session, cid, f"A letter for {first} lies on the table.") == []
         assert collect(session, cid, f"You stand in front of {first}'s house.") == []
+        assert _here(offer["who"], f"{first}’s tired face brightens.")
         assert collect(session, cid, f"{first} looks up from her ledger and smiles.") != []
         assert purse_copper(_hero(session, cid)) == before + offer["pay"] * 100
         assert collect(session, cid, f"{first} pours you a cup of tea.") == []

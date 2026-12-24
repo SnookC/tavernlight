@@ -953,6 +953,21 @@ def _quest_old_enough(session: Session, campaign_id: int, title: str) -> bool:
     return len(since) >= QUEST_MIN_TURNS
 
 
+def _same_riddle(
+    session: Session, campaign_id: int, title: str, active: Sequence[Quest]
+) -> list[Quest]:
+    """Other open quests with the very same answer behind them."""
+    from dndllm26.game.mysteries import mysteries
+
+    known = mysteries(session, campaign_id)
+    one = known.get(title)
+    return [
+        quest for quest in active
+        if one is not None and quest.title != title
+        and (other := known.get(quest.title)) and other.clues == one.clues
+    ]  # fmt: skip
+
+
 def _track_quests(
     session: Session, campaign_id: int, world_update: WorldUpdate, dm_text: str = ""
 ) -> None:
@@ -977,8 +992,11 @@ def _track_quests(
             done = None
         if done is not None and _quest_old_enough(session, campaign_id, done.title):
             finish_quest(session, campaign, done, dm_text)
+            for twin in _same_riddle(session, campaign_id, done.title, active):
+                twin.milestone_reward = 0  # one ghost, one reward
+                finish_quest(session, campaign, twin, dm_text)
             add_event(session, campaign_id, "quest_completed", {"title": done.title})
-            active = [quest for quest in active if quest.id != done.id]
+            active = [quest for quest in active if quest.status == "active"]
     if world_update.quest_failed and (not dm_text or _LOST_FOR_GOOD.search(dm_text)):
         lost = next(
             (quest for quest in active if _same_quest(quest.title, world_update.quest_failed)),

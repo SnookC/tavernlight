@@ -59,10 +59,20 @@ _WATCHES = re.compile(
 )
 
 
+_TRACKING = re.compile(
+    r"\b(?:follow|track|trace|read|look for|search for|pick up|find)\w*\b[^.!?]{0,40}"
+    r"\b(?:foot(?:prints?|steps?)|tracks|trail|spoor|hoof ?prints?|paw ?prints?)\b", re.I,
+)  # fmt: skip
+
+
 def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
     """The check is for what the player does, not for what went wrong a moment ago: somebody who
     looks for a loose stone isn't sneaking, however noisy the climb was."""
-    if (decision.skill or "").casefold() != "stealth" or _QUIETLY.search(action):
+    skill = (decision.skill or "").casefold()
+    if skill in {"stealth", "athletics", "acrobatics"} and _TRACKING.search(action):
+        return {"ability": "Wisdom", "skill": "Survival",
+                "reason": "You follow a trail, one sign at a time."}  # fmt: skip
+    if skill != "stealth" or _QUIETLY.search(action):
         return {}
     if SEARCHES.search(action):
         return {"ability": "Intelligence", "skill": "Investigation",
