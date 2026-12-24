@@ -124,6 +124,13 @@ def test_the_referee_is_asked_only_what_it_decides(engine) -> None:
     }
 
 
+def test_a_bluff_isnt_a_claim(engine) -> None:
+    bluff = "I say I work for the city guard and all treasure down here belongs to the city"
+    found = _decide(engine, bluff, requires_roll=True, claims_too_much=True,
+                    ability="Charisma", skill="Deception", dc=15)  # fmt: skip
+    assert found.requires_roll and not found.claims_too_much
+
+
 def test_ordinary_moves_arent_claims(engine) -> None:
     for move in ("I give the old sailor 5 gold", "I search the chest for gold",
                  "I ask for 100 gold for the job", "can I buy a horse for 50 gold?"):  # fmt: skip

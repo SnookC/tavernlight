@@ -39,7 +39,12 @@ from dndllm26.api.schemas import (
     DropRequest,
     ReviveRequest,
     RestRequest,
+    BastionAnswerRequest,
+    BastionBuildRequest,
+    BastionOrderRequest,
+    BastionRoomRequest,
     DowntimeRequest,
+    FoundBastionRequest,
     AskRequest,
     FactsEdit,
     ForgetPerson,
@@ -345,6 +350,76 @@ def downtime(
     from dndllm26.game.downtime import spend_downtime
 
     return spend_downtime(session, campaign_id, payload.activity, payload.days, topic=payload.topic)
+
+
+@router.get("/{campaign_id}/bastion")
+def bastion(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    from dndllm26.game.bastions.house import view
+
+    return view(session, campaign_id)
+
+
+@router.post("/{campaign_id}/bastion")
+def found_bastion(
+    campaign_id: int, payload: FoundBastionRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.bastions.house import found, view
+
+    note = found(session, campaign_id, payload.name, payload.kind, payload.rooms)
+    session.commit()
+    return {"note": note, **view(session, campaign_id)}
+
+
+@router.post("/{campaign_id}/bastion/order")
+def bastion_order(
+    campaign_id: int, payload: BastionOrderRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.bastions.house import give_order, view
+
+    note = give_order(session, campaign_id, payload.room, payload.choice, payload.topic)
+    session.commit()
+    return {"note": note, **view(session, campaign_id)}
+
+
+@router.post("/{campaign_id}/bastion/room")
+def bastion_room(
+    campaign_id: int, payload: BastionRoomRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.bastions.house import add_room, view
+
+    note = add_room(session, campaign_id, payload.room, payload.instead_of)
+    session.commit()
+    return {"note": note, **view(session, campaign_id)}
+
+
+@router.post("/{campaign_id}/bastion/build")
+def bastion_build(
+    campaign_id: int, payload: BastionBuildRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.bastions.house import build, view
+
+    note = build(session, campaign_id, payload.what, payload.size)
+    session.commit()
+    return {"note": note, **view(session, campaign_id)}
+
+
+@router.post("/{campaign_id}/bastion/answer")
+def bastion_answer(
+    campaign_id: int, payload: BastionAnswerRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    from dndllm26.game.bastions.house import answer, view
+
+    note = answer(session, campaign_id, payload.choice)
+    session.commit()
+    return {"note": note, **view(session, campaign_id)}
+
+
+@router.post("/{campaign_id}/bastion/week")
+def bastion_week(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    from dndllm26.game.bastions.house import view, week_at_home
+
+    events = week_at_home(session, campaign_id)
+    return {"note": " ".join(events), **view(session, campaign_id)}
 
 
 @router.post("/{campaign_id}/rest")

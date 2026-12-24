@@ -81,6 +81,8 @@ import { useDocks } from "../../lib/useDocks";
 import { Dock } from "./Dock";
 import { AdventureDialog } from "./AdventureDialog";
 import { AdventureRow } from "./AdventureRow";
+import { BastionPanel } from "./BastionPanel";
+import type { BastionHandlers } from "./BastionDialog";
 import { MagicDialog, type CastRequest, type Caster } from "./MagicDialog";
 import { MarketDialog, type MarketView } from "./MarketDialog";
 import { FightTips } from "./FightTips";
@@ -124,6 +126,7 @@ export function PlayScreen({
   onLoadOlderTurns,
   onRest,
   onDowntime,
+  bastion,
   market,
   magic,
   onSetPlotPull,
@@ -200,6 +203,7 @@ export function PlayScreen({
   onTakeUpStory?: (story: number) => Promise<void>;
   onTurnThePage?: () => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
+  bastion?: BastionHandlers;
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
@@ -342,6 +346,9 @@ export function PlayScreen({
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {bastion && detail.bastion && <BastionPanel card={detail.bastion} handlers={bastion}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+            onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           <div id="journal-table" className="journal-anchor" />
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} onClear={onClearAsked} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />

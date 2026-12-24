@@ -314,6 +314,32 @@ class DowntimeRequest(BaseModel):
     topic: str = Field(default="", max_length=120)
 
 
+class FoundBastionRequest(BaseModel):
+    name: str = Field(min_length=3, max_length=60)
+    kind: str = Field(max_length=20)
+    rooms: list[str] = Field(default_factory=list, max_length=6)
+
+
+class BastionOrderRequest(BaseModel):
+    room: str = Field(max_length=40)
+    choice: str = Field(max_length=80)
+    topic: str = Field(default="", max_length=120)
+
+
+class BastionRoomRequest(BaseModel):
+    room: str = Field(max_length=40)
+    instead_of: str = Field(default="", max_length=40)
+
+
+class BastionBuildRequest(BaseModel):
+    what: str = Field(max_length=40)
+    size: str = Field(default="roomy", max_length=10)
+
+
+class BastionAnswerRequest(BaseModel):
+    choice: str = Field(max_length=20)
+
+
 class RestRequest(BaseModel):
     kind: Literal["short", "long"]
     hit_dice: int = Field(default=1, ge=0, le=5)
@@ -505,6 +531,7 @@ class CampaignDetailOut(BaseModel):
     safe_place: bool = False
     in_the_wild: bool = False
     shop: dict[str, str] | None = None
+    bastion: dict[str, object] | None = None
     rations: int = 0
     foraged_today: bool = False
     table_talk: list[dict[str, str]] = []

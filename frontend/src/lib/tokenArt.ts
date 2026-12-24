@@ -72,6 +72,7 @@ export const MONSTER_ART: Record<string, TokenArt> = {
   lion: ["lion", "#f0cf65", "l"],
   imp: ["imp-laugh", "#ff7a70", "s"],
   spy: ["spy", "#9aa6bd", "m"],
+  commoner: ["farmer", "#e8ecf5", "m"],
   ghast: ["carrion", "#86d97a", "m"],
   giant_constrictor: ["snake-spiral", "#86d97a", "l"],
   ankheg: ["insect-jaws", "#f0cf65", "l"],

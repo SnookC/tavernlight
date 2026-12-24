@@ -350,6 +350,7 @@ def build_campaign_context(
             trouble=trouble_pending(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
+            bastion=_bastion_for_the_gm(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -690,6 +691,7 @@ def campaign_detail(
         "safe_place": _safe_place(session, campaign_id),
         **_food(session, campaign_id),
         "shop": _shop(session, campaign_id),
+        "bastion": _bastion(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
         "armor": _armor_labels(session, campaign_id),
@@ -818,6 +820,18 @@ def _just_cast(session: Session, campaign_id: int) -> tuple[str, ...]:
         )
     ).all()
     return tuple(cast_with(session, campaign_id, [int(one) for one in waiting if one])["told"])
+
+
+def _bastion(session: Session, campaign_id: int) -> dict[str, object] | None:
+    from dndllm26.game.bastions.house import summary
+
+    return summary(session, campaign_id)
+
+
+def _bastion_for_the_gm(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.bastions.house import for_the_gm
+
+    return for_the_gm(session, campaign_id)
 
 
 def _shop(session: Session, campaign_id: int) -> dict[str, str] | None:

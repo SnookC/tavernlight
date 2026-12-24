@@ -135,6 +135,8 @@ export type CampaignDetail = {
   in_the_wild?: boolean;
   /** The shop, market, inn or trader the party is with: the Market button shows only then. */
   shop?: { name: string; label: string } | null;
+  /** The hero's own bastion, or that they could found one; missing before level 5. */
+  bastion?: BastionCard | null;
   rations?: number;
   foraged_today?: boolean;
   table_talk?: TableTalk[];
@@ -540,6 +542,73 @@ export interface Tally {
   natural_20s: number;
   natural_1s: number;
   gold_found: number;
+  /** Coin in the party's packs plus gold tied up at the bastion. */
+  fortune?: number;
+}
+
+export interface BastionCard {
+  can_found: boolean;
+  name?: string;
+  kind?: string;
+  place?: string;
+  at_home?: boolean;
+  /** Rooms with an order running, and rooms without one. */
+  working?: number;
+  idle?: number;
+  next_day?: number;
+  asks?: boolean;
+  waiting?: number;
+  free_rooms?: number;
+}
+
+export interface BastionChoice { key: string; label: string; cost: number; days: number; ask: string }
+
+export interface BastionRoom {
+  key: string;
+  name: string;
+  order: string;
+  what: string;
+  always: string;
+  shut: number;
+  doing: { label: string; due: number; topic: string } | null;
+  choices: BastionChoice[];
+}
+
+export interface BastionView {
+  note?: string;
+  day: number;
+  level: number;
+  gold: number;
+  slots: number;
+  founded_at: number;
+  kinds: string[];
+  catalog: { key: string; name: string; level: number; order: string; what: string; always: string; why_not: string }[];
+  plain_rooms: string[];
+  sizes: Record<string, [number, number]>;
+  walls_cost: [number, number];
+  bastion: {
+    name: string;
+    kind: string;
+    place: string;
+    founded: number;
+    at_home: boolean;
+    week_ends: number;
+    rooms: string[];
+    works: { what: string; due: number }[];
+    walls: boolean;
+    defenders: number;
+    beasts: number;
+    lieutenants: number;
+    armed: boolean;
+    goods: number;
+    horses: number;
+    waiting: string[];
+    vault: number;
+    ask: { text: string; options: [string, string][] } | null;
+    log: string[];
+    can_swap: boolean;
+    special: BastionRoom[];
+  } | null;
 }
 
 export interface FoeFaced {

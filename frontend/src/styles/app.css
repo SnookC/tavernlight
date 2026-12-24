@@ -2739,3 +2739,39 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .scene-column { max-width: 1320px; }
   .game-layout > .scene-column { height: 100%; }
 }
+
+/* A place of your own */
+.bastion-panel .rail-title span { overflow-wrap: anywhere; }
+.bastion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bastion-actions button { flex: 1 1 130px; }
+.bastion-asks { margin: 0 0 8px; color: var(--gold); font-weight: 600; }
+.bastion-dialog { grid-template-columns: minmax(0, 1fr); width: min(820px, 94vw); }
+.bastion-dialog h3 { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0; font-size: 16px; }
+.bastion-dialog h3 small, .bastion-dialog li small { color: var(--muted); font-weight: 400; line-height: 1.4; }
+.bastion-dialog li small { display: block; }
+.bastion-dialog li em { color: var(--teal); font-size: 12.5px; font-style: normal; }
+.bastion-name { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 180px); gap: 12px; }
+.bastion-name label { display: grid; gap: 4px; }
+.bastion-dialog input[type="text"], .bastion-dialog select { width: 100%; min-width: 0; padding: 8px 10px; color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; background: var(--mantle); }
+.bastion-rooms, .bastion-running, .bastion-later ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.bastion-rooms { grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); }
+.bastion-rooms label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; height: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.bastion-rooms label:has(input:checked) { border-color: var(--mauve); background: rgba(203, 166, 247, .11); }
+.bastion-rooms label:has(input:disabled) { cursor: default; }
+.bastion-rooms label:has(input:disabled) strong { color: var(--muted); }
+.bastion-room { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.bastion-state { margin: 5px 0 0; color: var(--gold); font-size: 14px; }
+.bastion-order { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.bastion-order > select, .bastion-order > input[type="text"] { flex: 1 1 210px; width: auto; }
+.bastion-order > span { flex: 1 1 210px; }
+.bastion-later summary { padding: 4px 0; cursor: pointer; color: var(--teal); }
+.bastion-later > button { margin-top: 8px; }
+.bastion-later ul { gap: 9px; margin-top: 6px; }
+.bastion-ask { display: grid; gap: 8px; padding: 11px 13px; border: 1px solid var(--gold); border-radius: 10px; }
+.bastion-ask p { margin: 0; }
+.bastion-ask div { display: flex; flex-wrap: wrap; gap: 8px; }
+.bastion-house { margin: 0; line-height: 1.5; }
+.bastion-week { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.bastion-week small { color: var(--muted); line-height: 1.4; }
+.bastion-log { margin: 6px 0 0; padding-left: 20px; line-height: 1.5; }
+@media (max-width: 640px) { .bastion-name, .bastion-week { grid-template-columns: minmax(0, 1fr); } }

@@ -187,6 +187,9 @@ _SIGNS = (
 )  # fmt: skip
 
 
+_FOUGHT_OUT = ("harm", "healing", "conditions_gained", "conditions_lost", "spells_cast")
+
+
 def _cant_matter(
     current: WorldSnapshot,
     party: tuple[CharacterSnapshot, ...],
@@ -259,6 +262,8 @@ async def analyse_world_update(
         npcs=list(current.npcs),
     )
     leave_out = _cant_matter(current, party, adventure, f"{dm_text} {action}")
+    if authoritative_events:  # a fight has already done its harm, spells and healing
+        leave_out = (*leave_out, *_FOUGHT_OUT)
     if failed:
         leave_out = (*leave_out, "inspiration_awarded")
     if current.factions and "faction_standing" in leave_out:
@@ -314,6 +319,8 @@ async def analyse_world_update(
     if protagonist:
         summary = safe_second_person_narration(summary, protagonist)
     extracted = _without_filler(extracted)
+    if authoritative_events:
+        extracted = extracted.model_copy(update={field: [] for field in _FOUGHT_OUT})
     gained, lost = _what_moved(extracted)
     started = _real_quest(extracted)
     completed = " ".join(extracted.quest_completed.split())[:160]

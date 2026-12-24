@@ -176,6 +176,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Your bastion",
+    points: [
+      "From level 5 you can found a place of your own. It costs nothing and stands where you are when you found it. The Journal has a card for it.",
+      "Orders are given at home: Go home puts the trip into your next move. Each room does one thing at a time and says which day it will be done. Whatever is ready while you're away waits for you there.",
+      "A week in which nobody has orders is a week of keeping house, and something may happen. If your people ask you something, you can answer from anywhere; no answer counts as no.",
+      "Raiders take defenders: a Barrack brings more, an Armory and a wall protect them. With nobody to defend it, a room is wrecked for a week.",
+      "To get rich: buy goods for the Storehouse and sell them a week later. The profit grows with your level."
+    ]
+  },
+  {
     title: "Your Journal",
     points: [
       "Where you are and when, your quests, the people you've met and how they feel, the Story so far and a map of your travels. Head to, under the map, puts a trip back to any place you've been into your next move.",

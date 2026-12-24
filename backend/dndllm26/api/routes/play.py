@@ -464,6 +464,7 @@ async def resolve_roll_stream(
                 lore,
                 narrative_combat_events,
                 resources.narration_style,
+                fight=str(updated_encounter["status"]) if updated_encounter else "",
             )
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []

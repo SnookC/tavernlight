@@ -150,6 +150,17 @@ MONSTERS: dict[str, Monster] = {
         "Pounces: a Strength save (DC 13) or you're knocked down. Better with a mate nearby.",
         trips=13, pack=True,
     ),
+    "commoner": Monster(
+        "Commoner", 4, 10, 2, "1d4", (0, 0, 0, 0, 0, 0), 1, "humanoid",
+        r"(?:commoners?|villagers?|peasants?|farmers?|farmhands?|miners?|merchants?|shopkeepers?|"
+        r"innkeepers?|bartenders?|barmaids?|fisher(?:man|men|folk)|sailors?|beggars?|servants?|"
+        r"townsfolk|bakers?|cooks?|weavers?|clerks?|scribes?|old (?:man|woman|men|women))(?!['’])",
+        "ordinary people with no training for a fight: farmers, miners, merchants, sailors, "
+        "servants, the old", "commoners",
+        "No fighter at all: one good hit ends it. What people say of you afterwards is another "
+        "matter.",
+        fate="captured", loot=("2d6", "sp", 1), people=True,
+    ),
     "imp": Monster(
         "Imp", 10, 13, 5, "1d4+3", (-2, 3, 1, 0, 1, 2), 2, "fiend",
         r"imps?|quasits?", "imps, quasits, tiny tempters", "imps",

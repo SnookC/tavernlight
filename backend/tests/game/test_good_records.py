@@ -147,6 +147,34 @@ def test_questions_get_answers(engine) -> None:
     assert '"Who rules here?"' in build_roll_resolution_prompt(context, pending, roll, [])[1]
 
 
+def test_a_blow_in_a_fight_lands_once(engine) -> None:
+    """Grin's last blow took Cora to 0, and then the story's helper dealt it again."""
+    context = _context(engine)
+    model = Model(_reply(harm=["Cora: 7 - Grin's attack"], conditions_gained=["Cora: prone"]))
+    told = "Grin hits you for 7 damage. You fall."
+    update = asyncio.run(analyse_world_update(model, told, context.world, party=context.characters,
+                                              authoritative_events=("Grin hits you for 7 damage.",)))  # fmt: skip
+    assert update.harm == () and update.conditions_gained == ()
+    assert "harm" in model.left_out and "\nharm:" not in model.user
+    assert asyncio.run(analyse_world_update(model, told, context.world)).harm
+
+
+def test_when_the_fight_is_over_nobody_hits_any_more(engine) -> None:
+    context = _context(engine)
+    pending = PendingRollSnapshot(
+        1, 1, 1, "flee", "1d20", "Combat", "Flee", 10, "r", "", "resolved"
+    )
+    roll = DiceRollSnapshot(1, 1, "1d20", (7,), 0, 7, 10, "failure", "r")
+
+    def told(fight: str) -> str:
+        return build_roll_resolution_prompt(
+            context, pending, roll, [], ("You fall.",), fight=fight
+        )[1]
+
+    assert "nobody attacks any more" in told("defeat") and "got away" in told("fled")
+    assert "The fight is over" not in told("active")
+
+
 # --- The referee ----------------------------------------------------------------------------------
 
 
@@ -167,6 +195,15 @@ def test_just_asking_takes_no_roll(engine) -> None:
     assert _roll(engine, "what do I hear behind the door?", skill="Perception")
 
 
+def test_an_old_miner_isnt_a_hardened_thug() -> None:
+    from dndllm26.game.combat import _enemy_template
+    from dndllm26.game.prompts import _enemy_guide
+
+    assert _enemy_template("Grin, a grizzled old miner") == "commoner"
+    assert _enemy_template("the merchant's guard") == "guard"
+    assert "commoner (ordinary people" in _enemy_guide("", 1)
+
+
 # --- What a place of your own costs ---------------------------------------------------------------
 
 
@@ -175,3 +212,15 @@ def test_a_shop_isnt_a_hundred_gold() -> None:
     assert "5,000 gp" in told and "keep" in told.casefold()
     assert "keep: 50,000" not in price_guide("I buy a rope").casefold()
     assert "10,000 gp" in price_guide("how much for a sailing ship?")
+
+
+def test_a_skill_brings_its_own_ability() -> None:
+    from dndllm26.game.schemas import normalise_roll_decision
+
+    def ability(name: str, skill: str) -> str:
+        wanted = RollDecisionOutput(requires_roll=True, ability=name, skill=skill)
+        return normalise_roll_decision(wanted, action="I look").ability
+
+    assert ability("Dexterity", "Perception") == "Wisdom"
+    assert ability("Strength", "Intimidation") == "Strength"
+    assert ability("Dexterity", "Saving Throw") == "Dexterity"

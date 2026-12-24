@@ -88,6 +88,13 @@ _WANTS_SOMETHING = re.compile(
 )  # fmt: skip
 
 
+# A lie told to somebody in the story is a bluff, not a claim about the world.
+_SAID_TO_SOMEONE = re.compile(
+    r"\b(?:say|tell|told|lie|lying|claim to|pretend|bluff|explain|swear|insist|announce|shout|warn|"
+    r"threaten|convince|persuade)\b|[\"“]", re.I,
+)  # fmt: skip
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody: people answer those, or don't, without any dice."""
     talk = (decision.skill or "").casefold() in {"persuasion", "insight", "history", ""}
@@ -116,10 +123,13 @@ async def decide_roll(
         decision = fallback
     normalised = normalise_roll_decision(decision, action=action)
     story = " ".join([context.world.scene_summary, *(turn.content for turn in context.turns[-4:])])
-    if normalised.claims_too_much or is_tall_tale(action, story):
+    claims = normalised.claims_too_much and not _SAID_TO_SOMEONE.search(action)
+    if claims or is_tall_tale(action, story):
         normalised = normalised.model_copy(
             update={"claims_too_much": True, "requires_roll": False, "narration": ""}
         )
+    else:
+        normalised = normalised.model_copy(update={"claims_too_much": False})
     if normalised.requires_roll and _momentum(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):

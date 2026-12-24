@@ -5188,8 +5188,13 @@ def _hero_save(session: Session, item: Combatant, ability: str, cause: str) -> t
         bonus += aura_bonus(party) - exhaustion_penalty(character)
         if "blessed" in _conditions(item):
             bonus += roll_formula(BLESS_DIE).total
-    twice = save_advantage(character.ancestry, ability, cause) is not None or bool(
-        {"foresight", "holy_aura", "zealous"} & set(_conditions(item))
+    from dndllm26.game.bastions.house import steeled
+
+    twice = steeled(character, ability)
+    twice = (
+        twice
+        or save_advantage(character.ancestry, ability, cause) is not None
+        or bool({"foresight", "holy_aura", "zealous"} & set(_conditions(item)))
     )
     if cause == "fear" and any(
         one.character_class == "Bard" and one.level >= 7 and one.current_hp > 0

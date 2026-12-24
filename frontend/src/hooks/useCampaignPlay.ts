@@ -6,7 +6,7 @@ import type { NightTally } from "../features/play/NightDialog";
 import type { ReviveOption } from "../components/ReviveOffer";
 import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import type {
+import type { BastionView,
   PlotPull,
   CampaignDetail,
   ChoiceUpdate,
@@ -592,6 +592,14 @@ export function useCampaignPlay(
     done: async () => { await refreshDetail(campaignId); }
   } : undefined, [campaignId, refreshDetail]);
 
+  const bastion = useMemo(() => campaignId ? {
+    load: () => getJson<BastionView>(`/campaigns/${campaignId}/bastion`),
+    /** "" founds it; "order", "room", "build", "answer" and "week" run it. */
+    send: (what: string, body: Record<string, unknown>) =>
+      postJson<BastionView>(`/campaigns/${campaignId}/bastion${what ? `/${what}` : ""}`, body),
+    done: async () => { await refreshDetail(campaignId); }
+  } : undefined, [campaignId, refreshDetail]);
+
   const magic = useMemo(() => campaignId ? {
     cast: async (casterId: number, request: CastRequest) => {
       const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/characters/${casterId}/cast`, request);
@@ -821,6 +829,7 @@ export function useCampaignPlay(
     setNotes,
     searchStory,
     market,
+    bastion,
     magic,
     loadHealing,
     heal,

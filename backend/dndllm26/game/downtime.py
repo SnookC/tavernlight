@@ -143,6 +143,7 @@ _DOING = {
     "brew": "brewing potions",
     "carouse": "carousing",
     "research": "researching",
+    "home": "at the hero's own bastion",
 }
 
 

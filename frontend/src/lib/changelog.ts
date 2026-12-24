@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.12.0",
+    title: "A place of your own",
+    items: [
+      "Bastions, by the 2024 rules: from level 5 you can found a house, an inn, a tower, a keep or whatever you like, right where you stand. Look in the Journal.",
+      "Twenty-nine special rooms, from a garden and a smithy to a demiplane and a war room. You choose two at level 5, more at 9, 13 and 17, and may change one each time you gain a level.",
+      "Your people take orders at home and need days for them: they forge armor at half price, brew potions, make magic items and scrolls, look things up for you, train you, trade, or run the gaming tables.",
+      "Every week without orders something may happen: visitors, refugees, raiders, bounty hunters, a treasure behind a wall. Defenders, walls and arms decide how a raid ends.",
+      "Builders add a ballroom, a wine cellar or a wall all round, for the gold you'd expect. Stay for a week whenever you have the time; home is always a safe place to sleep.",
+      "The GM knows your bastion and who lives there, and brings you what your library or your pub found out.",
+      "Your fortune, in the Journal: every coin in your packs and what is tied up at home. Four new deeds, the last for 100,000 gold.",
+      "Ordinary people are ordinary people: picking a fight with a farmer or an old miner no longer meets a hardened thug. A foe has a picture for that, too.",
+      "When a check goes well you get what you were after in that scene, not just a hint of it. A lie told to somebody is a bluff with a roll, and the check always uses the skill's own ability.",
+      "Fixed: the last blow of a lost fight could hurt you twice, and the story went on as if the fight weren't over."
+    ]
+  },
+  {
     version: "1.11.1",
     title: "Good book-keeping",
     items: [

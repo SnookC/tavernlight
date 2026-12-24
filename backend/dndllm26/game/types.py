@@ -64,6 +64,7 @@ class WorldSnapshot:
     treasure_ideas: tuple[str, ...] = ()
     magic_at_work: tuple[str, ...] = ()
     just_cast: tuple[str, ...] = ()
+    bastion: str = ""
 
 
 @dataclass(frozen=True, slots=True)

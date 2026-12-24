@@ -290,7 +290,7 @@ def _real_ability(decision: RollDecisionOutput, fallback: RollDecisionOutput) ->
     from dndllm26.game.catalog import SKILL_ABILITIES
 
     first = (decision.ability.split() or [""])[0].casefold()
-    if not decision.requires_roll or first in _ABILITY_NAMES:
+    if not decision.requires_roll:
         return {}
     skill = next(
         (
@@ -300,6 +300,10 @@ def _real_ability(decision: RollDecisionOutput, fallback: RollDecisionOutput) ->
         ),
         None,
     )
+    if first in _ABILITY_NAMES:
+        # "Dexterity (Perception)" is a slip; "Strength (Intimidation)" is a real choice.
+        slip = skill and skill != "Intimidation" and SKILL_ABILITIES[skill] != first
+        return {"ability": SKILL_ABILITIES[skill].title()} if skill and slip else {}
     if skill:
         return {"ability": SKILL_ABILITIES[skill].title(), "skill": skill}
     if "sav" in (decision.skill or "").casefold():

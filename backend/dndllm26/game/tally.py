@@ -7,7 +7,7 @@ import json
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
-from dndllm26.db.models import Combatant, DiceRoll, Encounter, GameEvent, Turn
+from dndllm26.db.models import Character, Combatant, DiceRoll, Encounter, GameEvent, Turn
 from dndllm26.game.inventory import COIN_VALUES, parse_entry
 
 
@@ -64,6 +64,11 @@ def campaign_tally(session: Session, campaign_id: int) -> dict[str, int]:
             parsed = parse_entry(item)
             if parsed and parsed[0] in COIN_VALUES:
                 copper += COIN_VALUES[parsed[0]] * parsed[1]
+    from dndllm26.game.bastions.house import read, worth
+    from dndllm26.game.market import purse_copper
+
+    party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
+    purse = sum(purse_copper(member) for member in party) // 100
     return {
         "moves": int(moves),
         "fights_won": len(won),
@@ -72,4 +77,5 @@ def campaign_tally(session: Session, campaign_id: int) -> dict[str, int]:
         "natural_20s": twenties,
         "natural_1s": ones,
         "gold_found": copper // 100,
+        "fortune": purse + worth(read(session, campaign_id)),
     }

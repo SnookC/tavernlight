@@ -33,6 +33,8 @@ class Stats:
     revived: int
     deadly_win: bool
     stories_told: int = 0
+    has_bastion: bool = False
+    fortune: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -97,6 +99,20 @@ DEEDS: tuple[Deed, ...] = (
         "Find 500 gp of coin.",
         lambda s: s.gold_found >= 500,
     ),
+    Deed("hearth", "Hearth and Home", "Found a bastion of your own.", lambda s: s.has_bastion),
+    Deed("rich", "Well Off", "Have 1,000 gp to your name.", lambda s: s.fortune >= 1_000),
+    Deed(
+        "merchant_prince",
+        "Merchant Prince",
+        "Have 10,000 gp to your name.",
+        lambda s: s.fortune >= 10_000,
+    ),
+    Deed(
+        "richest",
+        "Richest in History",
+        "Have 100,000 gp to your name.",
+        lambda s: s.fortune >= 100_000,
+    ),
     Deed("word_kept", "Word Kept", "Complete 3 quests.", lambda s: s.quests_done >= 3),
     Deed(
         "back_from_the_dead",
@@ -127,6 +143,8 @@ BY_ID = {deed.id: deed for deed in DEEDS}
 
 
 def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
+    from dndllm26.game.bastions.house import read
+
     tally = campaign_tally(session, campaign_id)
     won = [
         item.id
@@ -168,6 +186,8 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
             .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "revived")
         ),
         deadly_win=deadly_win,
+        has_bastion=read(session, campaign_id) is not None,
+        fortune=tally["fortune"],
         stories_told=len(
             set(
                 session.exec(

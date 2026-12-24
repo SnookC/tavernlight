@@ -61,6 +61,7 @@ def test_the_tally_counts_moves_fights_foes_dice_and_coin(engine) -> None:
         )
         session.commit()
         tally = campaign_tally(session, cid)
+    assert tally.pop("fortune") >= 0  # what's in the purse; the find above was only an event
     assert tally == {
         "moves": 3,
         "fights_won": 1,

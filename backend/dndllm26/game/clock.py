@@ -40,9 +40,14 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
 
     from dndllm26.game.elixirs import hours_pass
 
+    before = current_time(session, campaign_id)[0]
     add_event(session, campaign_id, "clock", {"day": day, "time": time})
     hours_pass(session, campaign_id)
     session.flush()
+    if day > before:
+        from dndllm26.game.bastions.house import days_pass
+
+        days_pass(session, campaign_id, day)
 
 
 def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:

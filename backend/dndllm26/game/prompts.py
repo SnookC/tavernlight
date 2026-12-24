@@ -651,7 +651,7 @@ Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
 Roads the hero has travelled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
 How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelings, 1500, newest_first=True)) or "no one has strong feelings yet"}
-{_factions_line(context.world.factions)}Selected references: {references or "None"}
+{_factions_line(context.world.factions)}{f"The hero's own bastion: {context.world.bastion}{chr(10)}" if context.world.bastion else ""}Selected references: {references or "None"}
 
 Player-character identity (authoritative): The human player controls {player_label}.
 In all narration, "you" and "your" mean {player_label}. Never portray {player_label}
@@ -819,6 +819,7 @@ Write what happens next, {word_range} words, in answer to that move.
 - {HERO_IS_THEIRS}
 - Give a person who speaks a name and something they want.
 - Say exact amounts whenever coins change hands.
+- Something happens, here and now. Don't promise what may lie ahead: show it, or show who guards it.
 - When danger comes up, stop at its most dangerous moment. What the hero does about it is up to
   the player. {combat_guidance}
 - The application rolls dice and keeps hit points: invent no roll, no damage and no death.
@@ -877,7 +878,9 @@ Player action:
 Decide in this order.
 claims_too_much: true when the player's words state as fact something nobody has established and
 that would hand them riches, an item, an ally or a victory ("I find a chest with a million gold").
-Trying, asking, hoping, searching and paying are not claims. A claim never gets a roll.
+Trying, asking, hoping, searching and paying are not claims, and neither is anything said to
+somebody in the story: a lie is a bluff, and a bluff with something at stake gets a roll. A claim
+never does.
 at_stake: in under ten words, what goes wrong if it fails, or "nothing".
 requires_roll: true only when the outcome is uncertain and something is at stake. No roll for
 walking somewhere, ordinary talk and questions, paying, buying, giving, or picking up what has
@@ -1249,6 +1252,17 @@ Fill in, in this order:
     return system, user
 
 
+FIGHT_OVER = {
+    "victory": "The fight is over and the hero's side has won. Tell the moment after it: what is left, "
+    "what can be seen and heard now that it's quiet. No more blows.",
+    "fled": "The fight is over: the hero got away. Tell where they stop for breath, out of reach of "
+    "whoever they left behind. No more blows.",
+    "defeat": "The fight is over and lost. Time has passed. Follow the events above to the letter "
+    "(robbed, held, or left for dead) and tell how the hero comes round: where, in what state, and "
+    "what is different now. Whoever beat them is done with them: nobody attacks any more.",
+}
+
+
 def build_roll_resolution_prompt(
     context: CampaignContext,
     pending: PendingRollSnapshot,
@@ -1256,6 +1270,7 @@ def build_roll_resolution_prompt(
     lore: Sequence[dict[str, object]],
     authoritative_events: Sequence[str] = (),
     narration_style: str = "balanced",
+    fight: str = "",
 ) -> tuple[str, str]:
     skill = f" ({pending.skill})" if pending.skill else ""
     word_range = narration_guidance(narration_style, roll=True)
@@ -1282,10 +1297,12 @@ Relevant lore:
 Authoritative game-engine events (must be reflected exactly; never contradict these):
 {chr(10).join(f"- {event}" for event in authoritative_events) or "No additional mechanical events."}
 
+{FIGHT_OVER.get(fight, "")}
 Resolve the action as the Dungeon Master. The player already watched the dice land, so reflect
 the stored outcome in story terms and never state dice numbers, totals, modifiers or the DC. Your
-first sentence is something new: how it turns out, not the attempt told back. On success,
-reward progress. On failure,{" the attempt does not succeed, but" if _true_style() else ""} the situation must change: a cost,
+first sentence is something new: how it turns out, not the attempt told back. On success the hero
+gets what this move was after, here and now: found, learned, reached or won. Name it; a hint of
+something further on is not enough. On failure,{" the attempt does not succeed, but" if _true_style() else ""} the situation must change: a cost,
 a new danger, lost time, unwanted attention, or a lead that comes at a price.
 Never soften a failure into a lucky escape: whoever would notice, notices, and the scene stops there.
 Never end on nothing happening or a search that simply turns up nothing. {HERO_IS_THEIRS} Say exact

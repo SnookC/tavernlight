@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from sqlmodel import Session, select
 
+from dndllm26.game.bastions.house import KEPT as HOME_KEPT
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import (
@@ -110,7 +111,13 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
     """Whether a long rest here goes undisturbed: under a roof, or inside a Tiny Hut."""
     from dndllm26.game.story_magic import working
 
-    return sheltered(session, campaign_id) or working(session, campaign_id, "tiny_hut")
+    from dndllm26.game.bastions.house import at_home
+
+    return (
+        sheltered(session, campaign_id)
+        or at_home(session, campaign_id)
+        or working(session, campaign_id, "tiny_hut")
+    )
 
 
 def sheltered(session: Session, campaign_id: int) -> bool:
@@ -407,6 +414,7 @@ def rest_party(
                 "arcana",
                 "spell_changes",
                 "reactions_off",
+                *HOME_KEPT,
             ):
                 if kept in resources:
                     refreshed[kept] = resources[kept]
@@ -560,6 +568,10 @@ def rest_party(
         session.add(character)
     events.extend(party_comforts(characters, kind))
     events.extend(celestial_comforts(characters))
+    from dndllm26.game.bastions.house import rested
+
+    session.flush()
+    events.extend(rested(session, campaign_id, kind))
     for character in [c for c in characters if c.name in hungry]:
         events.append(_go_hungry(session, character, dice))
     if not events:

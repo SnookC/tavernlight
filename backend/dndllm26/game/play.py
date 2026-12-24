@@ -477,6 +477,10 @@ def create_pending_roll(
         ):
             trait = "Danger Sense"
         if trait is None:
+            from dndllm26.game.bastions.house import steeled
+
+            trait = "Inner peace" if steeled(protagonist, ability_name) else None
+        if trait is None:
             cause = f"{decision.reason} {decision.narration} {request.action_text}".casefold()
             against = next(
                 (
@@ -929,6 +933,9 @@ def persist_narrative(
     state.updated_at = now_utc()
     session.add(state)
     _apply_inventory(session, request.campaign_id, world_update, dm_text)
+    from dndllm26.game.bastions.house import came_home
+
+    came_home(session, request.campaign_id)
     _track_adventure(session, request.campaign_id, world_update)
     _track_quests(session, request.campaign_id, world_update)
     record_attitudes(session, request.campaign_id, world_update.npc_attitudes)
@@ -1305,6 +1312,10 @@ def prepare_roll_resolution(
                 lift, label = lifts(hero, dice.total, pending.dc)
                 if not lift:
                     lift, label = class_lifts(hero, dice.total, pending.dc, natural)
+                if not lift:
+                    from dndllm26.game.bastions.house import theater_lift
+
+                    lift, label = theater_lift(hero, dice.total, pending.dc)
                 if lift:
                     session.add(hero)
                     dice = _lifted(dice, lift)

@@ -84,6 +84,10 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
     bonus += _glamour(character, ability_name) + _lore_of_faith(character, skill)
     proficiency = proficiency_bonus(character.level)
     trained = {item.casefold(): item for item in _trained(character)}
+    from dndllm26.game.bastions.house import drilled_skill
+
+    if drilled := drilled_skill(character):  # a week with the bastion's trainer
+        trained.setdefault(drilled.casefold(), drilled)
     if skill.casefold() in trained:
         skill = trained[skill.casefold()]
         bonus += proficiency * (2 if skill in expertise_skills(character) else 1)
