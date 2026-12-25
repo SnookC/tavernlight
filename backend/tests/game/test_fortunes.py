@@ -261,3 +261,26 @@ def test_barges_are_loaded_in_words(engine, move: str, gold: int) -> None:
         session.commit()
         prepare_action(session, campaign_id=cid, idempotency_key="load", action=move)
         assert sum(one["stake"] for one in at_work(session, cid)) == gold
+
+
+@pytest.mark.parametrize("move", [
+    "I find Captain Roz Tarn and fill the hold of The Good Intention with silk for 5,000 gold, and Tam Weir loads "
+    "salt on my barges for 1,600 gold.",
+    "I load my barges with salt for 1,600 gold and fill my ship with silk for 5,000 gold.",
+    "I put 1,600 gold of salt on my barges, and then I send silk for 5,000 gold on my ship.",
+])  # fmt: skip
+def test_two_cargoes_in_one_breath(engine, move) -> None:
+    from dndllm26.game.deals import close_in_words
+    from dndllm26.game.holdings import take_over
+    from dndllm26.game.ventures import ventures_view
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "20000 gp")
+        for key in ("barges", "ship"):
+            take_over(session, cid, key)
+        session.flush()
+        told = close_in_words(session, cid, move)
+        running = ventures_view(session, cid)["running"]
+        assert sorted(one["stake"] for one in running) == [1600, 5000], told
+        by_boat = {one["who"]: one["stake"] for one in running}
+        assert by_boat == {"Tam Weir": 1600, "Captain Roz Tarn": 5000}

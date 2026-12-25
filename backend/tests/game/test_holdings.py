@@ -522,3 +522,58 @@ def test_the_price_is_known_when_a_name_is_named(engine, move) -> None:
             "The Grand Theater, 25,000 gp, ask Madame Celestine"
             in build_dm_prompt(world, move, [])[1]
         )
+
+
+def test_trouble_down_the_mine_is_seen_to_down_there(engine) -> None:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.holdings import TROUBLE, see_to_it
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "24346 gp")
+        bought = {
+            "key": "own:dorn-s-mine",
+            "title": "Dorn's Mine",
+            "price": 900,
+            "who": "Emeric Voss",
+        }
+        add_event(session, cid, "holding_bought", bought)
+        add_event(session, cid, TROUBLE, {"key": "own:dorn-s-mine"})
+        world = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        world.current_location = "Dorn's Mine, deep under the hill"
+        session.add(world)
+        session.flush()
+        asked = "I look around and ask the miners what has been going wrong here."
+        assert "Trouble at Dorn's Mine" in see_to_it(session, cid, asked)
+        assert open_jobs(session, cid)[0]["title"] == "Trouble at Dorn's Mine"
+
+
+@pytest.mark.parametrize(("told", "over"), [
+    ("Jarek reads Aldric's receipt. “Everything checks out,” he says. “The mine's debts are now settled.”", True),
+    ("“With this, the mine can return to its proper operations,” says Aldric.", True),
+    ("“When the dues are settled, you may open again,” says Aldric.", False),
+    ("“The dues are not settled,” says Aldric.", False),
+    ("Aldric puts the ledger away.", False),
+])  # fmt: skip
+def test_dues_paid_in_the_story_are_paid(engine, told, over) -> None:
+    from dndllm26.game.holdings import TROUBLE, settled_in_story
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "24346 gp")
+        # The same trouble as the one with the ledger: the name decides which.
+        bought = {
+            "key": "own:dorn-s-mine",
+            "title": "Dorn's Mine",
+            "price": 900,
+            "who": "Emeric Voss",
+        }
+        for title in ("Dorn's Mine", "Dorn's Old Mine", "Dorn's Gold Mine", "Dorn's Copper Mine"):
+            one = {**bought, "title": title, "key": f"own:{title}"}
+            add_event(session, cid, "holding_bought", one)
+            place = next(each for each, _bad in owned(session, cid) if each.title == title)
+            if "ledger" in place.trouble:
+                break
+        assert "ledger" in place.trouble
+        add_event(session, cid, TROUBLE, {"key": place.key})
+        line = settled_in_story(session, cid, f"I pay the man with the ledger at {title}.", told)
+        assert bool(line) is over
+        assert next(bad for each, bad in owned(session, cid) if each.title == title) is not over

@@ -235,7 +235,7 @@ def test_the_ideas_name_somebody_who_could_know(engine) -> None:
         _known(engine, cid)
         world = build_campaign_context(session, cid, turn_limit=5).world
         world = replace(world, npcs=("Lucan Bright, a playwright", "Marlon, a spice seller"))
-        assert "Ask who can help with “Investigate the ghost”." in _errands(world)
+        assert "Investigate the ghost." in _errands(world)
         note_clues(
             session, cid, "A stagehand saw a shadow with a lantern in the wings after midnight."
         )

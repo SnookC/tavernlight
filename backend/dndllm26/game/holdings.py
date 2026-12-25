@@ -479,14 +479,16 @@ def _sells_for(holding: Holding, bad: bool) -> int:
     return holding.price * (5 if bad else 9) // 10
 
 
-def _ready(session: Session, campaign_id: int, *, in_a_move: bool = False) -> Character:
+def _ready(
+    session: Session, campaign_id: int, *, in_a_move: bool = False, there: bool = False
+) -> Character:
     from dndllm26.game.progression import _require_idle, playable_campaign, settled
 
     playable_campaign(session, campaign_id)
     if not in_a_move:
         _require_idle(session, campaign_id)
     hero = _hero(session, campaign_id)
-    if hero is None or not settled(session, campaign_id):
+    if hero is None or not (there or settled(session, campaign_id)):
         raise ConflictError("There's no business to be done out here. Try in town.")
     return hero
 
@@ -571,7 +573,8 @@ def mend(
     from dndllm26.game.jobs import MOST as MOST_JOBS
     from dndllm26.game.jobs import give, open_jobs
 
-    hero = _ready(session, campaign_id, in_a_move=in_a_move)
+    # Down a mine of their own an owner can see to it, too.
+    hero = _ready(session, campaign_id, in_a_move=in_a_move, there=in_person and in_a_move)
     holding, bad = _mine(session, campaign_id, key)
     if not bad:
         raise ConflictError(f"All is well at {holding.title}.")
@@ -597,7 +600,8 @@ def mend(
             "role": holding.role, "pitch": f"Come quickly: {holding.trouble}.",
             "pay": holding.price // WEEKLY, "risk": "May come to a fight", "spot": holding.spot,
             "twist": holding.twist, "foes": "",
-            "done": "the cause of the trouble is found and dealt with",
+            "done": f"the trouble there is over (it began like this: {holding.trouble}), or {holding.who} "
+            "says that it's over",
         }, milestone=1)  # fmt: skip
     if not in_a_move:
         session.commit()
@@ -642,6 +646,48 @@ def see_to_it(session: Session, campaign_id: int, action: str) -> str:
                 return mend(session, campaign_id, holding.key, in_person=True, in_a_move=True)
             except ConflictError:
                 return ""
+    return ""
+
+
+_ALL_SETTLED = re.compile(
+    r"\b(?:(?:is|are|been|now|all|matter|debts?|dues|trouble|dispute|claim) (?:now |finally |all |fully )?"
+    r"(?:settled|resolved|sorted(?: out)?|over|dealt with|taken care of|paid in full|cleared)|back to normal|"
+    r"(?:return|get|go)(?:s|es)? (?:back )?to (?:its|their|your)?\s?(?:proper|normal|usual)|no more trouble|"
+    r"(?:open|running|working) again)\b(?! (?:if|when|once|until|unless))", re.I,
+)  # fmt: skip
+_NOT_YET = re.compile(
+    r"\b(?:not|never|until|unless|if|once|when|before|isn't|aren't|won't|yet)\b", re.I
+)
+
+
+def settled_in_story(session: Session, campaign_id: int, action: str, told: str) -> str:
+    """The owner paid the nine years of dues before anybody called it an errand, and the clerk says
+    that everything is settled: then the money comes in again. Returns the line. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.jobs import open_jobs
+
+    said = f"{action} {told}".casefold().replace("’", "'")
+    over = [
+        part for part in re.split(r"(?<=[.!?])\s+", told.replace("’", "'"))
+        if _ALL_SETTLED.search(part) and not _NOT_YET.search(part)
+    ]  # fmt: skip
+    if not over:
+        return ""
+    taken = {one["title"] for one in open_jobs(session, campaign_id)}
+    for holding, bad in owned(session, campaign_id):
+        if not bad or _errand_title(session, campaign_id, holding) in taken:
+            continue  # an errand ends the way every job does
+        about = {
+            word.removesuffix("s") for word in re.findall(r"[a-z]{4,}", holding.trouble.casefold())
+            if word not in _EVERYDAY
+        }  # fmt: skip
+        close = sum(re.search(rf"\b{word}s?\b", said) is not None for word in about)
+        if holding.title.casefold().removeprefix("the ") in said and close:
+            add_event(session, campaign_id, MENDED, {"key": holding.key})
+            return _say(
+                session, campaign_id,
+                f"The trouble at {holding.title} is over, and the takings come in again.",
+            )  # fmt: skip
     return ""
 
 

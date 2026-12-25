@@ -840,6 +840,7 @@ def _apply_inventory(
     from dndllm26.game.holdings import (
         bought_in_story,
         found_again,
+        settled_in_story,
         without_buildings,
         without_takings,
         without_titles,
@@ -903,6 +904,7 @@ def _apply_inventory(
         )
         if not bought_in_story(session, campaign_id, world_update.said, dm_text, lost):
             found_again(session, campaign_id)
+        settled_in_story(session, campaign_id, world_update.said, dm_text)
         gained = without_titles(session, campaign_id, gained)
         from dndllm26.game.deals import into_ventures
 
@@ -991,6 +993,10 @@ _DOING = frozenset(
     "retrieve return reveal rid save search secret solve stop trace track uncover unmask visit watch "
     "missing lost strange mysteriou matter case problem trouble truth behind about".split()
 )
+
+
+# Seeing somebody is a step, and nobody goes up a level for it.
+_ONLY_A_TALK = re.compile(r"(?:meet(?:ing)?|see|visit|speak|talk)\b", re.I)
 
 
 def _same_subject(first: str, second: str) -> bool:
@@ -1237,6 +1243,16 @@ def _track_quests(
         for one in active
     ):
         title = ""
+    if title and any(
+        _same_subject(one.title, title)
+        for one in session.exec(
+            select(Quest)
+            .where(Quest.campaign_id == campaign_id, Quest.status == "complete")
+            .order_by(col(Quest.updated_at).desc())
+            .limit(3)
+        ).all()
+    ):
+        title = ""  # the red salt is white again: nobody starts that over
     if (
         title
         and _quest_cooldown_over(session, campaign_id)
@@ -1250,7 +1266,7 @@ def _track_quests(
                 title=title[:160],
                 objective=(world_update.quest_objective or title)[:500],
                 status="active",
-                milestone_reward=1,
+                milestone_reward=0 if _ONLY_A_TALK.match(title) else 1,
             )
         )
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=f"New quest: {title}."))

@@ -55,7 +55,8 @@ def _named(said: str, who: str, title: str) -> bool:
 
 # "I buy the stall, and I put 600 gold into the candles. Then I take the job.": three deals.
 _NEXT_DEAL = re.compile(
-    r"(?<=[.!?])\s+|,? (?:and|then|and then) (?=(?:then )?(?:i(?:'ll|'d| )|ask|talk|tell|wonder|hear|listen)\b)|; ?",
+    r"(?<=[.!?])\s+|,? (?:and|then|and then) (?=(?:then )?(?:i(?:'ll|'d| )|ask|talk|tell|wonder|hear|listen|"
+    r"(?:the )?[\w']+(?: [\w']+)? (?:loads?|fills?|carries|takes|ships|sails)|(?:load|fill|put|send|ship)(?= ))\b)|; ?",
     re.I,
 )
 
@@ -109,7 +110,9 @@ def _venture(
     if not sums:
         return ""
     view = ventures_view(session, campaign_id)
-    if _LOADS.search(said) and (boats := _boats(f"{said} {move}", view["cargo"])):
+    if _LOADS.search(said) and (
+        boats := _boats(said, view["cargo"]) or _boats(move, view["cargo"])
+    ):
         gold = max(sums) // 100
         line = stake(session, campaign_id, boats["key"], gold, in_a_move=True)
         spent.append(gold)

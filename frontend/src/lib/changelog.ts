@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.5",
+    title: "Wait and see",
+    items: [
+      "\"I hide between the bales and wait to see who comes\" shows you who comes, and then it's your move. The GM used to jump out, ask the questions, chase the burglar off and finish the night for you.",
+      "\"Tell me who paid you\" counts as a question, and gets a name for an answer.",
+      "\"Roz, fill the hold with silk for 5,000, and Tam loads salt for 1,600\" sends off both cargoes.",
+      "Trouble at one of your businesses is over when the story settles it, and an owner can look into it down a mine too.",
+      "Small quests end when they should: with a confession, or when you've met the person you were to meet. Going to see somebody no longer counts towards the next level, and what you just finished doesn't start over.",
+      "The ideas under the story make more sense: \"Investigate the boulder\", \"Go and see the Magistrate\", and people keep their whole name."
+    ]
+  },
+  {
     version: "1.27.4",
     title: "Big money",
     items: [

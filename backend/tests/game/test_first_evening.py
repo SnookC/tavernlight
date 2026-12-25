@@ -434,7 +434,7 @@ def test_when_ideas_run_out_the_hero_s_errands_come_first() -> None:
     ideas = _errands(world)
     assert ideas == [
         "Go to a farm with a black fence for Piet Oster.",
-        "Ask who can help with “Buy a Shop”.",
+        "Buy a Shop.",
         "Talk the job over with Piet Oster.",
     ]
     rain = "The rain drums on the stalls."
@@ -807,3 +807,31 @@ def test_the_hero_is_where_they_went(move, told, where) -> None:
     from dndllm26.game.world import _went_there
 
     assert _went_there(move, told).removeprefix("The ") == where.removeprefix("The ")
+
+
+NIGHT = (
+    "The darkness envelops the warehouse, and the light rain outside adds to the hush. You hear footsteps from the "
+    "direction of the door. The figure moves cautiously, and carries something long under one arm. "
+    "Just as the intruder reaches the bales, you slip out from your hiding spot, ready to confront them.\n\n"
+    'The assassin pulls out a dagger. You quietly demand, "What are you looking for?"\n\n'
+    '"A crate you don\'t know about," she says. The night passes uneventfully, and the goods remain safe.'
+)
+
+
+def test_who_waits_decides_what_happens_next() -> None:
+    """A whole night's job, foe and all, was told in one scene after "I hide and wait"."""
+    kept = leave_to_player(NIGHT, "I hide between the bales and wait to see who comes.")
+    assert kept.endswith("carries something long under one arm.")
+    assert "slip out" in leave_to_player(NIGHT, "I hide, and then I jump out and confront them.")
+    assert "slip out" in leave_to_player(NIGHT, "I search the warehouse.")
+    quiet = "Nobody comes. The rain stops. The night passes."
+    assert leave_to_player(quiet, "I wait to see who comes.") == quiet  # that's all there is
+
+
+def test_the_gm_is_told_to_stop_when_somebody_comes() -> None:
+    from dndllm26.game.prompts import wait_line
+
+    assert "haven't noticed" in wait_line("I hide and wait to see who comes.")
+    assert "They have noticed" in wait_line("I hide and wait to see who comes.", won=False)
+    assert wait_line("I ask the waiter for soup.") == ""
+    assert wait_line('I say "wait for me here".') == ""

@@ -270,7 +270,11 @@ def _what_moved(
     both = {item.casefold() for item in gained} & {item.casefold() for item in lost}
     sums = {item for item in both if (coin := _coin(item)) and coin[1]}
     scene = re.sub(r"[\"“][^\"”]*[\"”]", " ", told)
-    if sums and _HERO_PAYS.search(action):
+    # "I give Lucan the drawing", and he counts out 2,400: that isn't the hero paying.
+    in_coin = re.search(
+        r"\d|\b(?:gold|silver|copper|coins?|money|price|pay|buy|bet|tip)\b", action, re.I
+    )
+    if sums and in_coin and _HERO_PAYS.search(action):
         gained = [item for item in gained if item.casefold() not in sums]
         both -= sums
     elif (
@@ -296,6 +300,22 @@ def nothing_changed(current: WorldSnapshot) -> WorldUpdate:
     )
 
 
+_A_DEED = re.compile(
+    r"^(?:investigate|find|look|search|explore|track|follow|visit|return|deliver|bring|rescue|recover|get|learn|"
+    r"discover|uncover|talk|speak|confront|help|protect|stop|solve|break|clear|open|read|repay|collect|buy|sell) ",
+    re.I,
+)  # fmt: skip
+
+
+def _next_step(title: str) -> str:
+    """ "Investigate the boulder" is a next move as it stands, and so is seeing the magistrate."""
+    if _A_DEED.match(title):
+        return f"{title}."
+    if meeting := re.match(r"(?i:meet(?:ing)?)(?: with)? (?P<who>.+)$", title):
+        return f"Go and see {meeting['who']}."
+    return f"Ask who can help with “{title}”."
+
+
 def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     """What the hero has taken on, as next moves: better than "follow a hunch"."""
     from dndllm26.game.places import same_place
@@ -317,9 +337,7 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
         title = quest.partition(":")[0].strip(" .")
         if title and title not in worked_for and title != "Answer the opening call":
             who = _who_could_know(title, current)
-            moves.append(
-                f"Ask {who} about “{title}”." if who else f"Ask who can help with “{title}”."
-            )
+            moves.append(f"Ask {who} about “{title}”." if who else _next_step(title))
     moves += [f"Ask {who} about “{title}”." for who, title, _line in current.work_on_offer[:2]]
     if current.trade_talk:
         moves.append("Ask what is cheap and what is dear today.")
@@ -368,7 +386,7 @@ def _paid_for(gained: Iterable[str], current: WorldSnapshot, told: str) -> str:
 
 
 _MEETING = re.compile(
-    r"^(?i:meet(?:ing)?|see|visit|speak|talk)(?: with| to| up with)? (?P<who>(?:[A-Z][\w'’-]+ ?){1,3})$"
+    r"^(?i:meet(?:ing)?|see|visit|speak|talk)(?: with| to| up with)? (?:[Tt]he |an? )?(?P<who>(?:[A-Z][\w'’-]+ ?){1,3})$"
 )
 
 
@@ -381,8 +399,8 @@ def _met(current: WorldSnapshot, action: str, told: str) -> str:
         if meeting is None:
             continue
         first = re.escape(meeting["who"].split()[0])
-        if re.search(rf"\b{first}\b", action) and re.search(
-            rf"\b{first}(?: [A-Z][\w-]+)?(?:['’]s (?:eyes?|face|expression|voice|brow|gaze|lips|smile))?"
+        if re.search(rf"\b{first}\b", action, re.I) and re.search(
+            rf"\b(?i:{first})(?: [A-Z][\w-]+)?(?:['’]s (?:eyes?|face|expression|voice|brow|gaze|lips|smile))?"
             r" (?:\w+ly )?\w+s?\b", scene,
         ):  # fmt: skip
             return title
@@ -450,7 +468,9 @@ async def _really_done(
 _FINISHED = re.compile(
     r"\byou (?:\w+ly )?(?:have |are )?(?:finish(?:ed)?|completed?|done with|wrap(?:ped)? up)\b|"
     r"\b(?:everything|the (?:\w+ )?(?:room|place|house|floor|inn|yard|work|job|chore|task)s?) is (?:now )?"
-    r"(?:clean|done|finished|in order|back in place|spotless)\b", re.I,
+    r"(?:clean|done|finished|in order|back in place|spotless)\b|"
+    r"\b(?:confess\w*|admits?|comes? clean|restor(?:es?|ed|ing)|resolved?|settled|solved|cleared up|"
+    r"the (?:whole )?truth|mystery is|sets? things right|put right)\b", re.I,
 )  # fmt: skip
 
 

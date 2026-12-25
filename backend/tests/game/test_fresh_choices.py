@@ -228,3 +228,11 @@ def test_a_door_somebody_sees_you_to_is_no_idea() -> None:
     assert scene_ideas("At the end stands a heavy iron door.") == ["Try the door."]
     assert scene_ideas("The gate is locked, and rusty.") == ["Try the gate."]
     assert scene_ideas("There is a trapdoor under the rug.") == ["Try the trapdoor."]
+
+
+def test_people_keep_their_whole_name_in_an_idea() -> None:
+    from dndllm26.game.text import scene_ideas
+
+    assert scene_ideas("Tam Weir nods briskly.") == ["Talk some more with Tam Weir."]
+    assert scene_ideas("The merchant Jorin grins.") == ["Talk some more with Jorin."]
+    assert scene_ideas("He nods. Then Old Marta says no.") == ["Talk some more with Old Marta."]

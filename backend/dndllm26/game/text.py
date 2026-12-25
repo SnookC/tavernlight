@@ -133,7 +133,7 @@ _RETELLS = re.compile(
 _SAYS = (
     r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
     r"offer|venture|announce|declare|explain|inquire|exclaim|continue|assure|promise|confirm|insist|"
-    r"state|agree|counter|shoot back|urge|probe|prompt|plead|joke|tease|"
+    r"state|agree|counter|shoot back|urge|probe|prompt|plead|joke|tease|demand|greet (?:him|her|them)|warn (?:him|her|them)|order|command|hiss|"
     r"press(?! (?:the|a|an|your|on|against|into|down))|tell (?:him|her|them))\b"
 )
 _QUOTE = r"[\"“][^\"“”]*[\"”]"
@@ -454,6 +454,47 @@ def before_the_deal(text: str, action: str) -> str:
     return before if re.search(_QUOTE, before) else text
 
 
+# "I hide between the bales and wait to see who comes": who comes is the GM's to tell, and what the
+# hero does about it is the player's.
+WAITS = re.compile(
+    r"\b(?:i|we|and|then|to) (?:\w+ly |just |then )?(?:wait|hide|watch|lie in wait|keep (?:watch|quiet|still|an eye)|"
+    r"stand (?:guard|watch)|stay (?:hidden|put|still|quiet|where|out of sight)|listen|observe|crouch)\b", re.I,
+)  # fmt: skip
+_DOES_IT = re.compile(
+    r"\b(?:attack|confront|jump|grab|strike|challenge|step out|ambush|stop (?:them|him|her|whoever|it)|catch|pounce|"
+    r"call out|stab|shoot|tackle|surprise|follow|sneak (?:up|after)|then (?:go|run|leave|sleep|rest))\b", re.I,
+)  # fmt: skip
+_STEPS_IN = re.compile(
+    r"\byou (?:\w+ly )?(?:(?:slip|step|leap|spring|jump|burst|come|emerge|dash|rush|creep|move|dart|glide) "
+    r"(?:\w+ )?(?:out|forward|toward|towards|from|in front|into (?:the light|view|their path|his path|her path))|"
+    r"confront|challenge|demand|call out|reveal yourself|lunge|attack|strike|tackle|grab|charge|"
+    r"draw your|block|ambush|seize|pounce|close in|intercept|make your move|spring into|decide)\b|"
+    r"\bthe (?:night|hours?|rest of the night) (?:passes|pass|goes by|wears on)\b", re.I,
+)  # fmt: skip
+
+
+def waits_and_sees(action: str) -> bool:
+    move = re.sub(_QUOTE, " ", action)
+    return bool(WAITS.search(move)) and not _DOES_IT.search(move)
+
+
+def wait_and_see(text: str, action: str) -> str:
+    """The scene up to where a hero who only waits would do something about what has come."""
+    if not waits_and_sees(action):
+        return text
+    kept: list[str] = []
+    spoken = False
+    for one in _SENTENCE.split(text):
+        if not spoken and _STEPS_IN.search(re.sub(_QUOTE, " ", one)):
+            before = " ".join(kept)
+            if len(before) >= 120:
+                return text[: text.index(one, max(0, len(before) - 40))].rstrip()
+        for mark in re.findall(r"[\"“”]", one):
+            spoken = {"“": True, "”": False}.get(mark, not spoken)
+        kept.append(one)
+    return text
+
+
 def runs_on(text: str, action: str) -> bool:
     """Whether a scene has got to where it will be cut: the hero's own words, or their yes to a deal."""
     # Whole paragraphs only: '"How much?"' may still go on with 'Mara asks'.
@@ -462,7 +503,11 @@ def runs_on(text: str, action: str) -> bool:
         return True
     marks = re.findall(r"[\"“”]", text)
     speaking = marks.count("“") > marks.count("”") or marks.count('"') % 2
-    return not speaking and len(before_the_deal(text.rstrip(), action)) < len(text.rstrip())
+    told = text.rstrip()
+    return not speaking and (
+        len(before_the_deal(told, action)) < len(told)
+        or len(wait_and_see(told, action)) < len(told)
+    )
 
 
 def leave_to_player(text: str, action: str) -> str:
@@ -470,6 +515,7 @@ def leave_to_player(text: str, action: str) -> str:
     decisions made for them. Left alone when hardly anything else would remain."""
 
     text = stop_where_the_hero_speaks(before_a_stumble(text), action)
+    text = wait_and_see(text, action)
     text = before_the_deal(text, action)
 
     def silence(found: re.Match[str]) -> str:
@@ -804,7 +850,7 @@ _PEOPLE_HERE = re.compile(
 )
 _SPEAKS = re.compile(
     r"\b(?!(?:He|She|They|It|You|The|One|Someone|Everyone|Nobody|This|That|Another|Then)\b)"
-    r"([A-Z][a-z]{2,}) (?:says|asks|replies|whispers|mutters|calls|adds|murmurs|answers|growls|"
+    r"((?:[A-Z][a-z]{2,} ){0,2}[A-Z][a-z]{2,}) (?:says|asks|replies|whispers|mutters|calls|adds|murmurs|answers|growls|"
     r"snaps|smiles|grins|nods|shrugs|leans|waits)\b"
 )
 _NEEDS_PEOPLE = "Ask someone nearby what they know."

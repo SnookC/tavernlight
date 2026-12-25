@@ -689,6 +689,10 @@ def test_a_meeting_is_over_when_they_have_met() -> None:
     )
     there = "Lucan stands by the entrance. “Cora,” he greets you."
     assert _met(world, "Then I go and see Lucan Bright.", there) == "Meeting Lucan Bright"
+    judge = WorldSnapshot("City Hall", "", "", (), active_quests=("Meeting the Magistrate",))
+    up = "The magistrate looks up from his desk. “Ah, Cora.”"
+    assert _met(judge, "I go up to the magistrate.", up) == "Meeting the Magistrate"
+    assert _met(judge, "I go to City Hall.", up) == ""
     assert _met(world, "I open my letters.", "One is from Lucan Bright. " + there) == ""
     assert _met(world, "I ask Emeric about Lucan.", "“Lucan pays well,” says Emeric.") == ""
 
@@ -739,3 +743,30 @@ def test_what_the_player_says_has_been_heard(engine) -> None:
         said = build_dm_prompt(world, 'I knock. "Arlo? You put a lock on my shop. Why?"', [])[1]
         assert "Nobody asks what brings the hero here" in said
         assert "Nobody asks" not in build_dm_prompt(world, "I knock at Arlo's door.", [])[1]
+
+
+def test_a_confession_may_be_the_end_of_it() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _chore_done
+
+    world = WorldSnapshot("Docks", "", "", (), active_quests=("Investigate Brin's claim",))
+    told = "Brin surrenders the key and confesses to being paid to claim ownership."
+    assert _chore_done(world, "This is a forgery, Brin.", told) == "Investigate Brin's claim"
+    assert _chore_done(world, "I greet Brin.", "Brin nods. The claim is old.") == ""
+
+
+def test_tell_me_who_paid_you_is_a_question() -> None:
+    from dndllm26.game.prompts import _asks_line
+
+    assert "tell me who paid you" in _asks_line(
+        '"Give me the key and tell me who paid you, or else."'
+    )
+    assert _asks_line("I tell him who I am.") == ""
+
+
+def test_the_next_step_of_a_quest() -> None:
+    from dndllm26.game.world import _next_step
+
+    assert _next_step("Investigate the boulder") == "Investigate the boulder."
+    assert _next_step("Meeting the Magistrate") == "Go and see the Magistrate."
+    assert _next_step("The Red Salt") == "Ask who can help with “The Red Salt”."
