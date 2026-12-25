@@ -63,7 +63,9 @@ _NEXT_DEAL = re.compile(
 def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Do what the move says, when it's a thing the panels do. Returns what the GM should know of
     it, or "". No commit of its own."""
-    said = re.sub(r"[\"“”]", " ", action.replace("’", "'"))
+    # What is said is a sentence of its own: 'I leave him until tomorrow: "Tam, load my barges!"'
+    said = re.sub(r"[:,]?\s+[\"“](?=\S)", ". ", action.replace("’", "'"))
+    said = re.sub(r"[\"“”]", " ", said)
     lines: list[str] = []
     spent: list[int] = []
     for clause in _NEXT_DEAL.split(said):
@@ -72,7 +74,7 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
         try:
             line = (
                 _venture(session, campaign_id, clause, spent, said)
-                or _business(session, campaign_id, clause, spent)
+                or _business(session, campaign_id, clause, spent, said)
                 or _job(session, campaign_id, clause, clause)
             )
         except AppError:
@@ -145,20 +147,27 @@ def _boats(said: str, cargo: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] |
     )
 
 
-def _business(session: Session, campaign_id: int, said: str, spent: list[int]) -> str:
+def _business(
+    session: Session, campaign_id: int, said: str, spent: list[int], move: str = ""
+) -> str:
     from dndllm26.game.holdings import buy, holdings_view
 
     if not _BUYS.search(said):
         return ""
-    for one in holdings_view(session, campaign_id)["for_sale"]:
-        if _named(said, one["who"], one["title"]):
-            sums = _sums(said)
-            if sums and one["price"] * 100 not in sums:
-                return ""  # another price than was asked: that takes talking
-            line = buy(session, campaign_id, one["key"], in_a_move=True)
-            spent.append(one["price"])
-            return line
-    return ""
+    offers = holdings_view(session, campaign_id)["for_sale"]
+    meant = [one for one in offers if _named(said, one["who"], one["title"])]
+    if not meant and re.search(r"\b(?:it|them|her|this|that|these)\b", said, re.I):
+        # 'I go to Tam Weir. "I'll buy them for 3,200!"'
+        meant = [one for one in offers if _named(move, one["who"], one["title"])]
+        meant = meant if len(meant) == 1 else []
+    if not meant:
+        return ""
+    one, sums = meant[0], _sums(said)
+    if sums and one["price"] * 100 not in sums:
+        return ""  # another price than was asked: that takes talking
+    line = buy(session, campaign_id, one["key"], in_a_move=True)
+    spent.append(one["price"])
+    return line
 
 
 def _which_job(offers: Sequence[Mapping[str, Any]], move: str) -> str:

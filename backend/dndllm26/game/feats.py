@@ -146,7 +146,7 @@ FEATS: dict[str, Feat] = {
     ),
     "lightly_armored": Feat(
         "Lightly Armored", "general", "You're trained in light armour and shields.", BODY,
-        "no_armor:light",
+        "no_armor:shield",
     ),
     "mage_slayer": Feat(
         "Mage Slayer", "general", "Once a day a failed save against fear or a spell on your mind "

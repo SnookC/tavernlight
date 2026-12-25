@@ -116,7 +116,27 @@ def feat_edge(character: Character, skill: str | None, action: str) -> str | Non
         return "Actor" if _PRETENDING.search(action) else None
     if wanted == "athletics" and has_feat(character, "athlete") and _SCRAMBLING.search(action):
         return "Athlete"
-    return _path_edge(character, wanted, action)
+    return _path_edge(character, wanted, action) or _many_hands(character, wanted, action)
+
+
+_HELPERS = re.compile(
+    r"\b(?:two|three|four|five|six|seven|eight|nine|ten|a dozen|\d+|several|some|the|both|my|all (?:the|my)|a few|a couple of) "
+    r"(?:\w+ )?(?:men|women|workers|hands|sailors|mules?|horses?|oxen|ox|donkeys?|villagers|farmers|friends|guards|"
+    r"people|strangers|dockers|porters|brewers|miners|soldiers)\b", re.I,
+)  # fmt: skip
+_HEAVY = re.compile(
+    r"\b(?:pull|push|lift|haul|heave|drag|move|roll|raise|shift|tow|carry|hold|force|break|ropes?)\w*\b",
+    re.I,
+)
+
+
+def _many_hands(character: Character, wanted: str, action: str) -> str | None:
+    """2024: somebody who helps gives advantage, and so does a crowbar where there's leverage."""
+    if wanted != "athletics" or not _HEAVY.search(action):
+        return None
+    if re.search(r"\bcrowbar\b", action, re.I) and "crowbar" in character.inventory_json:
+        return "A crowbar"
+    return "Many hands" if _HELPERS.search(action) else None
 
 
 def _path_edge(character: Character, wanted: str, action: str) -> str | None:

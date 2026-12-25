@@ -173,8 +173,25 @@ def _wants_off(action: str) -> bool:
     return not plain.endswith("?") and bool(_WANTS_OFF.search(_SENTENCE.split(plain)[-1]))
 
 
+_GOES_BACK = re.compile(
+    r"\byou (?:[^.!?]{1,40}? and )?(?:\w+ly )?(?:return|go back|head back|hurry back|walk back|make your way back)"
+    r"(?: \w+ly)? to (?P<where>[^.!?,]{3,40}?)(?= (?:with|and|to|where|as|in)\b|[.,!?]|$)", re.I,
+)  # fmt: skip
+_COMING_BACK = re.compile(
+    r"\b(?:back|return\w*|home|bring|take (?:it|them|him|her)|tell|report|show|deliver|go to|leave)\b",
+    re.I,
+)
+
+
 def _goes_elsewhere(sentence: str, action: str) -> bool:
     """The hero sets off for somewhere the move said nothing about."""
+    back = _GOES_BACK.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
+    if back and not _COMING_BACK.search(
+        action
+    ):  # "look for boots": found, but nobody went to Isolde
+        there = set(re.findall(r"[a-z]{4,}", back["where"].casefold())) - {"your", "with", "that"}
+        if there and not there & set(re.findall(r"[a-z]{4,}", action.casefold())):
+            return True
     found = _HEADS_FOR.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
     # "I find Marta Quill": found, and that's all the finding there was.
     if not found or _ANYWHERE.search(re.sub(r"\b[Ff]ind (?=[A-Z])", " ", action)):

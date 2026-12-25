@@ -160,6 +160,8 @@ def test_in_the_morning_a_night_has_passed(engine) -> None:
         ("evening", "In the morning I tell Ines Valdry that the meetings are over.", 1),
         ("night", "After breakfast I set off for the dead garden.", 1),
         ("evening", "The next day we go to the market.", 1),
+        ("afternoon", "Next morning I go back to Brock's shop, as we agreed.", 1),
+        ("morning", "The next morning I go back to the mill.", 1),
         ("morning", "In the morning I like to walk.", 0),
         ("evening", "I ask if she will be there in the morning.", 0),
         ("evening", "In the morning, I promise him, you'll have your money.", 0),

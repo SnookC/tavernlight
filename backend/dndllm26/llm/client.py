@@ -19,6 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.core.settings import Settings
+from dndllm26.llm.script import clean_reply, slip
 from dndllm26.llm.providers import Endpoint, configuration, model_id
 from dndllm26.llm.repair import lenient_validate
 from dndllm26.llm.window import Window
@@ -422,6 +423,7 @@ class ModelService:
             tokens=limit,
             context_window=room,
         )
+        own = slip(prompt) >= 0  # the player's own alphabet
         emitted = False
         terminal = False
         speed: str | None = None
@@ -459,6 +461,12 @@ class ModelService:
                             if not emitted:
                                 self._mark("narrator", "healthy")
                             emitted = True
+                            slipped = -1 if own else slip(content)
+                            if slipped >= 0:
+                                logger.info("The narrator slipped into another alphabet; stopped.")
+                                if content[:slipped].strip():
+                                    yield content[:slipped]
+                                return
                             yield content.encode("utf-8", errors="replace").decode("utf-8")
                         if terminal and self.endpoint.protocol != "openai":
                             break
@@ -552,6 +560,8 @@ class ModelService:
             num_predict=num_predict,
             format_schema=strict_schema(schema.model_json_schema(), leave_out),
         )
+        if slip(user) < 0:
+            raw = clean_reply(raw)
         try:
             if raw.startswith("```"):
                 _, _, raw = raw.partition("\n")

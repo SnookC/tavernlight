@@ -46,6 +46,9 @@ _NEXT_DAY = re.compile(
 )  # fmt: skip
 
 
+_A_DAY_LATER = re.compile(r"^\W*(?:the )?(?:next|following) (?:morning|day)\b", re.I)
+
+
 def rest_asked(action: str) -> str:
     """ "long" or "short" when the move is a rest, else nothing."""
     from dndllm26.game.downtime import long_move
@@ -95,7 +98,9 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
 
     kind = rest_asked(action)
     next_day = not kind and _NEXT_DAY.search(action) is not None
-    if next_day and current_time(session, campaign_id)[1] in {"evening", "night"}:
+    if next_day and (
+        current_time(session, campaign_id)[1] in {"evening", "night"} or _A_DAY_LATER.search(action)
+    ):
         kind = "long"  # "In the morning I tell her": then there has been a night
     if not kind or active_encounter(session, campaign_id) is not None:
         return ""
@@ -107,7 +112,9 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     if hero is None or hero.current_hp <= 0:
         return ""
     day, time = current_time(session, campaign_id)
-    late = time == "afternoon" or (time == "morning" and _LATER.search(action))
+    late = time == "afternoon" or (
+        time == "morning" and (_LATER.search(action) or _A_DAY_LATER.search(action))
+    )
     if kind == "long" and late and _rested_this_morning(session, campaign_id):
         _set(session, campaign_id, day, "evening")  # supper first, and the hours until bedtime
         session.flush()

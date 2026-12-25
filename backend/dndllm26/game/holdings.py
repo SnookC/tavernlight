@@ -281,12 +281,15 @@ def _from_the_list(session: Session, campaign_id: int, action: str, told: str, p
         f"{one.title} {_be(one.title)} yours, for {paid:,} gp. {one.who}, {one.role}, runs it, and sends about "
         f"{one.price // WEEKLY:,} gp a week.",
     )  # fmt: skip
-    _bought_what_they_wanted(session, campaign_id, one.title)
+    wish_come_true(session, campaign_id, one.title)
     return line
 
 
-def _bought_what_they_wanted(session: Session, campaign_id: int, title: str) -> None:
-    """ "Barge Purchase" is over once the barges are the hero's."""
+def wish_come_true(
+    session: Session, campaign_id: int, title: str,
+    wish: str = r"buy\w*|purchase|acquire|own|take over",
+) -> None:  # fmt: skip
+    """ "Barge Purchase" is over once the barges are the hero's; "Salt Trade" once the salt is sold."""
     from dndllm26.game.jobs import open_jobs
     from dndllm26.game.progression import finish_quest
 
@@ -297,7 +300,7 @@ def _bought_what_they_wanted(session: Session, campaign_id: int, title: str) -> 
         select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
     ).all():
         words = {word.rstrip("s") for word in re.findall(r"[a-z]{4,}", quest.title.casefold())}
-        wants = re.search(r"\b(?:buy\w*|purchase|acquire|own|take over)\b", quest.title, re.I)
+        wants = re.search(rf"\b(?:{wish})\b", quest.title, re.I)
         if campaign and wants and words & things and quest.title not in jobs:
             finish_quest(session, campaign, quest)
 

@@ -11,6 +11,7 @@ from typing import Any, Sequence
 from sqlalchemy import and_, or_
 from sqlmodel import Session, select
 
+from dndllm26.llm.script import before_the_slip, slip, without_slips
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import (
     AdventureBook,
@@ -280,6 +281,10 @@ def build_campaign_context(
     ).all()
     turns = list(reversed(newest))
     travel = gm_travel(session, campaign_id)
+    # Whoever plays in Russian or Japanese is answered in it; for the others a slip isn't told on from.
+    theirs = [turn.content for turn in turns if turn.speaker == "Player"]
+    own_script = slip(" ".join([campaign.title, campaign.setting, *theirs])) >= 0
+    plain = tuple if own_script else without_slips
     return CampaignContext(
         campaign_id=campaign_id,
         title=campaign.title,
@@ -310,16 +315,19 @@ def build_campaign_context(
             for character in characters
         ),
         turns=tuple(
-            TurnSnapshot(speaker=turn.speaker, content=turn.content, id=turn.id or 0)
+            TurnSnapshot(speaker=turn.speaker, content=told, id=turn.id or 0)
             for turn in turns
+            if (told := turn.content if own_script else before_the_slip(turn.content))
         ),
         world=WorldSnapshot(
             current_location=state.current_location,
             active_objective=state.active_objective,
-            scene_summary=state.scene_summary,
+            scene_summary=state.scene_summary
+            if own_script
+            else before_the_slip(state.scene_summary),
             choices=tuple(choices_from_state(state)),
-            facts=tuple(_tidy_facts(json.loads(state.facts_json))),
-            npcs=tuple(json.loads(state.npcs_json)),
+            facts=plain(_tidy_facts(json.loads(state.facts_json))),
+            npcs=plain(json.loads(state.npcs_json)),
             recent_choices=recent_suggestions(session, campaign_id),
             recent_actions=tuple(turn.content for turn in turns if turn.speaker == "Player")[-5:],
             renown=renown(session, campaign_id),
@@ -331,7 +339,7 @@ def build_campaign_context(
                     .order_by(Quest.id)
                 ).all()
             ),
-            npc_feelings=npc_feelings(session, campaign_id),
+            npc_feelings=plain(npc_feelings(session, campaign_id)),
             factions=faction_lines(session, campaign_id),
             places_visited=travel[0],
             roads=travel[1],

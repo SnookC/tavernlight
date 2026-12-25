@@ -441,6 +441,17 @@ def test_tracks_are_survival() -> None:
     assert what_was_tried(check, "I look for the beast.") == {}
 
 
+def test_looking_for_loose_boards_is_investigation() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import what_was_tried
+
+    check = SimpleNamespace(skill="Sleight of Hand", ability="Dexterity", reason="")
+    move = "I walk to the old barn, go in with a lit lantern, and look for loose boards."
+    assert what_was_tried(check, move)["skill"] == "Investigation"
+    assert what_was_tried(check, "I pick the lock and look for the ledger.") == {}
+
+
 def test_nobody_sneaks_by_saying_hush() -> None:
     from types import SimpleNamespace
 
@@ -478,3 +489,12 @@ def test_nothing_was_taken_when_the_hand_was_seen() -> None:
     assert not_taken_after_all(move, after("failure"))
     assert not not_taken_after_all(move, after("success"))
     assert not not_taken_after_all("I look at the lamp.", after("failure"))
+
+
+def test_what_is_bought_can_be_named_before_it_is_said(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _hero(session)
+        one = holdings_view(session, cid)["for_sale"][0]
+        _say(session, cid, f'I go to {one["who"]}. "I\'ll buy it for {one["price"]} gold, today!"')
+        assert [each["key"] for each in holdings_view(session, cid)["owned"]] == [one["key"]]
+        assert _pack(session, hero) == [f"{1000 - one['price']} gp"]

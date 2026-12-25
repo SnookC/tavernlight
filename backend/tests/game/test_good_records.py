@@ -228,6 +228,10 @@ def test_just_asking_takes_no_roll(engine) -> None:
     assert not _roll(engine, "I count my gold, then ask Kael what's the cheapest thing he has")
     assert not _roll(engine, "I ask the old man about the stones")
     assert not _roll(engine, "who are you?", skill="Insight")
+    key = (
+        '"Somebody hides things in your warehouse, Mister Ashlock. Who has a key, apart from you?"'
+    )
+    assert not _roll(engine, key) and not _roll(engine, key, skill="Intimidation")
     # Wanting something out of somebody still does.
     assert _roll(engine, "can you give me a better price?")
     assert _roll(engine, "I lie to her: is that your brother in jail?", skill="Deception")

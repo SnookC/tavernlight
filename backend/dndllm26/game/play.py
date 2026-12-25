@@ -37,6 +37,7 @@ from dndllm26.game.coins import (
     gave_in_words,
     money_left,
     took_in_words,
+    hired_in_words,
     settle_payments,
     still_haggling,
     without_echo,
@@ -711,7 +712,7 @@ COINS_COUNTED = "coins_counted"
 RETOLD_FOR = 3  # moves for which coins without a number are the ones just counted
 
 
-def _just_counted(session: Session, campaign_id: int) -> bool:
+def _just_counted(session: Session, campaign_id: int, within: int = RETOLD_FOR) -> bool:
     last = session.exec(
         select(GameEvent.id)
         .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == COINS_COUNTED)
@@ -722,7 +723,7 @@ def _just_counted(session: Session, campaign_id: int) -> bool:
     moves = select(GameEvent.id).where(
         GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action"
     )
-    return len(session.exec(moves.where(GameEvent.id > last)).all()) < RETOLD_FOR
+    return len(session.exec(moves.where(GameEvent.id > last)).all()) < within
 
 
 def earned_inspiration(reason: str, outcome: str | None) -> str:
@@ -884,6 +885,8 @@ def _apply_inventory(
             world_update.said,
             purse_copper(hero),
         )
+        if hired := hired_in_words(world_update.said, dm_text, lost, purse_copper(hero)):
+            lost, paid = [*lost, hired], hired
         gained = without_takings(
             session, campaign_id, without_buildings(gained), dm_text, world_update.location
         )
@@ -1030,6 +1033,20 @@ def _met(title: str, told: str) -> bool:
     return bool(spoken and re.search(rf"\b{re.escape(found['who'])}\b", told, re.I))
 
 
+_TREASURE = re.compile(
+    r"\b(?:treasure|hoard|buried|loot)\b.*\b(?:hunt|map|gold|chest|treasure)\b|"
+    r"\b(?:find|dig up|seek|recover|hunt for|search for|unearth|locate)\b.*\b(?:treasure|hoard|gold|loot|chest)\b", re.I,
+)  # fmt: skip
+_COMES_UP = re.compile(
+    r"\b(?:chest|coffer|strongbox|casket|vault|hoard|treasure|X mark\w*)\b", re.I
+)
+
+
+def _dug_up(title: str, told: str) -> bool:
+    """A treasure hunt is over when the chest is open and the coins are counted."""
+    return bool(_TREASURE.search(title) and _COMES_UP.search(told))
+
+
 # Somebody saying no isn't the end of a quest: something has to be over.
 _LOST_FOR_GOOD = re.compile(
     r"\b(?:dead|dies|died|kill\w*|destroy\w*|too late|never (?:again|be)|gone for good|lost forever|forever|"
@@ -1140,7 +1157,11 @@ def _track_quests(
     active = [quest for quest in active if re.search(r"[^\W\d_]", quest.title)]
     active = _without_solved(session, campaign, active, dm_text)
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
-        met = next((quest.title for quest in active if _met(quest.title, dm_text)), "")
+        rich = _just_counted(session, campaign_id, within=1)
+        met = next(
+            (one.title for one in active
+             if _met(one.title, dm_text) or (rich and _dug_up(one.title, dm_text))), ""
+        )  # fmt: skip
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
         done = next(
@@ -1149,7 +1170,8 @@ def _track_quests(
         )
         if done is not None and is_story_quest(session, campaign_id, done.title):
             done = None
-        if done is not None and not _is_about(done, f"{world_update.said} {dm_text}"):
+        found_it = done is not None and _dug_up(done.title, dm_text)
+        if done and not found_it and not _is_about(done, f"{world_update.said} {dm_text}"):
             done = None
         if done is not None and _quest_old_enough(session, campaign_id, done.title):
             finish_quest(session, campaign, done, dm_text)

@@ -456,3 +456,39 @@ def test_a_question_doesnt_take_you_to_the_village_hall() -> None:
     kept = leave_to_player(told, "Nessa, who is it that owes you forty, and where do I find him?")
     assert kept.endswith("a small note.")
     assert "village hall stands" in leave_to_player(told, "I ask who owes her, and go there.")
+
+
+def test_what_is_found_isnt_carried_off_at_once() -> None:
+    told = (
+        "You notice a set of muddy boots near a storage area, and find a tattered map of the river tucked inside "
+        "a chest. Satisfied with your findings, you return to Isolde Marsh with the map and the boots as evidence."
+    )
+    move = "At night I creep around Corvin Ashlock's warehouse and look for muddy boots and a map of the river."
+    assert leave_to_player(told, move).endswith("tucked inside a chest.")
+    assert "Isolde" in leave_to_player(told, "I take them to Isolde and show her.")
+    counter = "He grins, and you return to the counter with two mugs. The rain drums on the roof of the old inn."
+    assert leave_to_player(counter, "I fetch two mugs for the counter.") == counter
+
+
+def test_a_slip_isnt_told_on_from(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.db.models import Turn
+    from dndllm26.game.campaigns import build_campaign_context
+    from tests.game.test_gm_quests import _ready
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        session.add(Turn(campaign_id=cid, speaker="Player", content="I load the barges."))
+        session.add(
+            Turn(
+                campaign_id=cid, speaker="DM", content="Tam nods and waves. 码头上聚集了一些村民。"
+            )
+        )
+        session.commit()
+        told = build_campaign_context(session, cid, turn_limit=5).turns
+        assert told[-1].content == "Tam nods and waves."
+        session.add(Turn(campaign_id=cid, speaker="Player", content="我等着。"))
+        session.commit()
+        told = build_campaign_context(session, cid, turn_limit=5).turns
+        assert "村民" in told[-2].content

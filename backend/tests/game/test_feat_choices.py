@@ -121,7 +121,7 @@ def test_some_feats_need_training_and_boons_need_level_nineteen(engine) -> None:
     with Session(engine) as session:
         _campaign, rogue = _ready(session, ability_increase_pending=2)
         assert "war_caster" not in _keys(rogue) and "heavy_armor_master" not in _keys(rogue)
-        assert "moderately_armored" in _keys(rogue) and "lightly_armored" not in _keys(rogue)
+        assert {"moderately_armored", "lightly_armored"} <= _keys(rogue)  # it brings the shield
         assert "boon_fortitude" not in _keys(rogue)
         rogue.level = 19
         assert "boon_fortitude" in _keys(rogue)

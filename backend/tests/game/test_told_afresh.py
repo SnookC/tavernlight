@@ -42,7 +42,12 @@ def test_a_copied_scene_is_told_again() -> None:
 
 def test_a_new_scene_costs_nothing_more() -> None:
     assert _tell(Teller(), NEW) == NEW
-    assert _tell(Teller(), "Rain.") == "Rain."
+
+
+def test_a_scene_that_broke_off_is_told_in_full() -> None:
+    teller = Teller(NEW)
+    assert _tell(teller, "As the bargemen") == NEW and "in English only" in teller.prompts[0]
+    assert _tell(Teller("Rain."), "As the bargemen") == "As the bargemen"
 
 
 def test_a_second_copy_is_no_better_than_the_first() -> None:

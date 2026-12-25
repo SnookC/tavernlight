@@ -292,6 +292,11 @@ def come_home(
             session.add(hero)
         news.append(_news(venture, int(one["stake"]), gold, roll))
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=news[-1]))
+        if gold and one["key"].startswith("cargo:"):
+            from dndllm26.game.holdings import wish_come_true
+
+            wish_come_true(session, campaign_id, venture.title,
+                           r"trade|trading|cargo|sell\w*|load|voyage|venture|ship\w*")  # fmt: skip
         if roll == 1 and int(one["stake"]) >= 20:
             _what_became_of_it(session, campaign_id, venture, int(one["stake"]))
     if news:

@@ -305,3 +305,25 @@ def test_a_quest_without_a_name_goes_away(engine) -> None:
         session.commit()
         _turn(session, cid, "comma", "The street is quiet.")
         assert "," not in session.exec(select(Quest.title).where(Quest.campaign_id == cid)).all()
+
+
+def test_a_treasure_hunt_ends_with_the_treasure(engine) -> None:
+    told = (
+        "You dig where the X marks the spot on the map. The rain-soaked earth yields easily under your spade, and "
+        "you uncover a small wooden chest. Inside, you find a pile of gold coins and a note."
+    )
+    with Session(engine) as session:
+        cid = _ready(session)
+        for title in ("Treasure Hunt", "Clean Up", "Find the Buried Gold"):
+            session.add(Quest(campaign_id=cid, title=title, objective="Go on."))
+        session.commit()
+        _turn(
+            session,
+            cid,
+            "nothing",
+            "You dig all day and find a boot. The treasure chest is only a drawing.",
+        )
+        assert all(status == "active" for _title, status in _quests(session, cid))
+        _turn(session, cid, "dig", told, items_gained=("gold coins",))
+        over = [title for title, status in _quests(session, cid) if status == "complete"]
+        assert over == ["Treasure Hunt"] or over == ["Find the Buried Gold"]

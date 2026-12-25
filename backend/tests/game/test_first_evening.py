@@ -767,3 +767,28 @@ def test_somebody_with_a_job_in_the_scene_is_an_idea() -> None:
     asks = 'Mirabel Finch crosses her arms. "It\'s bigger than a horse. Are you ready to take this on?"'
     assert _offered_here(town, asks) == ["Take Mirabel Finch's job."]
     assert _offered_here(town, "A cart rolls by.") == []
+
+
+HIRES = (
+    "I'm no ox. I hire six strong men from the harbor with ropes and two mules for 30 gold, put a log under the "
+    "boulder as a lever, and count: one, two, three, pull!"
+)
+
+
+def test_hired_men_pull_and_are_paid(engine) -> None:
+    from dndllm26.game.coins import hired_in_words
+    from dndllm26.game.skills import feat_edge
+
+    told = "The six strong men and the mules strain to pull the boulder, but it stays where it is."
+    assert hired_in_words(HIRES, told, [], 10_000) == "30 gp"
+    assert hired_in_words(HIRES, told, ["30 gp"], 10_000) == ""
+    assert hired_in_words(HIRES, told, [], 100) == ""
+    assert hired_in_words(HIRES, "The harbor is empty in this rain.", ["a rope"], 10_000) == ""
+    assert hired_in_words("Could I hire six men for 30 gold?", told, [], 10_000) == ""
+    hero = Character(
+        campaign_id=1, name="Cora", character_class="Fighter", inventory_json='["crowbar"]'
+    )
+    assert feat_edge(hero, "Athletics", HIRES) == "Many hands"
+    assert feat_edge(hero, "Athletics", "I force the door with my crowbar.") == "A crowbar"
+    assert feat_edge(hero, "Athletics", "I climb the wall behind the two men.") is None
+    assert feat_edge(hero, "Persuasion", HIRES) is None

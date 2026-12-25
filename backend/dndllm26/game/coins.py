@@ -346,6 +346,30 @@ def money_left(said: str, text: str) -> bool:
     return bool(_I_PAY.search(_quiet(said)) or _MONEY_GOES.search(_quiet(text)))
 
 
+_HIRES = re.compile(
+    r"\b(?:i|and|then|we)(?:'ll| will)? (?:\w+ly |also |then )?hire (?P<whom>[^.!?;\"“”]{3,70}?) for (?:a |the )?"
+    r"(?P<sum>[\w,]+(?: hundred)?) (?P<coin>gold|silver|copper|gp|sp|cp)\b", re.I,
+)  # fmt: skip
+
+
+def hired_in_words(said: str, told: str, lost: Sequence[str], purse: int) -> str:
+    """ "I hire six strong men for 30 gold", and there they are, pulling: that's 30 gold paid."""
+    plain = " ".join(
+        re.findall(r"[^.!?]+(?:[.!]|$)", _quiet(said).replace("’", "'"))
+    )  # no questions
+    found = _HIRES.search(plain)
+    if not found or any(_coin(item) for item in lost) or _TURNED_DOWN.search(told):
+        return ""
+    whom = re.split(r"\b(?:from|with|at|in|to)\b", found["whom"].casefold())[0]
+    who = {word.rstrip("s") for word in re.findall(r"[a-z]{3,}", whom)}
+    there = {word.rstrip("s") for word in re.findall(r"[a-z]{3,}", told.casefold())}
+    amount = max(_numbers_in(found["sum"]), default=0)
+    coin = {"g": "gp", "s": "sp", "c": "cp"}[found["coin"][0].casefold()]
+    if not (who - {"the", "and", "with", "from", "some", "for"}) & there:
+        return ""
+    return f"{amount} {coin}" if 0 < amount * COIN_VALUES[coin] <= purse else ""
+
+
 def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tuple[list[str], str]:
     """What the hero paid, when nobody said how much. A model that only reads "you hand him the
     coins" empties the whole purse (`purse`, in copper); then a share is half of it, and otherwise

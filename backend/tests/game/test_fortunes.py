@@ -229,17 +229,23 @@ def test_own_barges_carry_own_salt(engine) -> None:
             stake(session, cid, "cargo:barges", 2000)
         assert "loads 1,500 gp of cargo" in stake(session, cid, "cargo:barges", 1500)
         assert ventures_view(session, cid)["cargo"] == []
+        session.add(Quest(campaign_id=cid, title="Salt Trade", objective="Sell salt upstream."))
+        session.add(Quest(campaign_id=cid, title="Salt in the Wound", objective="Find the doctor."))
+        session.flush()
         due = at_work(session, cid)[-1]["due"]
         news = come_home(session, cid, due, Dice(10, 10, 10))
         assert any(
             "Salt on Your Barges: your 1,500 gp have become 1,800 gp" in line for line in news
         )
+        over = select(Quest.title).where(Quest.campaign_id == cid, Quest.status == "complete")
+        assert session.exec(over).all() == ["Salt Trade"]
 
 
 @pytest.mark.parametrize("move, gold", [
     ("I buy 1,500 gold worth of salt and send my barges upriver.", 1500),
     ("Tam, load my barges with salt! Here are 800 gold.", 800),
     ("I put 600 gp of salt on the barges.", 600),
+    ("I leave Brock until tomorrow and go to the harbor: \"Tam, load my barges again, 900 gold of salt!\"", 900),
     ("What if I put 600 gp of salt on the barges?", 0),
     ("I pay Marlon 100 gold for a coat. Then I send the barges home.", 0),
     ("I walk to Tam Weir. \"1,500 gold of salt on my barges, Tam, and sell it upstream!\"", 1500),

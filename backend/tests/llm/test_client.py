@@ -277,3 +277,55 @@ def test_the_status_panel_learns_how_fast_the_narrator_writes() -> None:
             await service.close()
 
     asyncio.run(run())
+
+
+def test_a_scene_stops_before_another_alphabet() -> None:
+    def endpoint(request):
+        body = json.loads(request.content)
+        if not body.get("stream"):
+            reply = {
+                "location": "harbor 码头",
+                "people": ["Tam Weir", "莉娜"],
+                "note": "He nods. 忙碌地",
+            }
+            return httpx.Response(
+                200, json={"message": {"content": json.dumps(reply)}, "done": True}
+            )
+        told = ("Tam Weir nods. ", "As the bargemen", "忙碌地搬运盐，", "you wait.")
+        lines = [json.dumps({"message": {"content": one}, "done": False}) for one in told]
+        lines.append(json.dumps({"message": {"content": ""}, "done": True}))
+        return httpx.Response(200, text="\n".join(lines) + "\n")
+
+    class Place(BaseModel):
+        location: str
+        people: list[str]
+        note: str
+
+    async def run():
+        service = ModelService(
+            Settings(
+                llm_provider="ollama", ollama_chat_model="story", ollama_utility_model="helper"
+            ),
+            transport=httpx.MockTransport(endpoint),
+        )
+        try:
+            told = "".join([one async for one in service.stream_dm("system", "I load the barges.")])
+            assert told == "Tam Weir nods. As the bargemen"
+            own = "".join([one async for one in service.stream_dm("system", "我把盐装上船。")])
+            assert own.endswith("you wait.")
+            found = await service.chat_structured("system", "prompt", Place)
+            assert found.people == ["Tam Weir"] and found.note == "He nods."
+        finally:
+            await service.close()
+
+    asyncio.run(run())
+
+
+def test_whole_sentences_before_the_slip() -> None:
+    from dndllm26.llm.script import before_the_slip
+
+    told = 'Tam nods. "We\'ll have your barges ready," he promises. As the bargemen忙碌地 carry. “你在”'
+    assert before_the_slip(told) == 'Tam nods. "We\'ll have your barges ready," he promises.'
+    assert (
+        before_the_slip("“Good. 你") == "" and before_the_slip("Crème brûlée, 5 gp… “fine”") != ""
+    )

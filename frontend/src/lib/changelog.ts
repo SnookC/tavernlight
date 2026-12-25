@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.2",
+    title: "Many hands",
+    items: [
+      "Now and then the story model slipped into Chinese in the middle of a scene. The scene now stops before that, or is told again.",
+      "Help helps: six strong men with ropes, or a crowbar in the right place, give you advantage when there's something heavy to move. \"I hire six men for 30 gold\" pays them.",
+      "Dig up the chest, count the coins, and the treasure hunt is over. A trade quest ends when your cargo has been sold.",
+      "\"Next morning I go back to his shop\" always means a night has passed.",
+      "What you found stays with you until you say where you take it. The GM no longer carries it off to somebody.",
+      "Looking for loose boards is Investigation, and a plain question needs no roll, whoever you ask.",
+      "\"Tam, load my barges again!\" works, whatever else you said before it.",
+      "Lightly Armored can be taken by heroes who only lack the shield, as in the 2024 rules."
+    ]
+  },
+  {
     version: "1.27.1",
     title: "Keep the scroll",
     items: [

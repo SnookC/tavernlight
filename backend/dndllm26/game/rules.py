@@ -125,7 +125,7 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
                 "reason": "You follow a trail, one sign at a time."}  # fmt: skip
     if (
         skill in {"sleight of hand", "acrobatics", "athletics"}
-        and _LOOKS_AT.search(action)
+        and (_LOOKS_AT.search(action) or SEARCHES.search(action))
         and not _HANDS_ON.search(action)
     ):
         return {"ability": "Intelligence", "skill": "Investigation",
@@ -412,6 +412,9 @@ async def decide_roll(
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and (tried := what_was_tried(normalised, action)):
         normalised = normalised.model_copy(update=tried)
+        # What the referee called Intimidation may turn out to be a plain question.
+        if normalised.requires_roll and _only_asks(normalised, action):
+            normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if style.is_true():
         if normalised.requires_roll:
             normalised = normalised.model_copy(update={"dc": book_dc(normalised, action)})

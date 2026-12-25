@@ -62,20 +62,29 @@ _AGAIN = (
 )
 
 
+SHORTEST = 8  # words; less than that is no scene
+_IN_FULL = "\n\nWrite the whole scene, in English only."
+
+
 async def told_afresh(
     models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
     *, narration_style: str,
 ) -> str:  # fmt: skip
-    """A scene that is mostly a copy of the last one gets written once more."""
-    if not mostly_told_before(draft, told):
+    """A scene that is mostly a copy of the last one gets written once more, and so does one that broke
+    off after a few words."""
+    broke_off = len(draft.split()) < SHORTEST
+    if not (broke_off or mostly_told_before(draft, told)):
         return draft
-    logger.info("The scene mostly repeated the last one; asking for another.")
+    logger.info("The scene broke off or mostly repeated the last one; asking for another.")
     try:
         again = await collect_dm_narration(
-            models, system, prompt + _AGAIN, narration_style=narration_style
-        )
+            models, system, prompt + (_IN_FULL if broke_off else _AGAIN),
+            narration_style=narration_style,
+        )  # fmt: skip
     except (ModelUnavailableError, ModelResponseError):
         return draft
+    if broke_off:
+        return again if len(again.split()) > len(draft.split()) else draft
     return again if again and not mostly_told_before(again, told) else draft
 
 
