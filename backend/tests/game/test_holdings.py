@@ -297,6 +297,30 @@ def test_the_gm_knows_what_is_for_sale_when_asked(engine) -> None:
         assert without_buildings(["spice stall", "key"]) == ["key"]
 
 
+def test_a_place_can_have_a_new_name(engine) -> None:
+    from dndllm26.core.errors import ConflictError, ValidationError
+    from dndllm26.game.holdings import rename
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "1200 gp")
+        buy(session, cid, "inn")
+        buy(session, cid, "stall")
+        assert "now called Cora's Corner" in rename(session, cid, "stall", "  cora's   Corner <b>")[
+            :200
+        ].replace(" b", "")
+        assert [one.title for one, _bad in owned(session, cid)][0] == "The Second-Best Inn"
+        rename(session, cid, "stall", "Cora's Corner")
+        assert owned(session, cid)[1][0].title == "Cora's Corner"
+        assert owned(session, cid)[1][0].price == 100
+        with pytest.raises(ConflictError, match="already owns"):
+            rename(session, cid, "stall", "Second-Best Inn")
+        with pytest.raises(ValidationError):
+            rename(session, cid, "stall", " ?! ")
+        with pytest.raises(Exception, match="own"):
+            rename(session, cid, "mint", "My Mint")
+        assert "Cora's Corner" in sell(session, cid, "stall")
+
+
 def test_a_good_day_in_your_own_shop_pays_once_a_week(engine) -> None:
     with Session(engine) as session:
         cid, hero = _rich(session, "1000 gp")
@@ -634,6 +658,25 @@ def test_the_lease_that_was_paid_for_is_found_again(engine) -> None:
         assert found_again(session, cid) == ""
 
 
+def test_trade_rights_that_were_missed_are_found_a_while_later(engine) -> None:
+    from dndllm26.game.holdings import found_again
+
+    move = '"I\'ll give you 3,800 gold for the silk trade rights, in coins, right now."'
+    told = "“I accept.” You hand over the coins, and he signs the contract, sealing the deal."
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "10 gp")
+        add_event(session, cid, "player_action", {"content": move})
+        session.add(Turn(campaign_id=cid, speaker="Player", content=move))
+        session.flush()
+        session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+        add_event(session, cid, "inventory_changed", {"gained": [], "lost": ["3800 gp"]})
+        for day in range(40):
+            add_event(session, cid, "player_action", {"content": f"I look at the sky, day {day}."})
+        session.flush()
+        assert "The Silk Trade Rights are yours" in found_again(session, cid)
+        assert found_again(session, cid) == ""
+
+
 THEATER = (
     'I bow, and then I count out 21,000 gold pieces for Madame Celestine. "As agreed. The Grand Theater is '
     'mine now, and I want you to stay and run it for me." We both sign the contract.'
@@ -695,3 +738,19 @@ def test_trade_rights_are_a_business_too(engine) -> None:
         line = bought_in_story(session, cid, move, told, ["3800 gp"])
         assert line.startswith("The Silk Trade Rights are yours.")
         assert owned(session, cid)[0][0].price == 3_800
+
+
+def test_nobody_goes_hungry_in_a_mine_of_their_own(engine) -> None:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.progression import in_the_wild
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "100 gp")
+        world = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        world.current_location = "The Silver Mine"
+        session.add(world)
+        session.flush()
+        assert in_the_wild(session, cid)
+        take_over(session, cid, "mine")
+        session.flush()
+        assert not in_the_wild(session, cid)

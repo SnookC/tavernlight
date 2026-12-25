@@ -177,3 +177,24 @@ def test_a_gold_ring_is_no_sum() -> None:
     assert parse_entry("two gold rings") == ("gold ring", 2)
     assert parse_entry("some gold") is None
     assert parse_entry("map of 1,000 isles") == ("map of 1,000 isles", 1)
+
+
+@pytest.mark.parametrize(
+    ("entry", "is_"),
+    [
+        ("5 bales of canvas", ("bolt of canvas", 5)),
+        ("bales of canva (5)", ("bolt of canvas", 5)),
+        ("two sacks of rock salt", ("barrel of salt", 2)),
+        ("box of cloves", ("box of cloves", 1)),
+        ("3 crates of fine wine", ("case of fine wine", 3)),
+        ("silver bars (2)", ("silver bar", 2)),
+        ("pinch of salt", ("pinch of salt", 1)),
+        ("2 lenses", ("lens", 2)),
+        ("2 canvas sacks", ("canvas sack", 2)),
+        ("3 abacus", ("abacus", 3)),
+    ],
+)
+def test_goods_from_a_story_are_goods_at_the_market(entry: str, is_: tuple[str, int]) -> None:
+    from dndllm26.game.inventory import parse_entry
+
+    assert parse_entry(entry) == is_

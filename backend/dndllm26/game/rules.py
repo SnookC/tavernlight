@@ -63,7 +63,7 @@ _WATCHES = re.compile(
 
 _TRACKING = re.compile(
     r"\b(?:follow|track|trace|read|look for|search for|pick up|find)\w*\b[^.!?]{0,40}"
-    r"\b(?:foot(?:prints?|steps?)|tracks|trail|spoor|hoof ?prints?|paw ?prints?)\b", re.I,
+    r"\b(?:(?:foot|hoof|paw|shoe|boot|claw)[ -]?(?:prints?|marks?)|footsteps?|tracks|trail|spoor)\b", re.I,
 )  # fmt: skip
 
 

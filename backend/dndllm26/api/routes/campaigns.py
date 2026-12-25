@@ -430,6 +430,8 @@ def businesses(
         return {"note": holdings.buy(session, campaign_id, payload.holding)}
     if payload.what == "sell":
         return {"note": holdings.sell(session, campaign_id, payload.holding)}
+    if payload.what == "rename":
+        return {"note": holdings.rename(session, campaign_id, payload.holding, payload.name)}
     in_person = payload.what == "visit"
     return {"note": holdings.mend(session, campaign_id, payload.holding, in_person=in_person)}
 

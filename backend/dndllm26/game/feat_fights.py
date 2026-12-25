@@ -142,6 +142,16 @@ def after_hit(
             hurt = through * 2 if verdict == "resists" else through
             _add(target, "poisoned")
             events.append(f"The poison burns {target.name} for {hurt} and leaves it poisoned.")
+    if "coated" in conditions_of(actor) and grip.kind in {"piercing", "slashing"}:
+        actor.conditions_json = json.dumps(
+            [state for state in json.loads(actor.conditions_json) if state != "coated"]
+        )
+        through, verdict = temper(key, roll_formula("1d4", random_source=dice).total, ("poison",))
+        hurt += through
+        events.append(
+            f"The poison does nothing to {target.name}." if verdict == "immune"
+            else f"The poison on the blade does {through} more."
+        )  # fmt: skip
     if target.current_hp - hurt <= 0:
         return hurt
     if "slasher" in feats and grip.kind == "slashing" or "sentinel" in feats:

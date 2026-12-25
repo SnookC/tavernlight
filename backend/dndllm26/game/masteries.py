@@ -30,14 +30,14 @@ MASTERIES: dict[str, str] = {
     "longsword": "sap", "mace": "sap", "spear": "sap", "flail": "sap", "morningstar": "sap",
     "war pick": "sap",
     "rapier": "vex", "shortsword": "vex", "handaxe": "vex", "shortbow": "vex",
-    "hand crossbow": "vex", "dart": "vex",
+    "hand crossbow": "vex", "dart": "vex", "pistol": "vex",
     "battleaxe": "topple", "quarterstaff": "topple", "maul": "topple", "trident": "topple",
     "lance": "topple",
     "warhammer": "push", "greatclub": "push", "pike": "push", "heavy crossbow": "push",
     "greatsword": "graze", "glaive": "graze",
     "greataxe": "cleave", "halberd": "cleave",
     "longbow": "slow", "light crossbow": "slow", "club": "slow", "javelin": "slow",
-    "sling": "slow", "whip": "slow",
+    "sling": "slow", "whip": "slow", "musket": "slow",
     "dagger": "nick", "scimitar": "nick", "light hammer": "nick", "sickle": "nick",
 }  # fmt: skip
 FOE_SAVE = "1d20+1"

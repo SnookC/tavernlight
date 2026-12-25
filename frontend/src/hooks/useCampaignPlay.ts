@@ -649,8 +649,8 @@ export function useCampaignPlay(
   }, [campaignId, refreshDetail]);
 
   const riches = useMemo(() => campaignId ? {
-    business: async (what: string, holding: string) => {
-      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/holdings`, { what, holding });
+    business: async (what: string, holding: string, name = "") => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/holdings`, name ? { what, holding, name } : { what, holding });
       await refreshDetail(campaignId);
       return note;
     },

@@ -226,7 +226,7 @@ export function PlayScreen({
   onPutIn?: (venture: string, gold: number) => Promise<string>;
   /** Businesses of the hero's own, and letters from the rich. */
   bench?: BenchApi;
-  riches?: { business: (what: BusinessAct, holding: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string> };
+  riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;

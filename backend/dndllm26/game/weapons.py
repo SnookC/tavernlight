@@ -30,22 +30,24 @@ WEAPON_DICE: dict[str, str] = {
     "heavy crossbow": "1d10", "glaive": "1d10", "halberd": "1d10", "pike": "1d10",
     "lance": "1d10",
     "greataxe": "1d12", "greatsword": "2d6", "maul": "2d6",
+    "pistol": "1d10", "musket": "1d12",
 }  # fmt: skip
 BARE_HANDS = "1d4"
 MIND_BLADE = "psychic blade"  # a Soulknife's weapon: made of thought, so it's never in the pack
 BLADE = "blade_in_hand"  # on the sheet: False when a Soulknife fights with a weapon instead
 TWO_HANDED_NAMES = frozenset(
     {"greataxe", "greatsword", "maul", "glaive", "halberd", "pike", "greatclub", "lance",
-     "heavy crossbow", "light crossbow", "longbow", "shortbow"}
+     "heavy crossbow", "light crossbow", "longbow", "shortbow", "musket"}
 )  # fmt: skip
 RANGED = frozenset(
-    {"shortbow", "longbow", "light crossbow", "heavy crossbow", "hand crossbow", "sling", "dart"}
-)
+    {"shortbow", "longbow", "light crossbow", "heavy crossbow", "hand crossbow", "sling", "dart",
+     "pistol", "musket"}
+)  # fmt: skip
 
 
 VERSATILE: dict[str, str] = {
     "longsword": "1d10", "battleaxe": "1d10", "warhammer": "1d10",
-    "quarterstaff": "1d8", "spear": "1d8", "trident": "1d10",
+    "quarterstaff": "1d8", "spear": "1d8", "trident": "1d10", "war pick": "1d10",
 }  # fmt: skip
 
 
@@ -111,7 +113,18 @@ def _has_shield(pack: list) -> bool:
     return any((parsed := parse_entry(str(entry))) and is_shield(parsed[0]) for entry in pack)
 
 
-LIGHT = frozenset({"dagger", "club", "handaxe", "light hammer", "sickle", "shortsword", "scimitar"})
+LIGHT = frozenset(
+    {
+        "dagger",
+        "club",
+        "handaxe",
+        "light hammer",
+        "sickle",
+        "shortsword",
+        "scimitar",
+        "hand crossbow",
+    }
+)
 
 
 def offhand_weapon(character: Character) -> tuple[str, str] | None:

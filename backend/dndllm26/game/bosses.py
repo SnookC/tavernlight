@@ -71,7 +71,7 @@ SPELL_SAVE_ABILITY: dict[str, str] = {
     **{key: spell.save for key, spell in SPELLS.items() if spell.save},
     **dict.fromkeys(
         ("breath_weapon", "cunning_trip", "throw_acid", "throw_alchemists_fire",
-         "throw_holy_water"),
+         "throw_holy_water", "throw_oil", "throw_net", "spill_ball_bearings"),
         "dexterity",
     ),
     **dict.fromkeys(("cunning_poison", "stunning_strike", "topple"), "constitution"),

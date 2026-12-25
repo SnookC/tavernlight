@@ -40,13 +40,14 @@ _ASKS = re.compile(
 
 
 def _named(action: str, near: int) -> int:
-    """The price the player names, in copper: with its coin, or a bare number of the right size."""
+    """The price the player names, in copper: with its coin, or a bare number of the right size. "42,000 is a
+    bit much, I give you 36,000" names the second."""
     from dndllm26.game.paying import _sums
 
     if sums := _sums(action):
-        return max(sums)
+        return max([one for one in sums if one != near] or sums)
     bare = [one * GOLD for one in _numbers_in(action) if near / 5 <= one * GOLD <= near * 5]
-    return max(bare, default=0)
+    return max([one for one in bare if one != near] or bare, default=0)
 
 
 def _dc(ratio: float) -> int:

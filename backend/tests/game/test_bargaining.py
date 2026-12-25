@@ -54,6 +54,7 @@ def test_asking_more_than_was_offered(engine, move: str, dc: int) -> None:
     ("I offer him 180 gold for the stall.", 15),
     ("“I'll give you 100 gold and not a copper more.”", 25),
     ("“How about 20 gold?”", 0),
+    ("“200 is a bit much. I give you 160 in gold today, and you stay on.”", 15),
     ("I pay the 200 gold.", 0),
     ("I give the beggar at the door 5 gold.", 0),
 ])  # fmt: skip

@@ -441,6 +441,12 @@ def pay_for(session: Session, campaign_id: int, title: str, told: str = "") -> s
     return _pay(session, campaign_id, job)
 
 
+_UP_FRONT = re.compile(
+    r"\b(?:in advance|up ?front|beforehand|an advance|before you (?:start|go|begin|leave)|pay(?:s|ing)? you now|"
+    r"(?:i|we) trust you|already|now rather than later)\b", re.I,
+)  # fmt: skip
+
+
 def after_advances(
     session: Session, campaign_id: int, gained: Sequence[str], told: str, *, done: bool
 ) -> list[str]:
@@ -463,6 +469,13 @@ def after_advances(
         if job["title"] in paid:
             kept.remove(same)
         elif not done and _here(job["who"], told):
+            if not _UP_FRONT.search(told.replace("’", "'")):
+                kept.remove(same)  # "Pocketing the gold, you step outside": not before it's earned
+                line = (
+                    f"{job['who']} pays when it's done: the {job['pay']:,} gp stay here until then."
+                )
+                session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+                return kept
             add_event(session, campaign_id, PAID, {"title": job["title"], "pay": job["pay"]})
             return kept
     # And a job that is over, paid a few moves ago: the same coins from the same hand.

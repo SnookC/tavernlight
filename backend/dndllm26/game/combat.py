@@ -78,7 +78,7 @@ from dndllm26.game.elixirs import (
     take_effect,
 )
 from dndllm26.game.enchantments import dice_only, enchanted_blow
-from dndllm26.game.flasks import BURN, FLASKS, HOLY, flask_in_pack, throw_dc
+from dndllm26.game.flasks import BURN, FLASKS, HOLY, NET_DC, OIL_BURNS, flask_in_pack, throw_dc
 from dndllm26.game.gifts import (
     GIFT_PREFIX,
     gift_action,
@@ -349,6 +349,8 @@ _ENCOUNTER_CONDITIONS = {
     "wolf_rage",
     "zealous",
     "envenomed",
+    "coated",
+    "oiled",
     "opened",
     "confused",
     "ablaze",
@@ -1238,10 +1240,12 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     resource_label = f"{poison_doses(character)} uses left today"
                 elif action_id in FLASKS:
                     resource_label = f"{flask_in_pack(character, action_id)[1]} in your pack"
-                    definition = {
-                        **definition,
-                        "blurb": f"{definition['blurb']} (Dexterity save, DC {throw_dc(character)})",
-                    }
+                    if action_id != "coat_with_poison":
+                        dc = throw_dc(character, action_id)
+                        definition = {
+                            **definition,
+                            "blurb": f"{definition['blurb']} (Dexterity save, DC {dc})",
+                        }
                 legal_actions.append(
                     {
                         "id": action_id,
@@ -1898,7 +1902,7 @@ def prepare_combat_action(
         flask, count = flask_in_pack(character, action_id)
         if not count:
             raise ValidationError("There are none of those left in your pack.")
-        from_item = {"item_dc": throw_dc(character)}
+        from_item = {"item_dc": throw_dc(character, action_id)}
         character.inventory_json = json.dumps(
             apply_inventory_changes(json.loads(character.inventory_json or "[]"), [], [flask])
         )
@@ -2456,6 +2460,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if definition.get("target") == "enemies"
             else [target or actor]
         )
+        if action_id == "spill_ball_bearings":
+            targets = [item for item in targets if item is not None and item.lane == "front"]
         if definition.get("condition") == "wild_shape":
             druid = session.get(Character, actor.character_id) if actor.character_id else None
             if druid is not None:
@@ -2471,8 +2477,14 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                     events,
                     ability=SPELL_SAVE_ABILITY.get(action_id),
                 )
+            if action_id == "throw_net":
+                for whom_not in [item for item in targets if item and enemy_key(item) in HUGE]:
+                    events.append(f"{whom_not.name} is far too big for the net.")
+                targets = [item for item in targets if item and enemy_key(item) not in HUGE]
             for recipient in targets:
                 _add_condition(recipient, str(definition["condition"]))
+                if action_id == "throw_net" and recipient is not None:
+                    hold(recipient, "restrained", lasts="tear", dc=NET_DC, label="the net")
                 if recipient is not None and recipient.side == "enemy" and definition.get("save"):
                     held = _resources_of(recipient)
                     held[f"{action_id}_dc"] = spell_dc
@@ -2484,7 +2496,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 session.add(recipient)
             whom = targets[0].name if targets and targets[0] is not None else actor.name
             line = STATE_LINES.get(action_id, "{label} takes effect.")
-            if line:
+            if line and (targets or action_id not in FLASKS):
                 events.append(line.format(who=actor.name, whom=whom, label=definition["label"]))
             if action_id == "patient_defense" and _character_level(session, actor) >= 10:
                 die = martial_arts_die(_character_level(session, actor))[1:]
@@ -2796,7 +2808,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         events.append(f"{actor.name} still has one more action (Action Surge).")
     elif encounter.status == "active" and _second_turn(encounter, actor, owner):
         session.add(actor)
-        events.append(f"{actor.name} is quicker than thought and goes again (Thief's Reflexes).")
+        events.append(f"{actor.name} is quicker than thought: one more turn (Thief's Reflexes).")
     elif encounter.status == "active":
         _run_automatic_turns(session, encounter, events)
     context["applied"] = True
@@ -3882,6 +3894,10 @@ STATE_LINES = {
     "innate_sorcery": "Magic wakes in {who}: spell attacks have advantage (Innate Sorcery).",
     "patient_defense": "{who} keeps moving, hard to pin down (Patient Defense).",
     "poison_blade": "{who} coats the blade with poison.",
+    "coat_with_poison": "{who} coats the blade with a vial of poison.",
+    "throw_oil": "Oil runs down {whom}: the next fire will burn it for 5 more.",
+    "throw_net": "The net comes down over {whom}.",
+    "spill_ball_bearings": "Steel balls roll under {whom}'s feet.",
     "rage": "{who} flies into a rage.",
     "steady_aim": "{who} takes careful aim: advantage on the next attack (Steady Aim).",
 }
@@ -3955,6 +3971,7 @@ BONUS_ACTIONS = frozenset(
         "quaff",
         "pole_strike",
         "poison_blade",
+        "coat_with_poison",
         "speedy_recovery",
         "flurry_of_blows",
         "offhand_attack",
@@ -6030,6 +6047,10 @@ def _typed(
         types = best_element(target, ELEMENTS)  # fists of fire, frost and stone
     elif len(types) == 1 and character is not None and not form_of(actor):
         types = _finest_edge(character, action_id, types, target)
+    if damage and "fire" in types and "oiled" in _conditions(target):
+        _remove_condition(target, "oiled")
+        damage += OIL_BURNS
+        events.append(f"The oil on {target.name} goes up in flames ({OIL_BURNS} more).")
     through, verdict = temper(enemy_key(target), damage, types)
     if verdict == "resists" and ignores_resistance(actor, action_id, types):
         return damage

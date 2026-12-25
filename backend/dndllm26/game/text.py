@@ -818,6 +818,9 @@ def _choice_words(choice: str) -> set[str]:
 
 def is_similar_choice(first: str, second: str) -> bool:
     """True when two suggestions are the same idea, even if worded differently."""
+    about = [re.findall(r"“([^”]+)”", one) for one in (first, second)]
+    if about[0] and about[1] and about[0] != about[1]:
+        return False  # "Ask who can help with “the ghost”" and "... with “the lost ring”"
     a, b = _choice_words(first), _choice_words(second)
     if not a or not b:
         return first.strip(" .").casefold() == second.strip(" .").casefold()
@@ -881,7 +884,7 @@ _PEOPLE_HERE = re.compile(
 )
 _SPEAKS = re.compile(
     r"\b(?!(?:He|She|They|It|You|The|One|Someone|Everyone|Nobody|This|That|Another|Then)\b)"
-    r"((?:[A-Z][a-z]{2,} ){0,2}[A-Z][a-z]{2,}) (?:says|asks|replies|whispers|mutters|calls|adds|murmurs|answers|growls|"
+    r"((?:[A-Z][a-z]{2,} ){0,2}(?:(?:al|el|ibn|bin|von|van|de|du|la|of)[ -])?[A-Z][a-z]{2,}) (?:says|asks|replies|whispers|mutters|calls|adds|murmurs|answers|growls|"
     r"snaps|smiles|grins|nods|shrugs|leans|waits|informs|tells|explains|assures|insists|suggests|admits|warns|"
     r"confirms|greets|laughs|sighs|pauses|offers|thanks|agrees|hesitates|gestures|points)\b"
 )

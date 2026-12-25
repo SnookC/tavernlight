@@ -433,7 +433,7 @@ def test_when_ideas_run_out_the_hero_s_errands_come_first() -> None:
     )  # fmt: skip
     ideas = _errands(world)
     assert ideas == [
-        "Go to a farm with a black fence for Piet Oster.",
+        "Go to a farm with a black fence.",
         "Buy a Shop.",
         "Talk the job over with Piet Oster.",
     ]
@@ -457,11 +457,17 @@ def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
     town = replace(
         camp, current_location="Grand Bazaar", work_on_offer=(pie,), trade_talk="Salt is dear."
     )
-    assert _errands(town) == [
-        "Go to the charcoal burners' camp for Marta Quill.",
-        "Ask Mirabel Finch about “A Tooth in the Pie”.",
-        "Ask what is cheap and what is dear today.",
+    evening = replace(town, clock="Day 3, evening", troubled=("The Fruit Stall",), trade_talk="")
+    assert _errands(evening)[2:] == [
+        "See what is wrong at The Fruit Stall.",
+        "Find a bed for the night.",
         "Talk the job over with Marta Quill.",
+    ]
+    assert _errands(town) == [
+        "Go to the charcoal burners' camp.",
+        "Ask Mirabel Finch about “A Tooth in the Pie”.",
+        "Talk the job over with Marta Quill.",
+        "Ask what is cheap and what is dear today.",
     ]
 
 
@@ -890,3 +896,23 @@ def test_i_dont_take_bribes_is_for_the_player_to_say() -> None:
     )
     heard = told.replace("you retort, standing firm", "you hear a clerk say behind her")
     assert "bribes" in leave_to_player(heard, move)
+
+
+def test_a_quest_s_aim_is_a_better_idea_than_its_name() -> None:
+    from dndllm26.game.text import is_similar_choice
+    from dndllm26.game.world import _next_step
+
+    aim = "Secure a contract with the distant merchant, and bring it to Elara."
+    assert _next_step("Spice Contract", aim) == "Secure a contract with the distant merchant."
+    assert _next_step("Spice Contract", "A contract.") == "Ask who can help with “Spice Contract”."
+    assert not is_similar_choice(
+        "Ask who can help with “Spice Contract”.", "Ask who can help with “The Banker”."
+    )
+
+
+def test_what_the_hero_reads_the_player_reads() -> None:
+    from dndllm26.game.prompts import _read_line
+
+    assert "quote its own words" in _read_line("I read the letter from the merchant out loud.")
+    assert "contract" in _read_line("I sit down and read the contract twice.")
+    assert _read_line("I give the letter to Elara.") == ""

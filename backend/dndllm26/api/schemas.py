@@ -279,10 +279,11 @@ class StakeRequest(BaseModel):
 
 
 class HoldingRequest(BaseModel):
-    """Buy a business, sell it, or see to trouble there: with money, or in person."""
+    """Buy a business, sell it, give it a new name, or see to trouble there: with money, or in person."""
 
     holding: str = Field(max_length=40)
-    what: Literal["buy", "sell", "mend", "visit"]
+    what: Literal["buy", "sell", "mend", "visit", "rename"]
+    name: str = Field(default="", max_length=60)
 
 
 class LetterRequest(BaseModel):

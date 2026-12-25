@@ -385,6 +385,8 @@ def build_campaign_context(
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
+            talk_worth=_talk_worth(session, campaign_id),
+            troubled=_troubled(session, campaign_id),
             rich_talk=_rich_talk(session, campaign_id),
             the_rich=_the_rich(session, campaign_id),
             for_sale=_for_sale(session, campaign_id),
@@ -907,6 +909,12 @@ def _for_sale(session: Session, campaign_id: int) -> str:
     return for_sale_here(session, campaign_id)
 
 
+_TO_TOWN = re.compile(
+    r"\b(?:to|into|in|for|at) (?:the )?(?:town|city|village|market|bazaar|square|(?:job|notice) ?board)\b",
+    re.I,
+)
+
+
 @contextmanager
 def as_if_in_town(
     session: Session, campaign_id: int, action: str, places: Sequence[str], *, near: bool = False
@@ -928,6 +936,11 @@ def as_if_in_town(
     going = [max(been, key=len)] if been and moves_on(action) else []
     if near:
         going += lately(session, campaign_id)
+    if not been and moves_on(action) and _TO_TOWN.search(action):
+        going += [
+            *lately(session, campaign_id),
+            *places,
+        ]  # "I walk back to town and look at the board"
     if state is None or not going:
         yield False
         return
@@ -1019,6 +1032,23 @@ def _trade_talk(session: Session, campaign_id: int) -> str:
     from dndllm26.game.trade_goods import talk_of_the_market
 
     return talk_of_the_market(session, campaign_id)
+
+
+def _talk_worth(session: Session, campaign_id: int) -> int:
+    from dndllm26.game.talk_money import left_today
+
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    return left_today(session, campaign_id, hero.level) if hero else 0
+
+
+def _troubled(session: Session, campaign_id: int) -> tuple[str, ...]:
+    from dndllm26.game.holdings import owned
+
+    return tuple(place.title for place, bad in owned(session, campaign_id) if bad)
 
 
 def _stalled(session: Session, campaign_id: int) -> int:

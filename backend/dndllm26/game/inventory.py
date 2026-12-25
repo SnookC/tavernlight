@@ -76,13 +76,40 @@ def _in_figures(name: str) -> str:
     return f"{total + running or 1} {name[words.end() :]}"
 
 
+_NOT_MANY = {"canvas", "lens", "atlas", "chaos", "bias", "alas", "bagpipes", "scissors", "thieves"}
+# "Five bales of canvas" from a story are five bolts of it at any market.
+_BY_THE_LOT = (
+    (re.compile(r"(?:bale|bolt|roll|bundle)s? of (?:\w+ )?(?P<good>canvas?|cotton|linen|silk)"), "bolt of {}"),
+    (re.compile(r"(?:barrel|sack|crate|cask)s? of (?:\w+ )?(?P<good>salt)"), "barrel of {}"),
+    (re.compile(r"(?:sack|bag|crate|bale)s? of (?:\w+ )?(?P<good>ginger|cinnamon|pepper)"), "bag of {}"),
+    (re.compile(r"(?:box|sack|bag|crate)(?:es|s)? of (?:\w+ )?(?P<good>cloves?)"), "box of {}"),
+    (re.compile(r"(?:bar|ingot)s? of (?:\w+ )?(?P<good>iron)"), "bar of {}"),
+    (re.compile(r"(?:case|crate)s? of (?:\w+ )?(?P<good>wine)"), "case of fine {}"),
+    (re.compile(r"(?:jar|crock)s? of (?:\w+ )?(?P<good>saffron)"), "jar of {}"),
+    (re.compile(r"(?P<good>silver|gold) (?:bar|ingot)s?|(?:bar|ingot)s? of (?P<other>silver|gold)"), "{} bar"),
+)  # fmt: skip
+
+
+def _by_the_lot(name: str) -> str:
+    for words, lot in _BY_THE_LOT:
+        if found := words.fullmatch(name):
+            good = found["good"] or found.groupdict().get("other") or ""
+            return lot.format({"canva": "canvas", "clove": "cloves"}.get(good, good))
+    return name
+
+
 def _singular(name: str) -> str:
     head, _, last = name.rpartition(" ")
     if last.endswith("ies") and len(last) > 4:
         last = last[:-3] + "y"
     elif re.search(r"(?:s|x|ch|sh)es$", last):
         last = last[:-2]
-    elif last.endswith("s") and not last.endswith(("ss", "'s", "s'")) and len(last) > 3:
+    elif (
+        last.endswith("s")
+        and not last.endswith(("ss", "us", "is", "'s", "s'"))
+        and last not in _NOT_MANY
+        and len(last) > 3
+    ):
         last = last[:-1]
     return f"{head} {last}" if head else last
 
@@ -129,6 +156,7 @@ def parse_entry(text: str) -> tuple[str, int] | None:
         return None
     if leading_count and amount and amount > 1:
         name = _singular(name)
+    name = _by_the_lot(name)
     return (name, amount or 1) if name else None
 
 

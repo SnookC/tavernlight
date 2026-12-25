@@ -35,6 +35,9 @@ def _at(session: Session, place: str, *story: str) -> int:
         ("Harl's Smithy", {"arms"}),
         ("Apothecary on Reed Lane", {"potions"}),
         ("The Stonehill Inn", {"inn"}),
+        ("The Spice Exchange", {"general"}),
+        ("The Cloth Hall", {"general"}),
+        ("Hob's livery stable", {"stables"}),
         ("Phandalin", None),
         ("Lantern Gate", None),
         ("Town hall", None),
@@ -168,3 +171,16 @@ def test_a_scene_later_the_place_is_what_its_name_says(engine) -> None:
         cid = _at(session, "Grand Bazaar", "I buy a rapier.", "You leave the bazaar, rapier in hand.",
                   "I'm still here, so I look for the reeve.", "Marta Quill waits by the fountain.")  # fmt: skip
         assert shop_here(session, cid).kinds == {"general"}
+
+
+def test_back_to_town_is_somewhere(engine) -> None:
+    from dndllm26.game.campaigns import as_if_in_town
+
+    with Session(engine) as session:
+        cid = _at(session, "Silver Mine")
+        been = ["The Second-Best Inn", "Silver Mine"]
+        move = "I walk back to town and look at the job board."
+        with as_if_in_town(session, cid, move, been) as there:
+            assert there
+        with as_if_in_town(session, cid, "I walk deeper into the mine.", been) as there:
+            assert not there

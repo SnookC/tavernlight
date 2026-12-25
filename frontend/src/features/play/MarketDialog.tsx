@@ -25,7 +25,7 @@ export type MarketView = {
   }[];
 };
 
-const SHELVES = ["All", "Magic", "Potions", "Supplies", "Weapons", "Armour", "Trade goods", "Services", "Spells cast for you"];
+const SHELVES = ["All", "Magic", "Potions", "Supplies", "Gear", "Packs", "Tools", "Weapons", "Armour", "Stables", "Trade goods", "Services", "Spells cast for you"];
 const AMOUNTS = [1, 2, 3, 5, 10, 20, 50];
 
 /** Buy what this shop has at Player's Handbook prices, sell gear back for half, and trade goods

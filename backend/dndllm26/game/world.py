@@ -302,17 +302,23 @@ def nothing_changed(current: WorldSnapshot) -> WorldUpdate:
 
 _A_DEED = re.compile(
     r"^(?:investigate|find|look|search|explore|track|follow|visit|return|deliver|bring|rescue|recover|get|learn|"
-    r"discover|uncover|talk|speak|confront|help|protect|stop|solve|break|clear|open|read|repay|collect|buy|sell) ",
+    r"discover|uncover|talk|speak|confront|help|protect|stop|solve|break|clear|open|read|repay|collect|buy|sell|"
+    r"secure|negotiate|broker|escort|win|persuade|convince|warn|gather|catch|see|go|attend|join|take|bring|make|"
+    r"defeat|drive|end|free|guard|hunt|kill|meet|ask|settle|prove|earn|show|steal|sneak|reach|cross|cure|build) ",
     re.I,
 )  # fmt: skip
 
 
-def _next_step(title: str) -> str:
-    """ "Investigate the boulder" is a next move as it stands, and so is seeing the magistrate."""
+def _next_step(title: str, aim: str = "") -> str:
+    """ "Investigate the boulder" is a next move as it stands, and so is seeing the magistrate. A "Spice
+    Contract" isn't one, but what it's for is: "Secure a contract with the merchant"."""
     if _A_DEED.match(title):
         return f"{title}."
     if meeting := re.match(r"(?i:meet(?:ing)?)(?: with)? (?P<who>.+)$", title):
         return f"Go and see {meeting['who']}."
+    aim = re.split(r"[.;]| and | so that | in order ", aim.strip())[0].strip(" ,")
+    if _A_DEED.match(aim) and 10 < len(aim) <= 90:
+        return f"{aim[0].upper()}{aim[1:]}."
     return f"Ask who can help with “{title}”."
 
 
@@ -330,19 +336,28 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
                 f"Look for {whom}." if _mark else f"Search {found['spot']} from end to end."
             )
         elif found:
-            moves.append(f"Go to {found['spot']} for {found['who']}.")
+            moves.append(f"Go to {found['spot']}.")
             last.append(f"Talk the job over with {found['who']}.")
     worked_for = " ".join(current.jobs)
+    aims = {
+        title: aim.strip()
+        for title, _colon, aim in (one.partition(":") for one in current.quest_aims)
+    }
     for quest in current.active_quests:
         title = quest.partition(":")[0].strip(" .")
         if title in current.quiet_quests:
             continue  # nobody has spoken of it in a long while
         if title and title not in worked_for and title != "Answer the opening call":
             who = _who_could_know(title, current)
-            moves.append(f"Ask {who} about “{title}”." if who else _next_step(title))
+            moves.append(
+                f"Ask {who} about “{title}”." if who else _next_step(title, aims.get(title, ""))
+            )
     moves += [f"Ask {who} about “{title}”." for who, title, _line in current.work_on_offer[:2]]
+    moves += [f"See what is wrong at {place}." for place in current.troubled[:1]]
+    if re.search(r"\b(?:evening|night)\b", current.clock) and current.work_on_offer:
+        last.insert(0, "Find a bed for the night.")
     if current.trade_talk:
-        moves.append("Ask what is cheap and what is dear today.")
+        last.append("Ask what is cheap and what is dear today.")
     return moves + last
 
 

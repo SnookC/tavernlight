@@ -127,10 +127,8 @@ def test_you_make_only_what_you_know_and_can_pay_for(engine) -> None:
         with pytest.raises(ValidationError, match="Nobody here knows"):
             make(session, cid, "longsword")
         assert {one["item"] for one in bench(session, cid)["can_make"]} == {
-            "club",
-            "quarterstaff",
-            "torch",
-        }
+            "barrel", "chest", "club", "greatclub", "ladder", "pole", "portable ram", "quarterstaff", "torch",
+        }  # fmt: skip
     with Session(engine) as session:
         cid, _hero_ = _hero(session, gold=3, trades=["smith"])
         with pytest.raises(ConflictError, match="purse holds less"):

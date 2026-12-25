@@ -33,6 +33,20 @@ it("asks before it sells", async () => {
   expect(onAct).toHaveBeenCalledWith("sell", "inn");
 });
 
+it("gives a place a new name", async () => {
+  const onAct = vi.fn().mockResolvedValue("A new sign goes up.");
+  render(<BusinessPanel holdings={some()} onAct={onAct} />);
+  await userEvent.click(screen.getByRole("button", { name: "Rename: The Second-Best Inn" }));
+  const box = screen.getByRole("textbox", { name: "New name for The Second-Best Inn" });
+  expect((screen.getByRole("button", { name: "Hang up the sign" }) as HTMLButtonElement).disabled).toBe(true);
+  await userEvent.clear(box);
+  await userEvent.type(box, "The Very Best Inn");
+  await userEvent.click(screen.getByRole("button", { name: "Hang up the sign" }));
+  expect(onAct).toHaveBeenCalledWith("rename", "inn", "The Very Best Inn");
+  expect(await screen.findByText("A new sign goes up.")).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
 it("offers two ways out of trouble, and says what went wrong", async () => {
   const onAct = vi.fn().mockRejectedValueOnce(new Error("Cora doesn't have 100 gp.")).mockResolvedValue("Job taken.");
   render(<BusinessPanel holdings={some({ weekly: 0, owned: [{ ...inn, trouble: "guests leave in the night" }], for_sale: [] })} onAct={onAct} />);

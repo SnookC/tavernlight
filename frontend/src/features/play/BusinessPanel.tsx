@@ -3,24 +3,25 @@ import { useState } from "react";
 import type { Holdings } from "../../types";
 import { PanelTitle } from "../../components/PanelTitle";
 
-export type BusinessAct = "buy" | "sell" | "mend" | "visit";
+export type BusinessAct = "buy" | "sell" | "mend" | "visit" | "rename";
 const gold = (amount: number) => `${amount.toLocaleString("en-US")} gp`;
 
 /** What the hero owns that earns by itself, and what else is for sale in town. */
 export function BusinessPanel({ holdings, disabled = false, onAct }: {
   holdings: Holdings;
   disabled?: boolean;
-  onAct: (what: BusinessAct, holding: string) => Promise<string>;
+  onAct: (what: BusinessAct, holding: string, name?: string) => Promise<string>;
 }) {
   const [busy, setBusy] = useState(false);
   const [selling, setSelling] = useState("");
+  const [naming, setNaming] = useState<{ key: string; name: string } | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
-  const act = async (what: BusinessAct, key: string) => {
+  const act = async (what: BusinessAct, key: string, name?: string) => {
     setBusy(true);
     setError("");
     setSelling("");
-    try { setNote(await onAct(what, key)); } catch (reason: unknown) { setNote(""); setError(String((reason as Error)?.message ?? reason)); }
+    try { setNote(await (name === undefined ? onAct(what, key) : onAct(what, key, name))); setNaming(null); } catch (reason: unknown) { setNote(""); setError(String((reason as Error)?.message ?? reason)); }
     setBusy(false);
   };
   const off = disabled || busy;
@@ -45,7 +46,14 @@ export function BusinessPanel({ holdings, disabled = false, onAct }: {
                 ? <><button type="button" className="link-button" disabled={off} aria-label={`Yes, sell for ${gold(one.sells_for)}: ${one.title}`} onClick={() => void act("sell", one.key)}>Yes, sell for {gold(one.sells_for)}</button>
                   <button type="button" className="link-button" onClick={() => setSelling("")}>Keep it</button></>
                 : <button type="button" className="link-button" disabled={off} aria-label={`Sell: ${one.title}`} onClick={() => setSelling(one.key)}>Sell</button>}
+              {naming?.key !== one.key && <button type="button" className="link-button" disabled={off} aria-label={`Rename: ${one.title}`}
+                onClick={() => setNaming({ key: one.key, name: one.title })}>Rename</button>}
             </span>
+            {naming?.key === one.key && <form className="job-actions" onSubmit={(event) => { event.preventDefault(); void act("rename", one.key, naming.name.trim()); }}>
+              <input aria-label={`New name for ${one.title}`} value={naming.name} maxLength={48} autoFocus onChange={(event) => setNaming({ key: one.key, name: event.target.value })} />
+              <button type="submit" className="secondary" disabled={off || naming.name.trim().length < 3 || naming.name.trim() === one.title}>Hang up the sign</button>
+              <button type="button" className="link-button" onClick={() => setNaming(null)}>Leave it</button>
+            </form>}
           </li>)}
         </ul>
       </>}

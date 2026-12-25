@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from dndllm26.core.errors import ConflictError, NotFoundError
+from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Campaign, Character, GameEvent, Quest, Turn, WorldState
 from dndllm26.game.dice import RandomSource, roll_formula
 
@@ -21,6 +21,7 @@ BOUGHT, SOLD, TROUBLE, MENDED = (
     "holding_bought", "holding_sold", "holding_trouble", "holding_mended",
 )  # fmt: skip
 GOOD_DAY = "holding_good_day"
+RENAMED = "holding_renamed"
 WEEKLY = 20  # a week is worth one part in this many of the price
 MEND = 10  # and sending money after trouble costs one part in this many
 # How the week went: up to this on the d20, this many hundredths of the usual takings.
@@ -162,6 +163,10 @@ _A_PLACE = re.compile(
 )  # fmt: skip
 # "The Grand Theater", with its capitals on.
 _A_TITLE = re.compile(rf"\b[Tt]he (?P<name>(?:[A-Z][\w'’-]+ )*(?=[A-Z])(?i:{_PLACE}))\b")
+# "the silk trade rights": nobody writes that with capitals, but nobody means anything else by it.
+_A_RIGHT = re.compile(
+    r"\b(?:trade|trading|toll|fishing|mining|landing|import|water) rights\b", re.I
+)
 _BUYING = re.compile(
     r"\b(?:buy|purchase|pay|take over|deal|agree|hand|count|give|lease|you can (?:take|have))\b",
     re.I,
@@ -203,6 +208,11 @@ def _from(event: dict[str, Any]) -> Holding | None:
         return replace(one, price=int(event["price"])) if event.get("price") else one
     if "title" not in event:
         return None
+    if re.fullmatch(r"The (?:Is|Are|Be|Was|That's|It's) Mine", event["title"]):
+        event = {
+            **event,
+            "title": "The Lucky Mine",
+        }  # version 1.2 heard a mine in "the deal is mine"
     trouble, twist = _TROUBLES[len(event["title"]) % len(_TROUBLES)]
     return Holding(event["key"], event["title"], int(event["price"]), event["who"],
                    "who minds the place", "", trouble, twist, event["title"], False)  # fmt: skip
@@ -355,7 +365,7 @@ def found_again(session: Session, campaign_id: int) -> str:
             col(GameEvent.event_type).in_(("player_action", "inventory_changed")),
         )
         .order_by(col(GameEvent.id).desc())
-        .limit(24)
+        .limit(80)
     ).all()
     from dndllm26.game.coins import _coin
     from dndllm26.game.inventory import COIN_VALUES
@@ -397,7 +407,8 @@ def found_again(session: Session, campaign_id: int) -> str:
         if line := _from_the_list(session, campaign_id, action, told, paid):
             return line
         # Or a place that no list has: "the lease of the Mint".
-        if _A_TITLE.search(action) and _BUYING.search(action) and _YOURS.search(told):
+        titled = _A_TITLE.search(action) or _A_RIGHT.search(action)
+        if titled and _BUYING.search(action) and _YOURS.search(told):
             title = _name_of(action, told)
             ever = [place.title for one in bought if (place := _from(one))]
             if not any(_same_title(title, one) for one in ever):
@@ -445,8 +456,13 @@ def _hero(session: Session, campaign_id: int) -> Character | None:
 def owned(session: Session, campaign_id: int) -> list[tuple[Holding, bool]]:
     """What the hero owns, the biggest first, and whether there is trouble there."""
     mine: dict[str, tuple[Holding, bool]] = {}
-    for event in _events(session, campaign_id, BOUGHT, SOLD, TROUBLE, MENDED):
+    for event in _events(session, campaign_id, BOUGHT, SOLD, TROUBLE, MENDED, RENAMED):
         key = event["key"]
+        if event["kind"] == RENAMED:
+            if key in mine:
+                place, bad = mine[key]
+                mine[key] = (replace(place, title=event["title"]), bad)
+            continue
         if event["kind"] == SOLD:
             mine.pop(key, None)
         elif event["kind"] == BOUGHT and (place := _from(event)):
@@ -586,6 +602,34 @@ def _mine(session: Session, campaign_id: int, key: str) -> tuple[Holding, bool]:
     if found is None:
         raise NotFoundError("You don't own that.")
     return found
+
+
+def rename(session: Session, campaign_id: int, key: str, name: str) -> str:
+    """A new sign over the door. It's the same place, and earns the same."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.jobs import open_jobs
+
+    hero = _ready(session, campaign_id, there=True)
+    holding, _bad = _mine(session, campaign_id, key)
+    title = " ".join(re.sub(r"[^\w '’&!-]", " ", name).split())[:48].strip()
+    if len(title) < 3 or not title[0].isalnum():
+        raise ValidationError("Give it a name of at least three letters.")
+    title = title[0].upper() + title[1:]
+    if title == holding.title:
+        return ""
+    if any(
+        one.key != key and _same_title(one.title, title)
+        for one, _bad in owned(session, campaign_id)
+    ):
+        raise ConflictError(f"{hero.name} already owns a place called {title}.")
+    if any(holding.title in str(job["title"]) for job in open_jobs(session, campaign_id)):
+        raise ConflictError(
+            "See to the trouble there first, or nobody will know which place is meant."
+        )
+    add_event(session, campaign_id, RENAMED, {"key": key, "title": title})
+    line = _say(session, campaign_id, f"A new sign goes up: {holding.title} is now called {title}.")
+    session.commit()
+    return line
 
 
 def sell(session: Session, campaign_id: int, key: str) -> str:

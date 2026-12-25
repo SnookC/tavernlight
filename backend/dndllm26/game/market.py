@@ -23,6 +23,7 @@ from dndllm26.game.inventory import (
     parse_entry,
 )
 from dndllm26.game import trade_goods
+from dndllm26.game.goods import CONTENTS, GOODS, USES, unpacked
 from dndllm26.game.trade_goods import trades_in_bulk
 from dndllm26.game.traders import Shop, buys, sells, shop_here
 
@@ -86,6 +87,7 @@ STOCK: tuple[tuple[str, int, str, int], ...] = (
     ("splint armor", 20000, "Armour", 1),
     ("plate armor", 150000, "Armour", 1),
     ("a room at the inn", 50, "Services", 1),
+    *GOODS,
 )
 # Bought for the party and used, not carried: a room makes tonight's long rest a safe one.
 SERVICES = frozenset({"a room at the inn"})
@@ -116,6 +118,19 @@ _ALIASES = {
     "splint": "splint armor",
     "plate": "plate armor",
     "wooden shield": "shield",
+    "bullseye lantern": "bullseye lantern",
+    "herbalism kits": "herbalism kit",
+    "traveller's clothes": "traveler's clothes",
+    "poison": "basic poison",
+    "vial of basic poison": "basic poison",
+    "vial of poison": "basic poison",
+    "bag of caltrops": "caltrops",
+    "bag of ball bearings": "ball bearings",
+    "map": "map of the region",
+    "spikes": "iron spikes",
+    "battering ram": "portable ram",
+    "jeweller's tools": "jeweler's tools",
+    "horse": "riding horse",
 }
 MAX_QUANTITY = 50
 
@@ -297,7 +312,10 @@ def _refresh_armour(session: Session, campaign_id: int, name: str) -> None:
         sync_armor_class(session, campaign_id, commit=False)
 
 
-def buy(session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1) -> str:
+def buy(
+    session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1,
+    *, commit: bool = True,
+) -> str:  # fmt: skip
     """Pay for goods from the market. Returns the line written into the story."""
     from dndllm26.game.hired_spells import hire, hired_named
 
@@ -346,7 +364,9 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
     count = bundle * quantity
     pack = json.loads(character.inventory_json or "[]")
     character.inventory_json = json.dumps(
-        apply_inventory_changes(pack, [_label(name, count)], [f"{cost} cp"])
+        apply_inventory_changes(
+            pack, unpacked(name) * quantity or [_label(name, count)], [f"{cost} cp"]
+        )
     )
     session.add(character)
     line = (
@@ -357,7 +377,8 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
         trade_goods.traded(session, campaign_id, name, "bought", quantity, price)
     _note(session, campaign_id, line)
     _refresh_armour(session, campaign_id, name)
-    session.commit()
+    if commit:
+        session.commit()
     return line
 
 
@@ -435,7 +456,7 @@ def sell(
             raise ConflictError(
                 f"{shop.name} doesn't deal in that. Find a market or a general trader."
             )
-        return _sell_goods(session, campaign_id, character, good, quantity)
+        return sell_goods(session, campaign_id, character, good, quantity)
     entry = stocked(item) or _magic_entry(item)
     if entry is None:
         raise ValidationError(
@@ -471,9 +492,10 @@ def sell(
     return line
 
 
-def _sell_goods(
-    session: Session, campaign_id: int, character: Character, good: str, quantity: int
-) -> str:
+def sell_goods(
+    session: Session, campaign_id: int, character: Character, good: str, quantity: int,
+    *, commit: bool = True,
+) -> str:  # fmt: skip
     """Trade goods go for what they're worth here."""
     lot = trade_goods.prices(session, campaign_id)[good]
     pack = json.loads(character.inventory_json or "[]")
@@ -504,7 +526,8 @@ def _sell_goods(
     from dndllm26.game.deeds import award_deeds
 
     award_deeds(session, campaign_id)
-    session.commit()
+    if commit:
+        session.commit()
     return line
 
 
@@ -630,6 +653,12 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
         + (on_the_shelf() if shop and buys(shop) else []),
         "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)}
         | {one.name: one.what for one in HIRED}
+        | {name: what for name, what in USES.items() if any(name == entry[0] for entry in goods)}
+        | {
+            name: f"Holds: {', '.join(CONTENTS[name])}."
+            for name, *_rest in goods
+            if name in CONTENTS
+        }
         | {
             lot.name: f"{lot.word + ', ' if lot.word else ''}they have {lot.stock}"
             for lot in lots.values()

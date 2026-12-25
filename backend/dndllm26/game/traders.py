@@ -25,8 +25,11 @@ PLACES: dict[str, str] = {
              r"enchanter(?:'s)?|curios",
     "inn": r"inn|tavern|taproom|alehouse|hostel|lodging house|coaching house|common room",
     "general": r"shops?|boutiques?|(?:general )?store|storefront|market(?:place)?|bazaar|trading (?:post|house)|"
+               r"(?:spice|silk|cloth|wool|grain|salt|corn|trade|goods|merchants?['’]?|city|grand|royal) exchange|"
+               r"trading hall|(?:cloth|merchants?['’]?) hall|"
                r"emporium|mercantile|provisions|provisioner(?:'s)?|outfitter(?:'s)?|coster|"
                r"(?:market |merchant's |trader's )?stalls?|chandler(?:y|'s)?|peddler's (?:cart|wagon)",
+    "stables": r"stables?|livery|horse (?:market|fair)|horse (?:trader|dealer)'s",
 }  # fmt: skip
 PEOPLE: dict[str, str] = {
     "arms": r"(?:black|weapon|blade|sword)?smith|armou?rer|fletcher|bowyer",
@@ -36,10 +39,11 @@ PEOPLE: dict[str, str] = {
            r"behind the bar",
     "general": r"(?:shop ?keeper|store ?keeper|shopkeep|merchant|trader|peddler|pedlar|vendor|"
                r"hawker|stallholder|quartermaster|provisioner)s?",
+    "stables": r"stable ?(?:master|keeper|hand|boy|girl)|ostler|hostler|horse (?:trader|dealer)",
 }  # fmt: skip
 NAMES = {
     "arms": "The smithy", "potions": "The apothecary", "magic": "A dealer in magic",
-    "inn": "The inn", "general": "A trader",
+    "inn": "The inn", "stables": "The stables", "general": "A trader",
 }  # fmt: skip
 _ANY_PLACE = "|".join(PLACES.values())
 _ANYONE = "|".join(PEOPLE.values())
@@ -116,7 +120,7 @@ def _of_place(place: str) -> frozenset[str]:
 
 
 _WHOLESALE = re.compile(
-    r"\b(?:market(?:place)?|bazaar|fair|trading (?:post|house|company)|general store|emporium|"
+    r"\b(?:market(?:place)?|bazaar|fair|trading (?:post|house|company|hall)|general store|emporium|exchange|cloth hall|"
     r"stalls?|booth|provisions|coster|warehouse|docks?|harbou?r|wharf|port|caravan\w*|traders?|merchants?)\b", re.I,
 )  # fmt: skip
 
@@ -242,11 +246,15 @@ def shop_here(session: Session, campaign_id: int) -> Shop | None:
 
 # --- What each kind of shop has -------------------------------------------------------------------
 
-_ARMS = {"arrows", "crossbow bolts", "crowbar"}
-_REMEDIES = {
-    "healer's kit", "poisoner's kit", "vial of acid", "alchemist's fire", "holy water",
+_ARMS = {
+    "arrows", "crossbow bolts", "firearm bullets", "sling bullets", "quiver", "crowbar", "chain", "iron spikes",
+    "caltrops", "ball bearings", "grappling hook", "lock", "manacles", "smith's tools",
 }  # fmt: skip
-_AT_AN_INN = {"rations", "torch", "waterskin"}
+_REMEDIES = {
+    "healer's kit", "poisoner's kit", "vial of acid", "alchemist's fire", "holy water", "basic poison",
+    "herbalism kit", "alchemist's supplies", "vial", "perfume",
+}  # fmt: skip
+_AT_AN_INN = {"rations", "torch", "waterskin", "candle"}
 
 
 def sells(shop: Shop, item: str, shelf: str) -> bool:
@@ -257,6 +265,7 @@ def sells(shop: Shop, item: str, shelf: str) -> bool:
         return True
     return (
         ("arms" in shop.kinds and (shelf in {"Weapons", "Armour"} or item in _ARMS))
+        or ("stables" in shop.kinds and shelf == "Stables")
         or ("potions" in shop.kinds and (shelf == "Potions" or item in _REMEDIES))
         or ("magic" in shop.kinds and (shelf in {"Magic", "Potions"} or item == "diamond"))
         or ("inn" in shop.kinds and item in _AT_AN_INN)
@@ -264,5 +273,5 @@ def sells(shop: Shop, item: str, shelf: str) -> bool:
 
 
 def buys(shop: Shop) -> bool:
-    """An inn has no use for a hero's old armour; anyone else pays half."""
-    return bool(shop.kinds - {"inn"})
+    """An inn or a stable has no use for a hero's old armour; anyone else pays half."""
+    return bool(shop.kinds - {"inn", "stables"})

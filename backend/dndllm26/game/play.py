@@ -462,6 +462,20 @@ def prepare_action(
 
         if sold := accept_in_words(session, campaign_id, action):
             context = replace(context, world=replace(context.world, just_sold=sold))
+        else:
+            from dndllm26.game.buy_words import trade_in_words
+
+            traded = trade_in_words(
+                session, campaign_id, action, player_turn, context.world.places_visited
+            )
+            if traded.lines or traded.note:
+                context = replace(
+                    context,
+                    world=replace(
+                        context.world, just_sold=traded.lines,
+                        just_played=f"{context.world.just_played} {traded.note}".strip(),
+                    ),
+                )  # fmt: skip
         request.player_turn_id = player_turn.id
         request.updated_at = now_utc()
         session.add(request)
@@ -617,7 +631,14 @@ def create_pending_roll(
         helper, hindrance = helper or likes or None, hindrance or dislikes or None
     boosts: dict[str, str] = {}
     if protagonist and not saving:
+        from dndllm26.game.goods import gear_bonus
         from dndllm26.game.story_magic import help_on_check
+
+        lift, thing = gear_bonus(protagonist, skill_name, request.action_text)
+        if lift:
+            modifier += lift
+            formula = f"1d20{modifier:+d}" if modifier else "1d20"
+            lacking = f"{thing} is worth {lift:+d}."
 
         magic = help_on_check(
             session, request.campaign_id, protagonist, ability_name, skill_name,
@@ -882,7 +903,17 @@ def _apply_inventory(
         given_up = without_promises(world_update.items_lost, dm_text)
         pack = [str(one) for one in json.loads(hero.inventory_json)]
         offered = bool(find_offers(dm_text, world_update.said, pack, hero.level))
-        haggling = still_haggling(gained, dm_text, on_the_table=offered)
+        from dndllm26.game.buy_words import at_the_shelf_price, only_asks_price
+
+        asks_only = (
+            only_asks_price(world_update.said)
+            and any(_coin(one) for one in gained)
+            and any(_coin(one) is None for one in given_up)
+        )
+        haggling = asks_only or still_haggling(gained, dm_text, on_the_table=offered)
+        if asks_only and not still_haggling(gained, dm_text, on_the_table=offered):
+            line = f"{hero.name} has only asked: nothing is sold yet, and the goods are still in the pack."
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
         if haggling:
             given_up = [item for item in given_up if _coin(item) is not None]
             gained = [item for item in gained if _coin(item) is None]  # it isn't paid yet
@@ -903,6 +934,15 @@ def _apply_inventory(
             said=world_update.said,
             recount=not _just_counted(session, campaign_id),
         )
+        if not lost and not world_update.quest_completed:
+            from dndllm26.game.talk_money import worth_of_talk
+
+            gained, note = worth_of_talk(
+                session, campaign_id, gained, dm_text, world_update.said, hero.level
+            )
+            if note:
+                counted = ""
+                session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
         if not money_left(world_update.said, dm_text):
             given_up = [item for item in given_up if _coin(item) is None]
         lost, paid = settle_payments(
@@ -922,6 +962,9 @@ def _apply_inventory(
                 "no coin has changed hands, and the deal isn't done."
             )
             session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+        gained, lost, note = at_the_shelf_price(session, campaign_id, hero, gained, list(lost))
+        if note:
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
         if hired := hired_in_words(world_update.said, dm_text, lost, purse_copper(hero)):
             lost, paid = [*lost, hired], hired
         gained = without_takings(
@@ -1253,11 +1296,18 @@ def _track_quests(
     title = world_update.quest_started.strip()
     if re.match(
         r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest|sleep|sell|buy|"
-        r"purchase|trade|invest|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan)\b",
+        r"purchase|trade|invest|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan|"
+        r"discuss|talk (?:about|over)|consult|advise|give advice)\b",
         title,
         re.I,
     ):
         title = ""  # that's life, and has no end to reach
+    from dndllm26.game.no_thanks import lets_it_lie, turns_down
+
+    if turns_down(world_update.said):
+        title = ""  # they have just said that they want no part of it
+        if left := lets_it_lie(session, campaign_id, active):
+            active = [quest for quest in active if quest.title != left]
     if title and (twin := next((one for one in active if _same_subject(one.title, title)), None)):
         if world_update.quest_objective:  # "Banish the ghost", after "Investigate the ghost"
             twin.objective = world_update.quest_objective[:500]

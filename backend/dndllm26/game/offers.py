@@ -481,6 +481,10 @@ def without_settled(
         return gained, lost
     last.payload_json = json.dumps({**paid, "told": True})
     session.add(last)
+    if paid.get("traded"):
+        from dndllm26.game.buy_words import without_traded
+
+        return without_traded(paid, gained, lost)
     sold = [(name, 1) for name in paid["goods"]]
     if spent := paid.get("spent"):  # money the game has taken already: for a share, a business
 

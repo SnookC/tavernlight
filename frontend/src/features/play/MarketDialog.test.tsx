@@ -73,6 +73,14 @@ test("a smithy offers only the shelves it has", async () => {
   expect([...(screen.getByLabelText("Shelf") as HTMLSelectElement).options].map((option) => option.value)).toEqual(["All", "Supplies", "Weapons"]);
 });
 
+test("every shelf the game has can be picked", async () => {
+  const shelves = ["Supplies", "Gear", "Packs", "Tools", "Weapons", "Armour", "Stables"];
+  const everything: MarketView = { ...view(), stock: shelves.map((shelf) => ({ item: `a ${shelf}`, price: "1 gp", price_cp: 100, shelf, bundle: 1 })) };
+  render(<MarketDialog load={vi.fn().mockResolvedValue(everything)} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByLabelText("Shelf");
+  expect([...(screen.getByLabelText("Shelf") as HTMLSelectElement).options].map((option) => option.value)).toEqual(["All", ...shelves]);
+});
+
 test("a shut market says why and sells nothing", async () => {
   render(<MarketDialog load={vi.fn().mockResolvedValue(view(1400, false))} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
   expect(await screen.findByText(/shut for the night/)).toBeInTheDocument();

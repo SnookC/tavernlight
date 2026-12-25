@@ -257,7 +257,7 @@ def test_paid_in_advance_is_paid(engine) -> None:
         offer = jobs_view(session, cid)["offers"][0]
         take_job(session, cid, offer["key"])
         pay = f"{offer['pay']} gp"
-        told = f"{offer['who']} hands you the letter and pays you {offer['pay']} gold pieces."
+        told = f"{offer['who']} hands you the letter and pays you {offer['pay']} gold pieces in advance."
         assert after_advances(session, cid, ["3 gp"], told, done=False) == ["3 gp"]
         assert after_advances(session, cid, ["note", pay], told, done=False) == ["note", pay]
         # At the end somebody hands over the same sum again.
@@ -275,6 +275,21 @@ def test_paid_in_advance_is_paid(engine) -> None:
         for _ in range(9):
             add_event(session, cid, "player_action", {})
         assert after_advances(session, cid, [pay], told, done=False) == [pay]
+
+
+def test_nobody_pays_the_whole_job_before_it_is_done(engine) -> None:
+    """ "Pocketing the gold, you step outside", and not one floorboard has been looked under."""
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        take_job(session, cid, offer["key"])
+        pay = f"{offer['pay']} gp"
+        told = f"{offer['who']} looks at you. Pocketing the {offer['pay']} gold, you step outside."
+        assert after_advances(session, cid, ["lamp", pay], told, done=False) == ["lamp"]
+        lines = [one.content for one in session.exec(select(Turn).where(Turn.speaker == "System"))]
+        assert any("pays when it's done" in line for line in lines)
+        # Nothing was paid, so the pay is still to come.
+        assert after_advances(session, cid, [pay], "A purse.", done=True) == [pay]
 
 
 def test_the_one_you_went_to_see_is_the_one_who_answers(engine) -> None:

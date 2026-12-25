@@ -3,6 +3,27 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.31.0",
+    title: "Everything in the shop",
+    items: [
+      "132 more goods from the 2024 equipment chapter: every simple and martial weapon (pistols and muskets too), packs that unpack themselves, all the tools, clothes, books, cages, spyglasses, and horses, carts and ships at the stables.",
+      "Gear is good for something. Use a costume, a magnifying glass, perfume or a climber's kit in a move and you roll with advantage; the right book or a map adds 5, and a portable ram 4.",
+      "New things to do in a fight: throw a net, throw oil (the next fire burns for 5 more), spill ball bearings under the front line, or poison your blade as a bonus action.",
+      "Every trade makes what the 2024 rules list for its tools, from nets and tents to pistols and spyglasses.",
+      "\"I buy four jars of saffron\" now costs what the market asks. Before, the storyteller could let them go for 5 gp apiece and buy them back for 75. The same goes for selling goods by the bale.",
+      "Asking \"what would you give me for these?\" sells nothing until you say yes.",
+      "Nobody pays 5,000 gp any more for the news that a goat knocked over a fruit stall. What a secret is worth depends on your level, and there's only so much of it in a day.",
+      "Whoever hires you keeps the pay until the job is done, unless they say it's in advance.",
+      "No means no. Turn somebody down or say goodbye, and you aren't marched off to the watch house all the same; the quest that came with them is gone too.",
+      "Read a letter, a contract or a notice and you get to read its words, not just that it was read.",
+      "Rename any business you own: Journal, Businesses, Rename.",
+      "Better ideas for the next move when the storyteller has none: go to the place of your new job, see to trouble at your own shop, find a bed in the evening.",
+      "\"I walk back to town and look at the job board\" finds the real board, and a spice exchange or a cloth hall counts as a market.",
+      "Haggling is noticed when you repeat their price first: \"42,000 is a bit much, I give you 36,000\".",
+      "You no longer go hungry in your own house because its name has the word mine in it."
+    ]
+  },
+  {
     version: "1.30.0",
     title: "The menagerie",
     items: [

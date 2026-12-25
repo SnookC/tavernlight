@@ -272,6 +272,12 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
     from dndllm26.game.combat import _add_condition, ignores_resistance, undead_fortitude
 
     types = types_of(c, foe)
+    if amount and "fire" in types and "oiled" in conditions_of(foe):
+        from dndllm26.game.flasks import OIL_BURNS
+
+        drop_state(foe, "oiled")
+        amount += OIL_BURNS
+        c.events.append(f"The oil on {foe.name} goes up in flames ({OIL_BURNS} more).")
     through, verdict = temper(key_of(foe), amount, types)
     if verdict == "resists" and ignores_resistance(c.caster, c.key, types):
         through, verdict = amount, ""

@@ -213,9 +213,15 @@ def in_the_wild(session: Session, campaign_id: int) -> bool:
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     place = (state.current_location if state else "").casefold()
-    return not sheltered(session, campaign_id) and any(
+    if sheltered(session, campaign_id) or not any(
         re.search(rf"\b{word}\b", place) for word in WILD_PLACES
-    )
+    ):
+        return False
+    from dndllm26.game.holdings import owned
+    from dndllm26.game.places import same_place
+
+    # In a mine or on a bridge of one's own there is always somebody with a pot on the fire.
+    return not any(same_place(one.title, place) for one, _bad in owned(session, campaign_id))
 
 
 def _rations_in(character: Character) -> list[tuple[str, int]]:

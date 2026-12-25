@@ -110,16 +110,22 @@ _SCRAMBLING = re.compile(
 def feat_edge(character: Character, skill: str | None, action: str) -> str | None:
     """The feat that gives advantage on this check, for what the hero is doing."""
     from dndllm26.game.feats import has_feat
+    from dndllm26.game.goods import gear_edge
 
     wanted = (skill or "").casefold()
-    if wanted in {"deception", "performance"} and has_feat(character, "actor"):
-        return "Actor" if _PRETENDING.search(action) else None
+    if (
+        wanted in {"deception", "performance"}
+        and has_feat(character, "actor")
+        and _PRETENDING.search(action)
+    ):
+        return "Actor"
     if wanted == "athletics" and has_feat(character, "athlete") and _SCRAMBLING.search(action):
         return "Athlete"
     return (
         _path_edge(character, wanted, action)
         or _many_hands(character, wanted, action)
         or tool_edge(character, skill, action)
+        or gear_edge(character, wanted, action)
     )
 
 

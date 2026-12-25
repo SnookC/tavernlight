@@ -35,6 +35,8 @@ export const WEAPONS: readonly string[] = [
   "greataxe",
   "greatsword",
   "maul",
+  "pistol",
+  "musket",
   "psychic blade"
 ];
 

@@ -141,6 +141,8 @@ const EFFECTS: Record<string, string> = {
   slowed: "Hobbled: if its side breaks and runs, it can't get away.",
   opened: "Reeling from a crushing blow: attacks against it have advantage until its next turn ends.",
   envenomed: "Poison on the blade: the next hit deals 2d8 more, and the foe must save or be poisoned.",
+  coated: "Poison on the blade: the next hit that cuts or stabs does 1d4 more.",
+  oiled: "Soaked in oil: the next fire that touches it burns for 5 more.",
   grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 
