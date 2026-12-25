@@ -1173,11 +1173,11 @@ def _track_quests(
             session.add(twin)
         title = ""
     from dndllm26.game.jobs import open_jobs
-    from dndllm26.game.places import place_key
+    from dndllm26.game.places import same_place
 
     working = open_jobs(session, campaign_id)
     jobs = {str(job["title"]) for job in working}
-    if any(place_key(job["spot"]) == place_key(world_update.location) for job in working):
+    if any(same_place(job["spot"], world_update.location) for job in working):
         title = (
             ""  # "Confront Ral", heard from the kitchen boy in the guild kitchen: that's the job
         )

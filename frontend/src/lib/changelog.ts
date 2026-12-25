@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.7",
+    title: "Say it plainly",
+    items: [
+      "Bringing somebody hard news is Persuasion. It's Intimidation when you threaten them.",
+      "The GM stops where you would press somebody for more, and no longer asks it for you.",
+      "Scenes end on what happened, without \"you feel a sense of accomplishment\" after it.",
+      "\"Cistern under market\" and \"the cistern under the market\" are one place, so the job there knows you've arrived.",
+      "\"Try the door\" is only suggested for a door worth trying."
+    ]
+  },
+  {
     version: "1.26.6",
     title: "Straight to business",
     items: [

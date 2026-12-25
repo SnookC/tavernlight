@@ -214,6 +214,23 @@ def test_the_way_you_say_it_is_the_check(move: str, skill: str | None) -> None:
 
 
 @pytest.mark.parametrize(
+    ("move", "skill"),
+    [
+        ("I wake Jorun up and tell him everything: the pipe, the cloak, the door.", "Persuasion"),
+        ("I tell her that her brother is dead.", "Persuasion"),
+        ("I know what you did. Pay him, otherwise the whole guild hears it.", None),
+        ("I put my dagger on the table and look at him.", None),
+    ],
+)
+def test_hard_news_is_no_threat(move: str, skill: str | None) -> None:
+    from dndllm26.game.rules import what_was_tried
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    check = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Intimidation")
+    assert what_was_tried(check, move).get("skill") == skill
+
+
+@pytest.mark.parametrize(
     ("key", "words"),
     [
         (

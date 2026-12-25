@@ -219,3 +219,12 @@ def test_the_gm_is_told_to_suggest_talking_only_to_people_present() -> None:
 
     _system, user = build_world_update_messages(ESCAPE, None, action="Hide.")
     assert "only with someone actually present" in user
+
+
+def test_a_door_somebody_sees_you_to_is_no_idea() -> None:
+    from dndllm26.game.text import scene_ideas
+
+    assert scene_ideas("Dagny Holt's grateful smile follows you to the door.") == []
+    assert scene_ideas("At the end stands a heavy iron door.") == ["Try the door."]
+    assert scene_ideas("The gate is locked, and rusty.") == ["Try the gate."]
+    assert scene_ideas("There is a trapdoor under the rug.") == ["Try the trapdoor."]

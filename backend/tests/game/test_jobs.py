@@ -528,3 +528,13 @@ def test_two_claims_long_ago_prove_nothing(engine) -> None:
             add_event(session, cid, "player_action", {})
         session.commit()
         assert claimed_twice(session, cid) == ()
+
+
+def test_one_place_under_two_names() -> None:
+    from dndllm26.game.places import same_place
+
+    assert same_place("Cistern under market", "the cistern under the market")
+    assert same_place("Charcoal Burners Camp", "the charcoal burners' camp")
+    assert same_place("The old tiltyard", "Tiltyard")
+    assert not same_place("Market", "the cistern under the market")
+    assert not same_place("Harbor", "Dead Garden") and not same_place("", "the inn")

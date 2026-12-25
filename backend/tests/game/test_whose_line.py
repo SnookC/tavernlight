@@ -284,3 +284,34 @@ def test_the_players_own_question_is_answered_before_the_scene_stops() -> None:
     assert runs_on(JORAN, "I step out from behind the sacks and show him the vial.")
     more = JORAN + ANSWER + '\n\n"And where does he live?" you ask, stepping closer.\n\n'
     assert runs_on(more, move)
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [
+        "With the source identified, you feel a sense of accomplishment and a clearer path to resolving the "
+        "well's issue.",
+        "With this information in hand, you feel a step closer to resolving the issue with the well.",
+        "With the transaction complete, you feel a sense of satisfaction and relief, knowing that you've once "
+        "again delivered on your promises.",
+        "A sense of contentment washes over you as you prepare to leave, wondering what your next venture "
+        "might bring.",
+        "You feel a sense of excitement about the adventure that lies ahead.",
+    ],
+)
+def test_feelings_about_progress_are_no_ending(ending: str) -> None:
+    told = "The man pours a murky liquid into the pipe and hurries back to the market, glancing around."
+    assert without_stock_endings(f"{told} {ending}") == told
+    kept = "You feel a cold hand on your shoulder."
+    assert without_stock_endings(f"{told} {kept}") == f"{told} {kept}"
+
+
+def test_pressing_somebody_is_speaking() -> None:
+    told = (
+        '"I am building a door to another realm," Eldric explains, though his words leave room for doubt, and he '
+        "looks away at the symbols on his wall.\n\n"
+    )
+    more = '"I need to know more about this door. Can you show me?" you press, your curiosity piqued.\n\n'
+    move = 'I knock. "Good evening, Eldric. What are you doing?"'
+    assert runs_on(told + more, move)
+    assert leave_to_player(told + more + 'He nods. "Follow me."', move) == told.strip()

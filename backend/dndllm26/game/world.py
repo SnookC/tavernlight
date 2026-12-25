@@ -280,13 +280,12 @@ def nothing_changed(current: WorldSnapshot) -> WorldUpdate:
 
 def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     """What the hero has taken on, as next moves: better than "follow a hunch"."""
-    from dndllm26.game.places import place_key
+    from dndllm26.game.places import same_place
 
     moves = ["Get somewhere safe and rest."] if hurt else []
-    here = place_key(current.current_location)
     for job in current.jobs:
         found = re.match(r"(?P<title>.+?): (?P<who>[^,:]+),.*? Where: (?P<spot>[^.]+)\.", job)
-        if found and place_key(found["spot"]) == here:
+        if found and same_place(found["spot"], current.current_location):
             _what, _mark, whom = found["title"].rpartition(": ")
             moves.append(
                 f"Look for {whom}." if _mark else f"Search {found['spot']} from end to end."

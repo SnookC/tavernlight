@@ -91,6 +91,15 @@ _WAYS_WITH_PEOPLE = (
 )  # fmt: skip
 
 
+_THREATENS = re.compile(
+    r"\b(?:threat\w*|or else|otherwise|unless|if you (?:don't|do not|won't|ever|try|move|scream)|last chance|warn\w*|"
+    r"regret|scare\w*|frighten\w*|intimidat\w*|menac\w*|bully\w*|glare|growl|snarl|loom|shout|yell|roar|fists?|"
+    r"knife|blade|sword|rapier|dagger|axe|throat|collar|grab|hurt|break|kill|cut|burn|hang|prison|jail|"
+    r"(?:the|whole) (?:guild|town|world|city) (?:hears|will hear|knows)|demand|order (?:him|her|them)|i know what you did)\b",
+    re.I,
+)
+
+
 def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
     """The check is for what the player does, not for what went wrong a moment ago: somebody who
     looks for a loose stone isn't sneaking, however noisy the climb was."""
@@ -110,6 +119,8 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
             if skill != right.casefold() and meant_by.search(action):
                 ability = "Wisdom" if right == "Animal Handling" else "Charisma"
                 return {"ability": ability, "skill": right}
+        if skill == "intimidation" and not _THREATENS.search(action):
+            return {"ability": "Charisma", "skill": "Persuasion"}  # hard news isn't a threat
         return {}
     if skill != "stealth" or _QUIETLY.search(action):
         return {}
@@ -256,7 +267,7 @@ _CHEATS = re.compile(
 def _with_the_employer(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
     """Talking over a job with whoever wants it done: they're on the hero's side in this, so there
     is nothing to win from them but better pay."""
-    if (decision.skill or "").casefold() not in {"persuasion", "insight", ""}:
+    if (decision.skill or "").casefold() not in {"persuasion", "insight", "intimidation", ""}:
         return False
     if _CHEATS.search(action):
         return False

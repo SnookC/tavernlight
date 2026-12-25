@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from sqlmodel import Session, col, select
 
@@ -17,6 +18,38 @@ def place_key(name: str) -> str:
     if words and words[0] == "the":
         words = words[1:]
     return " ".join(words)
+
+
+def same_place(first: str, second: str) -> bool:
+    """ "Cistern under market" is the cistern under the market."""
+    if place_key(first) == place_key(second):
+        return True
+    small = {
+        "the",
+        "under",
+        "near",
+        "by",
+        "at",
+        "in",
+        "on",
+        "of",
+        "behind",
+        "below",
+        "a",
+        "an",
+        "to",
+        "old",
+    }
+    a, b = (
+        {
+            word.rstrip("s")
+            for word in re.findall(r"[a-z]{2,}", one.casefold().replace("'s", ""))
+            if word not in small
+        }
+        for one in (first, second)
+    )
+    few, many = sorted((a, b), key=len)
+    return bool(few) and (few == many or (len(few) > 1 and few <= many))
 
 
 def travel_map(session: Session, campaign_id: int, *, limit: int = MAP_LIMIT) -> dict[str, object]:

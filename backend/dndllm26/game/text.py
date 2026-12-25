@@ -129,7 +129,8 @@ _RETELLS = re.compile(
 _SAYS = (
     r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
     r"offer|venture|announce|declare|explain|inquire|exclaim|continue|assure|promise|confirm|insist|"
-    r"state|agree|counter|shoot back|tell (?:him|her|them))\b"
+    r"state|agree|counter|shoot back|urge|probe|prompt|plead|joke|tease|"
+    r"press(?! (?:the|a|an|your|on|against|into|down))|tell (?:him|her|them))\b"
 )
 _QUOTE = r"[\"“][^\"“”]*[\"”]"
 _HERO_SPEAKS = re.compile(
@@ -186,7 +187,10 @@ _STOCK_END = re.compile(
     r"\breminder of (?:the|what|how|your)\b|\b(?:mystery|mysteries|secrets?|dangers?|challenges?) (?:that|which) "
     r"(?:lies?|awaits?|holds?)\b|\bsecrets (?:it|they|this place|he|she) (?:holds?|keeps?|hides?)\b|"
     r"\blies ahead\b|\bwhatever (?:comes|lies|may come)\b|\bonly time will tell\b|\bthe choice is yours\b|\bsetting the stage for\b|"
-    r"\b(?:you )?(?:can't|cannot) (?:help but|shake) (?:wonder|feel|the feeling)\b", re.I,
+    r"\b(?:you )?(?:can't|cannot) (?:help but|shake) (?:wonder|feel|the feeling)\b|"
+    r"\b(?:a|an?|the) (?:\w+ )?(?:sense|surge|wave|mix|feeling) of (?:\w+ and )?(?:accomplishment|satisfaction|relief|"
+    r"purpose|excitement|anticipation|contentment|determination|achievement|pride|hope)\b|"
+    r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
 )  # fmt: skip
 _LEFT_TO_WONDER = re.compile(
     r",? (?:leaving|and leaves?) you (?:to (?:wonder|ponder|decide|question|contemplate|consider|reflect|process)|"
@@ -604,7 +608,20 @@ _SCENE_IDEAS: tuple[tuple[re.Pattern[str], str], ...] = (
         "Creep toward the light to see what's there.",
     ),
     # Small letters only: the Lantern Gate is a place, not a way in.
-    (re.compile(r"\b(door|grate|gate|hatch|trapdoor)\b"), "Try the {0}."),
+    # And one worth trying: not the door somebody sees you to.
+    (
+        re.compile(
+            r"\b(?:(?:locked|closed|shut|barred|heavy|hidden|secret|iron|wooden|oak|stone|steel|strange|small|low|"
+            r"narrow|rusty|rusted|old|another|second|single|carved|a|an) )+(door|grate|gate|hatch|trapdoor)\b"
+        ),
+        "Try the {0}.",
+    ),
+    (
+        re.compile(
+            r"\b(door|grate|gate|hatch|trapdoor) (?:is|stands|looks) (?:locked|closed|shut|barred|ajar|open)\b"
+        ),
+        "Try the {0}.",
+    ),
     (re.compile(r"\b(footprints|tracks|trail)\b", re.I), "Follow the {0}."),
     (
         re.compile(r"\b(guards?|patrol|soldiers|footsteps|boots)\b", re.I),
