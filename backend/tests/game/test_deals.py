@@ -6,7 +6,8 @@ from __future__ import annotations
 import pytest
 from sqlmodel import Session, select
 
-from dndllm26.db.models import Quest
+from dndllm26.db.models import Quest, Turn
+from dndllm26.game import deals
 from dndllm26.game.holdings import holdings_view
 from dndllm26.game.jobs import jobs_view, open_jobs
 from dndllm26.game.offers import without_settled
@@ -209,3 +210,38 @@ def test_the_way_you_say_it_is_the_check(move: str, skill: str | None) -> None:
 
     check = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion")
     assert what_was_tried(check, move).get("skill") == skill
+
+
+@pytest.mark.parametrize(
+    ("key", "words"),
+    [
+        (
+            "outlaw",
+            'I find Marta Quill, the reeve. "I\'ll take the Red Annis job. 640 gold. Where do I start?"',
+        ),
+        ("outlaw", "I'll take the Red Annis job."),
+        ("outlaw", 'I walk up to {who}. "I\'ll take the job."'),
+    ],
+)
+def test_a_job_is_known_by_its_title_too(engine, key: str, words: str) -> None:
+    from dndllm26.game import jobs
+
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session, level=9)
+        one = next(one for one in jobs.JOBS if one.key == key)
+        board = [{"key": key, "title": one.title, "who": "Marta Quill"}]
+        assert deals._which_job(board, words.format(who="Marta Quill")) == key
+        board.append({"key": "feast", "title": "A Tooth in the Pie", "who": "Mirabel Finch"})
+        assert deals._which_job(board, words.format(who="Marta Quill")) == key
+        assert deals._which_job(board, "I'll take the job.") == ""
+        assert deals._which_job(board, "I ask Marta Quill about the job.") == ""
+
+
+def test_the_job_is_whoevers_was_just_speaking(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session, level=9)
+        one = jobs_view(session, cid)["offers"][0]
+        session.add(Turn(campaign_id=cid, speaker="DM", content=f"{one['who']} waits for you."))
+        session.commit()
+        _say(session, cid, "I'll take the job.")
+        assert [each["title"] for each in open_jobs(session, cid)] == [one["title"]]

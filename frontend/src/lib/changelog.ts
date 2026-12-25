@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.5",
+    title: "Said and done",
+    items: [
+      "\"I'll take the Red Annis job\" takes the job, and no longer sells your sword to the lord who made you an offer earlier. An offer is taken when you say so to the one who made it, or name the thing.",
+      "Jobs are known by what they're about as well as by who gives them, and \"I'll take the job\" goes to whoever just told you of it.",
+      "The scene ends where you went. The GM no longer walks you out of the market you came to, or off to the next place before you've said so.",
+      "Shopping trips have shop prices: a rapier is 25 gold, wherever you said you'd buy it.",
+      "A friend who sold you something a moment ago doesn't help you persuade a stranger."
+    ]
+  },
+  {
     version: "1.25.4",
     title: "A fair price",
     items: [

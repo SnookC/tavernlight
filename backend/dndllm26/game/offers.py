@@ -373,13 +373,46 @@ def accept_in_words(session: Session, campaign_id: int, action: str) -> tuple[st
     if not _YES.search(action) or _NO.search(action.partition("?")[0]):
         return ()
     standing = open_offers(session, campaign_id)
+    if not standing:
+        return ()
     named = [
-        one
-        for one in standing
+        one for one in standing
         if _mentioned(action, [tuple(good) for good in one["goods"]], plain=True)
-    ]
+        or any(re.search(rf"\b{re.escape(name)}\b", action) for name in _called(one["who"]))
+    ]  # fmt: skip
+    if not named:
+        # "Deal!" is said to whoever spoke last, and "I'll take the Red Annis job" isn't about a pearl.
+        if _TAKES_ELSE.search(action):
+            return ()
+        told = _last_told(session, campaign_id)
+        named = [
+            one for one in standing
+            if _mentioned(told, [tuple(good) for good in one["goods"]], plain=True)
+            or any(re.search(rf"\b{re.escape(name)}\b", told) for name in _called(one["who"]))
+        ]  # fmt: skip
+    return tuple(_settle(session, campaign_id, named, in_words=True)) if named else ()
+
+
+_TAKES_ELSE = re.compile(
+    r"\b(?:take|accept|sell) (?:the|his|her|that|this|your|their|a|an)\b"
+    r"(?! (?:\w+'?s? ){0,2}?(?:offer|price|deal|money|gold|silver|coins?|\d[\d,]*|lot|sum|pair)\b)", re.I,
+)  # fmt: skip
+
+
+def _called(who: str) -> list[str]:
+    from dndllm26.game.jobs import names_in
+
+    return [name for name in names_in(who) if name[0].isupper()]
+
+
+def _last_told(session: Session, campaign_id: int) -> str:
     return (
-        tuple(_settle(session, campaign_id, named or standing, in_words=True)) if standing else ()
+        session.exec(
+            select(Turn.content)
+            .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+            .order_by(col(Turn.id).desc())
+        ).first()
+        or ""
     )
 
 

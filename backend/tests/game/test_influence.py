@@ -157,3 +157,11 @@ def test_a_quest_ends_in_a_scene_that_has_to_do_with_it(engine) -> None:
     opening = Quest(campaign_id=1, title="Answer the opening call", status="active",
                     milestone_reward=1, objective="Discover the threat.")  # fmt: skip
     assert _is_about(opening, wine)
+
+
+def test_somebody_new_is_not_the_friend_from_the_last_scene(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Old Man Harrow: friendly - you mended his fence")
+        new = 'I look for Marta Quill, the reeve, and tell her: "I accept your job."'
+        assert edge_from_feelings(session, cid, "Persuasion", new) == ("", "")
+        assert edge_from_feelings(session, cid, "Persuasion", "I tell him it's too much.")[0]

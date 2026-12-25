@@ -101,6 +101,7 @@ _GOES_OFF = re.compile(
     r"make your way|leave|return)\b(?: \w+){0,2}? (?:away|off|back|home|unnoticed|unseen|the way you came)\b"
     r"|\byou (?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30} and (?:return|head|go|walk|make)\b"
     r"|\byou (?:\w+ly )?leave [\w' ]{1,30} behind\b"
+    r"|\byou (?:\w+ly )?(?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30}(?:[,.]|$)"
     r"|\byou (?:\w+ly )?(?:hurry|walk|head|run|slip|step|stride|rush|dash|push) out\b"
     r"|^as you (?:\w+ly )?(?:leave|walk away|step (?:away|out|back)|head (?:off|out|back)|make your way|"
     r"turn (?:away|to leave))\b|\byou (?:[^.!?]{0,40}? and )?turn to (?:leave|go)\b",
@@ -149,6 +150,18 @@ def _spoken_by_player(quote: str, action: str) -> bool:
 _NOTE_TO_SELF = re.compile(r"^[A-Z][\w'’ -]{1,40}: [A-Z]?[a-z]+s\b[^\"“]*$")
 
 
+def _just_arrived(sentence: str, action: str) -> bool:
+    """ "You leave the bazaar", when the move was to go to the bazaar."""
+    left = re.search(r"\byou (?:\w+ly )?(?:leave|exit) (?:\w+ )?([\w' ]{1,30})", sentence, re.I)
+    went = " ".join(re.findall(r"\b(?:to|into|at|in|inside) ([^.!?,;\"“”]{1,40})", action, re.I))
+    if left is None or not went:
+        return False
+    return bool(
+        set(re.findall(r"[a-z]{4,}", left[1].casefold()))
+        & set(re.findall(r"[a-z]{4,}", went.casefold()))
+    )
+
+
 def _wants_off(action: str) -> bool:
     """The move ends with going somewhere, and not with a question to somebody."""
     plain = action.strip()
@@ -158,7 +171,8 @@ def _wants_off(action: str) -> bool:
 def _goes_elsewhere(sentence: str, action: str) -> bool:
     """The hero sets off for somewhere the move said nothing about."""
     found = _HEADS_FOR.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
-    if not found or _ANYWHERE.search(action):
+    # "I find Marta Quill": found, and that's all the finding there was.
+    if not found or _ANYWHERE.search(re.sub(r"\b[Ff]ind (?=[A-Z])", " ", action)):
         return False
     where = set(re.findall(r"[a-z]{4,}", found["where"].casefold())) - {"your", "with", "that"}
     return bool(where) and not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
@@ -367,7 +381,8 @@ def leave_to_player(text: str, action: str) -> str:
         kept.append(" ".join(lines))
     told = without_stock_endings(re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip())
     last = _SENTENCE.split(told)[-1]
-    if _GOES_OFF.search(last) and not re.search(r"[\"“]", last) and not _wants_off(action):
+    off = _GOES_OFF.search(last) and not re.search(r"[\"“]", last)
+    if off and (_just_arrived(last, action) or not _wants_off(action)):
         told = told[: -len(last)].strip()
     return told if len(told) >= max(40, len(text) // 4) else text
 

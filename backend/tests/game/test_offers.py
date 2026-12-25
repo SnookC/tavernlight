@@ -253,3 +253,30 @@ def test_a_higher_price_that_is_only_named_is_an_offer(engine) -> None:
         session.refresh(hero)
         assert json.loads(hero.inventory_json) == ["pearl of power", "10 gp"]
         assert offers_view(session, cid)[0]["price"] == "1,000 gp"
+
+
+@pytest.mark.parametrize(
+    ("said", "sold"),
+    [
+        ("I'll take the Red Annis job. 640 gold, alive or dead.", False),
+        ('I turn to the reeve. "Deal. Where do I start?"', False),
+        ("I tell Elara she has a deal: I accept.", True),
+        ("I'll take the 800 gold for the pearl.", True),
+    ],
+)
+def test_taking_a_job_sells_nothing(engine, said: str, sold: bool) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["pearl of power", "10 gp"])
+        hero.level = 9
+        session.add(hero)
+        session.commit()
+        _scene(session, cid, "a", "I show him the pearl of power. What would you pay?",
+               '"I would offer you 800 gold pieces for the pearl," says Elara.')  # fmt: skip
+        _scene(session, cid, "b", "I look at the notice board.",
+               "The reeve is offering 640 gold pieces for an outlaw.")  # fmt: skip
+        assert offers_view(session, cid)
+        _scene(session, cid, "c", said, "Somebody nods.")
+        session.refresh(hero)
+        assert ("pearl of power" not in json.loads(hero.inventory_json)) is sold

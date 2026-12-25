@@ -273,7 +273,9 @@ def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone
     return note
 
 
-_NOT_A_NAME = {"old", "captain", "professor", "brother", "sister", "mother", "father", "the"}
+_NOT_A_NAME = set(
+    "old captain professor brother sister mother father the lord lady dame sir master mistress".split()
+)
 
 
 # "Sabine's face brightens" has Sabine in the room; "Sabine's house" may not.

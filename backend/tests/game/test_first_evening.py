@@ -575,6 +575,25 @@ def test_where_to_go_next_is_the_player_s() -> None:
     assert leave_to_player(walk, "I go down to the docks.") == walk
 
 
+@pytest.mark.parametrize(
+    ("move", "ending", "stays"),
+    [
+        ('I find Marta Quill, the reeve. "I will take the job. Where do I start?"',
+         "With that, you head towards the charcoal burners' camp, ready to face the outlaw.", False),
+        ("I turn round and go back to the Grand Bazaar first to buy a new rapier.",
+         "You leave the bazaar, the rapier in hand, ready to face the charcoal burners' camp.", False),
+        ("I go to the camp.", "With that, you head towards the charcoal burners' camp.", True),
+        ("I buy a rapier and leave.", "You leave the bazaar, the rapier in hand.", True),
+    ],
+)  # fmt: skip
+def test_the_scene_ends_where_the_hero_went(move: str, ending: str, stays: bool) -> None:
+    told = (
+        "She looks you over from hat to boots. \"Start at the charcoal burners' camp on the outskirts "
+        'of town," she says. "Keep a low profile, and mind the dogs."'
+    )
+    assert leave_to_player(f"{told} {ending}", move) == (f"{told} {ending}" if stays else told)
+
+
 def test_foes_are_only_asked_about_when_it_could_come_to_blows(engine) -> None:
     from dndllm26.game.campaigns import build_campaign_context
     from dndllm26.game.prompts import build_roll_decision_messages

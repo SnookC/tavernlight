@@ -161,3 +161,10 @@ def test_going_to_the_board_at_the_bazaar_is_no_leaving_it(engine) -> None:
         add_event(session, cid, "choices_updated", {"location": "Market Square"})
         session.commit()
         assert shop_here(session, cid).kinds == {"general"}
+
+
+def test_a_scene_later_the_place_is_what_its_name_says(engine) -> None:
+    with Session(engine) as session:
+        cid = _at(session, "Grand Bazaar", "I buy a rapier.", "You leave the bazaar, rapier in hand.",
+                  "I'm still here, so I look for the reeve.", "Marta Quill waits by the fountain.")  # fmt: skip
+        assert shop_here(session, cid).kinds == {"general"}

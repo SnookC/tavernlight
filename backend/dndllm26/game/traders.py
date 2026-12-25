@@ -217,7 +217,7 @@ def _from_story(
         asked = before.content if before is not None and before.speaker == "Player" else ""
         found = _scene(turn.content, asked)
         if found is False:
-            return False
+            return False if scenes == 1 else None  # since then the place has been told again
         if found and (found.attended or not wild):  # out in the wild it takes somebody with wares
             return found
     return None

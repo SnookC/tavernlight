@@ -58,6 +58,11 @@ _SPOKEN_TO = re.compile(
 )  # fmt: skip
 
 
+_SOMEBODY_NEW = re.compile(
+    r"\b(?:[Ff]ind|[Ll]ook for|[Ss]eek out|[Ss]ee|[Mm]eet|[Aa]pproach|[Vv]isit|to|with) [A-Z][\w'’-]+ [A-Z][\w'’-]+"
+)
+
+
 def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | None:
     """Whoever the hero is dealing with: named in the move, or else in the last scene. A crowd is
     nobody in particular."""
@@ -68,6 +73,10 @@ def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | 
             return one
         if not re.fullmatch(r"(?:him|her|them|it|everyone|you)", them.strip(), re.I):
             return None  # "I tell the ghost that Lucan sent me": Lucan isn't the one to convince
+        if _SOMEBODY_NEW.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action)) and not any(
+            _named(one.name, action) for one in known
+        ):
+            return None  # "I find Marta Quill and tell her": not Kael, who just sold the rapier
         scene = _last_scene(session, campaign_id)
         return next((one for one in known if _named(one.name, scene)), None)
     if not any(_named(one.name, action) for one in known):

@@ -76,7 +76,8 @@ def short_of_money(action: str, context: CampaignContext) -> str:
 
 
 _BUYS = re.compile(
-    r"\bi(?:'d like to |'ll | )(?:\w+ly |then |also |go and |stop to |want to |would like to |will )?"
+    r"\bi(?:(?:'d like to |'ll | )(?:\w+ly |then |also |go and |stop to |want to |would like to |will )?|"
+    r" (?:\w+ ){0,4}?(?:go|walk|head|return|run|stop|visit)\b[^.!?]{0,60}? to )"
     r"(?:buy|purchase|order|pay for)\b(?P<what>[^.!?]{0,80})", re.I,
 )  # fmt: skip
 

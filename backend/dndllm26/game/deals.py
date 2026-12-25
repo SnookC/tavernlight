@@ -5,6 +5,8 @@ GM tells of it; otherwise the coins were gone and nobody had written down what f
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from sqlmodel import Session, col, select
 
@@ -23,7 +25,8 @@ _TAKES = re.compile(
 _WORK = re.compile(r"\b(?:job|work|offer|it|task|commission|contract)\b", re.I)
 _YES = re.compile(
     r"\b(?:deal|i accept|i'll do it|i will do it|i'll take it|i'm in|count me in|you have a deal|i agree|"
-    r"i'll be there|i'm your (?:man|woman|halfling|hero)|it's a deal)\b", re.I,
+    r"i'll be there|i'm your (?:man|woman|halfling|hero)|it's a deal|"
+    r"(?:take|accept) (?:the|this|that|your|his|her) (?:job|work|offer|task|commission|contract))\b", re.I,
 )  # fmt: skip
 _PLAIN_YES = re.compile(
     r"^\W*(?:oh |well )?(?:yes|yeah|yep|aye|sure|okay|ok|gladly|of course|happily)\b", re.I
@@ -42,6 +45,10 @@ def _named(said: str, who: str, title: str) -> bool:
     names = {one for one in re.findall(r"[a-z]{3,}", who.casefold()) if one not in _TITLES}
     if names & words:
         return True
+    if ":" in title:  # "Wanted: Red Annis"
+        whom = set(re.findall(r"[a-z]{3,}", title.casefold().rpartition(":")[2]))
+        if whom and whom <= words:
+            return True
     about = {one for one in re.findall(r"[a-z]{4,}", title.casefold()) if one not in _TITLES}
     return bool(about) and len(about & words) * 2 >= len(about) + 1
 
@@ -57,7 +64,7 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             line = (
                 _venture(session, campaign_id, sentence)
                 or _business(session, campaign_id, sentence)
-                or _job(session, campaign_id, sentence)
+                or _job(session, campaign_id, sentence, said)
             )
         except AppError:
             continue  # too much, too late, too many: the GM talks it over
@@ -101,22 +108,37 @@ def _business(session: Session, campaign_id: int, said: str) -> str:
     return ""
 
 
-def _job(session: Session, campaign_id: int, said: str) -> str:
+def _which_job(offers: Sequence[Mapping[str, Any]], move: str) -> str:
+    """The job somebody says they'll take: by whose it is or what it's about, in that sentence or
+    else anywhere in the move. "" when it could be more than one."""
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“”]", " ", move.replace("’", "'"))):
+        if sentence.rstrip().endswith("?") or _UNSURE.search(sentence):
+            continue
+        if not (_TAKES.search(sentence) and _WORK.search(sentence)):
+            continue
+        for words in (sentence, move):
+            found = [one for one in offers if _named(words, one["who"], one["title"])]
+            if len(found) == 1:
+                return str(found[0]["key"])
+    return ""
+
+
+def _job(session: Session, campaign_id: int, said: str, move: str) -> str:
     from dndllm26.game.jobs import jobs_view, names_in, take_job
 
     offers = jobs_view(session, campaign_id)["offers"]
-    wanted = [one for one in offers if _named(said, one["who"], one["title"])]
-    if not (wanted and _TAKES.search(said) and _WORK.search(said)):
-        plain = bool(_PLAIN_YES.search(said))
-        if not plain and not _YES.search(said):
-            return ""
-        # "Deal, I'll do it": to whoever made the offer in the last scene. A bare "yes" answers a question.
-        told = _last_scene(session, campaign_id)
-        if plain and "?" not in told[-240:]:
-            return ""
-        wanted = [one for one in offers if any(name in told for name in names_in(one["who"]))]
-        if len(wanted) != 1:
-            return ""
+    if key := _which_job(offers, move):
+        return str(take_job(session, campaign_id, key, in_a_move=True)["note"])
+    plain = bool(_PLAIN_YES.search(said))
+    if not plain and not _YES.search(said):
+        return ""
+    # "Deal, I'll do it": to whoever made the offer in the last scene. A bare "yes" answers a question.
+    told = _last_scene(session, campaign_id)
+    if plain and "?" not in told[-240:]:
+        return ""
+    wanted = [one for one in offers if any(name in told for name in names_in(one["who"]))]
+    if len(wanted) != 1:
+        return ""
     return str(take_job(session, campaign_id, wanted[0]["key"], in_a_move=True)["note"])
 
 

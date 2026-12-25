@@ -103,6 +103,8 @@ def test_nobody_buys_with_money_they_havent_got(engine) -> None:
         ("I quickly buy a healing potion.", "healing potion costs 50 gp"),
         ("I'd like to buy flowers for her.", "everyday price"),
         ("I buy the mill.", "everyday price"),
+        ("I turn round and go back to the bazaar first to buy a new rapier.", "rapier costs 25 gp"),
+        ("I look for somebody to buy my map.", ""),
         ("Do you want to buy a map?", ""),
         ("I ask what he buys.", ""),
         ("I buy the brewery.", ""),
