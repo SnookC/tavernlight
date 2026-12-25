@@ -57,6 +57,7 @@ class WorldSnapshot:
     recent_choices: tuple[str, ...] = ()
     recent_actions: tuple[str, ...] = ()
     active_quests: tuple[str, ...] = ()
+    over_now: tuple[str, ...] = ()  # the last few quests that were finished
     renown: str = ""
     camp_companion: str = ""
     foes_at_large: tuple[str, ...] = ()

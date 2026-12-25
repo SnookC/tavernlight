@@ -299,6 +299,7 @@ async def stream_action(
                     corrected = await told_afresh(
                         resources.models, system, prompt, corrected,
                         last_scenes(preparation.context), narration_style=resources.narration_style,
+                        action=preparation.action_text,
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
@@ -538,6 +539,7 @@ async def resolve_roll_stream(
                 dm_text = await told_afresh(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
+                    action=preparation.pending_roll.action_text,
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)

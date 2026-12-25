@@ -117,6 +117,13 @@ def _shares(said: str) -> int:
     return next((count for words, count in _SHARES if words.search(said)), 1)
 
 
+_TELLS_OF_MONEY = re.compile(
+    r"\b(?:gold(?:en)?|silver|coppers?|platinum|electrum|coins?|coinage|money|cash|purses?|pouch(?:es)?|wallet|payments?|"
+    r"pay|pays|paid|rewards?|wages?|fees?|treasures?|hoard|gp|sp|cp|pp|winnings|takings|earnings|profits?|"
+    r"fortune|riches|loot|valuables|wealth|bounty|tips?|ransom|bribe|share|stash|spoils|savings|sum|debt|till)\b", re.I,
+)  # fmt: skip
+
+
 def count_coins(
     gained: Sequence[str],
     text: str,
@@ -144,6 +151,8 @@ def count_coins(
         worth = (amount or 0) * COIN_VALUES[name]
         if (amount in stated and worth <= most) or (amount in agreed and worth <= most // 8):
             kept.append(item)
+        elif not (_TELLS_OF_MONEY.search(text) or _CHEST.search(text)):
+            continue  # "handing you a small note": no money in that, whatever the list says
         elif recount and not counted:  # copper and silver split off it are part of the same find
             chest = bool(_CHEST.search(text))
             few = None if chest else _FEW.search(text)
@@ -344,6 +353,46 @@ def money_left(said: str, text: str) -> bool:
     """Whether the move or the scene has the hero's money going anywhere. "You hired me, for 140
     gold!" names a sum and pays nothing."""
     return bool(_I_PAY.search(_quiet(said)) or _MONEY_GOES.search(_quiet(text)))
+
+
+_TO_THE_HERO = re.compile(
+    r"\b(?:hands?|gives?|pays?|slides?|counts?|pass(?:es)?|press(?:es)?|drops?|toss(?:es)?|pours?|pushes|"
+    r"handing|giving|paying|sliding|counting|passing|pressing|dropping)\b[^.!?]*"
+    r"\b(?:to you|you\b(?! (?:hand|give|pay|count|slide|pass|toss|drop))|your (?:\w+ )?(?:hands?|palms?|purse|pouch|fingers|side))", re.I,
+)  # fmt: skip
+_A_BILL = re.compile(
+    r"\b(?:bill|invoice|price|fee|toll|fine|costs?|ask(?:s|ing)|demand\w*|expect\w*|wait\w*|change)\b",
+    re.I,
+)
+_BY_THE_HERO = re.compile(
+    r"\byou(?:'ve| have)? (?:\w+ly |also |then |now )?(?:hand|give|pay|count|slide|pass|toss|drop|press|place|"
+    r"put|spend|lose|offer|pour|push|part)\w*\b|\b(?:from|out of) your (?:\w+ )?(?:purse|pouch|pack|hands?)\b", re.I,
+)  # fmt: skip
+
+
+def right_way_round(
+    gained: Sequence[str], lost: Sequence[str], text: str, said: str
+) -> tuple[list[str], list[str]]:
+    """ "He counts out 2,400 gold pieces and hands them to you" is money the hero gets, whatever the
+    list of what was lost says of it."""
+    gained, kept = list(gained), []
+    moved = _MONEY_GOES.search(_quiet(said))
+    told = [
+        part for part in re.split(r"(?<=[.!?])\s+", _quiet(text))
+        if _TO_THE_HERO.search(part) and not _BY_THE_HERO.search(part) and not _A_BILL.search(part)
+    ]  # fmt: skip
+    for item in lost:
+        coin = _coin(item)
+        if (
+            coin is None
+            or not coin[1]
+            or moved
+            or not any(coin[1] in _numbers_in(part) for part in told)
+        ):
+            kept.append(item)
+        elif not any(_coin(one) == coin for one in gained):
+            gained.append(item)
+    return gained, kept
 
 
 _HIRES = re.compile(

@@ -39,6 +39,43 @@ _PURE_COIN = re.compile(
 )
 
 
+_ONES = {
+    word: n for n, word in enumerate(
+        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+        "sixteen seventeen eighteen nineteen".split(), start=1)
+}  # fmt: skip
+_TENS = {
+    word: 10 * n for n, word in enumerate(
+        "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)
+}  # fmt: skip
+_SUM_IN_WORDS = re.compile(
+    rf"^(?P<sum>(?:(?:\d+|a|and|hundred|thousand|{'|'.join([*_ONES, *_TENS])})[ -]+)+)"
+    r"(?=(?:platinum|gold|electrum|silver|copper|pp|gp|ep|sp|cp)\b)"
+)
+
+
+def _in_figures(name: str) -> str:
+    """ "twelve thousand gold pieces" and "12,000 gold" are both "12000 gold"."""
+    name = re.sub(  # "map of 1,000 isles" keeps its comma
+        r"^\d{1,3}(?:,\d{3})+\b|(?<=\()\d{1,3}(?:,\d{3})+(?=\)$)",
+        lambda sum_: sum_.group().replace(",", ""), name,
+    )  # fmt: skip
+    words = _SUM_IN_WORDS.match(name)
+    if words is None or words["sum"].strip().isdigit():
+        return name
+    total, running = 0, 0
+    for word in re.findall(r"\w+", words["sum"]):
+        if word == "thousand":
+            total, running = total + (running or 1) * 1000, 0
+        elif word == "hundred":
+            running = (running or 1) * 100
+        elif word.isdigit():
+            running += int(word)
+        elif word not in {"a", "and"}:
+            running += _ONES.get(word, _TENS.get(word, 0))
+    return f"{total + running or 1} {name[words.end() :]}"
+
+
 def _singular(name: str) -> str:
     head, _, last = name.rpartition(" ")
     if last.endswith("ies") and len(last) > 4:
@@ -63,6 +100,7 @@ def parse_entry(text: str) -> tuple[str, int] | None:
     name = " ".join(text.strip().casefold().split())
     if not name:
         return None
+    name = _in_figures(name)
     amount: int | None = None
     trailing = re.search(r"\s*(?:\((\d+)\)|[x×:]\s*(\d+))$", name)  # and "ornate key: 1"
     if trailing:

@@ -12,7 +12,13 @@ from dndllm26.game.prompts import (
     protagonist_identity_violations,
     safe_second_person_narration,
 )
-from dndllm26.game.text import MAX_DM_CHARS, mostly_told_before, runs_on, trim_dm_text
+from dndllm26.game.text import (
+    MAX_DM_CHARS,
+    leave_to_player,
+    mostly_told_before,
+    runs_on,
+    trim_dm_text,
+)
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
@@ -66,13 +72,47 @@ SHORTEST = 8  # words; less than that is no scene
 _IN_FULL = "\n\nWrite the whole scene, in English only."
 
 
+_ANSWER_THEM = (
+    "\n\nThe player's words above have been said and heard already. Don't have them said again, and don't "
+    "have anybody ask what brings the hero here: whoever is spoken to answers them in the first two "
+    "sentences, and then does something."
+)
+_ENDS_ASKING = re.compile(r"\?[\"”][^\"“”?]{0,90}$")
+
+
+def _no_answer(draft: str, action: str) -> bool:
+    """ "What brings you here?" she asks. "I need the bill of sale," you reply. And that was all."""
+    if not action:
+        return False
+    left = leave_to_player(draft, action)
+    return len(left.split()) < min(45, len(draft.split())) and bool(
+        _ENDS_ASKING.search(left.strip())
+    )
+
+
+async def _with_an_answer(
+    models: ModelService, system: str, prompt: str, draft: str, action: str, narration_style: str
+) -> str:
+    logger.info("The scene ended before anybody answered; asking for another.")
+    try:
+        again = await collect_dm_narration(
+            models, system, prompt + _ANSWER_THEM, narration_style=narration_style
+        )
+    except (ModelUnavailableError, ModelResponseError):
+        return draft
+    words = len(leave_to_player(again, action).split())
+    return again if words > len(leave_to_player(draft, action).split()) else draft
+
+
 async def told_afresh(
     models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
-    *, narration_style: str,
+    *, narration_style: str, action: str = "",
 ) -> str:  # fmt: skip
     """A scene that is mostly a copy of the last one gets written once more, and so does one that broke
-    off after a few words."""
+    off after a few words, or that is over when the player's own lines are taken out of it."""
     broke_off = len(draft.split()) < SHORTEST
+    if not broke_off and _no_answer(draft, action):
+        return await _with_an_answer(models, system, prompt, draft, action, narration_style)
     if not (broke_off or mostly_told_before(draft, told)):
         return draft
     logger.info("The scene broke off or mostly repeated the last one; asking for another.")

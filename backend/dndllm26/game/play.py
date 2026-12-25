@@ -36,6 +36,7 @@ from dndllm26.game.coins import (
     count_coins,
     gave_in_words,
     money_left,
+    right_way_round,
     took_in_words,
     hired_in_words,
     settle_payments,
@@ -847,6 +848,10 @@ def _apply_inventory(
 
     if dm_text:
         closed_in_scene(session, campaign_id, dm_text, world_update.said)
+    came, went = right_way_round(
+        world_update.items_gained, world_update.items_lost, dm_text, world_update.said
+    )
+    world_update = replace(world_update, items_gained=tuple(came), items_lost=tuple(went))
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     gained = _not_twice(session, campaign_id, gained, world_update.said)
     gained, lost = without_settled(session, campaign_id, gained, list(world_update.items_lost))

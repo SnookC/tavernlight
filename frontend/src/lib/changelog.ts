@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.4",
+    title: "Big money",
+    items: [
+      "\"I count out 12,000 gold\" takes 12,000 gold out of your purse. With the comma in it, the game used to take nothing at all, and big rewards could get lost the same way. \"Twelve thousand\" works too.",
+      "The pay for a job counted into your hand is no longer taken away again, and a note slipped into your hand no longer comes with 800 gold.",
+      "The GM knows what the businesses for sale really cost, also when you ask by name or from out of town. Buy one for less, and it keeps its own name and earns to match.",
+      "The GM knows which quests you have finished, so nobody sends you to look into them again. A grateful client, a meeting that has taken place and \"Help Isolde\" now end their quest.",
+      "What you say has been heard: nobody opens the door and asks what brings you here when you've just told them.",
+      "\"I go home and sleep\" takes you to your own house. \"I sleep, and next morning I ...\" makes it next morning.",
+      "Nobody suggests checking Grim for traps anymore."
+    ]
+  },
+  {
     version: "1.27.3",
     title: "He or she",
     items: [

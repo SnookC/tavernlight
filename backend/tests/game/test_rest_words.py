@@ -217,3 +217,47 @@ def test_twice_in_one_day_does_no_good(engine) -> None:
         session.refresh(hero)
         assert hero.current_hp == 3 and current_time(session, cid) == when
         assert "only just woke" in build_dm_prompt(context, "I sleep some more.", [])[1]
+
+
+@pytest.mark.parametrize(("move", "nights"), [
+    ("I go home, sleep, and next morning I buy The Grand Theater, if it's for sale.", 1),
+    ("I finish my ale and the next morning I go to the docks.", 1),
+    ("I ask when he'll be back, and the next day I'll come again.", 0),
+    ('I say "sleep on it, and next morning we talk".', 0),
+])  # fmt: skip
+def test_and_the_next_morning(engine, move, nights) -> None:
+    from dndllm26.game.clock import _set
+    from dndllm26.game.fatigue import mark_rested
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _hero(session, cid, "The Stonehill Inn")
+        _set(session, cid, 5, "evening")
+        mark_rested(session, cid, 5)
+        session.commit()
+        _move(session, cid, move)
+        assert current_time(session, cid)[0] == 5 + nights
+
+
+@pytest.mark.parametrize(("place", "move", "home"), [
+    ("Grand Bazaar", "I go home to my Counting House, eat supper, and sleep.", True),
+    ("Grand Bazaar", "I walk home and go to bed.", True),
+    ("Grand Bazaar", "I find a clean inn for the night and sleep.", False),
+    ("The Black Forest", "I walk home and go to bed.", False),
+])  # fmt: skip
+def test_home_is_where_the_bed_is(engine, place, move, home) -> None:
+    """Cora went home to her Counting House, and slept at her inn."""
+    from dndllm26.game.bastions.house import at_home, found
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _hero(session, cid, "The Stonehill Inn")
+        hero.level = 5
+        session.add(hero)
+        found(session, cid, "Cora's Counting House", "Inn", ["garden", "storehouse"])
+        _hero(session, cid, place)
+        _move(session, cid, move)
+        assert at_home(session, cid) is home
+        assert ("takes a room at the inn" in _notes(session, cid)) is (
+            not home and place == "Grand Bazaar"
+        )

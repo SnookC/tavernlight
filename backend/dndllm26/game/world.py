@@ -164,6 +164,24 @@ def _moved(extracted: WorldUpdateOutput, before: str, dm_text: str) -> bool:
     return bool(place and not place & old and place <= told and _ARRIVED.search(dm_text))
 
 
+_NAME = r"(?P<place>(?:[A-Z][\w'’-]+ )*[A-Z][\w'’-]+)"
+_GOES = r"\b[Ii] (?:\w+ ){0,3}?(?:go|head|walk|ride|return|travel|hurry|run|make my way|get|sail|come)\b"
+_GOES_THERE = re.compile(rf"{_GOES}[^.!?;\"“]{{0,40}}?\b(?:to|into|for) (?:my |the |our )?{_NAME}")
+_GOES_HOME = re.compile(rf"{_GOES} (?:\w+ )?home\b")
+_AT_HOME = re.compile(rf"\b(?:at|in|to|reach|enter|inside) your (?:own )?{_NAME}")
+
+
+def _went_there(action: str, told: str) -> str:
+    """ "I go home to my Counting House and go to bed": told of a night there, the hero is there,
+    also when nobody wrote it down."""
+    there = [one["place"] for one in _GOES_THERE.finditer(action)]
+    if there:
+        return there[-1] if re.search(rf"\b{re.escape(there[-1])}\b", told) else ""
+    if _GOES_HOME.search(action) and (home := _AT_HOME.search(told)):
+        return home["place"]
+    return ""
+
+
 def _signs(*words: str) -> re.Pattern[str]:
     return re.compile(rf"\b(?:{'|'.join(words)})", re.I)
 
@@ -345,6 +363,49 @@ def _paid_for(gained: Iterable[str], current: WorldSnapshot, told: str) -> str:
     for line in current.jobs:
         job = _JOB.match(line)
         if job and int(job["pay"].replace(",", "")) in sums and job["who"].split()[0] in told:
+            return job["title"]
+    return ""
+
+
+_MEETING = re.compile(
+    r"^(?i:meet(?:ing)?|see|visit|speak|talk)(?: with| to| up with)? (?P<who>(?:[A-Z][\w'’-]+ ?){1,3})$"
+)
+
+
+def _met(current: WorldSnapshot, action: str, told: str) -> str:
+    """ "Meeting Lucan Bright" is over when the hero has gone to see him and he is there."""
+    scene = re.sub(r"[\"“][^\"”]*[\"”]", " ", told)
+    for quest in current.active_quests:
+        title = quest.partition(":")[0].strip()
+        meeting = _MEETING.match(title)
+        if meeting is None:
+            continue
+        first = re.escape(meeting["who"].split()[0])
+        if re.search(rf"\b{first}\b", action) and re.search(
+            rf"\b{first}(?: [A-Z][\w-]+)?(?:['’]s (?:eyes?|face|expression|voice|brow|gaze|lips|smile))?"
+            r" (?:\w+ly )?\w+s?\b", scene,
+        ):  # fmt: skip
+            return title
+    return ""
+
+
+_GLAD = re.compile(
+    r"\bthank(?:s| you| god| the gods)?\b|\brelie(?:f|ved)\b|\bgrate(?:ful|fully)\b|\bgratitude\b|\bwell done\b|"
+    r"\byou did it\b|\bit(?:'s| is) over\b|\bat last\b|\bcouldn't have\b", re.I,
+)  # fmt: skip
+_SETTLES_IT = re.compile(
+    r"\b(?:tell|report|show|bring|explain|give|hand|pull|clear|clean|kill|catch|free|mend|fix|repair|stop|"
+    r"finish|settle|return|deliver|over|done|back|safe|gone|dead)\w*\b", re.I,
+)  # fmt: skip
+
+
+def _client_is_glad(current: WorldSnapshot, action: str, told: str) -> str:
+    """The job whose client is there and relieved, when the move may have settled it."""
+    if not _SETTLES_IT.search(action) or not _GLAD.search(told.replace("’", "'")):
+        return ""
+    for line in current.jobs:
+        job = _JOB.match(line)
+        if job and job["title"] not in current.claimed_done and job["who"].split()[0] in told:
             return job["title"]
     return ""
 
@@ -550,6 +611,12 @@ async def analyse_world_update(
                 extracted = extracted.model_copy(
                     update={"objective": left[:1].upper() + left[1:], "objective_changed": True}
                 )
+    elif met := _met(current, action, dm_text):
+        completed = met
+    elif glad := _client_is_glad(current, action, dm_text):
+        # "Thank you, Cora. The salt will be white again": then the job may well be done.
+        done, _left = await _really_done(models, glad, current, f"{action}\n{dm_text}")
+        completed = glad if done else ""
     elif (
         riddle := next(
             (
@@ -577,7 +644,7 @@ async def analyse_world_update(
         location=clean_extracted_text(
             extracted.location
             if bootstrap or _moved(extracted, current.current_location, dm_text)
-            else current.current_location,
+            else _went_there(action, dm_text) or current.current_location,
             current.current_location,
             limit=120,
             default="Unknown location",

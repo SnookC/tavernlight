@@ -8,7 +8,7 @@ import json
 import random
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from sqlmodel import Session, col, select
@@ -141,7 +141,8 @@ BY_KEY = {one.key: one for one in HOLDINGS}
 
 
 _PLACE = (
-    r"(?:stalls?|stand|shops?|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|mine|"
+    r"(?:stalls?|stand|shops?|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|"
+    r"(?<!\bis )(?<!\bare )(?<!\bbe )(?<!\bwas )(?<!\bit['’]s )(?<!\bthat['’]s )(?<!\bof )(?<!\band )mine|"
     r"barges?|boats?|ferry|ships?|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
     r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop)"
 )
@@ -153,6 +154,8 @@ _A_PLACE = re.compile(
     rf"\b(?P<name>(?:[A-Z][\w-]+(?: [A-Z][\w-]+)?['’]s )?(?:(?!the\b|this\b|that\b|your\b|my\b|his\b|her\b|"
     rf"a\b|for\b|own\b)[a-z-]+ )?{_PLACE})\b"
 )  # fmt: skip
+# "The Grand Theater", with its capitals on.
+_A_TITLE = re.compile(rf"\b[Tt]he (?P<name>(?:[A-Z][\w'’-]+ )+(?i:{_PLACE}))\b")
 _BUYING = re.compile(r"\b(?:buy|purchase|pay|take over|deal|agree|hand|count|give)\b", re.I)
 _YOURS = re.compile(
     r"\byours\b|\bnew owner\b|\b(?:now|you) own\b|\bbelongs? to you\b|\bdeeds?\b|\bsign\w* (?:it )?over\b|"
@@ -181,16 +184,20 @@ def _event_key(title: str) -> str:
 def _from(event: dict[str, Any]) -> Holding | None:
     """What an event is about: one of the list, or a place bought in the story."""
     if event["key"] in BY_KEY:
-        return BY_KEY[event["key"]]
+        one = BY_KEY[event["key"]]
+        # Bought for a song: then it earns for a song, too.
+        return replace(one, price=int(event["price"])) if event.get("price") else one
     if "title" not in event:
         return None
     trouble, twist = _TROUBLES[len(event["title"]) % len(_TROUBLES)]
     return Holding(event["key"], event["title"], int(event["price"]), event["who"],
-                   "who minds it for the hero", "", trouble, twist, event["title"], False)  # fmt: skip
+                   "who minds the place", "", trouble, twist, event["title"], False)  # fmt: skip
 
 
 def _name_of(action: str, told: str) -> str:
     """What to call a place bought in the story: "Marlon's Spice Stall"."""
+    if titled := _A_TITLE.search(action) or _A_TITLE.search(told):
+        return f"The {titled['name'].replace('’', chr(39))}"
     named = [found["name"] for found in _A_PLACE.finditer(action)]
     noun = max(named, key=len)
     # "his stall": the story may have a fuller name for the same thing
@@ -224,7 +231,10 @@ def bought_in_story(
     hero = _hero(session, campaign_id)
     coins = [coin for item in lost if (coin := _coin(item)) and coin[1]]
     paid = sum(int(amount or 0) * COIN_VALUES[name] for name, amount in coins) // 100
-    place = _A_PLACE.search(action) or _A_PLACE.search(told)
+    place = next(
+        (found for text in (action, told) for one in (_A_TITLE, _A_PLACE) if (found := one.search(text))),
+        None,
+    )  # fmt: skip
     if hero is None or paid * 100 > purse_copper(hero):
         return ""  # nobody sells for money that isn't there
     if line := _from_the_list(session, campaign_id, action, told, paid):
@@ -267,10 +277,19 @@ def _from_the_list(session: Session, campaign_id: int, action: str, told: str, p
         if one.for_sale and one.key not in ever and one.price * 2 <= paid * 3 <= one.price * 5
         and _named(f"{action} {told}", one.who, one.title)
     ]  # fmt: skip
+    song = 0
+    if not meant:  # "Twelve thousand, and The Grand Theater is yours", half of what it's worth
+        text = f"{action} {told}".casefold()
+        meant = [
+            one for one in HOLDINGS
+            if one.for_sale and one.key not in ever and one.price <= paid * 4 and paid < one.price
+            and one.title.casefold() in text
+        ]  # fmt: skip
+        song = paid // WEEKLY * WEEKLY
     if len(meant) != 1:
         return ""
-    one = meant[0]
-    take_over(session, campaign_id, one.key)
+    one = replace(meant[0], price=song) if song else meant[0]
+    take_over(session, campaign_id, one.key, song)
     hero = _hero(session, campaign_id)
     if hero is not None:  # "barge (6)" went into the pack when the story said so
         pack = json.loads(hero.inventory_json or "[]")
@@ -493,11 +512,11 @@ def _say(session: Session, campaign_id: int, line: str) -> str:
     return line
 
 
-def take_over(session: Session, campaign_id: int, key: str) -> None:
-    """The hero owns it from today. No commit."""
+def take_over(session: Session, campaign_id: int, key: str, price: int = 0) -> None:
+    """The hero owns it from today, at its own price or for a song. No commit."""
     from dndllm26.game.campaigns import add_event
 
-    add_event(session, campaign_id, BOUGHT, {"key": key})
+    add_event(session, campaign_id, BOUGHT, {"key": key} | ({"price": price} if price else {}))
 
 
 def buy(session: Session, campaign_id: int, key: str, *, in_a_move: bool = False) -> str:
@@ -725,14 +744,34 @@ def _shares(session: Session, campaign_id: int, total: int) -> int:
     return total * max(0, 10 - tenths) // 10
 
 
+_FOR_SALE = re.compile(
+    r"(?:^Businesses for sale[^:]*: |; )(?P<title>[^,;.]+), [\d,]+ gp, ask (?P<who>[^,;.]+),"
+)
+
+
+def after_a_business(action: str, for_sale: str) -> bool:
+    """Whether the move asks after a business: "what does The Grand Theater earn in a week?" too."""
+    if BUSINESS.search(action):
+        return True
+    said = action.casefold()
+    return any(
+        one["title"].casefold().removeprefix("the ") in said or one["who"].casefold() in said
+        for one in _FOR_SALE.finditer(for_sale)
+    )
+
+
 def for_sale_here(session: Session, campaign_id: int) -> str:
     """For the GM, when the player asks after a business to buy: what the Journal shows too."""
     from dndllm26.game.market import purse_copper
     from dndllm26.game.progression import settled
 
     hero = _hero(session, campaign_id)
-    if hero is None or not settled(session, campaign_id):
+    if hero is None:
         return ""
+    # Out on the salt pans "I go home and buy the theater" still wants its real price.
+    town = (
+        "in town" if settled(session, campaign_id) else "back in town, for when the hero is there"
+    )
     shown = _for_sale(session, campaign_id, purse_copper(hero) // 100)
     names = "; ".join(f"{one.title}, {one.price:,} gp, ask {one.who}, {one.role}" for one in shown)
     from dndllm26.game.ventures import ventures_view
@@ -744,7 +783,7 @@ def for_sale_here(session: Session, campaign_id: int) -> str:
     lines = []
     if names:
         lines.append(
-            f"Businesses for sale in town: {names}. Each earns about a twentieth of its price a week. "
+            f"Businesses for sale {town}: {names}. Each earns about a twentieth of its price a week. "
             "Whoever is asked names one of these, or one the story has already named."
         )
     if seekers:

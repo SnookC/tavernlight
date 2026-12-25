@@ -53,3 +53,29 @@ def test_a_scene_that_broke_off_is_told_in_full() -> None:
 def test_a_second_copy_is_no_better_than_the_first() -> None:
     assert _tell(Teller(COPY), COPY) == COPY
     assert without_echoes(COPY, [LAST]) == COPY  # hardly anything else would be left
+
+
+ASKS = (
+    "Ysolde Crane opens the door of The New Business, her expression cautious as she recognizes you. “Cora, what "
+    "brings you here?” she asks, her voice tinged with suspicion.\n\n“I need to see the bill of sale for this "
+    "place,” you reply, holding out your hand expectantly."
+)
+KNOCK = "I read the note, and then I knock and ask Ysolde Crane for the bill of sale."
+ANSWERS = (
+    "Ysolde pulls a drawer out onto the floor and digs. “It was here on Monday,” she says. The bill of sale is "
+    "gone, and in its place lies a visiting card with a muddy thumbprint on it. She holds it up to the lamp."
+)
+
+
+def test_a_question_that_was_answered_before_is_no_scene() -> None:
+    def tell(teller: Teller, draft: str, action: str) -> str:
+        return asyncio.run(
+            told_afresh(teller, "s", "p", draft, [LAST], narration_style="balanced", action=action)  # type: ignore[arg-type]
+        )
+
+    teller = Teller(ANSWERS)
+    assert tell(teller, ASKS, KNOCK) == ANSWERS and "said and heard already" in teller.prompts[0]
+    assert tell(Teller("Hm."), ASKS, KNOCK) == ASKS
+    assert tell(Teller(), ANSWERS, KNOCK) == ANSWERS  # and nothing more is asked
+    alone = ASKS.partition("\n")[0]
+    assert tell(Teller(), alone, KNOCK) == alone  # nothing was cut: somebody asks, that's a scene

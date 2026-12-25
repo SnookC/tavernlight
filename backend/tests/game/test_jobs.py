@@ -661,3 +661,81 @@ def test_nobody_with_work_is_called_like_somebody_with_a_business() -> None:
 
     rich = {part for one in (*HOLDINGS, *VENTURES) for part in names_in(one.who)}
     assert not {part for who in WOMEN + MEN for part in names_in(who)} & rich
+
+
+def test_a_glad_client_may_mean_that_its_done() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _client_is_glad
+
+    salt = ("Trouble at The Salt Pans: Isolde Marsh, a salt boiler, pays the hero 275 gp when the cause of the "
+            "trouble is found and dealt with. Where: the salt pans at low tide. The secret: rust.")  # fmt: skip
+    world = WorldSnapshot("The Salt Pans", "", "", (), jobs=(salt,))
+    pulls = "I help Brock pull the chain out of the inlet and tell Isolde that the salt will be white again."
+    told = "Isolde Marsh greets you with relief. “Thank you, Cora. The salt will be white again.”"
+    assert _client_is_glad(world, pulls, told) == "Trouble at The Salt Pans"
+    assert _client_is_glad(world, "I ask her what she saw.", told) == ""
+    assert _client_is_glad(world, pulls, "The chain comes out. Brock nods.") == ""
+    tired = WorldSnapshot("x", "", "", (), jobs=(salt,), claimed_done=("Trouble at The Salt Pans",))
+    assert _client_is_glad(tired, pulls, told) == ""
+
+
+def test_a_meeting_is_over_when_they_have_met() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _met
+
+    quest = "Meeting Lucan Bright: Lucan offers a well-paid job."
+    world = WorldSnapshot(
+        "Counting House", "", "", (), active_quests=("Find the bell: Find it.", quest)
+    )
+    there = "Lucan stands by the entrance. “Cora,” he greets you."
+    assert _met(world, "Then I go and see Lucan Bright.", there) == "Meeting Lucan Bright"
+    assert _met(world, "I open my letters.", "One is from Lucan Bright. " + there) == ""
+    assert _met(world, "I ask Emeric about Lucan.", "“Lucan pays well,” says Emeric.") == ""
+
+
+def test_help_for_the_client_ends_with_the_job(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        take_job(session, cid, offer["key"])
+        same = Quest(campaign_id=cid, title=f"Help {offer['who']}", objective="Find out why.")
+        other = Quest(campaign_id=cid, title=f"Help {offer['who']} marry", objective="A wedding.")
+        session.add_all([same, other])
+        session.commit()
+        quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
+        finish_quest(session, session.get(Campaign, cid), quest, "Done.")
+        session.commit()
+        assert same.status == "complete" and other.status == "active"
+
+
+def test_the_gm_knows_what_is_over(engine) -> None:
+    """The magistrate wanted the red salt looked into, two days after it was white again."""
+    with Session(engine) as session:
+        cid = _town(session)
+        world = build_campaign_context(session, cid, turn_limit=5)
+        assert "Done already" not in build_dm_prompt(world, "I look around.", [])[1]
+        for title, what in (
+            ("Trouble at The Salt Pans", "Find out why the salt comes out red."),
+            ("Blank", ""),
+        ):
+            quest = Quest(campaign_id=cid, title=title, objective=what or title)
+            session.add(quest)
+            session.flush()
+            finish_quest(session, session.get(Campaign, cid), quest, "Done.")
+        session.commit()
+        prompt = build_dm_prompt(
+            build_campaign_context(session, cid, turn_limit=5), "I look around.", []
+        )[1]
+        assert (
+            "Done already, by the hero: Blank; Trouble at The Salt Pans (Find out why the salt comes out red)."
+            in prompt
+        )
+
+
+def test_what_the_player_says_has_been_heard(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session)
+        world = build_campaign_context(session, cid, turn_limit=5)
+        said = build_dm_prompt(world, 'I knock. "Arlo? You put a lock on my shop. Why?"', [])[1]
+        assert "Nobody asks what brings the hero here" in said
+        assert "Nobody asks" not in build_dm_prompt(world, "I knock at Arlo's door.", [])[1]

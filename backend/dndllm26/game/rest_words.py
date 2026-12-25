@@ -49,6 +49,12 @@ _NEXT_DAY = re.compile(
 _A_DAY_LATER = re.compile(r"^\W*(?:the )?(?:next|following) (?:morning|day)\b", re.I)
 
 
+_AND_NEXT_DAY = re.compile(
+    r",? (?:and|then|and then) (?:early )?(?:in the morning|(?:on )?(?:the )?(?:next|following) (?:morning|day))"
+    r"(?= (?:i|we)\b(?!['’]| will\b| would\b| can\b))", re.I,
+)  # fmt: skip
+
+
 def rest_asked(action: str) -> str:
     """ "long" or "short" when the move is a rest, else nothing."""
     from dndllm26.game.downtime import long_move
@@ -57,6 +63,9 @@ def rest_asked(action: str) -> str:
         return ""
     plain = _MANNERS.sub(" ", re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'")))
     for sentence in re.split(r"(?<=[.!?])\s+", plain):
+        # "I sleep, and next morning I buy it, if it's for sale": the rest comes first.
+        first = _AND_NEXT_DAY.split(sentence)[0]
+        sentence = first if _LONG.search(first) else sentence
         if _NOT_MINE.search(sentence):
             continue
         if _SHORT.search(sentence):
@@ -84,6 +93,38 @@ def _hit_dice(hero: Character) -> int:
     return max(1, round((hero.max_hp - hero.current_hp) / max(1.0, each)))
 
 
+_HOMEWARD = re.compile(
+    r"\b(?:go|head|walk|ride|return|travel|hurry|get|come|stagger|turn|back|trudge)\b[^.!?;]{0,30}?\bhome\b|"
+    r"\b(?:at|in) (?:home|my own bed)\b", re.I,
+)  # fmt: skip
+
+
+def _go_home(session: Session, campaign_id: int, action: str) -> None:
+    """ "I go home and sleep", in town: the bed is the hero's own, and not one at an inn."""
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.bastions.house import at_home, read
+    from dndllm26.game.progression import in_the_wild, settled
+
+    house = read(session, campaign_id)
+    if house is None or at_home(session, campaign_id, house):
+        return
+    named = str(house["name"]).replace("’", "'").rpartition("'s ")[2]
+    if not _HOMEWARD.search(action) and named.casefold() not in action.casefold():
+        return
+    world = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    # The bazaar is in town at night too, when nobody is selling.
+    if world is not None and (
+        settled(session, campaign_id)
+        or re.search(
+            r"\b(?:bazaar|market\w*|shops?|stalls?|town|city)\b", world.current_location, re.I
+        )
+        and not in_the_wild(session, campaign_id)
+    ):
+        world.current_location = str(house["name"])
+        session.add(world)
+        session.flush()
+
+
 def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Take the rest the move asks for. Returns what the GM should know of it. No commit."""
     from dndllm26.game.clock import _set, current_time
@@ -97,10 +138,10 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     )
 
     kind = rest_asked(action)
-    next_day = not kind and _NEXT_DAY.search(action) is not None
-    if next_day and (
-        current_time(session, campaign_id)[1] in {"evening", "night"} or _A_DAY_LATER.search(action)
-    ):
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    a_day_later = _A_DAY_LATER.search(action) or _AND_NEXT_DAY.search(said)
+    next_day = not kind and (_NEXT_DAY.search(action) or a_day_later) is not None
+    if next_day and (current_time(session, campaign_id)[1] in {"evening", "night"} or a_day_later):
         kind = "long"  # "In the morning I tell her": then there has been a night
     if not kind or active_encounter(session, campaign_id) is not None:
         return ""
@@ -111,10 +152,10 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     ).first()
     if hero is None or hero.current_hp <= 0:
         return ""
+    if kind == "long":
+        _go_home(session, campaign_id, said)
     day, time = current_time(session, campaign_id)
-    late = time == "afternoon" or (
-        time == "morning" and (_LATER.search(action) or _A_DAY_LATER.search(action))
-    )
+    late = time == "afternoon" or (time == "morning" and (_LATER.search(action) or a_day_later))
     if kind == "long" and late and _rested_this_morning(session, campaign_id):
         _set(session, campaign_id, day, "evening")  # supper first, and the hours until bedtime
         session.flush()

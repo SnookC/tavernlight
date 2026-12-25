@@ -333,3 +333,9 @@ def test_the_second_verb_agrees_too() -> None:
     line = "Cora Thistledown twists aside and takes only half (Uncanny Dodge)."
     told = safe_second_person_narration(line, "Cora Thistledown")
     assert told == "You twist aside and take only half (Uncanny Dodge)."
+
+
+def test_nobody_checks_a_person_for_traps() -> None:
+    offered = ["Check Grim for traps", "Check the map for traps", "Check the chest for traps",
+               "Search the old passage for hidden traps", "Look for traps"]  # fmt: skip
+    assert clean_choice_list(offered, limit=9) == offered[2:]

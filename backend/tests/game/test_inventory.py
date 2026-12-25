@@ -154,3 +154,26 @@ def test_campaigns_started_with_coins_are_never_topped_up_after_a_robbery(engine
 def test_names_are_only_trimmed_to_singular_when_the_number_comes_first() -> None:
     assert parse_entry("lockpicks x2") == ("lockpicks", 2)
     assert parse_entry("2 lockpicks") == ("lockpick", 2)
+
+
+@pytest.mark.parametrize(
+    ("said", "gold"),
+    [
+        ("12,000 gold", 12000), ("12,000 gold pieces", 12000), ("gold (12,000)", 12000), ("1,250 gp", 1250),
+        ("twelve thousand gold pieces", 12000), ("twelve thousand five hundred gold", 12500),
+        ("two hundred and fifty gp", 250), ("12 thousand gold", 12000), ("a hundred gold coins", 100),
+        ("twenty-five gold pieces", 25), ("a gold piece", 1), ("2,400,000 gp", 2400000), ("40 gp", 40),
+    ],
+)  # fmt: skip
+def test_a_big_sum_is_paid_however_its_written(said, gold) -> None:
+    """Twelve thousand gold for a theater was counted out, and never left the purse."""
+    assert parse_entry(said) == ("gp", gold)
+    pack = apply_inventory_changes(["rapier", "3000000 gp"], [], [said])
+    assert pack == ["rapier", f"{3000000 - gold} gp"]
+
+
+def test_a_gold_ring_is_no_sum() -> None:
+    assert parse_entry("a gold ring") == ("gold ring", 1)
+    assert parse_entry("two gold rings") == ("gold ring", 2)
+    assert parse_entry("some gold") is None
+    assert parse_entry("map of 1,000 isles") == ("map of 1,000 isles", 1)

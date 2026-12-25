@@ -792,3 +792,18 @@ def test_hired_men_pull_and_are_paid(engine) -> None:
     assert feat_edge(hero, "Athletics", "I force the door with my crowbar.") == "A crowbar"
     assert feat_edge(hero, "Athletics", "I climb the wall behind the two men.") is None
     assert feat_edge(hero, "Persuasion", HIRES) is None
+
+
+@pytest.mark.parametrize(("move", "told", "where"), [
+    ("I go home to my Counting House and go to bed.", "The night passed quietly at your Counting House.", "Counting House"),
+    ("I go home and sleep.", "You wake at your Counting House, rested.", "Counting House"),
+    ("I walk back to The Salt Pans.", "The Salt Pans lie white in the sun.", "The Salt Pans"),
+    ("I go to Whistling Hole.", "The road is washed out; you turn back.", ""),
+    ("I go home and sleep.", "The road is long.", ""),
+    ('I say "go to The Salt Pans".', "She nods. The Salt Pans are far.", ""),
+    ("I ask Emeric about The Salt Pans.", "“The Salt Pans are fine.”", ""),
+])  # fmt: skip
+def test_the_hero_is_where_they_went(move, told, where) -> None:
+    from dndllm26.game.world import _went_there
+
+    assert _went_there(move, told).removeprefix("The ") == where.removeprefix("The ")

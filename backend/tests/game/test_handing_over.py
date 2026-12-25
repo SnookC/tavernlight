@@ -114,3 +114,36 @@ def test_a_count_after_a_colon_is_a_count() -> None:
         ["ancient coins: 15"], "An old box full of coins.", 1, Dice(1, 2, 3, 4, 5, 6)
     )
     assert kept == [counted] and kept[0].endswith(" gp")
+
+
+PAID = (
+    "Lucan Bright looks up as you enter, his interest piqued by the completed map you hand over. “Excellent work,” "
+    "he says. “Here is your payment.” He counts out 2400 gold pieces and hands them to you, his expression shifting "
+    "to relief. With the payment in hand, you step back into the market."
+)
+
+
+@pytest.mark.parametrize(("said", "told", "gained", "lost"), [
+    ("I give Lucan Bright the finished drawing.", PAID, ["2400 gp"], []),
+    ("I pay him 2400 gold.", PAID, [], ["2400 gp"]),
+    ("I go in.", "You count out 40 gold and hand it to her.", [], ["40 gp"]),
+    ("I go in.", "She slides the bill to you: 40 gold.", [], ["40 gp"]),
+    ("I ask for my wages.", "Tam hands you the 40 gold.", ["40 gp"], []),
+    ("I talk to her.", "“Forty gold,” she says. You reach for your purse.", [], ["40 gp"]),
+])  # fmt: skip
+def test_money_handed_to_the_hero_is_not_lost(said, told, gained, lost) -> None:
+    """A job paid 2,400 gp, and the list of what was lost had the same 2,400 on it."""
+    from dndllm26.game.coins import right_way_round
+
+    sum_ = ["40 gp"] if "40 gold" in told or "Forty" in told else ["2400 gp"]
+    assert right_way_round([], sum_, told, said) == (gained, lost)
+    assert right_way_round(sum_, sum_, told, said)[0] == sum_
+
+
+def test_a_note_in_the_hand_is_no_purse() -> None:
+    """A woman in an alley handed over a note, and 800 gp came with it."""
+    note = "“It was never his to sell,” she whispers, handing you a small note. You thank her, and she goes."
+    assert count_coins(["small note", "gold"], note, 16) == (["small note"], "")
+    assert count_coins(["1 gp"], note, 16) == ([], "")
+    kept, counted = count_coins(["coins"], "She presses a purse into your hand.", 16)
+    assert counted and kept == [counted]

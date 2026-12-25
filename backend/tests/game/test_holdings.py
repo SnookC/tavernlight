@@ -483,3 +483,42 @@ def test_a_ship_s_papers_are_no_ship_in_the_pack(engine) -> None:
         take_over(session, cid, "ship")
         session.flush()
         assert without_titles(session, cid, ["good intention", "rope"]) == ["rope"]
+
+
+CELESTINE = (
+    "Madame Celestine’s eyes widen as you hand her the 12,000 gold pieces. “The Grand Theater is yours, then,” she "
+    "confirms, her voice tinged with relief. She signs the contract and hands you the deed."
+)
+TO_CELESTINE = '"Twelve thousand it is. The Grand Theater is mine, then?" I count out 12,000 gold and shake her hand.'
+
+
+def test_a_theater_bought_for_half_is_the_theater(engine) -> None:
+    """It became "The Is Mine", and the theater stayed on the list."""
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "24346 gp")
+        line = bought_in_story(session, cid, TO_CELESTINE, CELESTINE, ["12,000 gold"])
+        assert "The Grand Theater is yours, for 12,000 gp" in line and "600 gp a week" in line
+        [(one, _bad)] = owned(session, cid)
+        assert (one.key, one.title, one.price) == ("theater", "The Grand Theater", 12000)
+        listed = [each["key"] for each in holdings_view(session, cid)["for_sale"]]
+        assert "theater" not in listed
+
+
+def test_names_with_their_capitals_on() -> None:
+    assert _name_of(TO_CELESTINE, CELESTINE) == "The Grand Theater"
+    assert _name_of("I buy The Gilded Inn for 900 gp.", "Yours!") == "The Gilded Inn"
+    assert _name_of("I pay Dorn 500 gold for his mine. It is mine!", "") == "Dorn's Mine"
+
+
+@pytest.mark.parametrize("move", [
+    "I ask what The Grand Theater earns in a week.", "I look for Madame Celestine.",
+    "What does the grand theater cost?", "I buy a business.",
+])  # fmt: skip
+def test_the_price_is_known_when_a_name_is_named(engine, move) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "24346 gp")
+        world = build_campaign_context(session, cid, turn_limit=5)
+        assert (
+            "The Grand Theater, 25,000 gp, ask Madame Celestine"
+            in build_dm_prompt(world, move, [])[1]
+        )

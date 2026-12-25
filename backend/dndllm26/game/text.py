@@ -677,8 +677,24 @@ def clean_choice_value(value: Any) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+# Doors have traps, and so have chests. People don't, and neither does a map.
+_TRAPS_WHERE = re.compile(
+    r"^(?:check|search|inspect|examine|test) (?P<what>.+?) for (?:any |hidden |more )*traps\b", re.I
+)
+_HAS_TRAPS = re.compile(
+    r"\b(?:rooms?|passages?|passageways?|doors?|doorway|gates?|chests?|floors?|walls?|halls?|hallway|corridors?|paths?|"
+    r"areas?|ground|caves?|caverns?|tunnels?|box(?:es)?|locks?|stairs?|staircase|steps?|entrance|way|ahead|"
+    r"surroundings|chambers?|altar|statues?|tomb|crypt|sarcophagus|coffin|cellar|vault|bridge|ladder|hatch|"
+    r"trapdoor|lid|cabinet|drawers?|desk|safe|lever|handle|archway|threshold|alcove|exit|cage|tiles?|plates?|"
+    r"for|it|this|here|place|house|building|ruins?|ship|hold|deck|wreck|crates?|barrels?|bookcase|shelf|"
+    r"shelves|window|throne|pedestal|well|shaft|mine|camp|clearing|trail|road|glint|pile|hoard|treasure)\b", re.I,
+)  # fmt: skip
+
+
 def is_placeholder_choice(choice: str) -> bool:
     normalized = choice.casefold()
+    if (trapped := _TRAPS_WHERE.match(choice)) and not _HAS_TRAPS.search(trapped["what"]):
+        return True
     return any(fragment in normalized for fragment in _PLACEHOLDER_CHOICES)
 
 

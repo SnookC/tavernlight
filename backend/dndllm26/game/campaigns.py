@@ -9,7 +9,7 @@ import json
 from typing import Any, Sequence
 
 from sqlalchemy import and_, or_
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from dndllm26.llm.script import before_the_slip, slip, without_slips
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
@@ -339,6 +339,7 @@ def build_campaign_context(
                     .order_by(Quest.id)
                 ).all()
             ),
+            over_now=_over_now(session, campaign_id),
             npc_feelings=plain(npc_feelings(session, campaign_id)),
             who_is_who=_who_is_who(session, campaign_id, json.loads(state.npcs_json)),
             factions=faction_lines(session, campaign_id),
@@ -953,6 +954,21 @@ def on_the_way_to(
             work_on_offer=_work_on_offer(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
         )
+
+
+def _over_now(session: Session, campaign_id: int, most: int = 5) -> tuple[str, ...]:
+    """What the hero has seen to, so that no magistrate asks them to look into the red salt again."""
+    done = session.exec(
+        select(Quest)
+        .where(Quest.campaign_id == campaign_id, Quest.status == "complete")
+        .order_by(col(Quest.updated_at).desc(), col(Quest.id).desc())
+        .limit(most)
+    ).all()
+    lines = []
+    for quest in done:
+        what = " ".join((quest.objective or "").split())[:110].strip(" .")
+        lines.append(f"{quest.title} ({what})" if what and what != quest.title else quest.title)
+    return tuple(lines)
 
 
 def _the_rich(session: Session, campaign_id: int) -> str:

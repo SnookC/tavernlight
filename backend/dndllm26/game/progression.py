@@ -923,7 +923,12 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest, told: str =
     """Mark a quest complete and award its milestone once. Does not commit. `told` is the scene it
     ended in: a job is paid by the person it was for, if they are there."""
     from dndllm26.game.deeds import award_deeds
+    from dndllm26.game.jobs import open_jobs
 
+    client = next(
+        (str(one["who"]) for one in open_jobs(session, campaign.id or 0) if one["title"] == quest.title),
+        "",
+    )  # fmt: skip
     quest.status = "complete"
     quest.updated_at = now_utc()
     session.add(quest)
@@ -945,7 +950,25 @@ def finish_quest(session: Session, campaign: Campaign, quest: Quest, told: str =
     from dndllm26.game.holdings import errand_done
 
     errand_done(session, campaign.id or 0, quest.title)
+    if client:
+        _helped(session, campaign.id or 0, client)
     award_deeds(session, campaign.id or 0)
+
+
+def _helped(session: Session, campaign_id: int, client: str) -> None:
+    """ "Help Isolde Marsh" ends with the job that she gave: it was the same thing all along."""
+    whom = re.escape(client)
+    for other in session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all():
+        if re.fullmatch(
+            rf"(?:help|aid|assist|meet(?:ing)?|see|visit|work for|(?:speak|talk) (?:to|with))(?: with)? {whom}",
+            other.title.strip(" .!"), re.I,
+        ):  # fmt: skip
+            other.status = "complete"
+            other.reward_claimed = True
+            other.updated_at = now_utc()
+            session.add(other)
 
 
 def abandon_quest(session: Session, campaign_id: int, quest_id: int) -> dict[str, object]:
