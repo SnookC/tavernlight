@@ -91,12 +91,15 @@ def _same_trouble(offer: dict[str, Any], done: str) -> bool:
     return bool(named & {one.casefold().rstrip("s") for one in _TROUBLES.findall(offer["title"])})
 
 
-def _board(session: Session, campaign_id: int) -> list[dict[str, Any]]:
-    """What's on offer these days: the same until the days are over or a job is taken."""
+def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, Any]]:
+    """What's on offer these days: the same until the days are over or a job is taken. `ago`: what hung
+    there so many boards back."""
     from dndllm26.game.clock import current_time
 
     party = _party(session, campaign_id)
-    dice = random.Random(f"jobs:{campaign_id}:{current_time(session, campaign_id)[0] // LASTS}")
+    dice = random.Random(
+        f"jobs:{campaign_id}:{current_time(session, campaign_id)[0] // LASTS - ago}"
+    )
     order = dice.sample(JOBS, len(JOBS))
     had = {one["key"] for one in _events(session, campaign_id, TAKEN)}
     met = frozenset(one["who"] for one in _events(session, campaign_id, TAKEN))
@@ -127,6 +130,24 @@ def _board(session: Session, campaign_id: int) -> list[dict[str, Any]]:
             for one in chosen]  # fmt: skip
 
 
+REMEMBERED = 4  # boards back that somebody may still ask about: nearly two weeks
+
+
+def earlier(session: Session, campaign_id: int) -> list[dict[str, Any]]:
+    """Work that hung on the board lately and that nobody else has done: not shown any more, but whoever
+    asks for it by name can have it."""
+    from dndllm26.game.clock import current_time
+
+    now = {one["key"] for one in _board(session, campaign_id)}
+    boards = current_time(session, campaign_id)[0] // LASTS
+    found: dict[str, dict[str, Any]] = {}
+    for ago in range(1, min(REMEMBERED, boards) + 1):
+        for one in _board(session, campaign_id, ago):
+            if one["key"] not in now:
+                found.setdefault(one["key"], one)
+    return list(found.values())
+
+
 def open_jobs(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     active = {
         title
@@ -143,11 +164,14 @@ def on_offer(session: Session, campaign_id: int) -> tuple[tuple[str, str, str], 
 
     if not settled(session, campaign_id) or len(open_jobs(session, campaign_id)) >= MOST:
         return ()
-    return tuple(
-        (one["who"], one["title"],
-         f"{one['who']}, {one['role']}, offers a job, \"{one['title']}\": \"{one['pitch']}\" Pays "
-         f"{one['pay']:,} gp when {one['done']}. Where: {one['spot']}.")
-        for one in _board(session, campaign_id)
+    return tuple(_told(one) for one in _board(session, campaign_id))
+
+
+def _told(one: dict[str, Any]) -> tuple[str, str, str]:
+    return (
+        one["who"], one["title"],
+        f"{one['who']}, {one['role']}, offers a job, \"{one['title']}\": \"{one['pitch']}\" Pays "
+        f"{one['pay']:,} gp when {one['done']}. Where: {one['spot']}.",
     )  # fmt: skip
 
 
@@ -169,9 +193,21 @@ def meant(said: str, offers: Sequence[tuple[str, str, str]]) -> list[tuple[str, 
     ]  # fmt: skip
 
 
+_ANYBODY = {"nobody", "somebody", "there", "before", "about", "after", "likes", "wants", "sleeps", "every",
+            "under", "other", "which", "their", "night"}  # fmt: skip
+
+
+def _about(said: str, offers: Sequence[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """The offers whose title shares a telling word with what's asked: the tax collector."""
+    words = set(re.findall(r"[a-z]{5,}", said.casefold())) - _ANYBODY
+    return [one for one in offers if words & set(re.findall(r"[a-z]{5,}", one[1].casefold()))]
+
+
 def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
     """For the GM, when the player asks for work or speaks to somebody who offers some."""
-    chosen = meant(action, offers) or (list(offers)[:3] if _ABOUT_WORK.search(action) else [])
+    about_work = bool(_ABOUT_WORK.search(action))
+    chosen = meant(action, offers) or (_about(action, offers) if about_work else [])
+    chosen = chosen or (list(offers)[:OFFERED] if about_work else [])
     if not chosen:
         return ""
     return (
@@ -212,6 +248,8 @@ def _find(
     if not settled(session, campaign_id):
         raise ConflictError("There's no work out here. Look for some in town.")
     offer = next((one for one in _board(session, campaign_id) if one["key"] == key), None)
+    if offer is None and in_a_move:  # asked for by name, a few days late
+        offer = next((one for one in earlier(session, campaign_id) if one["key"] == key), None)
     if offer is None:
         raise NotFoundError("Somebody else has taken that job.")
     return offer
@@ -555,6 +593,48 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"pays the hero exactly {one['pay']} gp when they meet."
         )
     return tuple(lines)
+
+
+def foes_of_the_job(
+    session: Session, campaign_id: int, keys: Sequence[str], names: Sequence[str]
+) -> list[str]:
+    """The man behind it all fights like the foe the job is about, not like any bandit: somebody with
+    a name, alone, who has only been heard of since the job was taken."""
+    from dndllm26.game.combat import ENEMIES, PLAIN_FOLK
+    from dndllm26.game.fate import PLURAL
+
+    who = names[0].strip() if names else ""
+    if len(keys) != 1 or keys[0] not in PLAIN_FOLK or not who[:1].isupper():
+        return list(keys)
+    if who.casefold() in {str(one["name"]).casefold() for one in ENEMIES.values()} | {"opponent"}:
+        return list(keys)
+    known = session.exec(
+        select(Turn)
+        .where(
+            Turn.campaign_id == campaign_id, Turn.speaker == "DM", col(Turn.content).contains(who)
+        )
+        .order_by(col(Turn.id))
+    ).first()
+    open_now = {one["title"] for one in open_jobs(session, campaign_id)}
+    for taken in session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == TAKEN)
+        .order_by(col(GameEvent.id).desc())
+    ).all():
+        one = json.loads(taken.payload_json)
+        if one["title"] not in open_now or not one["foes"]:
+            continue
+        if known is None or known.created_at < taken.created_at:
+            continue
+        said = one["foes"].casefold()
+        key = next(
+            (key for key in sorted(ENEMIES, key=len, reverse=True)
+             if re.search(rf"\b(?:{re.escape(key.replace('_', ' '))}|{re.escape(PLURAL.get(key, key))})\b", said)),
+            "",
+        )  # fmt: skip
+        if key:
+            return [key]
+    return list(keys)
 
 
 def foe_names(

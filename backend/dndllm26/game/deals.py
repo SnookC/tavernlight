@@ -55,7 +55,8 @@ def _named(said: str, who: str, title: str) -> bool:
 
 # "I buy the stall, and I put 600 gold into the candles. Then I take the job.": three deals.
 _NEXT_DEAL = re.compile(
-    r"(?<=[.!?])\s+|,? (?:and|then|and then) (?=(?:then )?i(?:'ll|'d| )\b)|; ?", re.I
+    r"(?<=[.!?])\s+|,? (?:and|then|and then) (?=(?:then )?(?:i(?:'ll|'d| )|ask|talk|tell|wonder|hear|listen)\b)|; ?",
+    re.I,
 )
 
 
@@ -103,9 +104,17 @@ def _venture(
     from dndllm26.game.ventures import stake, ventures_view
 
     sums = _sums(said)
-    if not sums or not _PUTS_IN.search(said):
+    if not sums:
         return ""
-    offers = ventures_view(session, campaign_id)["offers"]
+    view = ventures_view(session, campaign_id)
+    if _LOADS.search(said) and (boats := _boats(f"{said} {move}", view["cargo"])):
+        gold = max(sums) // 100
+        line = stake(session, campaign_id, boats["key"], gold, in_a_move=True)
+        spent.append(gold)
+        return line
+    if not _PUTS_IN.search(said):
+        return ""
+    offers = view["offers"]
     chosen = [one for one in offers if _named(said, one["who"], one["title"])]
     if not chosen and re.search(r"\bin(?:to)? (?:it|that|this|your|his|her|their)\b", said, re.I):
         # "I find Yasmira Dove. Is the caravan still looking for money? I put 400 gold in it."
@@ -117,6 +126,23 @@ def _venture(
         spent.append(gold)
         return line
     return ""
+
+
+_LOADS = re.compile(
+    r"\b(?:load\w*|fill\w*|ship|send|sail|put|buy|carry|cargo|invest\w*|spend)\b|^\W*here(?:'s| is| are)\b",
+    re.I,
+)
+_BOATS = {
+    "cargo:barges": r"barges?", "cargo:ship": r"(?:my|our) (?:own )?ship|good intention",
+    "cargo:fleet": r"(?:my|our) (?:own )?(?:fleet|ships)|amber fleet",
+}  # fmt: skip
+
+
+def _boats(said: str, cargo: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+    """ "I load my barges with salt for 1,500 gold": which of the hero's own boats is meant."""
+    return next(
+        (one for one in cargo if re.search(rf"\b(?:{_BOATS[one['key']]})\b", said, re.I)), None
+    )
 
 
 def _business(session: Session, campaign_id: int, said: str, spent: list[int]) -> str:
@@ -151,10 +177,13 @@ def _which_job(offers: Sequence[Mapping[str, Any]], move: str) -> str:
 
 
 def _job(session: Session, campaign_id: int, said: str, move: str) -> str:
-    from dndllm26.game.jobs import jobs_view, names_in, take_job
+    from dndllm26.game.jobs import earlier, jobs_view, names_in, take_job
 
     offers = jobs_view(session, campaign_id)["offers"]
-    if key := _which_job(offers, move):
+    late = earlier(session, campaign_id)
+    # The same baker can have two jobs, on two boards: the title settles it.
+    by_title = [one for one in (*offers, *late) if one["title"].casefold() in move.casefold()]
+    if key := (_which_job(by_title, move) or _which_job(offers, move) or _which_job(late, move)):
         return str(take_job(session, campaign_id, key, in_a_move=True)["note"])
     plain = bool(_PLAIN_YES.search(said))
     if not plain and not _YES.search(said):
@@ -180,13 +209,20 @@ def _last_scene(session: Session, campaign_id: int) -> str:
     )
 
 
+def _open_to_money(session: Session, campaign_id: int) -> list[Mapping[str, Any]]:
+    from dndllm26.game.ventures import ventures_view
+
+    view = ventures_view(session, campaign_id)
+    return [*view["cargo"], *view["offers"]]
+
+
 def into_ventures(
     session: Session, campaign_id: int, said: str, told: str, lost: list[str]
 ) -> list[str]:
     """Coins the story took for somebody's venture, in words the game didn't catch, are a stake in it
     and not simply gone. Returns what is still lost. No commit."""
     from dndllm26.game.coins import _coin
-    from dndllm26.game.ventures import stake, ventures_view
+    from dndllm26.game.ventures import stake
 
     if not re.search(r"\b(?:venture|plan|share|invest\w*|stake|scheme|voyage|caravan|cargo|profits?|"
                      r"partners?|back(?:ing)? you)\b", said, re.I):  # fmt: skip
@@ -196,7 +232,7 @@ def into_ventures(
         coin = _coin(item)
         gold = (coin[1] or 0) if coin and coin[0] == "gp" else 0
         one = next(
-            (each for each in ventures_view(session, campaign_id)["offers"]
+            (each for each in _open_to_money(session, campaign_id)
              if _named(f"{said} {told}", each["who"], each["title"])), None,
         ) if gold >= 10 else None  # fmt: skip
         if one is None:

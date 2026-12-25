@@ -725,7 +725,9 @@ export type Fortune = {
     in_town: boolean;
     most: number;
     full: boolean;
-    offers: { key: string; title: string; who: string; role: string; pitch: string; risk: string; weeks: number }[];
+    offers: Venture[];
+    /** What the hero's own boats could carry. */
+    cargo?: (Venture & { most: number })[];
     running: { title: string; who: string; stake: number; due: number }[];
   };
   holdings?: Holdings;
@@ -733,6 +735,9 @@ export type Fortune = {
   /** Owed to the moneylenders. */
   debt?: number;
 };
+
+/** Somebody with a plan, and no money. */
+export type Venture = { key: string; title: string; who: string; role: string; pitch: string; risk: string; weeks: number };
 
 /** The workbench: what can be made by hand, what is on it, and lessons in a trade. */
 export type Bench = {

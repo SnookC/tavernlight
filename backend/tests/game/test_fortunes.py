@@ -25,6 +25,7 @@ from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.ventures import (
     BY_KEY,
     CAP,
+    CARGO,
     TABLES,
     VENTURES,
     _offers,
@@ -121,7 +122,7 @@ def test_the_richest_in_history(engine) -> None:
 
 
 def test_every_venture_is_whole() -> None:
-    assert len(BY_KEY) == len(VENTURES) and len(CAP) == 20 and list(CAP) == sorted(CAP)
+    assert len(BY_KEY) == len(VENTURES) + len(CARGO) and len(CAP) == 20 and list(CAP) == sorted(CAP)
     for one in VENTURES:
         assert one.risk in TABLES and 1 <= one.weeks <= 4 and one.lost and one.twist and one.spot
     for risk, rows in TABLES.items():
@@ -205,3 +206,51 @@ def test_the_days_bring_it_home_by_themselves(engine) -> None:
         assert any(line.startswith("A letter from") for line in _said(session))
         detail = campaign_detail(session, cid, turn_limit=5)["fortune"]
         assert detail["worth"] == fortune(session, cid) and "ventures" in detail
+
+
+def test_own_barges_carry_own_salt(engine) -> None:
+    from dndllm26.game.holdings import for_the_gm, take_over
+
+    with Session(engine) as session:
+        cid, hero = _rich(session, "3000 gp", level=5)
+        assert ventures_view(session, cid)["cargo"] == []
+        with pytest.raises(NotFoundError, match="not fit to sail"):
+            stake(session, cid, "cargo:barges", 100)
+        take_over(session, cid, "barges")
+        session.flush()
+        cargo = ventures_view(session, cid)["cargo"]
+        assert [(one["title"], one["most"]) for one in cargo] == [("Salt on Your Barges", 1600)]
+        assert "up to 1,600 gp" in for_the_gm(session, cid)
+        for one in _offers(session, cid)[:2]:
+            stake(session, cid, one.key, 50)
+        view = ventures_view(session, cid)
+        assert view["full"] and view["cargo"]  # the hero's own boats sail all the same
+        with pytest.raises(ValidationError, match="between 10 and 1,600"):
+            stake(session, cid, "cargo:barges", 2000)
+        assert "loads 1,500 gp of cargo" in stake(session, cid, "cargo:barges", 1500)
+        assert ventures_view(session, cid)["cargo"] == []
+        due = at_work(session, cid)[-1]["due"]
+        news = come_home(session, cid, due, Dice(10, 10, 10))
+        assert any(
+            "Salt on Your Barges: your 1,500 gp have become 1,800 gp" in line for line in news
+        )
+
+
+@pytest.mark.parametrize("move, gold", [
+    ("I buy 1,500 gold worth of salt and send my barges upriver.", 1500),
+    ("Tam, load my barges with salt! Here are 800 gold.", 800),
+    ("I put 600 gp of salt on the barges.", 600),
+    ("What if I put 600 gp of salt on the barges?", 0),
+    ("I pay Marlon 100 gold for a coat. Then I send the barges home.", 0),
+    ("I buy a hat for 5 gp.", 0),
+])  # fmt: skip
+def test_barges_are_loaded_in_words(engine, move: str, gold: int) -> None:
+    from dndllm26.game.holdings import take_over
+    from dndllm26.game.play import prepare_action
+
+    with Session(engine) as session:
+        cid, _hero_ = _rich(session, "3000 gp", level=5)
+        take_over(session, cid, "barges")
+        session.commit()
+        prepare_action(session, campaign_id=cid, idempotency_key="load", action=move)
+        assert sum(one["stake"] for one in at_work(session, cid)) == gold

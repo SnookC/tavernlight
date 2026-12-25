@@ -93,6 +93,7 @@ _DECIDES = re.compile(
     r"\byou (?:\w+ly |then |finally |now )?(?:decide|choose|resolve|opt|make up your mind|"
     r"set your mind|settle on|determine) (?:to|on|that)\b|"
     r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)|"
+    r"\byou (?:\w+ly )?(?:consider|weigh|ponder|contemplate|mull over) (?:your|the|all your) (?:options|choices|next|possibilities)\b|"
     r"\byou (?:realize|realise|know|understand) (?:that )?you(?:'ll)? (?:need|must|should|have) to\b", re.I,
 )  # fmt: skip
 _NODS_AND = re.compile(
@@ -182,6 +183,71 @@ def _goes_elsewhere(sentence: str, action: str) -> bool:
     return bool(where) and not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
 
 
+_GETS_TO = re.compile(
+    r"^(?:As|When|Once) you (?:\w+ly )?(?:approach|near|reach|enter|arrive at|step into|draw near(?: to)?|come to)"
+    r" (?:the |a |an )?(?P<where>[^,.!?]{3,40})", re.I,
+)  # fmt: skip
+_MOVES = re.compile(
+    r"\b(?:go|goes|going|walk|head|travel|ride|sail|row|enter|return|climb|follow|sneak|visit|cross|back|leave|"
+    r"run|set|come|find|look|search|explore|wander|continue|onward|way|carry|bring|take (?:it|them|him|her|me|us)|to the)\b",
+    re.I,
+)  # fmt: skip
+
+
+def _is_taken_elsewhere(sentence: str, action: str) -> bool:
+    """ "As you approach the river, you see...", when the move was to say yes to a job."""
+    from dndllm26.game.places import is_a_place
+
+    found = _GETS_TO.search(sentence)
+    if not found or _MOVES.search(action) or not is_a_place(found["where"]):
+        return False
+    where = set(re.findall(r"[a-z]{4,}", found["where"].casefold()))
+    return not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
+
+
+_PASSES_TIME = re.compile(
+    r"\b(?:wait\w*|sleep\w*|rest\w*|until|till|dawn|sunrise|morning|noon|afternoon|dusk|sunset|evening|night\w*|"
+    r"midnight|dark|hours?|days?|weeks?|later|travel\w*|ride|sail\w*|journey|road|march|walk to|go to|head|"
+    r"return\w*|watch|camp|leave|set (?:off|out)|follow\w*)\b", re.I,
+)  # fmt: skip
+_BY_NIGHT = re.compile(
+    r"\bmoon(?:light|lit|beams?)\b|\bstarlight\b|\bnight (?:air|sky|breeze)\b|\bstars (?:above|overhead|twinkle|shine|glitter)",
+    re.I,
+)
+_AT_DAWN = re.compile(
+    r"\bsun ?rise\b|\bsun (?:continues to |begins to |starts to |is (?:just )?)?ris(?:e|es|ing)\b|\brising sun\b|"
+    r"\bmorning (?:sun|light|air|mist|market|breeze|dew|bustle)\b|\b(?:dawn|day) (?:breaks|is breaking)\b", re.I,
+)  # fmt: skip
+_AT_DUSK = re.compile(
+    r"\bsunset\b|\bsetting sun\b|\bsun (?:begins to |starts to )?(?:dips?|sinks?|sets?)\b|"
+    r"\bfading light of (?:the )?day\b|\blast light of (?:the )?day\b", re.I,
+)  # fmt: skip
+_CANT_BE = {
+    "dawn": (_AT_DUSK,), "morning": (_BY_NIGHT, _AT_DUSK), "afternoon": (_BY_NIGHT, _AT_DAWN),
+    "evening": (_AT_DAWN,), "night": (_AT_DAWN,),
+}  # fmt: skip
+
+
+def in_its_time(text: str, action: str, clock: str) -> str:
+    """The scene without a sunrise in the afternoon: scenery that isn't what the clock says. Left alone
+    when the move takes time itself."""
+    wrong = _CANT_BE.get(clock.rpartition(", ")[2].strip().casefold(), ())
+    if not wrong or _PASSES_TIME.search(action):
+        return text
+    kept, spoken = [], False
+    for paragraph in text.split("\n"):
+        lines = []
+        for one in _SENTENCE.split(paragraph):
+            talk = spoken or bool(re.search(r"[\"“”]", one))
+            for mark in re.findall(r"[\"“”]", one):
+                spoken = {"“": True, "”": False}.get(mark, not spoken)
+            if talk or not any(each.search(one) for each in wrong):
+                lines.append(one)
+        kept.append(" ".join(lines))
+    told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return told if len(told) >= max(40, len(text) // 3) else text
+
+
 # Endings that say nothing: "the map and your ally await your next move".
 _STOCK_END = re.compile(
     r"\bawait(?:s|ing)? (?:your|the)\b|\byour next (?:move|step|action|decision)\b|\bwhat (?:will|do) you do\b|"
@@ -196,6 +262,12 @@ _STOCK_END = re.compile(
     r"\bthe air (?:is|feels|grows|hangs|seems) (?:thick|heavy|charged|alive) with (?:the |a |an )?(?:\w+ )?"
     r"(?:secrets?|tension|weight|anticipation|expectation|unease|suspicion|uncertainty|mystery|possibilit\w+|"
     r"promise|intrigue|agendas?|emotions?|energy)\b|"
+    r"\b(?:he|she|they|someone|somebody) (?:might|may|could|must) know (?:something|more)\b|"
+    r"\bwaiting (?:for you )?to (?:be )?(?:uncover|discover|reveal|explor|unravel)\w*\b|"
+    r"\byou (?:now|finally|at last) (?:know|understand|have) (?:the (?:culprit|truth|answer|cause)|"
+    r"a (?:clearer|better|clear) (?:picture|idea|understanding|sense))\b|"
+    r"\bas you continue your (?:investigation|search|journey|quest|work|exploration)\b|"
+    r"\b(?:might|may|could) (?:still )?hold (?:more |further |some )?(?:clues?|answers?|secrets?)\b|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
 )  # fmt: skip
 _LEFT_TO_WONDER = re.compile(
@@ -243,7 +315,7 @@ def called_rightly(text: str, ancestry: str) -> str:
 _BARE_QUOTE = re.compile(rf"^\s*{_QUOTE}\s*$")
 _YOU_THEN_SPEAK = re.compile(
     r"\byou\b[^\"“.!?]*\b(?:offer|suggest|propose|ask|reply|respond|counter|say|press on|venture|answer|"
-    rf"continue|add|agree|explain)\b[^\"“]*[.,:]?\s*(?P<quote>{_QUOTE})", re.I,
+    rf"continue|add|agree|explain)\b[^\"“.!?]*[.,:]?\s*(?P<quote>{_QUOTE})", re.I,
 )  # fmt: skip
 
 
@@ -403,10 +475,14 @@ def leave_to_player(text: str, action: str) -> str:
         quiet = " ".join(_HERO_SPEAKS.sub(silence, paragraph).split())
         lines: list[str] = []
         spoken = False  # "You agree to pay them, and I'll take it" is what somebody says
+        elsewhere = False
         for number, one in enumerate(_SENTENCE.split(quiet)):
             starts_spoken = spoken or one[:1] in '"“'
             for mark in re.findall(r"[\"“”]", one):
                 spoken = {"“": True, "”": False}.get(mark, not spoken)
+            if not starts_spoken and (number or any(kept)) and _is_taken_elsewhere(one, action):
+                elsewhere = True
+                break
             if not starts_spoken and decided(one):
                 # "You nod, and Ines continues, "I need your help."": only the nod is the hero's.
                 one = _NODS_AND.sub("", one)
@@ -416,6 +492,8 @@ def leave_to_player(text: str, action: str) -> str:
                 continue
             lines.append(one)
         kept.append(" ".join(lines))
+        if elsewhere:
+            break
     told = without_stock_endings(re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip())
     last = _SENTENCE.split(told)[-1]
     off = _GOES_OFF.search(last) and not re.search(r"[\"“]", last)
@@ -490,6 +568,27 @@ def _bare(sentence: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
 
 
+_LINKS = re.compile(
+    r"(?P<mark>[\"“]?)(?:Otherwise|However|Still|Instead|Then|Besides|Also),? (?P<next>[a-z])"
+)
+
+
+def after_a_cut(kept: str, whole: str) -> str:
+    """ "Otherwise, leave this alone" makes no sense once the sentence before it is gone."""
+    lines, before = _SENTENCE.split(kept), _SENTENCE.split(whole)
+    if len(lines) == len(before):
+        return kept
+    for at, one in enumerate(lines):
+        was = before.index(one) if one in before else 0
+        if was and (at == 0 or lines[at - 1] != before[was - 1]):
+            lines[at] = (
+                _LINKS.sub(lambda f: f["mark"] + f["next"].upper(), one, count=1)
+                if (_LINKS.match(one))
+                else one
+            )
+    return " ".join(lines)
+
+
 def _new_in(text: str, told: Iterable[str]) -> str:
     """The lines of a scene that weren't told before."""
     before = " | ".join(_bare(scene) for scene in told)
@@ -510,7 +609,7 @@ def _new_in(text: str, told: Iterable[str]) -> str:
             if not (copy or (was and by))
         )
 
-    kept = [fresh_part(paragraph) for paragraph in text.split("\n")]
+    kept = [after_a_cut(fresh_part(paragraph), paragraph) for paragraph in text.split("\n")]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
@@ -610,6 +709,14 @@ def is_similar_choice(first: str, second: str) -> bool:
 
 
 _SCENE_IDEAS: tuple[tuple[re.Pattern[str], str], ...] = (
+    # Something to read, given to the hero or found by them.
+    (
+        re.compile(
+            r"\b(?:hands?|gives?|passes|slides|presses|you find|you (?:un)?cover|you pull out)\b[^.!?]{0,60}?"
+            r"\b(letter|note|paper|parchment|message|envelope|journal|diary|ledger|map)\b"
+        ),
+        "Read the {0}.",
+    ),
     (re.compile(r"\bnamed ([A-Z][a-z]+)"), "Talk to {0}."),
     (
         re.compile(r"\b(passage|corridor|tunnel|hallway|labyrinth|stairs|stairway|path)\b", re.I),

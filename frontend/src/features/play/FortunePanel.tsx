@@ -1,13 +1,14 @@
 import { Gem } from "lucide-react";
 import { useState } from "react";
-import type { Fortune, RichPerson } from "../../types";
+import type { Fortune, RichPerson, Venture } from "../../types";
 import { PanelTitle } from "../../components/PanelTitle";
 
 const gold = (amount: number) => `${amount.toLocaleString("en-US")} gp`;
 const CHANCES: Record<string, string> = {
   Safe: "Small and steady: a tenth more, seldom a loss.",
   "A fair risk": "A fifth more is usual. One in four comes back smaller.",
-  "A wild gamble": "Lost or halved four times in ten, doubled one in four, and once in a while four times as much."
+  "A wild gamble": "Lost or halved four times in ten, doubled one in four, and once in a while four times as much.",
+  "Your own boats": "A fifth more is usual, and nobody else takes a share. One trip in twenty is lost."
 };
 
 /** The stakes on offer: round sums up to what the hero has and is trusted with. */
@@ -30,7 +31,6 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const { ventures } = fortune;
-  const choices = stakes(purse, ventures.most);
   const put = async (key: string, sum: number) => {
     setBusy(true);
     setError("");
@@ -38,6 +38,23 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
     setBusy(false);
   };
   const rung = (one: RichPerson) => <li key={one.name}><span>{one.name.charAt(0).toUpperCase() + one.name.slice(1)}<small>{one.who}</small></span><b>{gold(one.worth)}</b></li>;
+  const plan = (one: Venture, most: number, verb: string) => {
+    const choices = stakes(purse, most);
+    const sum = sums[one.key] ?? choices[Math.max(0, choices.length - 2)] ?? 0;
+    return <li key={one.key}>
+      <strong>{one.title}</strong>
+      <p>“{one.pitch}”</p>
+      <small>{one.who}, {one.role}. {one.risk}, {one.weeks} {one.weeks === 1 ? "week" : "weeks"}. {CHANCES[one.risk]}</small>
+      {choices.length > 0 ? <span className="job-actions">
+        <select aria-label={`Gold for ${one.title}`} value={sum} disabled={disabled || busy}
+          onChange={(event) => setSums({ ...sums, [one.key]: Number(event.target.value) })}>
+          {choices.map((choice) => <option key={choice} value={choice}>{gold(choice)}</option>)}
+        </select>
+        <button type="button" className="secondary" disabled={disabled || busy} aria-label={`${verb}: ${gold(sum)}, ${one.title}`}
+          onClick={() => void put(one.key, sum)}>{verb}</button>
+      </span> : <small>You need 10 gp to join.</small>}
+    </li>;
+  };
   return (
     <section className="rail-panel fortune-panel">
       <PanelTitle id="fortune" icon={<Gem size={16} aria-hidden="true" />}>Fortune</PanelTitle>
@@ -54,22 +71,13 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
       {ventures.in_town && !ventures.full && <>
         <p className="panel-help">People with a plan and no money:</p>
         <ul className="job-list" aria-label="Ventures">
-          {ventures.offers.map((one) => {
-            const sum = sums[one.key] ?? choices[Math.max(0, choices.length - 2)] ?? 0;
-            return <li key={one.key}>
-              <strong>{one.title}</strong>
-              <p>“{one.pitch}”</p>
-              <small>{one.who}, {one.role}. {one.risk}, {one.weeks} {one.weeks === 1 ? "week" : "weeks"}. {CHANCES[one.risk]}</small>
-              {choices.length > 0 ? <span className="job-actions">
-                <select aria-label={`Gold for ${one.title}`} value={sum} disabled={disabled || busy}
-                  onChange={(event) => setSums({ ...sums, [one.key]: Number(event.target.value) })}>
-                  {choices.map((choice) => <option key={choice} value={choice}>{gold(choice)}</option>)}
-                </select>
-                <button type="button" className="secondary" disabled={disabled || busy} aria-label={`Put it in: ${gold(sum)}, ${one.title}`}
-                  onClick={() => void put(one.key, sum)}>Put it in</button>
-              </span> : <small>You need 10 gp to join.</small>}
-            </li>;
-          })}
+          {ventures.offers.map((one) => plan(one, ventures.most, "Put it in"))}
+        </ul>
+      </>}
+      {ventures.in_town && ventures.cargo && ventures.cargo.length > 0 && <>
+        <p className="panel-help">Cargo on your own boats:</p>
+        <ul className="job-list" aria-label="Your own cargo">
+          {ventures.cargo.map((one) => plan(one, one.most, "Load it"))}
         </ul>
       </>}
       {ventures.full && <p className="panel-help">Two ventures at a time. Others will come up when one is back.</p>}

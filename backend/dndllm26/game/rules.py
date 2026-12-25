@@ -88,6 +88,10 @@ _WAYS_WITH_PEOPLE = (
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:threaten|intimidate|scare|bully|menace)\b|\bor else\b", re.I), "Intimidation"),
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:sing|dance|perform|juggle|recite|play (?:a|my|the) (?:\w+ )?(?:tune|song|lute|"
                 r"flute|harp|drums?|fiddle|air))\b", re.I), "Performance"),
+    # "I say the name and watch his face": reading somebody, not winning them over.
+    (re.compile(r"\b(?:watch|study|read|search|look (?:closely )?(?:at|into))(?:ing)? (?:his|her|their|the \w+'s|\w+'s) "
+                r"(?:face|eyes|expression|reaction|hands)\b|\b(?:see|tell) (?:if|whether) (?:he|she|they)(?:'s|'re| is| are)? "
+                r"(?:lying|lies|lie|telling the truth|hiding)\b", re.I), "Insight"),
 )  # fmt: skip
 
 
@@ -117,7 +121,7 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     if skill in _INFLUENCE - {"animal handling"}:
         for meant_by, right in _WAYS_WITH_PEOPLE:
             if skill != right.casefold() and meant_by.search(action):
-                ability = "Wisdom" if right == "Animal Handling" else "Charisma"
+                ability = "Wisdom" if right in {"Animal Handling", "Insight"} else "Charisma"
                 return {"ability": ability, "skill": right}
         if skill == "intimidation" and not _THREATENS.search(action):
             return {"ability": "Charisma", "skill": "Persuasion"}  # hard news isn't a threat
@@ -238,7 +242,7 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     skill = (decision.skill or "").casefold()
     if _WANTS_SOMETHING.search(action):
         return False
-    asks = (action.rstrip().endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
+    asks = (action.rstrip("\"”’' ").endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
         "persuasion",
         "insight",
         "history",
@@ -323,6 +327,21 @@ def plainly_safe(action: str, context: CampaignContext) -> bool:
     return bool(question and _GREETS.search(action)) or moves_on(action)
 
 
+_WHAT_I_TOOK = re.compile(
+    r"\b(?:what|things?|papers?|keys?|badge|purse|pouch|everything|letters?|them|it|loot|book|ring) (?:that |which )?"
+    r"i(?:'ve| have)? (?:just )?(?:took|taken|stole|stolen|pinched|lifted|snatched|got|picked|swiped|nicked)\b|"
+    r"\bmy (?:loot|haul)\b|\bthe stolen \w+", re.I,
+)  # fmt: skip
+
+
+def not_taken_after_all(action: str, context: CampaignContext) -> bool:
+    """ "I look at what I took from him", when the hand in his pocket was noticed: there is nothing."""
+    if not _WHAT_I_TOOK.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))):
+        return False
+    rolls = [one.content for one in context.turns[-5:] if one.speaker == "Roll"]
+    return bool(rolls) and "Sleight of Hand" in rolls[-1] and ": failure" in rolls[-1]
+
+
 async def decide_roll(
     models: ModelService,
     context: CampaignContext,
@@ -357,7 +376,7 @@ async def decide_roll(
     claims = (
         normalised.claims_too_much and says_they_get(action) and not _SAID_TO_SOMEONE.search(action)
     )
-    if claims or is_tall_tale(action, story):
+    if claims or is_tall_tale(action, story) or not_taken_after_all(action, context):
         normalised = normalised.model_copy(
             update={"claims_too_much": True, "requires_roll": False, "narration": ""}
         )

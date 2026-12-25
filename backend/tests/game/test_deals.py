@@ -412,3 +412,48 @@ def test_far_from_town_nothing_is_bought(engine) -> None:
         session.commit()
         _say(session, cid, f"I put 300 gold into {one['who']}'s plan.")
         assert not at_work(session, cid) and _pack(session, hero) == ["1000 gp"]
+
+
+@pytest.mark.parametrize(
+    ("move", "skill"),
+    [
+        ('"Myles had such neat handwriting." I watch his face when I say the name.', "Insight"),
+        ("I ask him again and try to see whether he is lying.", "Insight"),
+        ('"Trust me," I say, and look at the ledger.', None),
+    ],
+)
+def test_watching_a_face_is_insight(move: str, skill: str | None) -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import what_was_tried
+
+    check = SimpleNamespace(skill="Persuasion", ability="Charisma", reason="")
+    assert what_was_tried(check, move).get("skill") == skill
+
+
+def test_a_question_in_quotes_is_a_question() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import _only_asks
+
+    check = SimpleNamespace(skill="Persuasion", ability="Charisma", reason="")
+    assert _only_asks(check, 'I climb up to Lena. "Who did he want to meet, Lena?"')
+    assert not _only_asks(check, '"Will you come with me, Lena?"')
+
+
+def test_nothing_was_taken_when_the_hand_was_seen() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import not_taken_after_all
+
+    def after(roll: str):
+        return SimpleNamespace(turns=[
+            SimpleNamespace(speaker="Player", content="I pick his pockets."),
+            SimpleNamespace(speaker="Roll", content=f"Dexterity (Sleight of Hand): 1d20+5 -> [6] = 11 vs DC 15: {roll}"),
+            SimpleNamespace(speaker="DM", content="He glances down at his pockets."),
+        ])  # fmt: skip
+
+    move = "Outside, under a lamp, I look at what I took from him."
+    assert not_taken_after_all(move, after("failure"))
+    assert not not_taken_after_all(move, after("success"))
+    assert not not_taken_after_all("I look at the lamp.", after("failure"))

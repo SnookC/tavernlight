@@ -631,6 +631,24 @@ def _mentioned_npc(text: str, known_npcs: Sequence[str]) -> str:
     return matches[0] if len(matches) == 1 else ""
 
 
+_AT_SOMEBODY = re.compile(
+    r"\b(?:attack|fight|stab|strike|hit|shoot|charge|kill|punch|kick|slash|lunge at|swing at|throw myself at|"
+    r"run through|go for|aim (?:at|for))(?:s|ing)? (?:at )?"
+    r"(?P<who>[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)"
+)
+
+
+def _called_by_name(action: str, scenes: str) -> str:
+    """ "I attack Kellen": somebody the last scenes have named, whether or not anyone wrote him down."""
+    found = _AT_SOMEBODY.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", action))
+    if not found:
+        return ""
+    who = re.sub(r"['’]s?$", "", found["who"])
+    if not re.search(rf"\b{re.escape(who)}\b", scenes):
+        who = who.split()[0]
+    return who if re.search(rf"\b{re.escape(who)}\b", scenes) else ""
+
+
 PLAIN_FOLK = frozenset({"guard", "thug", "bandit", "cultist", "mage", "knight", "gladiator"})
 
 
@@ -707,7 +725,11 @@ def assess_combat(
     trigger_text = action if committed else narration
     role_target, plural_target = _explicit_target(trigger_text)
     # Resolve an explicit target before considering names from the surrounding scene.
-    target = _mentioned_npc(trigger_text, known_npcs) or role_target
+    target = (
+        _mentioned_npc(trigger_text, known_npcs)
+        or (_called_by_name(action, f"{context_text}\n{narration}") if committed else "")
+        or role_target
+    )
     if target and target.casefold() in role_target.casefold():
         target = role_target  # "the winter wolf" is not the plain Wolf from an earlier fight
     if not target:
@@ -1299,8 +1321,9 @@ def start_encounter(
     active = active_encounter(session, campaign_id)
     if active:
         raise ConflictError("An encounter is already active.")
-    from dndllm26.game.jobs import foe_names
+    from dndllm26.game.jobs import foe_names, foes_of_the_job
 
+    enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
     display_names = foe_names(session, campaign_id, enemy_keys, display_names)
     keys = balanced_enemy_keys(session, campaign_id, enemy_keys, picked=picked)
     stand_in_for = (

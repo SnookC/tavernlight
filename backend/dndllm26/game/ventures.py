@@ -27,6 +27,9 @@ TABLES: dict[str, tuple[tuple[int, int], ...]] = {
     "A fair risk": ((1, 0), (5, 75), (14, 120), (19, 140), (20, 180)),
     "A wild gamble": ((3, 0), (8, 50), (14, 130), (19, 200), (20, 400)),
 }
+# Cargo on boats of the hero's own: nobody else takes a share of it.
+OWN_BOATS = "Your own boats"
+WORTH = {**TABLES, OWN_BOATS: ((1, 0), (4, 90), (12, 120), (18, 140), (20, 170))}
 
 
 @dataclass(frozen=True)
@@ -98,7 +101,28 @@ VENTURES = (
             "the diggers opened the wrong door",
             "The professor knew exactly which door it was.", "a tomb with its door open"),
 )  # fmt: skip
-BY_KEY = {one.key: one for one in VENTURES}
+# By the business the boats belong to.
+CARGO = {
+    "barges": Venture(
+        "cargo:barges", "Salt on Your Barges", "Tam Weir", "a bargeman",
+        "They go upstream as slowly full as empty. You buy the salt, we sell it where there isn't any.",
+        OWN_BOATS, 2, "one barge lies on the river bed, with your salt in it",
+        "Only an empty barge went down. The salt is in the lock keeper's barn, and so is his new boat.",
+        "a lock with a very new boathouse"),
+    "ship": Venture(
+        "cargo:ship", "Silk in Your Hold", "Captain Roz Tarn", "a sea captain",
+        "She's fast, she's dry, and the customs men are fond of me. Fill her up.",
+        OWN_BOATS, 3, "she was boarded off the cape, and the hold is empty",
+        "The pirates were very polite, and knew which chest to open first. The mate drew them a list.",
+        "a cove with a well-kept jetty"),
+    "fleet": Venture(
+        "cargo:fleet", "Amber for a King", "Admiral Odo Vance", "a retired admiral",
+        "Thirty sails and one good customer. He pays by weight, his own included.",
+        OWN_BOATS, 4, "the king says that the amber is glass",
+        "It is, now. His goldsmith changed it in one night, and is packing.",
+        "a goldsmith's workshop behind a palace"),
+}  # fmt: skip
+BY_KEY = {one.key: one for one in (*VENTURES, *CARGO.values())}
 
 
 def _events(session: Session, campaign_id: int, kind: str) -> list[dict[str, Any]]:
@@ -137,6 +161,23 @@ def _offers(session: Session, campaign_id: int) -> list[Venture]:
     return [one for one in offers if one.key not in busy][:OFFERED]
 
 
+def _cargo(session: Session, campaign_id: int) -> list[tuple[Venture, int]]:
+    """What the hero's own boats could carry today, and for how much gold: half of what they cost."""
+    from dndllm26.game.holdings import owned
+
+    out = {one["key"] for one in at_work(session, campaign_id)}
+    return [
+        (CARGO[one.key], one.price // 2) for one, bad in owned(session, campaign_id)
+        if one.key in CARGO and not bad and CARGO[one.key].key not in out
+    ]  # fmt: skip
+
+
+def _borrowed(running: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Money in other people's plans: two at a time. The hero's own boats don't count."""
+    own = {one.key for one in CARGO.values()}
+    return [one for one in running if one["key"] not in own]
+
+
 def cap_for(level: int) -> int:
     return CAP[min(20, max(1, level)) - 1]
 
@@ -150,11 +191,16 @@ def ventures_view(session: Session, campaign_id: int) -> dict[str, Any]:
     return {
         "in_town": here,
         "most": cap_for(hero.level) if hero else 0,
-        "full": len(running) >= MOST,
+        "full": len(_borrowed(running)) >= MOST,
         "offers": [
             {"key": one.key, "title": one.title, "who": one.who, "role": one.role,
              "pitch": one.pitch, "risk": one.risk, "weeks": one.weeks}
             for one in _offers(session, campaign_id)
+        ] if here else [],
+        "cargo": [
+            {"key": one.key, "title": one.title, "who": one.who, "role": one.role,
+             "pitch": one.pitch, "risk": one.risk, "weeks": one.weeks, "most": most}
+            for one, most in _cargo(session, campaign_id)
         ] if here else [],
         "running": [
             {"title": BY_KEY[one["key"]].title, "who": BY_KEY[one["key"]].who,
@@ -180,13 +226,20 @@ def stake(
     hero = _hero(session, campaign_id)
     if hero is None or not settled(session, campaign_id):
         raise ConflictError("Nobody out here is looking for money. Try in town.")
-    venture = next((one for one in _offers(session, campaign_id) if one.key == key), None)
+    boats = next((pair for pair in _cargo(session, campaign_id) if pair[0].key == key), None)
+    venture = boats[0] if boats else next(
+        (one for one in _offers(session, campaign_id) if one.key == key), None
+    )  # fmt: skip
     if venture is None:
-        raise NotFoundError("That one has found its money elsewhere.")
-    if len(at_work(session, campaign_id)) >= MOST:
+        raise NotFoundError(
+            "Your boats are out, or not fit to sail." if key.startswith("cargo:")
+            else "That one has found its money elsewhere."
+        )  # fmt: skip
+    if boats is None and len(_borrowed(at_work(session, campaign_id))) >= MOST:
         raise ConflictError(f"You have {MOST} ventures running. Wait for one to come back.")
-    if not 10 <= gold <= cap_for(hero.level):
-        raise ValidationError(f"Put in between 10 and {cap_for(hero.level):,} gp.")
+    most = boats[1] if boats else cap_for(hero.level)
+    if not 10 <= gold <= most:
+        raise ValidationError(f"Put in between 10 and {most:,} gp.")
     if gold * 100 > purse_copper(hero):
         raise ConflictError(f"{hero.name} doesn't have {gold:,} gp.")
     hero.inventory_json = json.dumps(
@@ -197,7 +250,10 @@ def stake(
     due = current_time(session, campaign_id)[0] + 7 * venture.weeks
     add_event(session, campaign_id, STAKED, {"key": key, "stake": gold, "due": due})
     line = (
-        f"{hero.name} puts {gold:,} gp into {venture.title}, with {venture.who}, {venture.role}. "
+        f"{hero.name} loads {gold:,} gp of cargo: {venture.title}, with {venture.who}, {venture.role}. "
+        f"They should be back around day {due}."
+        if boats
+        else f"{hero.name} puts {gold:,} gp into {venture.title}, with {venture.who}, {venture.role}. "
         f"It should pay off around day {due}."
     )
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
@@ -207,7 +263,7 @@ def stake(
 
 
 def _worth(risk: str, roll: int) -> int:
-    return next(share for top, share in TABLES[risk] if roll <= top)
+    return next(share for top, share in WORTH[risk] if roll <= top)
 
 
 def come_home(

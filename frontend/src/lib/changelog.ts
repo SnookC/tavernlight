@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.0",
+    title: "Your own cargo",
+    items: [
+      "Own the barges, the ship or the fleet, and they carry cargo of your own: buy the salt, wait two weeks, and keep all of the profit. It's in the Journal under Fortune, or say it: I load my barges with salt for 1,500 gold. It doesn't count towards your two ventures.",
+      "The man behind it all fights under his own name, and like the foe the job is about. Before, Kellen the false tax collector was \"Bandit\", fell over in one blow, and then talked on.",
+      "A job that hung on the notice board in the last two weeks can still be taken, if you ask for it by name. Ask about a tax collector, and the GM knows which job that is.",
+      "The sun no longer rises in the afternoon.",
+      "The GM doesn't walk you off to the river when all you said was yes.",
+      "An answer isn't lost any more when the GM sums up your question first.",
+      "\"I say the name and watch his face\" is Insight. A plain question to somebody needs no roll, in quotes or out of them.",
+      "Pick a pocket and fail, and there's nothing to look at under the lamp afterwards.",
+      "Something to read in your hands? \"Read the letter\" is one of the ideas."
+    ]
+  },
+  {
     version: "1.26.9",
     title: "Six barges",
     items: [

@@ -743,4 +743,11 @@ def for_the_gm(session: Session, campaign_id: int) -> str:
         f"Their takings, about {weekly:,} gp a week, reach the purse by themselves at the week's end: "
         "a scene may say what a day brings in (a seventh of that), but nobody hands it over."
     )
-    return " ".join([f"The hero owns businesses: {names}{more}. {pay_day}", *bad[:2]])
+    from dndllm26.game.ventures import ventures_view
+
+    boats = [
+        f"{one['who']} can take cargo of the hero's own, {one['title']}: up to {one['most']:,} gp of it, "
+        f"{one['weeks']} weeks there and back, and it usually earns about a fifth more."
+        for one in ventures_view(session, campaign_id)["cargo"][:1]
+    ]
+    return " ".join([f"The hero owns businesses: {names}{more}. {pay_day}", *bad[:2], *boats])

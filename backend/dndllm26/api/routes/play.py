@@ -59,6 +59,7 @@ from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
 from dndllm26.game.types import CampaignContext
 from dndllm26.game.text import (
     called_rightly,
+    in_its_time,
     leave_to_player,
     mend_quotes,
     trim_dm_text,
@@ -301,6 +302,9 @@ async def stream_action(
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
+                corrected = in_its_time(
+                    corrected, preparation.action_text, preparation.context.world.clock
+                )
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
                 if corrected != dm_text:
@@ -537,6 +541,9 @@ async def resolve_roll_stream(
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
+            corrected = in_its_time(
+                corrected, preparation.pending_roll.action_text, preparation.context.world.clock
+            )
             corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             identity_changed = corrected != written

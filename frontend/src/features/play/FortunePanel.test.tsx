@@ -49,3 +49,13 @@ test("stakes stop at what the hero is trusted with", () => {
   expect(stakes(100000, 50)).toEqual([10, 25, 50]);
   expect(stakes(5, 500)).toEqual([]);
 });
+
+test("your own barges take cargo, even with two ventures running", async () => {
+  const onStake = vi.fn().mockResolvedValue("Cora loads 1,000 gp of cargo.");
+  const cargo = [{ key: "cargo:barges", title: "Salt on Your Barges", who: "Tam Weir", role: "a bargeman", pitch: "Buy the salt.", risk: "Your own boats", weeks: 2, most: 1600 }];
+  render(<FortunePanel fortune={fortune({ full: true, cargo })} purse={3000} onStake={onStake} />);
+  expect(screen.getByText(/nobody else takes a share/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Gold for Salt on Your Barges"), "1500");
+  await userEvent.click(screen.getByRole("button", { name: "Load it: 1,500 gp, Salt on Your Barges" }));
+  expect(onStake).toHaveBeenCalledWith("cargo:barges", 1500);
+});

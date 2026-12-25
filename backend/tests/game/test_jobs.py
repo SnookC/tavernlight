@@ -4,21 +4,25 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 
 import pytest
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import Campaign, Character, GameEvent, Quest, Turn, WorldState
+from dndllm26.game import jobs
 from dndllm26.game.campaigns import add_event, build_campaign_context, campaign_detail
 from dndllm26.game.combat import _enemy_template
 from dndllm26.game.job_list import BY_KEY, JOBS
 from dndllm26.game.jobs import (
     PAY,
     _here,
+    _offer,
     after_advances,
     ask_for_more,
     collect,
+    give,
     jobs_view,
     open_jobs,
     owed,
@@ -564,3 +568,86 @@ def test_what_has_to_happen_names_who_it_has_to_happen_to(engine) -> None:
                           ("brother", "the hero has found the brother and she knows what became of him")):  # fmt: skip
             offer = jobs._offer(BY_KEY[key], [hero], random.Random(3))
             assert offer["done"] == done.format(who=offer["who"]), key
+
+
+def test_a_job_from_last_week_s_board_can_still_be_had(engine) -> None:
+    from dndllm26.game import jobs
+    from dndllm26.game.clock import current_time, sleep_until_morning
+    from dndllm26.game.play import prepare_action
+
+    with Session(engine) as session:
+        cid = _town(session, level=5)
+        old = jobs_view(session, cid)["offers"]
+        for _ in range(9):
+            sleep_until_morning(session, cid)
+        session.commit()
+        new = {one["key"] for one in jobs_view(session, cid)["offers"]}
+        gone = next(one for one in old if one["key"] not in new)
+        assert any(one["key"] == gone["key"] for one in jobs.earlier(session, cid))
+        asked = f"I take the job {gone['title']} from {gone['who']}, and ask what I need to know."
+        ready = prepare_action(session, campaign_id=cid, idempotency_key="late", action=asked)
+        assert [one["title"] for one in open_jobs(session, cid)] == [gone["title"]]
+        assert "The move closes a deal" in ready.context.world.just_played
+        assert current_time(session, cid)[0] == 10
+
+
+def test_a_job_nobody_has_seen_isnt_there(engine) -> None:
+    from dndllm26.game import jobs
+
+    with Session(engine) as session:
+        cid = _town(session, level=5)
+        assert jobs.earlier(session, cid) == []  # it's the first day
+
+
+def test_asked_about_the_tax_collector_the_gm_knows_that_job() -> None:
+    from dndllm26.game.jobs import work_line
+
+    offers = tuple(
+        (who, title, f"{who}, a reeve, offers a job, \"{title}\"") for who, title in (
+            ("Hesper Moss", "Nobody Sleeps There"), ("Thora Millway", "The Proving Room"),
+            ("Brock Larkin", "A Toll Nobody Voted For"), ("Tilda Brand", "Nobody Likes a Tax Collector"),
+        )
+    )  # fmt: skip
+    asked = "I look at the notice board again: is there anything about a tax collector?"
+    assert "Tilda Brand" in work_line(asked, offers) and "Hesper" not in work_line(asked, offers)
+    board = work_line("I read the notice board.", offers)
+    assert all(who in board for who, *_rest in offers)
+    assert work_line("Nobody sleeps on the bench there.", offers) == ""
+
+
+KELLEN = "Kellen draws his sword and steps between you and the door. “Hand over the bag.”"
+
+
+def test_the_man_behind_it_fights_under_his_own_name(engine) -> None:
+    from dndllm26.game.combat import _combatants, assess_combat, enemy_key, start_encounter
+
+    move = '"No." I draw my rapier and attack Kellen.'
+    said = assess_combat(move, model_enemy_keys=["bandit"], context_text=KELLEN)
+    assert said.starts and said.display_names == ("Kellen",)
+    assert assess_combat(move, model_enemy_keys=["bandit"], context_text="").display_names == ()
+    with Session(engine) as session:
+        cid = _town(session, level=12)
+        party = jobs._party(session, cid)
+        give(session, cid, _offer(BY_KEY["taxes"], party, random.Random(1)), milestone=1)
+        session.commit()
+        foes = open_jobs(session, cid)[0]["foes"]
+        assert "gladiator" in foes
+        # Somebody the hero knew before is nobody's hired sword.
+        assert jobs.foes_of_the_job(session, cid, ["bandit"], ["Kellen"]) == ["bandit"]
+        session.add(Turn(campaign_id=cid, speaker="DM", content=KELLEN))
+        session.commit()
+        fight = start_encounter(session, cid, said.enemy_keys, said.display_names)
+        foe = next(one for one in _combatants(session, fight.id) if one.side == "enemy")
+        assert foe.name == "Kellen" and enemy_key(foe) == "gladiator"
+
+
+def test_a_bandit_on_the_road_stays_a_bandit(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session, level=12)
+        party = jobs._party(session, cid)
+        give(session, cid, _offer(BY_KEY["taxes"], party, random.Random(1)), milestone=1)
+        session.add(Turn(campaign_id=cid, speaker="DM", content="A Bandit jumps out."))
+        session.commit()
+        for names in ((), ("Bandit",), ("Opponent",), ("closest guard",)):
+            assert jobs.foes_of_the_job(session, cid, ["bandit"], names) == ["bandit"]
+        assert jobs.foes_of_the_job(session, cid, ["wolf"], ["Greyback"]) == ["wolf"]

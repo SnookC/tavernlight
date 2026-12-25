@@ -331,3 +331,106 @@ def test_what_you_ask_next_takes_nothing_from_what_was_said_before() -> None:
     kept = leave_to_player(INES, "I take her job.")
     assert "shaved heads" in kept and "smuggled goods" not in kept
     assert "Old habits die hard" in kept
+
+
+MIRABEL = (
+    "“Excellent,” she says, handing you the scroll. “It grows near the old mill. Good luck, Cora.” The air "
+    "is cool and crisp. As you approach the river, you see Tam Weir standing by the barges, Grist nearby. "
+    "Grist nods respectfully, ready to follow your lead."
+)
+
+
+def test_the_gm_doesnt_walk_the_hero_to_the_river() -> None:
+    kept = leave_to_player(MIRABEL, '"Yes, I\'ll take the job, Mirabel!"')
+    assert kept.endswith("The air is cool and crisp.")
+    for move in ("I go to the river.", "I walk around.", "I follow Grist.", "I look for Tam."):
+        assert "Tam Weir" in leave_to_player(MIRABEL, move), move
+    stall = "He grins. As you approach the counter, he lifts the cloth. “Fresh today.”"
+    assert leave_to_player(stall, "I ask what he sells.") == stall
+
+
+GRIST = (
+    "Grist shrugs. “Salt and cloth,” he says. As you and Grist talk, the sun continues to rise, casting a "
+    "warm glow over the river. The river reflects the golden hues of the sunrise, shimmering gently. Grist "
+    "looks up at you and scratches his beard."
+)
+
+
+def test_the_sun_doesnt_rise_in_the_afternoon() -> None:
+    from dndllm26.game.text import in_its_time
+
+    kept = in_its_time(GRIST, "I ask what the barges carry.", "Day 79, afternoon")
+    assert (
+        kept
+        == "Grist shrugs. “Salt and cloth,” he says. Grist looks up at you and scratches his beard."
+    )
+    assert in_its_time(GRIST, "I ask what they carry.", "Day 79, morning") == GRIST
+    assert in_its_time(GRIST, "I wait until dawn.", "Day 79, night") == GRIST
+    moon = "The alley is narrow. Moonlight falls on the wet stones. A door creaks open behind the barrels."
+    assert "Moonlight" not in in_its_time(moon, "I look around.", "Day 3, morning")
+    assert "Moonlight" in in_its_time(moon, "I look around.", "Day 3, evening")
+    assert "Moonlight" in in_its_time(moon, "I travel to the old mill.", "Day 3, afternoon")
+    said = "He shrugs. “We sail at sunrise, not before.” Then he spits in the water and turns away."
+    assert in_its_time(said, "I ask when we sail.", "Day 3, afternoon") == said
+
+
+def test_the_scene_doesnt_end_on_a_hint_from_the_author() -> None:
+    from dndllm26.game.text import without_stock_endings
+
+    told = "He closes the door firmly, leaving Lena outside. She grasps the pouch more tightly."
+    hint = " Lena's hesitation and the pouch she carries suggest she might know something about Myles Voss."
+    assert without_stock_endings(told + hint) == told
+
+
+def test_what_is_put_in_your_hand_can_be_read() -> None:
+    from dndllm26.game.text import scene_ideas
+
+    told = "“It might help you.” She hands the paper to you, her eyes watching your face."
+    assert scene_ideas(told)[0] == "Read the paper."
+    assert "Read the map." not in scene_ideas("A map hangs on the wall.")
+
+
+def test_a_link_word_goes_with_the_line_it_linked_to() -> None:
+    from dndllm26.game.text import without_echoes
+
+    told = ["Kellen steps closer. “If you have evidence, bring it to the authorities.”"]
+    now = (
+        "Kellen steps out of the hall, his eyes on you. “If you have evidence, bring it to the authorities. "
+        "Otherwise, leave this matter alone.” He turns up his collar and waits."
+    )
+    assert "Leave this matter alone.”" in without_echoes(now, told)
+    assert "Otherwise" in without_echoes(now, ["The hall is empty."])
+
+
+def test_weighing_the_options_is_the_player_s() -> None:
+    told = (
+        "Kellen presses closer, his sword pointed at you. “Hand over the bag.” You consider your options, the "
+        "bag clutched tightly in one hand. The door to the chamber remains open."
+    )
+    kept = leave_to_player(told, "I take the tax bag and lead Myles out.")
+    assert "options" not in kept and kept.endswith("remains open.")
+
+
+def test_knowing_the_culprit_isnt_an_ending() -> None:
+    from dndllm26.game.text import without_stock_endings
+
+    told = (
+        "You ease the door open, and a figure scurries away. You catch a glimpse of a hooded cloak."
+    )
+    empty = " You now know the culprit, and the cause of the disturbances is clear."
+    assert without_stock_endings(told + empty) == told
+
+
+def test_the_answer_after_a_retelling_stays() -> None:
+    move = (
+        'I go to the river and ask Grist and Tam Weir: "I want my six barges to earn more. What if I fill them '
+        'with salt of my own and sell it upstream? What can go wrong?"'
+    )
+    told = (
+        "You head to the riverbank, where Grist and Tam Weir are busy with the cargo. Tam Weir greets you with a "
+        'nod. "Morning, Cora. Ready to ask about those barges?"\n\nYou explain your idea of filling the barges '
+        "with your own salt and selling it upstream. Grist, the burly steersman, grins and leans against his "
+        "barge. \"That's a smart idea, but you'll need to buy the salt from Corvin Ashlock.\""
+    )
+    kept = leave_to_player(told, move)
+    assert kept.endswith('from Corvin Ashlock."') and "You explain" not in kept
