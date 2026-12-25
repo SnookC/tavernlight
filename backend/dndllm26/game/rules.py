@@ -88,7 +88,9 @@ _WAYS_WITH_PEOPLE = (
                 r"(?:him|her|them) a lie\b|\bpretending to be\b", re.I), "Deception"),
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:threaten|intimidate|scare|bully|menace)\b|\bor else\b", re.I), "Intimidation"),
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:sing|dance|perform|juggle|recite|play (?:a|my|the) (?:\w+ )?(?:tune|song|lute|"
-                r"flute|harp|drums?|fiddle|air))\b", re.I), "Performance"),
+                r"flute|harp|drums?|fiddle|air))\b|\bi (?:\w+ ){0,3}?(?:(?:walk|step|go|climb|get) (?:out |up )?on(?:to)? (?:the )?stage|"
+                r"take the stage)\b|\b(?:tell|recite|give|read)\b[^.!?]{0,40}\b(?:story|tale|poem|toast)\b[^.!?]{0,30}"
+                r"\b(?:crowd|audience|whole (?:room|tavern|inn)|everyone|everybody)\b", re.I), "Performance"),
     # "I say the name and watch his face": reading somebody, not winning them over.
     (re.compile(r"\b(?:watch|study|read|search|look (?:closely )?(?:at|into))(?:ing)? (?:his|her|their|the \w+'s|\w+'s) "
                 r"(?:face|eyes|expression|reaction|hands)\b|\b(?:see|tell) (?:if|whether) (?:he|she|they)(?:'s|'re| is| are)? "

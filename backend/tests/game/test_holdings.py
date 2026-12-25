@@ -632,3 +632,50 @@ def test_the_lease_that_was_paid_for_is_found_again(engine) -> None:
         session.commit()
         sell(session, cid, "own:the-mint")
         assert found_again(session, cid) == ""
+
+
+THEATER = (
+    'I bow, and then I count out 21,000 gold pieces for Madame Celestine. "As agreed. The Grand Theater is '
+    'mine now, and I want you to stay and run it for me." We both sign the contract.'
+)
+SIGNED = (
+    "Madame Celestine’s eyes widen with pleasure as you hand over the 21,000 gold pieces. She places the key "
+    "around your neck. “The Grand Theater will flourish under your guidance.”\n\nWith the contract signed and "
+    "the theater now yours, Madame Celestine leads you to her office."
+)
+
+
+def test_a_theater_is_bought_once(engine) -> None:
+    from dndllm26.game.holdings import BOUGHT, found_again
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "33914 gp")
+        add_event(session, cid, "player_action", {"content": THEATER})
+        session.add(Turn(campaign_id=cid, speaker="Player", content=THEATER))
+        session.flush()
+        session.add(Turn(campaign_id=cid, speaker="DM", content=SIGNED))
+        assert "for 21,000 gp" in bought_in_story(session, cid, THEATER, SIGNED, ["21000 gp"])
+        add_event(session, cid, "inventory_changed", {"gained": [], "lost": ["21000 gp"]})
+        session.flush()
+        assert found_again(session, cid) == "" and len(owned(session, cid)) == 1
+        add_event(session, cid, "player_action", {"content": "I look around."})
+        session.flush()
+        assert found_again(session, cid) == ""
+        # What version 1.28 made of it: a second one, with a name and no price on the list.
+        add_event(session, cid, BOUGHT, {"key": "own:the-grand-theater", "title": "The Grand Theater",
+                                         "price": 21_000, "who": "Bettany Rook"})  # fmt: skip
+        session.flush()
+        assert [one.key for one, _bad in owned(session, cid)] == ["theater"]
+
+
+def test_a_place_in_a_story_told_on_stage_is_no_errand(engine) -> None:
+    from dndllm26.game.holdings import TROUBLE, see_to_it
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "100 gp")
+        take_over(session, cid, "barges")
+        add_event(session, cid, TROUBLE, {"key": "barges"})
+        session.flush()
+        told = "I tell my story to the crowd: the six river barges, the trouble, and the friends I made."
+        assert see_to_it(session, cid, told) == ""
+        assert see_to_it(session, cid, "What's the trouble with the six river barges, Tam?")

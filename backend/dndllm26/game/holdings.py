@@ -183,6 +183,10 @@ def _be(title: str) -> str:
     return "are" if re.search(r"[^'’s]s$", title) else "is"
 
 
+def _same_title(one: str, other: str) -> bool:
+    return one.casefold().removeprefix("the ") == other.casefold().removeprefix("the ")
+
+
 def _event_key(title: str) -> str:
     return "own:" + "-".join(re.findall(r"[a-z]+", title.casefold()))[:32]
 
@@ -351,6 +355,7 @@ def found_again(session: Session, campaign_id: int) -> str:
     from dndllm26.game.coins import _coin
     from dndllm26.game.inventory import COIN_VALUES
 
+    bought = _events(session, campaign_id, BOUGHT)
     for at, row in enumerate(rows):
         if row.event_type != "inventory_changed":
             continue
@@ -362,6 +367,11 @@ def found_again(session: Session, campaign_id: int) -> str:
         move = next((one for one in rows[at:] if one.event_type == "player_action"), None)
         if paid < 60 or move is None:
             continue
+        after = next(
+            (one.id for one in reversed(rows[:at]) if one.event_type == "player_action"), None
+        )
+        if any((move.id or 0) < one["id"] < (after or one["id"] + 1) for one in bought):
+            continue  # the game took note of that purchase at the time
         action = str(json.loads(move.payload_json).get("content", ""))
         said = session.exec(
             select(Turn.id)
@@ -383,9 +393,10 @@ def found_again(session: Session, campaign_id: int) -> str:
             return line
         # Or a place that no list has: "the lease of the Mint".
         if _A_TITLE.search(action) and _BUYING.search(action) and _YOURS.search(told):
-            ever = {one["key"] for one in _events(session, campaign_id, BOUGHT)}
-            if _event_key(_name_of(action, told)) not in ever:
-                return _bought(session, campaign_id, _name_of(action, told), paid)
+            title = _name_of(action, told)
+            ever = [place.title for one in bought if (place := _from(one))]
+            if not any(_same_title(title, one) for one in ever):
+                return _bought(session, campaign_id, title, paid)
     return ""
 
 
@@ -434,7 +445,11 @@ def owned(session: Session, campaign_id: int) -> list[tuple[Holding, bool]]:
         if event["kind"] == SOLD:
             mine.pop(key, None)
         elif event["kind"] == BOUGHT and (place := _from(event)):
-            mine[key] = (place, False)
+            # Version 1.28 could count a theater twice: the one on the list, and "one of the story's".
+            if key in BY_KEY or not any(
+                one.key in BY_KEY and _same_title(one.title, place.title) for one, _bad in mine.values()
+            ):  # fmt: skip
+                mine[key] = (place, False)
         elif key in mine:
             mine[key] = (mine[key][0], event["kind"] == TROUBLE)
     return sorted(mine.values(), key=lambda pair: -pair[0].price)
@@ -644,6 +659,10 @@ def see_to_it(session: Session, campaign_id: int, action: str) -> str:
     and the GM hears what is behind it. No commit."""
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     said = action.casefold().replace("’", "'")
+    if "?" not in said and re.search(
+        r"\b(?:story|stories|tale|speech|song|on (?:the )?stage)\b", said
+    ):
+        return ""  # the fruit stall, in the story of a life
     here = (state.current_location if state else "").casefold().replace("’", "'")
     for holding, bad in owned(session, campaign_id):
         if not bad:
@@ -651,7 +670,7 @@ def see_to_it(session: Session, campaign_id: int, action: str) -> str:
         title = holding.title.casefold().removeprefix("the ")
         about = [
             word for word in re.findall(r"[a-z]{4,}", holding.trouble.casefold())
-            if word not in _EVERYDAY
+            if word not in _EVERYDAY and word.removesuffix("s") not in title
         ]  # fmt: skip
         asks = bool(_LOOKS_IN.search(said)) or any(
             re.search(rf"\b{word.removesuffix('s')}s?\b", said) for word in about

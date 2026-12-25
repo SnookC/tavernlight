@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.29.1",
+    title: "Bought once",
+    items: [
+      "A business that you buy from the Journal's list in your own words is yours once. In 1.28 and 1.29 the next move could count it a second time; if that happened to you, the double is gone.",
+      "Telling a story, a poem or a toast to a crowd, or walking out on a stage, is a Performance check, not Persuasion.",
+      "Naming one of your places in a story that you tell doesn't take on the errand there any more."
+    ]
+  },
+  {
     version: "1.29.0",
     title: "The 2024 monsters",
     items: [

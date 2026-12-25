@@ -200,6 +200,8 @@ def test_looking_takes_eyes_and_not_fingers(move: str, skill: str | None) -> Non
         ("I pretend to be the new cook.", "Deception"),
         ("Tell me where he is, or else!", "Intimidation"),
         ("I sing them a song about home.", "Performance"),
+        ("I walk out on the stage and tell my story.", "Performance"),
+        ("I tell a story to the whole tavern.", "Performance"),
         ("I calm the frightened horse with an apple.", "Animal Handling"),
         ("I ask him nicely to let us in.", None),
         ("I don't believe his lie. I ask again.", None),
