@@ -439,3 +439,20 @@ def test_whom_you_go_to_see_is_not_where_you_are(engine) -> None:
         assert not_a_person(session, cid, "Runa Skarsgate") == "Grand Bazaar"
         assert not_a_person(session, cid, "Old Tom") == "Old Tom's place"
         assert not_a_person(session, cid, "Dead Garden") == "Dead Garden"
+
+
+def test_a_chore_is_over_when_it_is_done() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _chore_done
+
+    chore = "Clean Up: Help Elara clean up the inn and make sure nothing is missing."
+    world = WorldSnapshot(
+        "Elara's Inn", "", "", (), active_quests=("Confront Ral: Have it out with Ral.", chore)
+    )
+    move = "I sweep the floor with Elara."
+    assert (
+        _chore_done(world, move, "Elara nods. You finish your tasks and the inn shines.") == chore
+    )
+    assert _chore_done(world, move, "Elara nods. There is still a lot to do in the inn.") == ""
+    assert _chore_done(world, "I walk on.", "You finish your apple.") == ""
+    assert _chore_done(world, move, '"You finish your tasks first," says Elara of the inn.') == ""

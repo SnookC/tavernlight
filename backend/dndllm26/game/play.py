@@ -870,6 +870,9 @@ def _apply_inventory(
             session, campaign_id, without_buildings(gained), dm_text, world_update.location
         )
         bought_in_story(session, campaign_id, world_update.said, dm_text, lost)
+        from dndllm26.game.deals import into_ventures
+
+        lost = into_ventures(session, campaign_id, world_update.said, dm_text, list(lost))
         from dndllm26.game.jobs import after_advances
 
         gained = after_advances(

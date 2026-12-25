@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.2",
+    title: "Every deal counts",
+    items: [
+      "\"I buy the stall, I put 600 gold into the candles, and I take the job\" is three deals, and all three are written down. Before, only the first was, and the rest of the money was simply gone.",
+      "If the story takes your coins for somebody's venture in words the game didn't catch, the money is a stake in it now, and comes back with the profits.",
+      "Small chores get finished: \"Clean Up\" is ticked off when the scene says the sweeping is done."
+    ]
+  },
+  {
     version: "1.26.1",
     title: "Better ideas, better jobs",
     items: [

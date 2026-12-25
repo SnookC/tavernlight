@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 
 import pytest
 from sqlmodel import Session, select
 
-from dndllm26.db.models import Combatant, Quest, Turn
+from dndllm26.db.models import Combatant, GameEvent, Quest, Turn
 from dndllm26.game import deals
-from dndllm26.game.holdings import holdings_view
+from dndllm26.game.holdings import holdings_view, owned
 from dndllm26.game.jobs import jobs_view, open_jobs
 from dndllm26.game.offers import without_settled
 from dndllm26.game.play import persist_narrative, prepare_action
@@ -286,3 +287,47 @@ def test_the_outlaw_on_the_notice_is_the_one_you_fight(engine) -> None:
             )
         ).all()
         assert names == ["Red Annis"] and "Red Annis" in fight.name
+
+
+def test_one_move_can_close_more_than_one_deal(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _hero(session, level=9)
+        hero.inventory_json = json.dumps(["1500 gp"])
+        session.add(hero)
+        session.commit()
+        venture = ventures_view(session, cid)["offers"][0]
+        place = min(holdings_view(session, cid)["for_sale"], key=lambda one: one["price"])
+        job = next(one for one in jobs_view(session, cid)["offers"])
+        price = place["price"]
+        _say(session, cid, f"I buy {place['title']} from {place['who']} for {price} gold. Then I put 600 gold "
+             f"into {venture['who']}'s plan, and I take {job['who']}'s job about the trouble there.")  # fmt: skip
+        assert [one["key"] for one in at_work(session, cid)] == [venture["key"]]
+        assert [one["title"] for one in open_jobs(session, cid)] == [job["title"]]
+        assert len(owned(session, cid)) == 1
+        left = 1500 - price - 600
+        assert _pack(session, hero)[0] == f"{left} gp"
+        # The scene tells of the coins again, one by one or all together.
+        for told in ([f"{price} gp", "600 gp"], [f"{price + 600} gp"]):
+            session.exec(select(GameEvent)).all()
+            settled = session.exec(
+                select(GameEvent).where(GameEvent.event_type == "offer_settled")
+                .order_by(GameEvent.id.desc())
+            ).first()  # fmt: skip
+            settled.payload_json = json.dumps({**json.loads(settled.payload_json), "told": False})
+            session.add(settled)
+            session.flush()
+            assert without_settled(session, cid, [], told)[1] == []
+
+
+def test_money_the_story_takes_for_a_venture_is_in_it(engine) -> None:
+    from dndllm26.game.deals import into_ventures
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, level=9)
+        one = ventures_view(session, cid)["offers"][0]
+        said = "Fine, you've talked me round: here, my 200 gold for your plan!"
+        told = f"{one['who']} counts the coins twice and shakes your hand."
+        assert into_ventures(session, cid, "I buy a round.", told, ["2 gp"]) == ["2 gp"]
+        assert into_ventures(session, cid, said, told, ["200 gp", "rope"]) == ["rope"]
+        assert [each["stake"] for each in at_work(session, cid)] == [200]
+        assert _pack(session, hero) == ["800 gp"]

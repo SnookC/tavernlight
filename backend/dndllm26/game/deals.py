@@ -33,7 +33,7 @@ _PLAIN_YES = re.compile(
 )
 _UNSURE = re.compile(
     r"\b(?:if|might|maybe|could|would|should|think(?:ing)? about|don't|not|won't|never|later|tomorrow|ask|"
-    r"about|how|whether)\b", re.I,
+    r"(?:talk|speak|wonder|hear|discuss|chat|tell|joke|know)\w*(?: [\w' ]{1,40})? about|how|whether)\b", re.I,
 )  # fmt: skip
 _TITLES = {"old", "captain", "professor", "brother", "sister", "mother", "father", "dame", "lady", "lord",
            "master", "the", "a", "an", "of", "for", "and", "in", "with", "new", "third", "shares", "other"}  # fmt: skip
@@ -53,31 +53,51 @@ def _named(said: str, who: str, title: str) -> bool:
     return bool(about) and len(about & words) * 2 >= len(about) + 1
 
 
+# "I buy the stall, and I put 600 gold into the candles. Then I take the job.": three deals.
+_NEXT_DEAL = re.compile(
+    r"(?<=[.!?])\s+|,? (?:and|then|and then) (?=(?:then )?i(?:'ll|'d| )\b)|; ?", re.I
+)
+
+
 def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Do what the move says, when it's a thing the panels do. Returns what the GM should know of
     it, or "". No commit of its own."""
     said = re.sub(r"[\"“”]", " ", action.replace("’", "'"))
-    for sentence in re.split(r"(?<=[.!?])\s+", said):
-        if sentence.rstrip().endswith("?") or _UNSURE.search(sentence):
+    lines: list[str] = []
+    spent: list[int] = []
+    for clause in _NEXT_DEAL.split(said):
+        if not clause or clause.rstrip().endswith("?") or _UNSURE.search(clause):
             continue
         try:
             line = (
-                _venture(session, campaign_id, sentence)
-                or _business(session, campaign_id, sentence)
-                or _job(session, campaign_id, sentence, said)
+                _venture(session, campaign_id, clause, spent)
+                or _business(session, campaign_id, clause, spent)
+                or _job(session, campaign_id, clause, clause)
             )
         except AppError:
             continue  # too much, too late, too many: the GM talks it over
         if line:
-            return (
-                f"The move closes a deal, and the game has written it down: {line} Tell of it in passing, "
-                "with the same names and sums, and let whoever it was made with say one true and useful "
-                "thing about it. It is done: start no quest for it."
-            )
-    return ""
+            lines.append(line)
+            session.flush()
+    if not lines:
+        try:
+            lines = [one] if (one := _job(session, campaign_id, "", said)) else []
+        except AppError:
+            pass
+    if spent:
+        _paid(session, campaign_id, *spent)
+    if not lines:
+        return ""
+    several = len(lines) > 1
+    return (
+        f"The move closes {'these deals' if several else 'a deal'}, and the game has written "
+        f"{'them' if several else 'it'} down: {' '.join(lines)} Tell of {'each' if several else 'it'} in "
+        "passing, with the same names and sums, and let whoever it was made with say one true and useful "
+        "thing about it. It is done: start no quest for it."
+    )
 
 
-def _venture(session: Session, campaign_id: int, said: str) -> str:
+def _venture(session: Session, campaign_id: int, said: str, spent: list[int]) -> str:
     from dndllm26.game.ventures import stake, ventures_view
 
     sums = _sums(said)
@@ -87,12 +107,12 @@ def _venture(session: Session, campaign_id: int, said: str) -> str:
         if _named(said, one["who"], one["title"]):
             gold = max(sums) // 100
             line = stake(session, campaign_id, one["key"], gold, in_a_move=True)
-            _paid(session, campaign_id, gold)
+            spent.append(gold)
             return line
     return ""
 
 
-def _business(session: Session, campaign_id: int, said: str) -> str:
+def _business(session: Session, campaign_id: int, said: str, spent: list[int]) -> str:
     from dndllm26.game.holdings import buy, holdings_view
 
     if not _BUYS.search(said):
@@ -103,7 +123,7 @@ def _business(session: Session, campaign_id: int, said: str) -> str:
             if sums and one["price"] * 100 not in sums:
                 return ""  # another price than was asked: that takes talking
             line = buy(session, campaign_id, one["key"], in_a_move=True)
-            _paid(session, campaign_id, one["price"])
+            spent.append(one["price"])
             return line
     return ""
 
@@ -153,11 +173,41 @@ def _last_scene(session: Session, campaign_id: int) -> str:
     )
 
 
-def _paid(session: Session, campaign_id: int, gold: int) -> None:
-    """So the scene that tells of the coins doesn't take them a second time."""
+def into_ventures(
+    session: Session, campaign_id: int, said: str, told: str, lost: list[str]
+) -> list[str]:
+    """Coins the story took for somebody's venture, in words the game didn't catch, are a stake in it
+    and not simply gone. Returns what is still lost. No commit."""
+    from dndllm26.game.coins import _coin
+    from dndllm26.game.ventures import stake, ventures_view
+
+    if not re.search(r"\b(?:venture|plan|share|invest\w*|stake|scheme|voyage|caravan|cargo|profits?|"
+                     r"partners?|back(?:ing)? you)\b", said, re.I):  # fmt: skip
+        return lost
+    kept = []
+    for item in lost:
+        coin = _coin(item)
+        gold = (coin[1] or 0) if coin and coin[0] == "gp" else 0
+        one = next(
+            (each for each in ventures_view(session, campaign_id)["offers"]
+             if _named(f"{said} {told}", each["who"], each["title"])), None,
+        ) if gold >= 10 else None  # fmt: skip
+        if one is None:
+            kept.append(item)
+            continue
+        try:
+            stake(session, campaign_id, one["key"], gold, in_a_move=True)
+        except AppError:
+            kept.append(item)
+    return kept
+
+
+def _paid(session: Session, campaign_id: int, *gold: int) -> None:
+    """So the scene that tells of the coins doesn't take them a second time, one by one or in all."""
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.offers import SETTLED
 
+    sums = [one * 100 for one in dict.fromkeys((*gold, sum(gold)))]
     add_event(session, campaign_id, SETTLED, {
-        "goods": [], "sums": [], "spent": [gold * 100], "told": False, "in_words": False,
+        "goods": [], "sums": [], "spent": sums, "told": False, "in_words": False,
     })  # fmt: skip

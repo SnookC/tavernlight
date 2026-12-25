@@ -377,6 +377,36 @@ async def _really_done(
         )
     if name in current.claimed_done:
         return True, ""
+    return await _come_true(models, condition, current, told)
+
+
+_FINISHED = re.compile(
+    r"\byou (?:\w+ly )?(?:have |are )?(?:finish(?:ed)?|completed?|done with|wrap(?:ped)? up)\b|"
+    r"\b(?:everything|the (?:\w+ )?(?:room|place|house|floor|inn|yard|work|job|chore|task)s?) is (?:now )?"
+    r"(?:clean|done|finished|in order|back in place|spotless)\b", re.I,
+)  # fmt: skip
+
+
+def _chore_done(current: WorldSnapshot, action: str, dm_text: str) -> str:
+    """ "Clean Up", when the scene says that the sweeping is finished: a small quest that nobody
+    pays for and nobody is behind. Returns its line, or ''."""
+    if not _FINISHED.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", dm_text)):
+        return ""
+    paid = " ".join(current.jobs)
+    riddles = {one.title for one in current.mysteries if one.clues}
+    told = _place_words(f"{action} {dm_text}")
+    for quest in reversed(current.active_quests):
+        title, _colon, objective = quest.partition(":")
+        if title in riddles or title in paid or title == "Answer the opening call":
+            continue
+        if len(_place_words(objective or title) & told) >= 2:
+            return quest
+    return ""
+
+
+async def _come_true(
+    models: ModelService, condition: str, current: WorldSnapshot, told: str
+) -> tuple[bool, str]:
     system, user = build_come_true_messages(condition, current.scene_summary, told)
     try:
         answer = await models.chat_structured(
@@ -520,6 +550,15 @@ async def analyse_world_update(
         # The hero is face to face with whoever is behind it: is it settled?
         done, _left = await _really_done(models, riddle.title, current, f"{action}\n{dm_text}")
         completed = riddle.title if done else ""
+    elif chore := _chore_done(current, action, dm_text):
+        title, _colon, objective = chore.partition(":")
+        done, _left = await _come_true(
+            models,
+            f"this has been done: {objective.strip() or title}",
+            current,
+            f"{action}\n{dm_text}",
+        )
+        completed = title if done else ""
     return WorldUpdate(
         quest_not_yet=not_yet,
         location=clean_extracted_text(
