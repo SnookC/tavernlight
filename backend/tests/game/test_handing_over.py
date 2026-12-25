@@ -98,3 +98,19 @@ def test_a_share_is_a_share() -> None:
         kept, counted = count_coins(["ancient coins"], told, 1, Dice(1, 2), said=said)
         assert kept == [f"{share} gp"], said
         assert ("60 gp" in counted) and (f"{share} gp" in counted)
+
+
+def test_a_count_after_a_colon_is_a_count() -> None:
+    from dndllm26.game.inventory import apply_inventory_changes, parse_entry
+
+    assert parse_entry("ornate key: 1") == ("ornate key", 1)
+    assert parse_entry("arrows: 15") == ("arrows", 15)
+    assert apply_inventory_changes(["ornate key: 1", "rope"], ["torch: 3"], []) == [
+        "ornate key",
+        "rope",
+        "torch (3)",
+    ]
+    kept, counted = count_coins(
+        ["ancient coins: 15"], "An old box full of coins.", 1, Dice(1, 2, 3, 4, 5, 6)
+    )
+    assert kept == [counted] and kept[0].endswith(" gp")

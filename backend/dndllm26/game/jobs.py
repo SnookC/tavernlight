@@ -423,7 +423,34 @@ def after_advances(
         elif not done and _here(job["who"], told):
             add_event(session, campaign_id, PAID, {"title": job["title"], "pay": job["pay"]})
             return kept
+    # And a job that is over, paid a few moves ago: the same coins from the same hand.
+    lately = _paid_lately(session, campaign_id)
+    for job in _events(session, campaign_id, TAKEN):
+        if job["title"] not in lately or not _here(job["who"], told):
+            continue
+        same = next((one for one in kept if worth(one) == job["pay"] * COIN_VALUES["gp"]), None)
+        if same is not None:
+            kept.remove(same)
     return kept
+
+
+def _paid_lately(session: Session, campaign_id: int, moves: int = 8) -> set[str]:
+    ids = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action")
+        .order_by(col(GameEvent.id).desc())
+        .limit(moves)
+    ).all()
+    since = min(one or 0 for one in ids) if len(ids) == moves else 0
+    rows = session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type == PAID,
+            col(GameEvent.id) >= since,
+        )
+    ).all()
+    open_now = {one["title"] for one in open_jobs(session, campaign_id)}
+    return {str(json.loads(row)["title"]) for row in rows} - open_now
 
 
 def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:

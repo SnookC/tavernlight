@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 import binascii
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 import json
 from typing import Any, Sequence
@@ -852,40 +854,57 @@ def _for_sale(session: Session, campaign_id: int) -> str:
     return for_sale_here(session, campaign_id)
 
 
-def on_the_way_to(
-    session: Session, campaign_id: int, action: str, world: WorldSnapshot
-) -> WorldSnapshot:
-    """ "I go back to the Grand Bazaar. What's for sale?": the scene is told there, so what the GM
-    knows of the place has to be there too. Nothing is moved by it."""
-    from dataclasses import replace
-
+@contextmanager
+def as_if_in_town(
+    session: Session, campaign_id: int, action: str, places: Sequence[str]
+) -> Iterator[bool]:
+    """ "I go back to the Grand Bazaar and ...": what the move does next, it does there. For as long
+    as this lasts the hero is in the town place it names, if they've been there; then where they were
+    before, until the scene says that they have arrived. Yields whether that's in town."""
     from dndllm26.game.places import place_key
     from dndllm26.game.progression import settled
     from dndllm26.game.traders import moves_on
 
-    if not moves_on(action) or settled(session, campaign_id):
-        return world
+    if settled(session, campaign_id):
+        yield True
+        return
     said = f" {action.casefold()} "
+    been = [one for one in places if place_key(one) and place_key(one) in said]
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
-    been = [one for one in world.places_visited if place_key(one) and place_key(one) in said]
-    if state is None or not been:
-        return world
+    if state is None or not been or not moves_on(action):
+        yield False
+        return
     away, state.current_location = state.current_location, max(been, key=len)
     session.add(state)
     session.flush()
     try:
-        if settled(session, campaign_id):
-            world = replace(
-                world,
-                for_sale=_for_sale(session, campaign_id),
-                work_on_offer=_work_on_offer(session, campaign_id),
-                trade_talk=_trade_talk(session, campaign_id),
-            )
+        yield settled(session, campaign_id)
     finally:
         state.current_location = away
         session.add(state)
         session.flush()
-    return world
+
+
+def on_the_way_to(
+    session: Session, campaign_id: int, action: str, world: WorldSnapshot
+) -> WorldSnapshot:
+    """ "I go back to the Grand Bazaar. What's for sale?": the scene is told there, so what the GM
+    knows of the place has to be there too."""
+    from dataclasses import replace
+
+    from dndllm26.game.progression import settled
+
+    if settled(session, campaign_id):
+        return world
+    with as_if_in_town(session, campaign_id, action, world.places_visited) as there:
+        if not there:
+            return world
+        return replace(
+            world,
+            for_sale=_for_sale(session, campaign_id),
+            work_on_offer=_work_on_offer(session, campaign_id),
+            trade_talk=_trade_talk(session, campaign_id),
+        )
 
 
 def _the_rich(session: Session, campaign_id: int) -> str:

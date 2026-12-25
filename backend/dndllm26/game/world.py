@@ -138,6 +138,8 @@ def _real_quest(extracted: WorldUpdateOutput) -> str:
     }
     if title.casefold().strip(" .") in filler or len(title.split()) > MAX_QUEST_TITLE_WORDS:
         return ""
+    if len(re.findall(r"[^\W\d_]", title)) < 3:
+        return ""  # ","
     return title.rstrip(" .!")
 
 

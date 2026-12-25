@@ -92,7 +92,9 @@ def _coin(item: str) -> tuple[str, int | None] | None:
         return ("gp", None)
     parsed = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
     if parsed is not None:
-        return parsed if parsed[0] in COIN_VALUES else None
+        if parsed[0] in COIN_VALUES:
+            return parsed
+        return ("gp", None) if _BARE.match(parsed[0]) else None  # "ancient coins: 15"
     return ("gp", None) if _UNCOUNTED.search(item.strip()) else None
 
 

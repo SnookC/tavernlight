@@ -64,7 +64,7 @@ def parse_entry(text: str) -> tuple[str, int] | None:
     if not name:
         return None
     amount: int | None = None
-    trailing = re.search(r"\s*(?:\((\d+)\)|[x×]\s*(\d+))$", name)
+    trailing = re.search(r"\s*(?:\((\d+)\)|[x×:]\s*(\d+))$", name)  # and "ornate key: 1"
     if trailing:
         amount = int(trailing.group(1) or trailing.group(2))
         name = name[: trailing.start()].strip()

@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.6",
+    title: "Straight to business",
+    items: [
+      "\"I go back to the Grand Bazaar, find Yasmira Dove and put 400 gold in her caravan\" does all of it in one move. Before, you had to be in town first.",
+      "A job is paid once. Hand the chest over with a flourish a second time, and you get the applause but not another 500 gold.",
+      "Quests have names. One of them was called \",\".",
+      "\"Ornate key: 1\" in your pack is an ornate key, and not a second thing beside it."
+    ]
+  },
+  {
     version: "1.26.5",
     title: "A third each",
     items: [

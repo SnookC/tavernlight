@@ -70,7 +70,7 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             continue
         try:
             line = (
-                _venture(session, campaign_id, clause, spent)
+                _venture(session, campaign_id, clause, spent, said)
                 or _business(session, campaign_id, clause, spent)
                 or _job(session, campaign_id, clause, clause)
             )
@@ -97,18 +97,25 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     )
 
 
-def _venture(session: Session, campaign_id: int, said: str, spent: list[int]) -> str:
+def _venture(
+    session: Session, campaign_id: int, said: str, spent: list[int], move: str = ""
+) -> str:
     from dndllm26.game.ventures import stake, ventures_view
 
     sums = _sums(said)
     if not sums or not _PUTS_IN.search(said):
         return ""
-    for one in ventures_view(session, campaign_id)["offers"]:
-        if _named(said, one["who"], one["title"]):
-            gold = max(sums) // 100
-            line = stake(session, campaign_id, one["key"], gold, in_a_move=True)
-            spent.append(gold)
-            return line
+    offers = ventures_view(session, campaign_id)["offers"]
+    chosen = [one for one in offers if _named(said, one["who"], one["title"])]
+    if not chosen and re.search(r"\bin(?:to)? (?:it|that|this|your|his|her|their)\b", said, re.I):
+        # "I find Yasmira Dove. Is the caravan still looking for money? I put 400 gold in it."
+        chosen = [one for one in offers if _named(move, one["who"], one["title"])]
+        chosen = chosen if len(chosen) == 1 else []
+    for one in chosen:
+        gold = max(sums) // 100
+        line = stake(session, campaign_id, one["key"], gold, in_a_move=True)
+        spent.append(gold)
+        return line
     return ""
 
 

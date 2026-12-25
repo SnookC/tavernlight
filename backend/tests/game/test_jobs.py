@@ -265,6 +265,12 @@ def test_paid_in_advance_is_paid(engine) -> None:
         finish_quest(session, session.get(Campaign, cid), quest, told)
         assert quest.status == "complete" and purse_copper(_hero(session, cid)) == before
         assert owed(session, cid) == [] and jobs_view(session, cid)["owed"] == []
+        # The player hands the chest over once more, and is paid once more: that's a retelling.
+        assert after_advances(session, cid, [pay], told, done=False) == []
+        assert after_advances(session, cid, [pay], "A stranger pays you.", done=False) == [pay]
+        for _ in range(9):
+            add_event(session, cid, "player_action", {})
+        assert after_advances(session, cid, [pay], told, done=False) == [pay]
 
 
 def test_the_one_you_went_to_see_is_the_one_who_answers(engine) -> None:
@@ -456,6 +462,16 @@ def test_a_chore_is_over_when_it_is_done() -> None:
     assert _chore_done(world, move, "Elara nods. There is still a lot to do in the inn.") == ""
     assert _chore_done(world, "I walk on.", "You finish your apple.") == ""
     assert _chore_done(world, move, '"You finish your tasks first," says Elara of the inn.') == ""
+
+
+def test_a_quest_has_a_name() -> None:
+    from dndllm26.game.world import _real_quest
+
+    for title, real in ((",", ""), ("...", ""), ("The Key", "The Key"), ("Ω", "")):
+        reply = WorldUpdateOutput(
+            location="Harbor", objective="o", summary="s", choices=[], quest_started=title
+        )
+        assert _real_quest(reply) == real
 
 
 def test_done_takes_something_to_show_for_it() -> None:

@@ -411,9 +411,12 @@ def prepare_action(
 
         from dndllm26.game.deals import close_in_words
 
-        made = make_in_words(session, campaign_id, action) or close_in_words(
-            session, campaign_id, action
-        )
+        from dndllm26.game.campaigns import as_if_in_town
+
+        with as_if_in_town(session, campaign_id, action, context.world.places_visited):
+            made = make_in_words(session, campaign_id, action) or close_in_words(
+                session, campaign_id, action
+            )
         if made or spend_days_in_words(session, campaign_id, action):
             session.flush()
             context = build_campaign_context(

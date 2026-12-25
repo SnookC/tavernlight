@@ -360,3 +360,38 @@ def test_what_is_for_sale_is_known_on_the_way_there(engine) -> None:
         )
         session.refresh(state)
         assert state.current_location == "Charcoal Burners' Camp"
+
+
+def test_a_deal_can_be_closed_on_arriving_in_town(engine) -> None:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.campaigns import add_event
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, level=9)
+        one = ventures_view(session, cid)["offers"][0]
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        add_event(session, cid, "choices_updated", {"location": "Grand Bazaar"})
+        add_event(session, cid, "choices_updated", {"location": "Old Oak Tree"})
+        state.current_location = "Old Oak Tree"
+        session.add(state)
+        session.commit()
+        _say(session, cid, f"I go back to the Grand Bazaar. I find {one['who']}: \"Are you still looking for "
+             "money? I put 300 gold in it.\"")  # fmt: skip
+        assert [each["stake"] for each in at_work(session, cid)] == [300]
+        assert _pack(session, hero) == ["700 gp"]
+        session.refresh(state)
+        assert state.current_location == "Old Oak Tree"  # the scene will say when they are there
+
+
+def test_far_from_town_nothing_is_bought(engine) -> None:
+    from dndllm26.db.models import WorldState
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, level=9)
+        one = ventures_view(session, cid)["offers"][0]
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        state.current_location = "Old Oak Tree"
+        session.add(state)
+        session.commit()
+        _say(session, cid, f"I put 300 gold into {one['who']}'s plan.")
+        assert not at_work(session, cid) and _pack(session, hero) == ["1000 gp"]
