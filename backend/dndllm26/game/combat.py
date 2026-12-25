@@ -28,6 +28,7 @@ from dndllm26.game.catalog import (
     CLASSES,
     COMBAT_ACTIONS,
     ENEMIES,
+    ENEMY_GUIDE,
     magic_of,
     slot_for,
     ability_modifier,
@@ -278,7 +279,7 @@ from dndllm26.game.wondrous import (
     wand_action,
     wands_in_pack,
 )
-from dndllm26.game.book_2024 import BY_CONSTITUTION, drops, rider_of, sickens, sting_of
+from dndllm26.game.book_2024 import blast_save, drops, rider_of, sickens, sting_of
 from dndllm26.game.bosses import (
     SPELL_SAVE_ABILITY,
     foes_saving_for_half,
@@ -499,7 +500,7 @@ def normalise_npc_identity(value: str) -> str:
 _TEMPLATE_WORDS = (
     # Most specific first: "dire wolf" before "wolf", "hobgoblin" before "goblin". The monster
     # pack goes grandest first, so "mummy lord" is tried before "mummy".
-    *((key, monster.words) for key, monster in reversed(MONSTERS.items())),
+    *((key, monster.words) for key, monster in reversed(MONSTERS.items()) if monster.guide),
     ("adult_dragon", r"(?:adult|ancient|elder|great) (?:red |old )?(?:dragons?|wyrms?)"),
     ("young_white_dragon", r"(?:white|frost|ice) (?:dragons?|wyrms?|drakes?)"),
     ("young_blue_dragon", r"blue (?:dragons?|wyrms?|drakes?)"),
@@ -596,8 +597,68 @@ def natural_d20(formula: str, rolls: list[int]) -> int:
     return int(rolls[0]) if formula.startswith("1d20") else 0
 
 
+# The creatures that the referee has no list of: they are known by their names in the story.
+_BY_NAME = tuple(
+    (key, re.compile(rf"\b(?:{monster.words})\b", re.I), monster.shy)
+    for key, monster in MONSTERS.items()
+    if not monster.guide
+)
+_WHAT_KIND = (
+    r"(?:(?:the|an?|that|this|those|these|one|two|three|four|some|all|its|his|her|their|big|huge|small|little|angry|"
+    r"hungry|wild|rabid|stray|starving|wounded|trained|feral|enormous|monstrous|guard|pet|giant|snarling|"
+    r"growling|savage|vicious|maddened|frightened|first|second|other|nearest) )*"
+)
+_AT_A_BEAST = {
+    key: re.compile(
+        r"\b(?:attack|fight|stab|strike|hit|shoot|charge|kill|punch|kick|slash|swing at|lunge at|go for|"
+        rf"hunt|slay|spear|throw \w+ at|aim (?:at|for))(?:s|ing|ed)? (?:at |down )?{_WHAT_KIND}(?P<beast>{monster.words})\b"
+    )
+    for key, monster in MONSTERS.items()
+    if monster.shy
+}
+
+
+def _in_the_menagerie(name: str) -> tuple[str, int]:
+    """The creature a name means, if it isn't one on the referee's list, and how many letters say so:
+    "Giant Crab", "the old otyugh". An everyday animal has to be the whole name: Raven Vale is a person."""
+    plain = re.sub(r"\s*#?\d+$", "", name.strip())
+    best, length = "", 0
+    for key, words, shy in _BY_NAME:
+        found = words.search(plain)
+        if not found or (
+            shy
+            and not (
+                found.end() == len(plain)
+                and re.fullmatch(_WHAT_KIND, plain[: found.start()].casefold())
+            )
+        ):
+            continue
+        if len(found[0]) > length:
+            best, length = key, len(found[0])
+    return best, length
+
+
+def _on_the_list(lower: str) -> tuple[str, int]:
+    """The first of the referee's monsters that a text names, and how many letters say so."""
+    for key, words in _TEMPLATE_WORDS:
+        if found := re.search(rf"\b(?:{words})\b", lower):
+            return key, len(found[0])
+    return "", 0
+
+
+def _rarely_seen(name: str) -> str:
+    """The menagerie's creature, unless the referee's list knows the name better: in a fight, a
+    spider is a giant one."""
+    rare, letters = _in_the_menagerie(name)
+    usual = _on_the_list(name.casefold())[1]
+    return rare if rare and letters >= usual + MONSTERS[rare].shy else ""
+
+
 def _enemy_template(value: str) -> str:
     lower = value.casefold()
+    if len(value) <= 60:  # a name, not a whole scene
+        if rare := _rarely_seen(value):
+            return rare
     for key, words in _TEMPLATE_WORDS:
         if re.search(rf"\b(?:{words})\b", lower):
             return key
@@ -665,9 +726,29 @@ def _explicit_target(text: str) -> tuple[str, bool]:
     return role.capitalize(), bool(match.group(2))
 
 
+def _rare_target(text: str) -> tuple[str, str]:
+    """A creature from the menagerie that a move names, and the words that name it. An ordinary
+    animal only counts as the thing that is attacked."""
+    named, best = "", ""
+    for key, words, shy in _BY_NAME:
+        found = _AT_A_BEAST[key].search(text) if shy else words.search(text)
+        word = "" if not found else found["beast"] if shy else found[0]
+        if len(word) > len(best):
+            named, best = key, word.casefold()
+    return named, best
+
+
 def _monster_target(text: str) -> tuple[str, bool]:
     """A monster the action names ("I attack the troll"): its name, and whether there are many."""
     lower = text.casefold()
+    rare, called = _rare_target(text)
+    if rare and len(called) >= _on_the_list(lower)[1] + MONSTERS[rare].shy:
+        monster = MONSTERS[rare]
+        many = called == monster.plural.casefold() != monster.name.casefold() or (
+            called.endswith("s") and re.fullmatch(monster.words, called[:-1]) is not None
+        )
+        single = called[:-1] if many and re.fullmatch(monster.words, called[:-1]) else called
+        return (monster.name if called == monster.plural.casefold() else single.title()), many
     for _key, words in _TEMPLATE_WORDS:
         match = re.search(rf"\b(?:{words})\b", lower)
         if not match:
@@ -766,6 +847,14 @@ def assess_combat(
             names = (target,)
         elif target and plural_target and not names:
             names = tuple(f"{target} {index}" for index in range(1, len(valid_model_keys) + 1))
+        people = {normalise_npc_identity(raw).casefold() for raw in known_npcs}
+        valid_model_keys = tuple(
+            # The referee can only pick the closest from its list; the name says what it really is.
+            _rarely_seen(names[at]) or key
+            if at < len(names) and names[at].casefold() not in people
+            else key
+            for at, key in enumerate(valid_model_keys)
+        )
         return CombatAssessment(
             starts=True,
             enemy_keys=valid_model_keys,
@@ -4914,9 +5003,11 @@ def undead_fortitude(
     target: Combatant, damage: int, *, critical: bool, dice: RandomSource | None = None
 ) -> bool:
     """A zombie dropped to 0 by an ordinary blow may stay up at 1 HP (Con save 5 + damage)."""
-    if enemy_key(target) != "zombie" or critical:
+    key = enemy_key(target)
+    if key not in {"zombie", "ogre_zombie"} or critical:
         return False
-    return roll_formula("1d20+3", random_source=dice).total >= 5 + damage
+    body = foe_save_bonus(target, "constitution")
+    return roll_formula(f"1d20{body:+d}", random_source=dice).total >= 5 + damage
 
 
 _PEOPLE = keys_where("people") | frozenset(
@@ -5176,7 +5267,7 @@ def minotaur_charge(
     resources = _resources_of(actor)
     if resources.get("charged"):
         return 0
-    resources["charged"] = True
+    resources["charged"] = resources["bowls"] = True
     actor.resources_json = json.dumps(resources)
     extra = roll_formula(charge, random_source=dice).total
     events.append(f"{actor.name} {line} for {extra} extra damage.")
@@ -5413,7 +5504,11 @@ def trip(
     dice: RandomSource | None = None,
 ) -> None:
     """Wolves and big cats drag down what they bite: a Strength save or prone."""
-    flat = drops(enemy_key(actor))  # in the 2024 book there's no save against most of these
+    resources = _resources_of(actor)
+    bowled = resources.pop("bowls", False)  # a charge that has just landed
+    if bowled:
+        actor.resources_json = json.dumps(resources)
+    flat = bowled or drops(enemy_key(actor))  # the 2024 book has no save against most of these
     dc = TRIPS.get(enemy_key(actor))
     if (dc is None and not flat) or "prone" in _conditions(target) or target.current_hp <= 0:
         return
@@ -5617,13 +5712,14 @@ BLAST_ELEMENT = {
 def _bodily_saves(
     session: Session, actor: Combatant, party: list[Combatant]
 ) -> dict[int, tuple[int, bool]] | None:
-    """The party's Constitution saves, for frost and gas: a bonus each, and whether it's rolled
+    """The party's Constitution (or Wisdom) saves, for frost, gas and roars: a bonus each, and whether it's rolled
     twice. None for a blast that is dodged."""
     key = enemy_key(actor)
-    if key not in BY_CONSTITUTION:
+    ability = blast_save(key)
+    if ability == "dexterity":
         return None
     cause = "poison" if BLAST_ELEMENT.get(key) == "poison" else ""
-    return {item.id or 0: _hero_save(session, item, "constitution", cause) for item in party}
+    return {item.id or 0: _hero_save(session, item, ability, cause) for item in party}
 
 
 def dragon_breath(
@@ -6674,14 +6770,18 @@ LESSER_KIN = {
 
 def stand_in(key: str, budget: int) -> str:
     """The strongest monster of the same kind that the party can afford to meet."""
+    color = set(key.split("_")) - {"young", "adult", "ancient", "giant", "dragon", "swarm", "of"}
     kin = [
-        other
+        (len(color & set(other.split("_"))), ENEMY_COSTS.get(other, 1), other)
         for other in ENEMIES
-        if kind_of(other) == kind_of(key) and ENEMY_COSTS.get(other, 1) <= budget
+        if kind_of(other) == kind_of(key)
+        and ENEMY_COSTS.get(other, 1) <= budget
+        and (other in ENEMY_GUIDE or color & set(other.split("_")))
     ]
     if not kin:
         return LESSER_KIN.get(kind_of(key), "bandit")
-    return max(kin, key=lambda other: ENEMY_COSTS.get(other, 1))
+    most = max(kin)[:2]  # a blue dragon for a blue dragon, and of those the strongest
+    return next(other for alike, cost, other in kin if (alike, cost) == most)
 
 
 def balanced_enemy_keys(

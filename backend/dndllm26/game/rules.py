@@ -80,6 +80,17 @@ _BEAST = (
     r"(?:dogs?|hounds?|horses?|pon(?:y|ies)|mules?|donkeys?|cats?|wol(?:f|ves)|bears?|birds?|ravens?|owls?|"
     r"goats?|cows?|bulls?|boars?|pigs?|geese|goose|animals?|beasts?|creatures?)"
 )
+# "I kneel by the goat and feed it": the beast may have been named a few words before.
+_KIND_TO_IT = re.compile(
+    r"\b(?:calm|soothe|pet|pat|stroke|feed|tame|coax|befriend)(?:s|ing)?\b[^.!?]{0,30}\b(?:it|him|her|them)\b",
+    re.I,
+)
+_A_BEAST_HERE = re.compile(rf"\b{_BEAST}\b", re.I)
+# Talking softly isn't sneaking.
+_SOFT_WORDS = re.compile(
+    r"\b(?:talk|speak|say|sing|hum|whisper|ask|tell|laugh|call)\w*\b[^.!?,;]{0,25}\b(?:softly|quietly|gently)\b|"
+    r"\b(?:softly|quietly),? (?:talk|speak|say|ask|tell|sing|hum|laugh)\w*", re.I,
+)  # fmt: skip
 # What the player says they do outranks the skill the referee thought of.
 _WAYS_WITH_PEOPLE = (
     (re.compile(rf"\b(?:calm|soothe|pet|pat|feed|tame|whistle (?:to|for)|coax)\b[^.!?]{{0,30}}\b{_BEAST}\b", re.I),
@@ -120,6 +131,13 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     skill = (decision.skill or "").casefold()
     if skill in _WITH_THE_BODY and not re.sub(r"[\"“][^\"”]*[\"”]", "", action).strip(" .,!?-\n"):
         return {"requires_roll": False, "narration": ""}  # "Quiet, it can hear us!" is only said
+    if (
+        skill in _INFLUENCE | {"stealth", "nature", "survival", "medicine"}
+        and skill != "animal handling"
+        and _KIND_TO_IT.search(action)
+        and _A_BEAST_HERE.search(action)
+    ):
+        return {"ability": "Wisdom", "skill": "Animal Handling"}
     # 2024: tracks and food are Survival, on the Search action too.
     if skill in {
         "stealth",
@@ -148,7 +166,7 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
         if skill == "intimidation" and not _THREATENS.search(action):
             return {"ability": "Charisma", "skill": "Persuasion"}  # hard news isn't a threat
         return {}
-    if skill != "stealth" or _QUIETLY.search(action):
+    if skill != "stealth" or _QUIETLY.search(_SOFT_WORDS.sub(" ", action)):
         return {}
     if SEARCHES.search(action):
         return {"ability": "Intelligence", "skill": "Investigation",

@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
-from dndllm26.game.catalog import ENEMIES
+from dndllm26.game.catalog import ENEMY_GUIDE
 from dndllm26.game.dice import normalize_formula
 from dndllm26.game.text import (
     clean_choice_list,
@@ -15,7 +15,8 @@ from dndllm26.game.text import (
 )
 
 
-EnemyKey = Literal[tuple(ENEMIES)]  # every monster with a stat block
+# The monsters the referee may pick. The rest of the 2024 book is found by name: see menagerie.py.
+EnemyKey = Literal[tuple(ENEMY_GUIDE)]
 
 
 _ABILITY_CHOICES = ["none", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom",

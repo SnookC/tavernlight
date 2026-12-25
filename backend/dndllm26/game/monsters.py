@@ -11,65 +11,11 @@ blow's dice chosen so a full turn deals what the stat block's turn does.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from typing import Literal
+from dataclasses import replace
 
-from dndllm26.game.book_2024 import PACK, Sting
-
-Kind = Literal[
-    "beast", "construct", "dragon", "elemental", "fiend", "giant", "humanoid", "fey",
-    "monstrosity", "ooze", "plant", "undead", "aberration",
-]  # fmt: skip
-
-
-@dataclass(frozen=True, slots=True)
-class Monster:
-    name: str
-    hp: int
-    ac: int
-    attack: int
-    damage: str
-    saves: tuple[int, int, int, int, int, int]  # Str, Dex, Con, Int, Wis, Cha
-    cost: int  # how much of the party's level budget it takes
-    kind: Kind
-    words: str  # names in the story that mean this monster (a regex, most specific first)
-    guide: str  # what the referee picks it for
-    plural: str
-    trait: str  # what the party learns by meeting it
-    attacks: int = 1
-    lane: str = "front"
-    fate: Literal["killed", "captured", "robbed"] = "killed"
-    loot: tuple[str, str, int] | None = None
-    people: bool = False  # carries coin like a person, may surrender, can be held
-    great: bool = False  # a boss: may guard a magic item, and can't be shoved
-    fearless: bool = False
-    archer: bool = False  # hits past the front line
-    pack: bool = False  # better with a packmate standing
-    magic_resist: bool = False  # advantage on saves against spells
-    legendary: int = 0  # Legendary Resistances a fight
-    toxin: tuple[str, int, bool] | None = None  # extra poison dice, Con DC, half on a save
-    poisons: int = 0  # Con DC or poisoned
-    grabs: str = ""  # what it hits is restrained: "is caught in the crocodile's jaws"
-    trips: int = 0  # Str DC or knocked prone
-    charge: tuple[str, str] | None = None  # extra dice on its first hit, and how it reads
-    gaze: tuple[int, str] | None = None  # Con DC or restrained (turning to stone)
-    dread: int = 0  # Wis DC or frightened, once a fight
-    drains: bool = False  # lowers maximum HP
-    paralyses: int = 0  # Con DC or paralysed
-    regenerates: tuple[int, str] | None = None  # HP a turn, and the condition that stops it
-    latches: bool = False  # once it hits, it hangs on
-    corrodes: bool = False  # eats metal armour: -1 AC this fight
-    swarm: bool = False  # half damage once half its number is gone
-    # dice, Dex DC, recharge on a d6 (None: once), how it reads, element, "front" or None
-    blast: tuple[str, int, int | None, str, str, str | None] | None = None
-    resists: tuple[str, ...] = ()
-    immune: tuple[str, ...] = ()
-    weak: tuple[str, ...] = ()
-    rider: tuple[str, str] | None = None  # with every hit, no save: dice, element
-    sting: Sting | None = None  # the same, but with one hit a turn, and some can be resisted
-    sick: bool = False  # whoever it hits is poisoned until its next turn
-    drops: bool = False  # whoever it hits falls prone, no save
-
+from dndllm26.game.book_2024 import PACK
+from dndllm26.game.menagerie import MENAGERIE
+from dndllm26.game.monster_kind import Kind, Monster
 
 _WEAPONS = ("bludgeoning", "piercing", "slashing")
 
@@ -150,9 +96,8 @@ MONSTERS: dict[str, Monster] = {
     ),
     "lion": Monster(
         "Lion", 26, 12, 5, "1d8+3", (3, 2, 1, -4, 1, -1), 2, "beast",
-        r"(?:mountain )?lion(?:s|ess|esses)?|(?:sabre-toothed |saber-toothed )?tigers?"
-        r"|panthers?|leopards?|great cats?|big cats?",
-        "lions, tigers, panthers and other big cats", "big cats",
+        r"(?:mountain )?lion(?:s|ess|esses)?|great cats?|big cats?",
+        "lions, tigers, panthers and other big cats", "lions",
         "Pounces: a Strength save (DC 13) or you're knocked down. Better with a mate nearby.",
         trips=13, pack=True,
     ),
@@ -542,14 +487,16 @@ MONSTERS: dict[str, Monster] = {
 
 for _key, _changes in PACK.items():
     MONSTERS[_key] = replace(MONSTERS[_key], **_changes)
+MONSTERS.update(MENAGERIE)
 
-# What the older monsters are, and what hurts them (SRD 5.1 and 5.2.1).
+# What the older monsters are, and what hurts them (SRD 5.2.1; goblins came from the Feywild in 2024).
 OLD_KINDS: dict[str, Kind] = {
     **dict.fromkeys(
-        ("bandit", "cultist", "guard", "orc", "bugbear", "hobgoblin", "goblin", "kobold", "thug",
-         "gnoll", "veteran", "mage", "priest", "bandit_captain", "lizardfolk", "werewolf"),
+        ("bandit", "cultist", "guard", "orc", "thug", "veteran", "mage", "priest",
+         "bandit_captain", "lizardfolk"),
         "humanoid",
     ),
+    **dict.fromkeys(("bugbear", "hobgoblin", "goblin"), "fey"),
     **dict.fromkeys(
         ("wolf", "dire_wolf", "giant_rat", "giant_spider", "giant_scorpion", "brown_bear", "boar"),
         "beast",
@@ -560,13 +507,15 @@ OLD_KINDS: dict[str, Kind] = {
     **dict.fromkeys(("ogre", "troll", "hill_giant", "ettin", "fire_giant"), "giant"),
     **dict.fromkeys(
         ("young_dragon", "adult_dragon", "young_white_dragon", "young_blue_dragon",
-         "young_green_dragon", "young_black_dragon", "wyvern"),
+         "young_green_dragon", "young_black_dragon", "wyvern", "kobold"),
         "dragon",
     ),
     **dict.fromkeys(
-        ("owlbear", "harpy", "mimic", "minotaur", "manticore", "basilisk"), "monstrosity"
+        ("owlbear", "harpy", "mimic", "minotaur", "manticore", "basilisk", "werewolf"),
+        "monstrosity",
     ),
     "hell_hound": "fiend",
+    "gnoll": "fiend",
     "gelatinous_cube": "ooze",
     "gargoyle": "elemental",
 }  # fmt: skip
@@ -608,7 +557,7 @@ def weak_to(key: str) -> tuple[str, ...]:
 HUGE = frozenset(
     """adult_dragon balor cloud_giant fire_giant frost_giant giant_ape giant_constrictor hill_giant
     hydra purple_worm remorhaz roc stone_giant storm_giant treant""".split()
-)
+) | frozenset(key for key, monster in MONSTERS.items() if monster.huge)
 
 
 def keys_where(flag: str) -> frozenset[str]:

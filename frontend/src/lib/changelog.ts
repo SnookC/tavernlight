@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.30.0",
+    title: "The menagerie",
+    items: [
+      "212 new creatures, every one the 2024 rules give away: ancient dragons in ten colours, angels and devils, krakens, djinn, nagas, sphinxes, werebears, mephits, dinosaurs, sharks, and the goat. 329 in all, with their own numbers, tricks, and pictures on the map.",
+      "They are found by their names. If the story says otyugh, you fight an otyugh. Attack a cat and it's a cat, not a bandit.",
+      "Trouble on the road now comes from the land you are in: forest, hills, mountains, swamp, coast, sea, desert, snow, grassland, underground or town, by day or by night, and to the measure of your party.",
+      "What you meet is doing something, and it isn't always after your blood. Some of it would rather have food, coin, or you gone. Unicorns, centaurs and silver dragons mean no harm unless you start it.",
+      "Goblins, hobgoblins and bugbears are fey now, gnolls and sahuagin are fiends, and werewolves are monstrosities, as in the 2024 book: Hold Person has no grip on them.",
+      "Elk, boars, rhinos and minotaurs knock you down when they charge.",
+      "Trade rights, concessions and monopolies that you buy in the story are a business like any other, and pay every week.",
+      "Being kind to an animal is an Animal Handling check. Talking softly isn't sneaking."
+    ]
+  },
+  {
     version: "1.29.1",
     title: "Bought once",
     items: [

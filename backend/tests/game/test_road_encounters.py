@@ -54,7 +54,7 @@ def test_a_bad_roll_on_the_road_tells_the_gm_and_leaves_a_note(engine, monkeypat
         )
         assert prep.context.world.trouble is True
         _system, story = build_dm_prompt(prep.context, prep.action_text, [])
-        assert "Trouble on the road" in story
+        assert "Trouble on the road" in story or "On the road, the encounter check came up" in story
         notes = [
             t.content for t in session.exec(select(Turn).where(Turn.speaker == "System")).all()
         ]

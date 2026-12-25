@@ -6,7 +6,7 @@ import re
 
 from sqlmodel import Session, col, select
 
-from dndllm26.db.models import Turn
+from dndllm26.db.models import Character, Turn, WorldState
 from dndllm26.game.dice import RandomSource, roll_formula
 
 NOTE_PREFIX = "Encounter check:"
@@ -49,17 +49,46 @@ def check_note(roll: int, trouble: bool) -> str:
     return f"{NOTE_PREFIX} {roll} on a d20. The road is quiet."
 
 
-def trouble_pending(session: Session, campaign_id: int) -> bool:
-    """A trouble note newer than the GM's last reply means the GM still has to bring it in."""
+def _trouble_note(session: Session, campaign_id: int) -> tuple[int, str]:
+    """The trouble note that the GM still has to act on, and the move that it came with."""
     rows = session.exec(
-        select(Turn.speaker, Turn.content)
+        select(Turn.id, Turn.speaker, Turn.content)
         .where(Turn.campaign_id == campaign_id)
         .order_by(col(Turn.id).desc())
         .limit(6)
     ).all()
-    for speaker, content in rows:
+    move = next((content for _id, speaker, content in rows if speaker == "Player"), "")
+    for note, speaker, content in rows:
         if speaker == "DM":
-            return False
+            break
         if speaker == "System" and content.startswith(NOTE_PREFIX):
-            return "Trouble finds" in content
-    return False
+            return (note or 0, move) if "Trouble finds" in content else (0, "")
+    return 0, ""
+
+
+def trouble_pending(session: Session, campaign_id: int) -> bool:
+    """A trouble note newer than the GM's last reply means the GM still has to bring it in."""
+    return bool(_trouble_note(session, campaign_id)[0])
+
+
+def whom_they_meet(session: Session, campaign_id: int) -> str:
+    """For the GM, while trouble is on its way: who or what it is. '' leaves it to the GM, one time
+    in four: a hazard, a stranger, or somebody the story knows already."""
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.table_rules import avoided_topics
+    from dndllm26.game.wilds import on_the_road
+
+    note, move = _trouble_note(session, campaign_id)
+    if not note or note % 4 == 0:
+        return ""
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    levels = session.exec(
+        select(Character.level).where(
+            Character.campaign_id == campaign_id, Character.current_hp > 0
+        )
+    ).all()
+    here = (state.current_location, state.scene_summary) if state else ()
+    return on_the_road(
+        (move, *here), list(levels) or [1], night=current_time(session, campaign_id)[1] == "night",
+        seed=f"{campaign_id}:{note}", avoid=avoided_topics(session, campaign_id),
+    )  # fmt: skip

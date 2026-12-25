@@ -89,11 +89,11 @@ _NO_TOXIN: dict[str, Any] = {"toxin": None, "poisons": 0}
 PACK: dict[str, dict[str, Any]] = {
     "stirge": _page(5, 13, 5, "1d6+3", 1, (-3, 3, 0, -4, -1, -2)),
     "giant_centipede": _page(9, 14, 4, "1d4+2", 1, (-3, 2, 1, -5, -2, -4), sick=True, **_NO_TOXIN),
-    "venomous_snake": _page(11, 14, 6, "1d4+4", 1, (0, 4, 1, -4, 0, -4), rider=("1d8", "poison"), **_NO_TOXIN),
+    "venomous_snake": _page(5, 12, 4, "1d4+2", 1, (-4, 2, 0, -5, 0, -4), rider=("1d6", "poison"), **_NO_TOXIN),
     "insect_swarm": _page(19, 11, 3, "2d4+1", 1, (-4, 1, 2, -5, -2, -5)),
     "flying_sword": _page(14, 17, 4, "1d8+2", 1, (1, 4, 0, -5, -3, -5)),
     "dretch": _page(18, 11, 3, "1d6+1", 1, (1, 0, 1, -3, -1, -4)),
-    "sahuagin": _page(22, 12, 3, "1d6+1", 2, (1, 0, 1, 1, 1, -1), resists=("acid", "cold")),
+    "sahuagin": _page(22, 12, 3, "1d6+1", 2, (1, 0, 1, 1, 1, -1), kind="fiend", resists=("acid", "cold")),
     "crocodile": _page(13, 12, 4, "1d8+2", 1, (2, 0, 3, -4, 0, -3)),
     "cockatrice": _page(22, 11, 3, "1d4+1", 1, (-2, 1, 1, -4, 1, -3)),
     "rust_monster": _page(33, 14, 3, "1d8+1", 1, (1, 1, 1, -4, 1, -2)),
@@ -158,7 +158,7 @@ _ELEMENTS = ("acid", "cold", "fire", "lightning", "thunder")
 _MORE: dict[str, dict[str, Any]] = {
     "stirge": {"trait": "Latches on and drinks: once it bites, it rarely misses the same victim again."},
     "giant_centipede": {"trait": "A weak bite, but whoever is bitten is poisoned until its next turn."},
-    "venomous_snake": {"trait": "Quick to strike, and its venom burns (1d8 poison with every bite)."},
+    "venomous_snake": {"trait": "Quick to strike, and its venom burns (1d6 poison with every bite)."},
     "cockatrice": {"trait": "A bite that can begin to turn you to stone (Constitution DC 11 or restrained)."},
     "lion": {"trips": 0, "trait": "Two rending blows a turn, and a roar that shakes the heart (Wisdom DC 11). Better with a "
                       "mate nearby."},
@@ -193,7 +193,7 @@ _MORE: dict[str, dict[str, Any]] = {
     "vrock": {"poisons": 15,
               "trait": "A vulture demon with venom on its claws (3d6 a hit) and in its spores (Constitution DC 15). "
                        "Spells slide off."},
-    "oni": {"magic_resist": False, "resists": ("cold",), "blast": None,
+    "oni": {"kind": "fiend", "magic_resist": False, "resists": ("cold",), "blast": None,
             "trait": "Heals 10 a turn, and its claws wither what they touch. Cold does half."},
     "assassin": {"trait": "Three poisoned blades a turn: 5d6 with every hit, and you're sick with it until its next turn."},
     "hydra": {"fearless": True, "regenerates": (20, "burned"),
@@ -224,6 +224,11 @@ for _key, _changes in _MORE.items():
 BY_CONSTITUTION = frozenset(
     "young_white_dragon young_green_dragon winter_wolf iron_golem archmage lich".split()
 )
+
+
+def blast_save(key: str) -> str:
+    """The saving throw against its breath, blast or roar."""
+    return "constitution" if key in BY_CONSTITUTION else _fact(key, "blast_save") or "dexterity"
 
 
 def _fact(key: str, name: str) -> Any:

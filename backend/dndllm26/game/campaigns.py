@@ -37,7 +37,7 @@ from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
 from dndllm26.game.story_magic import cast_with, described, magic_lines, magic_menu
 from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
-from dndllm26.game.road import trouble_pending
+from dndllm26.game.road import trouble_pending, whom_they_meet
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
 from dndllm26.game.camp import camp_companion
@@ -373,6 +373,7 @@ def build_campaign_context(
                 )
             ),
             trouble=trouble_pending(session, campaign_id),
+            wandering=whom_they_meet(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),

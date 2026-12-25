@@ -57,8 +57,8 @@ def test_there_are_more_than_a_hundred_monsters_and_each_is_complete() -> None:
     assert len(ENEMIES) >= 116
     allowed = set(typing.get_args(EnemyKey))
     for key, stats in ENEMIES.items():
-        assert key in ENEMY_GUIDE and key in FATE_BY_ENEMY and key in PLURAL and key in LOOT, key
-        assert key in allowed and key in FOE_SAVE_KEYS, key
+        assert key in FATE_BY_ENEMY and key in PLURAL and key in LOOT and key in FOE_SAVE_KEYS, key
+        assert (key in allowed) is (key in ENEMY_GUIDE), key
         assert roll_formula(stats["damage"]).total > 0, key
         assert key in MONSTERS or key in OLD_KINDS, key
     for key, monster in MONSTERS.items():
@@ -69,8 +69,8 @@ def test_there_are_more_than_a_hundred_monsters_and_each_is_complete() -> None:
 
 def test_every_monster_answers_to_its_own_name() -> None:
     for key, stats in ENEMIES.items():
-        if key in {"giant_rat", "young_dragon", "brown_bear"}:
-            continue
+        if key in {"giant_rat", "young_dragon", "brown_bear", "rat", "spider", "scorpion"}:
+            continue  # in a fight, a spider is a giant one
         assert _enemy_template(stats["name"]) == key, stats["name"]
         assert _enemy_template(f"the {PLURAL[key]}") == key, PLURAL[key]
 

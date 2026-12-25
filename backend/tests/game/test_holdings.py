@@ -679,3 +679,19 @@ def test_a_place_in_a_story_told_on_stage_is_no_errand(engine) -> None:
         told = "I tell my story to the crowd: the six river barges, the trouble, and the friends I made."
         assert see_to_it(session, cid, told) == ""
         assert see_to_it(session, cid, "What's the trouble with the six river barges, Tam?")
+
+
+def test_trade_rights_are_a_business_too(engine) -> None:
+    move = (
+        "\"You need money today, and I have it with me today. I'll give you 3,800 gold for the silk trade "
+        'rights, in coins, right now."'
+    )
+    told = (
+        "Ralain Voss’s expression softens. “Very well, I accept 3,800 gold pieces for the silk trade rights,” he "
+        "says. You hand over the coins, and he signs the contract, sealing the deal."
+    )
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "12414 gp")
+        line = bought_in_story(session, cid, move, told, ["3800 gp"])
+        assert line.startswith("The Silk Trade Rights are yours.")
+        assert owned(session, cid)[0][0].price == 3_800

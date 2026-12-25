@@ -33,12 +33,12 @@ def test_each_is_a_full_monster() -> None:
 
 def test_names_match_without_stealing_others() -> None:
     assert _enemy_template("Brown Bear") == "brown_bear"
-    assert _enemy_template("a black bear") == "brown_bear"
+    assert _enemy_template("a cave bear") == "brown_bear"
     assert _enemy_template("Owlbear") == "owlbear"
     assert _enemy_template("Bugbear") == "bugbear"
     assert _enemy_template("Wild Boar") == "boar"
     assert _enemy_template("Lizardfolk Hunter") == "lizardfolk"
-    assert _enemy_template("Werebear") == "werewolf"
+    assert _enemy_template("Werebear") == "werebear"
 
 
 def test_beasts_carry_no_coin() -> None:

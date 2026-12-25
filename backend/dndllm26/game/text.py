@@ -1040,7 +1040,7 @@ _HARMLESS_SHOT = re.compile(
 _MADE_OF = re.compile(
     r"\b(?:stone|rock|ice|tree|iron|chain|torch)[- ]?"
     r"(?:giants?|golems?|elementals?|devils?|trolls?|wol(?:f|ves)|worms?|folk|dragons?|"
-    r"drakes?|statues?|m[ae]n|wom[ae]n|bearers?|spiders?)\b",
+    r"drakes?|statues?|m[ae]n|wom[ae]n|bearers?|spiders?|mephits?)\b|\bawakened trees?\b",
     re.IGNORECASE,
 )
 

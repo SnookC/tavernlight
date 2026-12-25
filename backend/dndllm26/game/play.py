@@ -82,7 +82,7 @@ from dndllm26.game.ancestry import (
     lucky,
     save_advantage,
 )
-from dndllm26.game.road import check_note, is_travel, trouble_check
+from dndllm26.game.road import check_note, is_travel, trouble_check, whom_they_meet
 from dndllm26.game.campaigns import (
     add_event,
     build_campaign_context,
@@ -391,7 +391,9 @@ def prepare_action(
             session.add(
                 Turn(campaign_id=campaign_id, speaker="System", content=check_note(roll, trouble))
             )
-            context = replace(context, world=replace(context.world, trouble=trouble))
+            session.flush()
+            met = whom_they_meet(session, campaign_id)
+            context = replace(context, world=replace(context.world, trouble=trouble, wandering=met))
         from dndllm26.game.story_magic import cast_in_words, magic_lines
 
         if told := cast_in_words(session, campaign_id, request.id, action):

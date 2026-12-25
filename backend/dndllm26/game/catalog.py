@@ -605,7 +605,7 @@ ENEMIES.update(
         for key, monster in MONSTERS.items()
     }
 )
-ENEMY_GUIDE.update({key: monster.guide for key, monster in MONSTERS.items()})
+ENEMY_GUIDE.update({key: monster.guide for key, monster in MONSTERS.items() if monster.guide})
 
 # Engine-owned action definitions. The model may describe these effects but never changes them.
 COMBAT_ACTIONS: dict[str, dict[str, Any]] = {

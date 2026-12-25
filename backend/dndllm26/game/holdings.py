@@ -147,7 +147,10 @@ _PLACE = (
     r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop|"
     r"(?<!of )(?<!some )(?<!with )(?<!fresh )mint|bank(?! of the| on the river)|shipyard|lighthouse|printing (?:house|press)|gaming (?:house|hall)|"
     r"auction house|counting house|trading post|distillery|foundry|glassworks|salt works|fishery|ranch|windmill|"
-    r"watermill|playhouse|opera house|music hall|toll bridge|toll house|hospital|school)"
+    r"watermill|playhouse|opera house|music hall|toll bridge|toll house|hospital|school|"
+    # and what is only a piece of paper, but earns all the same
+    r"(?:trade|trading|toll|fishing|mining|landing|market|import|water) rights|monopoly|concession|franchise|"
+    r"(?:trade|trading|import|brewing) (?:licen[cs]e|charter))"
 )
 BUSINESS = re.compile(
     rf"\b(?:business(?:es)?|invest(?:ment|ors?)?|ventures?|for sale|(?:looking for|needs?|put in|make) money)\b|\b(?:buy|own|purchase|run|take over)\b[^.!?]{{0,40}}"
@@ -165,7 +168,8 @@ _BUYING = re.compile(
 )
 _YOURS = re.compile(
     r"\byours\b|\bnew owner\b|\b(?:now|you) own\b|\bbelongs? to you\b|\bdeeds?\b|\bsign\w* (?:it )?over\b|"
-    r"\bkeys?\b|\b(?:secur\w+|with|sign\w*) (?:you )?(?:the|this|your|a) (?:lease|deal)\b|\bdeal (?:is )?sealed\b", re.I,
+    r"\bkeys?\b|\b(?:secur\w+|with|sign\w*) (?:you )?(?:the|this|your|a) (?:lease|deal)\b|\bdeal (?:is )?sealed\b|"
+    r"\bseal\w* the deal\b|\bsigns? (?:the|a) (?:contract|papers|deed|transfer)\b|\btransfers? the \w+", re.I,
 )  # fmt: skip
 _TROUBLES = (
     ("the lock has been changed, and it wasn't you who changed it",
@@ -274,9 +278,10 @@ def _bought(session: Session, campaign_id: int, title: str, paid: int) -> str:
     add_event(
         session, campaign_id, BOUGHT, {"key": key, "title": title, "price": price, "who": who}
     )
+    them, they = ("them", "they") if _be(title) == "are" else ("it", "it")
     return _say(
         session, campaign_id,
-        f"{title} {_be(title)} yours. {who} minds it for you, and it should bring in about "
+        f"{title} {_be(title)} yours. {who} minds {them} for you, and {they} should bring in about "
         f"{price // WEEKLY:,} gp a week.",
     )  # fmt: skip
 

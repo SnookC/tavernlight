@@ -74,6 +74,7 @@ class WorldSnapshot:
     foe_returns: str = ""
     weather: str = ""
     trouble: bool = False
+    wandering: str = ""  # who or what the trouble on the road is
     avoid: str = ""
     wanted_more: str = ""
     hero_goal: str = ""

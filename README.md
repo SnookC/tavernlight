@@ -39,9 +39,9 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **Fights like a real table:** enemy health is described, not numbered; enemies lose their
   nerve and flee or surrender once half their side falls; beaten foes carry coin and the odd
   healing potion; potions can be drunk mid-fight; and a "Foes faced" list teaches you what
-  you've beaten. More than fifty monsters each fight their own way (trolls regenerate, ghouls
-  paralyse, mages throw fireballs, priests heal, gargoyles and specters shrug off ordinary
-  weapons, dragons breathe fire, cold, lightning, poison or acid by colour, basilisks petrify,
+  you've beaten. More than three hundred creatures each fight their own way (trolls regenerate, ghouls
+  paralyse, mages throw fireballs, priests heal, specters take half from any
+  blade, dragons breathe fire, cold, lightning, poison or acid by colour, basilisks petrify,
   gelatinous cubes engulf), big monsters attack several times a turn and great foes resist
   spells and strike between turns when alone. Bonus actions, opportunity attacks, Sneak
   Attack, Action Surge, Lay on Hands and the rest work as the rules say; weapons deal their own

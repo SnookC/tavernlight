@@ -6,7 +6,7 @@ import typing
 
 import pytest
 
-from dndllm26.game.catalog import ENEMIES
+from dndllm26.game.catalog import ENEMIES, ENEMY_GUIDE
 from dndllm26.game.combat import _enemy_template
 from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL
 from dndllm26.game.prompts import build_roll_decision_messages
@@ -37,7 +37,7 @@ def test_the_referee_may_choose_every_monster() -> None:
     allowed = typing.get_args(
         typing.get_args(RollDecisionOutput.model_fields["encounter_enemies"].annotation)[0]
     )
-    assert set(allowed) == set(ENEMIES)
+    assert set(allowed) == set(ENEMY_GUIDE) and len(allowed) >= 116
     RollDecisionOutput(requires_roll=False, encounter_enemies=["giant_spider", "guard"])
 
 

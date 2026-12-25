@@ -41,7 +41,7 @@ def test_the_casters_are_full_monsters() -> None:
     assert _enemy_template("Evil Wizard") == "mage"
     assert _enemy_template("the Necromancer") == "mage"
     assert _enemy_template("Priest of Bane") == "priest"
-    assert _enemy_template("acolyte") == "cultist"
+    assert _enemy_template("acolyte") == "acolyte"
 
 
 def test_a_mage_throws_one_fireball_per_fight() -> None:

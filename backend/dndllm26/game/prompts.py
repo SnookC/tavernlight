@@ -652,6 +652,16 @@ _TROUBLE = (
 )
 
 
+def _trouble_line(world: WorldSnapshot) -> str:
+    if not world.trouble or not world.wandering:
+        return _TROUBLE if world.trouble else ""
+    return (
+        f"On the road, the encounter check came up. This is what the party meets on the way: {world.wandering} Show "
+        "a sign of it first (a sound, a smell, tracks), then the thing itself, by that name. If it attacks, stop "
+        "when its attack is committed.\n"
+    )
+
+
 _LIGHT = re.compile(r"\b(?:torch|torches|lantern|candle|candles|lamp|everburning)\b", re.IGNORECASE)
 
 
@@ -794,7 +804,7 @@ Party:
 As things stand now:
 Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world.camp_companion)}
-{_magic_lines(context.world)}{_weather_line(context.world.weather)}{_TROUBLE if context.world.trouble else ""}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
+{_magic_lines(context.world)}{_weather_line(context.world.weather)}{_trouble_line(context.world)}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 {_over_line(context.world.over_now)}{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
