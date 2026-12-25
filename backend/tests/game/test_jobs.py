@@ -119,6 +119,8 @@ def test_a_job_taken_is_a_quest_the_gm_knows_all_about(engine) -> None:
         quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
         twists = BY_KEY[offer["key"]].twists
         assert quest.milestone_reward == 1 and not any(one in quest.objective for one in twists)
+        session.add(Turn(campaign_id=cid, speaker="DM", content="They tell you where to go."))
+        session.commit()
         told = build_dm_prompt(build_campaign_context(session, cid, turn_limit=5), "I go", [])[1]
         assert any(one in told for one in twists) and "exactly these" in told
         job = open_jobs(session, cid)[0]
@@ -355,3 +357,85 @@ def test_nobody_hires_you_for_a_ghost_that_is_gone(engine) -> None:
     assert _same_trouble(ghost, "Banish the ghost")
     assert not _same_trouble(ghost, "Clear the mill")
     assert not _same_trouble({"title": "Two Farms and a Ditch"}, "Banish the ghost")
+
+
+def test_whoever_hires_you_does_not_give_the_ending_away(engine) -> None:
+    from dndllm26.game.jobs import for_the_gm
+
+    with Session(engine) as session:
+        campaign_id = _town(session)
+        offer = jobs_view(session, campaign_id)["offers"][0]
+        take_job(session, campaign_id, offer["key"])
+        twist = open_jobs(session, campaign_id)[0]["twist"]
+        assert twist not in for_the_gm(session, campaign_id)[0]
+        assert "nobody here knows" in for_the_gm(session, campaign_id)[0]
+        session.add(Turn(campaign_id=campaign_id, speaker="DM", content="They tell you of it."))
+        session.commit()
+        assert twist in for_the_gm(session, campaign_id)[0]
+        # Asked straight out, the one who pays knows no more than on the first day.
+        asks = f"I ask {offer['who']} who could be behind it."
+        session.add(Turn(campaign_id=campaign_id, speaker="Player", content=asks))
+        session.commit()
+        assert twist not in for_the_gm(session, campaign_id)[0]
+
+
+def test_what_comes_up_on_the_job_is_a_step_of_it(engine) -> None:
+    from dndllm26.game.play import _track_quests
+    from dndllm26.game.types import WorldUpdate
+
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        spot = take_job(session, cid, offer["key"])["spot"]
+        for place, titles in ((spot.title(), 0), ("Grand Bazaar", 1)):
+            update = WorldUpdate(location=place, objective="", summary="", choices=(), npcs=(),
+                                 quest_started="Confront Ral", quest_objective="Have it out with Ral.")  # fmt: skip
+            _track_quests(session, cid, update, "He gives you a note with an address on it.")
+            session.flush()
+            found = session.exec(select(Quest).where(Quest.title == "Confront Ral")).all()
+            assert len(found) == titles, place
+
+
+@pytest.mark.parametrize("key", ["letter", "crate", "ring"])
+def test_what_is_to_be_carried_is_put_in_the_hero_s_hands(engine, key: str) -> None:
+    import random
+
+    from dndllm26.game import jobs
+
+    with Session(engine) as session:
+        cid = _town(session, level=5)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).first()
+        offer = jobs._offer(BY_KEY[key], [hero], random.Random(2))
+        thing = BY_KEY[key].gives
+        note = jobs.give(session, cid, offer, milestone=1)
+        session.commit()
+        session.refresh(hero)
+        assert thing in json.loads(hero.inventory_json) and thing in note
+        assert f"carries the {thing}" in jobs.for_the_gm(session, cid)[0]
+        quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
+        finish_quest(session, session.get(Campaign, cid), quest, "It is done.")
+        session.commit()
+        session.refresh(hero)
+        assert thing not in json.loads(hero.inventory_json)
+
+
+def test_whom_you_go_to_see_is_not_where_you_are(engine) -> None:
+    from dndllm26.db.models import NpcMemory
+    from dndllm26.game.places import not_a_person
+
+    with Session(engine) as session:
+        cid = _town(session)
+        for told, place in (
+            ("Runa Skarsgate looks up from her ledger.", "Grand Bazaar"),
+            ("You lay the ring in the dry fountain.", "Dead Garden"),
+        ):
+            session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+            session.commit()
+            add_event(session, cid, "choices_updated", {"location": place})
+            session.commit()
+        session.add(NpcMemory(campaign_id=cid, name="Runa Skarsgate"))
+        session.add(NpcMemory(campaign_id=cid, name="Old Tom"))
+        session.commit()
+        assert not_a_person(session, cid, "Runa Skarsgate") == "Grand Bazaar"
+        assert not_a_person(session, cid, "Old Tom") == "Old Tom's place"
+        assert not_a_person(session, cid, "Dead Garden") == "Dead Garden"

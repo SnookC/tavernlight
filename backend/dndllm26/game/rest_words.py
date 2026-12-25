@@ -30,13 +30,20 @@ _NOT_MINE = re.compile(
 )  # fmt: skip
 
 
+_MANNERS = re.compile(
+    r"\bif (?:i may|i might|you don't mind|you (?:will |would )?(?:let|allow) me|that's (?:all right|okay|ok|fine)"
+    r"(?: with you)?|it's (?:all right|no trouble))\b", re.I,
+)  # fmt: skip
+
+
 def rest_asked(action: str) -> str:
     """ "long" or "short" when the move is a rest, else nothing."""
     from dndllm26.game.downtime import long_move
 
     if long_move(action)[1]:
         return ""
-    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
+    plain = _MANNERS.sub(" ", re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'")))
+    for sentence in re.split(r"(?<=[.!?])\s+", plain):
         if _NOT_MINE.search(sentence):
             continue
         if _SHORT.search(sentence):
@@ -44,6 +51,9 @@ def rest_asked(action: str) -> str:
         if _LONG.search(sentence):
             return "long"
     return ""
+
+
+_LATER = re.compile(r"\b(?:tonight|supper|dinner|evening|night(?:fall)?|sunset|dusk|dark)\b", re.I)
 
 
 def _dice() -> RandomSource | None:
@@ -60,6 +70,7 @@ def _hit_dice(hero: Character) -> int:
 
 def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Take the rest the move asks for. Returns what the GM should know of it. No commit."""
+    from dndllm26.game.clock import _set, current_time
     from dndllm26.game.combat import active_encounter
     from dndllm26.game.market import purse_copper, rent_room, room_price
     from dndllm26.game.progression import (
@@ -79,6 +90,11 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     ).first()
     if hero is None or hero.current_hp <= 0:
         return ""
+    day, time = current_time(session, campaign_id)
+    late = time == "afternoon" or (time == "morning" and _LATER.search(action))
+    if kind == "long" and late and _rested_this_morning(session, campaign_id):
+        _set(session, campaign_id, day, "evening")  # supper first, and the hours until bedtime
+        session.flush()
     if (
         kind == "long"
         and not _rested_this_morning(session, campaign_id)

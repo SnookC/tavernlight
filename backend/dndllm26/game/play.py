@@ -430,6 +430,14 @@ def prepare_action(
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
             context = replace(context, world=replace(context.world, just_played=rested))
+        from dndllm26.game.temple import first_waking
+
+        if woke := first_waking(session, campaign_id):
+            before = context.world.just_played
+            context = replace(
+                context,
+                world=replace(context.world, just_played=f"{woke} {before}".strip()),
+            )
         from dndllm26.game.offers import accept_in_words
 
         if sold := accept_in_words(session, campaign_id, action):
@@ -1154,8 +1162,14 @@ def _track_quests(
             session.add(twin)
         title = ""
     from dndllm26.game.jobs import open_jobs
+    from dndllm26.game.places import place_key
 
-    jobs = {str(job["title"]) for job in open_jobs(session, campaign_id)}
+    working = open_jobs(session, campaign_id)
+    jobs = {str(job["title"]) for job in working}
+    if any(place_key(job["spot"]) == place_key(world_update.location) for job in working):
+        title = (
+            ""  # "Confront Ral", heard from the kitchen boy in the guild kitchen: that's the job
+        )
     if title and any(
         _a_step_of(one, title, world_update.quest_objective, job=one.title in jobs)
         for one in active
@@ -1287,6 +1301,11 @@ def persist_narrative(
     session.add(dm_turn)
     session.flush()
     state = get_or_create_world_state(session, request.campaign_id)
+    from dndllm26.game.places import not_a_person
+
+    world_update = replace(
+        world_update, location=not_a_person(session, request.campaign_id, world_update.location)
+    )
     state.current_location = world_update.location
     state.active_objective = world_update.objective
     state.scene_summary = world_update.summary

@@ -237,6 +237,8 @@ def apply_harm(
             continue
         amount, detail = _roll(parsed[1], dice)
         gained = min(character.max_hp - character.current_hp, amount)
+        if gained <= 0:
+            continue  # nothing left to heal
         character.current_hp += gained
         session.add(character)
         _note(

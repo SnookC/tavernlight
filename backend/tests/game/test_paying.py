@@ -105,6 +105,12 @@ def test_nobody_buys_with_money_they_havent_got(engine) -> None:
         ("I buy the mill.", "everyday price"),
         ("I turn round and go back to the bazaar first to buy a new rapier.", "rapier costs 25 gp"),
         ("I look for somebody to buy my map.", ""),
+        (
+            "With 98 gold I need a rapier and some leather armour.",
+            "rapier costs 25 gp, leather armor costs 10 gp",
+        ),
+        ("I'm looking for a longsword. What does one cost?", "longsword costs 15 gp"),
+        ("I want to talk to the smith about his daughter.", ""),
         ("Do you want to buy a map?", ""),
         ("I ask what he buys.", ""),
         ("I buy the brewery.", ""),

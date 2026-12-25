@@ -442,6 +442,29 @@ def test_when_ideas_run_out_the_hero_s_errands_come_first() -> None:
     assert fresh_choices([], [ideas[0]], scene=rain, errands=ideas)[0] == ideas[1]
 
 
+def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
+    from dataclasses import replace
+
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _errands
+
+    annis = ("Wanted: Red Annis: Marta Quill, a town reeve, pays the hero 640 gp when she is gone. "
+             "Where: the charcoal burners' camp. The secret: she is poor.")  # fmt: skip
+    camp = replace(WorldSnapshot("Charcoal Burners' Camp", "", "", ()), jobs=(annis,))
+    assert _errands(camp) == ["Look for Red Annis."]
+    assert _errands(camp, hurt=True)[0] == "Get somewhere safe and rest."
+    pie = ("Mirabel Finch", "A Tooth in the Pie", "Mirabel Finch, a master cook, pays 290 gp.")
+    town = replace(
+        camp, current_location="Grand Bazaar", work_on_offer=(pie,), trade_talk="Salt is dear."
+    )
+    assert _errands(town) == [
+        "Go to the charcoal burners' camp for Marta Quill.",
+        "Talk the job over with Marta Quill.",
+        "Ask Mirabel Finch about “A Tooth in the Pie”.",
+        "Ask what is cheap and what is dear today.",
+    ]
+
+
 OFFER = (
     'Elara eyes your sealed bag with interest. "These are indeed rare," she says. "I’ll offer you 15 '
     'gold pieces for them. As for your vial of antitoxin, I’ll give you 40 gold pieces for it." A few '

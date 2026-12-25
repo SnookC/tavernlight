@@ -193,6 +193,7 @@ def test_a_price_named_only_in_the_deal_is_kept() -> None:
         "You thank Kael and head towards his stall, eager to see if he can offer you a fair price.",
         "As you leave Kael's stall, you feel a sense of accomplishment.",
         "You thank him and turn to leave.",
+        "You feel a sense of accomplishment and step out of the bazaar, ready to face the night.",
     ],
 )
 def test_where_the_hero_goes_next_is_the_players(ending: str) -> None:
@@ -262,3 +263,24 @@ def test_handing_it_over_for_coins_is_the_players_to_say(move: str, sold: bool) 
     assert ("You hand over the scroll" in kept) is sold and "150 gold" in kept
     paid = "“Two silver,” says the barmaid. You hand over the coins, and she brings the ale."
     assert leave_to_player(paid, "I order an ale.") == paid
+
+
+JORAN = (
+    "Joran, the kitchen boy, jumps at your sudden appearance and clutches his chest, visibly shaken. "
+    '"Wh-who are you?" he stammers, backing away from you.\n\n'
+    '"Relax, Joran. I’m here to help you," you say, holding out the vial. "Who paid you to do it?"\n\n'
+)
+ANSWER = (
+    'He stares at the vial. "A cook. From the other guild. He said it would only make them sneeze."'
+)
+
+
+def test_the_players_own_question_is_answered_before_the_scene_stops() -> None:
+    move = 'I step out, friendly: "Morning, Joran. I\'m not here to hurt you. Who gave you this?"'
+    assert not runs_on(JORAN, move)
+    kept = leave_to_player(JORAN + ANSWER, move)
+    assert "A cook. From the other guild." in kept
+    # A question the player never asked is still the player's to ask.
+    assert runs_on(JORAN, "I step out from behind the sacks and show him the vial.")
+    more = JORAN + ANSWER + '\n\n"And where does he live?" you ask, stepping closer.\n\n'
+    assert runs_on(more, move)

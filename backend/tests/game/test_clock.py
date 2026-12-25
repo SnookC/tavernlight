@@ -201,6 +201,11 @@ def test_a_day_never_ends_by_itself(engine) -> None:
     ("\"Come back at dawn,\" I say.", ""),
     ("I look at the night sky.", ""),
     ("I knock on the door.", ""),
+    ("I keep watch by the stove all evening, until the last plate has gone out.", "evening"),
+    ("I play cards the whole night.", "night"),
+    ("I look around the market all day.", "evening"),
+    ("Do they work all night here?", ""),
+    ("I ask if they were here all evening.", ""),
 ])  # fmt: skip
 def test_the_time_a_move_names_is_the_time(move: str, time: str) -> None:
     assert time_in_words(move) == time

@@ -82,11 +82,18 @@ _BUYS = re.compile(
 )  # fmt: skip
 
 
+_NEEDS = re.compile(
+    r"\b(?:i|we)(?:'d like| would like| need| want| could use|'m looking for| am looking for|'re looking for)\b"
+    r"(?P<what>[^.!?]{0,80})|\bhow much (?:is|are|for|does)\b(?P<asked>[^.!?]{0,60})", re.I,
+)  # fmt: skip
+
+
 def price_to_name(action: str, context: CampaignContext) -> str:
     """For the GM, when the player buys something nobody has named a price for: nothing is free."""
-    from dndllm26.game.market import STOCK, price_text
-
     found = _BUYS.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'")))
+    if found is None and (wish := _NEEDS.search(action.replace("’", "'"))):
+        costs = _stocked(wish["what"] or wish["asked"] or "")
+        return f"What things cost here: {', '.join(costs)}. Nobody asks more." if costs else ""
     if found is None or _sums(action) or context.world.just_sold or price_paid(action, context):
         return ""
     if re.search(
@@ -95,18 +102,23 @@ def price_to_name(action: str, context: CampaignContext) -> str:
         re.I,
     ):
         return ""  # a plan, or a place to own: those have their own prices
-    what = found["what"].casefold()
-    stocked = [
-        f"{name} costs {price_text(price)}"
-        for name, price, shelf, _bundle in STOCK
-        if shelf != "Services" and re.search(rf"\b{re.escape(name.split(' (')[0])}\b", what)
-    ]
-    if stocked:
+    if stocked := _stocked(found["what"]):
         return f"The hero buys: {', '.join(stocked)}. Say that price as the coins change hands."
     return (
         "The hero buys something. Say what it costs as the coins change hands, at an everyday price: "
         "a loaf 2 cp, an ale 4 cp, a chunk of meat 3 sp, a good meal 8 sp, a bottle of fine wine 10 gp."
     )
+
+
+def _stocked(what: str) -> list[str]:
+    from dndllm26.game.market import STOCK, price_text
+
+    said = what.casefold().replace("armour", "armor")
+    return [
+        f"{name} costs {price_text(price)}"
+        for name, price, shelf, _bundle in STOCK
+        if shelf != "Services" and re.search(rf"\b{re.escape(name.split(' (')[0])}\b", said)
+    ]
 
 
 SOLD_LINE = (

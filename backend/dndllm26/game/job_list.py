@@ -22,6 +22,7 @@ class Job:
     risk: int = 1
     who: str = ""  # "f" or "m" where the job says so, or a name of their own
     foe: str = ""  # the one the job is about, when that is somebody to fight
+    gives: str = ""  # handed to the hero when they take it: what has to be carried
 
 
 WOMEN = (
@@ -63,7 +64,7 @@ JOBS: tuple[Job, ...] = (
         "a houseboat below the mill"), (
             "Two polite men offer double the pay to have a look at it first.",
             "The woman it's for burns it unread, and asks the hero to say it was never delivered."),
-        "", 0),
+        "", 0, gives="sealed letter"),
     Job("parrot", "The Widow's Parrot", "a widow of means",
         "He is green, he is forty, and he knows things my late husband should not have said aloud.",
         "the parrot is back with her", ("the rooftops of the old quarter", "the rookery in the bell "
@@ -256,12 +257,12 @@ JOBS: tuple[Job, ...] = (
         "embassy"), (
             "The crate holds a child's toy that belongs to somebody terrible, who wants it back.",
             "The town guard knows about the crate, and has been told to let it through and follow."),
-        "soldiers", who="A stranger"),
+        "soldiers", who="A stranger", gives="humming crate"),
     Job("ring", "Kindly Take It Back", "a pawnbroker",
         "I bought a ring on Monday. It's Thursday, and I've been married to it twice. Please.",
-        "the ring is back where it belongs", ("a burial mound", "a dry fountain in a dead garden"), (
+        "the ring has been laid back in the place it was taken from", ("a burial mound", "a dry fountain in a dead garden"), (
             "Whoever carries it is courted by its owner, with great politeness and rising impatience.",
-            "The thief who sold it is dead, and still following it."), "bones"),
+            "The thief who sold it is dead, and still following it."), "bones", gives="twice-wed ring"),
     Job("apprentice", "Followed the Music", "a harp maker",
         "My apprentice heard music in the woods and went to look. That was at midsummer.",
         "the apprentice is home, or has truly chosen to stay", ("the singing wood",

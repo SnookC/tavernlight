@@ -8,7 +8,7 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError
-from dndllm26.db.models import Character, FallenHero, Quest, WorldState
+from dndllm26.db.models import Character, FallenHero, Quest, Turn, WorldState
 from dndllm26.game.campaigns import add_event, campaign_detail
 from dndllm26.game.clock import _set, current_time
 from dndllm26.game.exhaustion import exhaustion_penalty
@@ -83,6 +83,21 @@ def test_death_lets_go_one_rest_at_a_time(engine) -> None:
             rest_party(session, cid, "long", 0, dice=Calm(), downtime=True)
             session.expire_all()
         assert left == [4, 3, 2, 1, 0]
+
+
+def test_the_first_words_are_about_what_happened(engine) -> None:
+    from dndllm26.game.temple import first_waking
+
+    with Session(engine) as session:
+        cid = _owner(session, "inn", "brewery")
+        assert first_waking(session, cid) == ""
+        _dies(session, cid)
+        raise_the_dead(session, cid, temple_options(session, cid)[0]["fallen_id"])
+        told = first_waking(session, cid)
+        assert "was dead" in told and "The Black Swan Brewery" in told and "Raise Dead" in told
+        session.add(Turn(campaign_id=cid, speaker="DM", content="You wake."))
+        session.commit()
+        assert first_waking(session, cid) == ""
 
 
 def test_somebody_with_nothing_hears_the_price(engine) -> None:

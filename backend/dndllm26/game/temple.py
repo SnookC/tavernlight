@@ -243,7 +243,8 @@ def raise_the_dead(session: Session, campaign_id: int, fallen_id: int) -> str:
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=message))
     if alone:
         _wake(session, campaign_id, name, fell_at, spell, sold)
-    add_event(session, campaign_id, "revived", {"name": name, "spell": spell})
+    add_event(session, campaign_id, "revived",
+              {"name": name, "spell": spell, "at": fell_at, "sold": sold, "price": price})  # fmt: skip
     award_deeds(session, campaign_id)
     session.commit()
     return message
@@ -279,6 +280,36 @@ def _wake(
     mark_rested(session, campaign_id, day)
     add_event(session, campaign_id, "choices_updated",
               {"location": state.current_location, "choices": choices})  # fmt: skip
+
+
+def first_waking(session: Session, campaign_id: int) -> str:
+    """For the GM, in the first scene after the hero came back: it was death, and not a bad wound."""
+    revived = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "revived")
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    told = json.loads(revived.payload_json or "{}") if revived else {}
+    if revived is None or not told.get("spell"):
+        return ""
+    since = session.exec(
+        select(Turn.id).where(
+            Turn.campaign_id == campaign_id, Turn.speaker == "DM",
+            col(Turn.created_at) > revived.created_at,
+        )
+    ).first()  # fmt: skip
+    if since is not None:
+        return ""
+    sold = (
+        f" {told['sold']} had to be sold to pay the {told['price']:,} gp."
+        if told.get("sold")
+        else ""
+    )
+    return (
+        f"{told['name']} was dead: fell at {told.get('at')}, was carried here, and has just been called back by "
+        f"the temple's {told['spell']}.{sold} Whoever speaks says so plainly, dead and not wounded, and tells "
+        "what became of the body and who brought it."
+    )
 
 
 def raised_penalty(hero: Any) -> int:

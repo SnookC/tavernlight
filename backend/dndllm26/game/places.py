@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from dndllm26.db.models import GameEvent
 
@@ -64,3 +64,37 @@ def gm_travel(session: Session, campaign_id: int) -> tuple[tuple[str, ...], tupl
     places = [str(place["name"]) for place in result["places"]]  # type: ignore[index]
     roads = tuple(f"{places[a]} to {places[b]}" for a, b in result["routes"])  # type: ignore[misc]
     return tuple(places), roads
+
+
+def not_a_person(session: Session, campaign_id: int, place: str) -> str:
+    """A place by its name. "Runa Skarsgate" is whom the hero went to see: then it's where she was
+    last met, or else her place."""
+    from dndllm26.db.models import NpcMemory, Turn
+    from dndllm26.game.jobs import TAKEN, _events
+
+    known = {
+        *session.exec(select(NpcMemory.name).where(NpcMemory.campaign_id == campaign_id)).all(),
+        *(str(one["who"]) for one in _events(session, campaign_id, TAKEN)),
+    }
+    who = next((one for one in known if one.casefold() == place.strip().casefold()), None)
+    if who is None:
+        return place
+    scenes = session.exec(
+        select(Turn.created_at)
+        .where(
+            Turn.campaign_id == campaign_id, Turn.speaker == "DM", col(Turn.content).contains(who)
+        )
+        .order_by(col(Turn.id).desc())
+        .limit(10)
+    ).all()
+    for when in scenes:
+        told = session.exec(
+            select(GameEvent.payload_json)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated",
+                   col(GameEvent.created_at) >= when)
+            .order_by(col(GameEvent.id))
+        ).first()  # fmt: skip
+        where = str(json.loads(told or "{}").get("location") or "")
+        if where and where.casefold() not in {one.casefold() for one in known}:
+            return where
+    return f"{who}'s place"

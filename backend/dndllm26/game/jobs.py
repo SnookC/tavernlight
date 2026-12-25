@@ -72,7 +72,7 @@ def _offer(
     return {
         "key": job.key, "title": job.title, "who": who, "role": job.role,
         "pitch": job.pitch, "pay": pay, "risk": RISK[job.risk][1], "spot": dice.choice(job.spots),
-        "twist": dice.choice(job.twists), "done": job.done, "foes": foes,
+        "twist": dice.choice(job.twists), "done": job.done, "foes": foes, "gives": job.gives,
     }  # fmt: skip
 
 
@@ -279,8 +279,21 @@ def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone
         f"Job taken: {offer['title']}. {offer['who']}, {offer['role']}, pays {offer['pay']:,} gp "
         f"when {offer['done']}. Where: {offer['spot']}."
     )
+    if thing := offer.get("gives"):
+        _carry(session, campaign_id, [thing], [])
+        note += f" In your pack: the {thing}."
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
     return note
+
+
+def _carry(session: Session, campaign_id: int, into: list[str], out: list[str]) -> None:
+    from dndllm26.game.inventory import apply_inventory_changes
+
+    hero = _hero(_party(session, campaign_id))
+    if hero is not None:
+        pack = apply_inventory_changes(json.loads(hero.inventory_json or "[]"), into, out)
+        hero.inventory_json = json.dumps(pack, ensure_ascii=False)
+        session.add(hero)
 
 
 _NOT_A_NAME = set(
@@ -351,6 +364,8 @@ def pay_for(session: Session, campaign_id: int, title: str, told: str = "") -> s
     job = next((one for one in _events(session, campaign_id, TAKEN) if one["title"] == title), None)
     if job is None or any(one["title"] == title for one in _events(session, campaign_id, PAID)):
         return ""
+    if job.get("gives"):  # delivered, whether or not the story took it out of the pack
+        _carry(session, campaign_id, [], [job["gives"]])
     if told and not _here(job["who"], told):
         add_event(session, campaign_id, DONE, {"title": title})
         return f"{job['who']} owes you {job['pay']:,} gp: go and tell them it's done."
@@ -420,15 +435,58 @@ def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     return f"{job['who']} pays {hero.name} {job['pay']:,} gp for the job."
 
 
+def _with_the_client(session: Session, campaign_id: int, job: dict[str, Any]) -> bool:
+    """The job was only just taken, or the move is a word with whoever gave it."""
+    taken = [
+        row for row in session.exec(
+            select(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == TAKEN)
+            .order_by(col(GameEvent.id).desc())
+        ).all()
+        if json.loads(row.payload_json).get("title") == job["title"]
+    ]  # fmt: skip
+    since = select(Turn.id).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+    if (
+        taken
+        and not session.exec(
+            since.where(col(Turn.created_at) > taken[0].created_at).limit(1)
+        ).first()
+    ):
+        return True
+    move = session.exec(
+        select(Turn.content)
+        .where(Turn.campaign_id == campaign_id, Turn.speaker == "Player")
+        .order_by(col(Turn.id).desc())
+    ).first()
+    return any(re.search(rf"\b{re.escape(name)}\b", move or "") for name in names_in(job["who"]))
+
+
+def _carried(job: dict[str, Any]) -> str:
+    if not job.get("gives"):
+        return ""
+    return (
+        f" The hero carries the {job['gives']} already, handed over when the job was taken, and it goes "
+        "to that place; it isn't waiting there."
+    )
+
+
 def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
     """What the GM knows about the jobs in hand, the twist included."""
     lines = []
     for one in open_jobs(session, campaign_id):
         foes = f" Foes there, exactly these: {one['foes']}." if one["foes"] else ""
+        # A small model that knows a secret tells it at the first question. So while the hero talks to
+        # the one who pays, who doesn't know it either, neither does the model.
+        secret = (
+            f"What is behind it, nobody here knows: {one['who']} can only say what they have seen, that is: "
+            f"{one['pitch']} Name no culprit and no reason; finding that out is the job."
+            if _with_the_client(session, campaign_id, one)
+            else "The secret behind it, the only one (invent no other), which nobody tells at the start and "
+            f"the hero has to find out: {one['twist']}"
+        )
         lines.append(
             f"{one['title']}: {one['who']}, {one['role']}, pays the hero {one['pay']} gp when {one['done']}. "
-            f"Where: {one['spot']}.{foes} The secret behind it, the only one (invent no other), "
-            f"which nobody tells at the start and the hero has to find out: {one['twist']} "
+            f"Where: {one['spot']}.{foes}{_carried(one)} {secret} "
             f"{one['who']} pays the hero exactly {one['pay']} gp when it's done, nothing before, and asks no money for it."
         )
     for one in owed(session, campaign_id):

@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.1",
+    title: "Better ideas, better jobs",
+    items: [
+      "Whoever hires you no longer gives the ending away. They tell you what they've seen, and finding out who's behind it is the job.",
+      "If a job is about carrying something, it's in your pack when you take it: the sealed letter, the humming crate, the ring.",
+      "What comes up while you're on a job belongs to that job, and doesn't start another quest beside it.",
+      "Ask somebody a question, and you get their answer before the scene stops.",
+      "\"I keep watch all evening\" takes the evening, and supper and bed after a long day is a night's sleep.",
+      "Going to see somebody puts you where they are, and no longer in a place called \"Runa Skarsgate\".",
+      "When the GM runs short of ideas for your next move, the game fills in with real ones: who has work here and what it is, whom to look for now you're at the spot, a rest when you're badly hurt. \"Take a moment to plan your next move\" is the last resort.",
+      "Say what you need, or ask what it costs, and the trader names the real price: a rapier 25 gold, leather armour 10.",
+      "Whoever is raised from the dead is told so: that they were dead, who brought them in, and what was sold.",
+      "\"I'll sleep here tonight, if I may\" is a night's sleep.",
+      "A healing potion offered at full health no longer writes \"regains 0 HP\"."
+    ]
+  },
+  {
     version: "1.26.0",
     title: "The way back",
     items: [

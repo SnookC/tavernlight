@@ -442,7 +442,7 @@ export function PlayScreen({
         detail={detail}
         phase={state.phase}
         rollResult={view.rollResult}
-        statusMessage={state.statusMessage}
+        statusMessage={detail.needs_successor && state.phase === "ready" ? "The hero has fallen. The story waits." : state.statusMessage}
       />
 
       <div className={`game-layout${docks.party ? " with-party" : ""}${docks.journal ? " with-journal" : ""}`}>

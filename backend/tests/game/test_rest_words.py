@@ -40,6 +40,8 @@ class Die:
         ("I take a short rest.", "short"),
         ("I sit down and rest for an hour.", "short"),
         ("I catch my breath and bandage my wounds.", "short"),
+        ("All right. I'll sleep here tonight, if I may.", "long"),
+        ("If you don't mind, I'll go to bed.", "long"),
         ("Can I sleep here?", ""),
         ("I look for a place to sleep.", ""),
         ("I wait until the guard goes to sleep.", ""),
@@ -125,6 +127,26 @@ def test_a_short_rest_spends_the_hit_dice_it_needs(engine) -> None:
         assert hero.current_hp > 4 and "hit di" in _notes(session, cid)
         assert current_time(session, cid) == when
         assert "An hour's rest" in build_dm_prompt(context, "I take a short rest.", [])[1]
+
+
+def test_supper_and_bed_after_a_long_day(engine) -> None:
+    from dndllm26.game.clock import _set
+    from dndllm26.game.fatigue import mark_rested
+
+    for time, move, nights in (
+        ("afternoon", "I take a room at an inn, eat a hot supper and go to bed early.", 1),
+        ("afternoon", "I go to bed.", 1),
+        ("morning", "I go to bed.", 0),
+        ("morning", "I potter about until evening and then go to bed.", 1),
+    ):
+        with Session(engine) as session:
+            cid = _ready(session)
+            _hero(session, cid, "The Stonehill Inn")
+            _set(session, cid, 5, time)
+            mark_rested(session, cid, 5)
+            session.commit()
+            _move(session, cid, move)
+            assert current_time(session, cid)[0] == 5 + nights, (time, move)
 
 
 def test_twice_in_one_day_does_no_good(engine) -> None:

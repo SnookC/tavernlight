@@ -276,12 +276,20 @@ def nothing_changed(current: WorldSnapshot) -> WorldUpdate:
     )
 
 
-def _errands(current: WorldSnapshot) -> list[str]:
+def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     """What the hero has taken on, as next moves: better than "follow a hunch"."""
-    moves = []
+    from dndllm26.game.places import place_key
+
+    moves = ["Get somewhere safe and rest."] if hurt else []
+    here = place_key(current.current_location)
     for job in current.jobs:
-        found = re.match(r"(?P<title>[^:]+): (?P<who>[^,]+),.*? Where: (?P<spot>[^.]+)\.", job)
-        if found:
+        found = re.match(r"(?P<title>.+?): (?P<who>[^,:]+),.*? Where: (?P<spot>[^.]+)\.", job)
+        if found and place_key(found["spot"]) == here:
+            _what, _mark, whom = found["title"].rpartition(": ")
+            moves.append(
+                f"Look for {whom}." if _mark else f"Search {found['spot']} from end to end."
+            )
+        elif found:
             moves += [
                 f"Go to {found['spot']} for {found['who']}.",
                 f"Talk the job over with {found['who']}.",
@@ -294,7 +302,14 @@ def _errands(current: WorldSnapshot) -> list[str]:
             moves.append(
                 f"Ask {who} about “{title}”." if who else f"Ask who can help with “{title}”."
             )
+    moves += [f"Ask {who} about “{title}”." for who, title, _line in current.work_on_offer[:2]]
+    if current.trade_talk:
+        moves.append("Ask what is cheap and what is dear today.")
     return moves
+
+
+def _hurt(hero: CharacterSnapshot | None) -> bool:
+    return hero is not None and 0 < hero.current_hp * 2 < hero.max_hp
 
 
 def _who_could_know(title: str, current: WorldSnapshot) -> str:
@@ -460,7 +475,9 @@ async def analyse_world_update(
         *([action] if action else []),
     ]
     done = [*current.recent_actions, *([action] if action else [])]
-    choices = fresh_choices(choices, recent, scene=dm_text, done=done, errands=_errands(current))
+    choices = fresh_choices(
+        choices, recent, scene=dm_text, done=done, errands=_errands(current, hurt=_hurt(hero))
+    )
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]
     choices = [choice[:1].upper() + choice[1:] for choice in choices]

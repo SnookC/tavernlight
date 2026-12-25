@@ -92,9 +92,20 @@ _ONLY_TALK = re.compile(
 )  # fmt: skip
 
 
+_THROUGH = re.compile(
+    r"\b(?:all|the whole|the entire|throughout the|through the) (?P<when>day|evening|night|morning|afternoon)\b",
+    re.I,
+)
+_BY_THEN = {"day": "evening", "evening": "evening", "night": "night", "morning": "afternoon",
+            "afternoon": "evening"}  # fmt: skip
+
+
 def time_in_words(action: str) -> str:
     """ "At midnight I climb onto the stage": the time a move happens at, or ''."""
     for sentence in re.split(r"(?<=[.!?:])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
+        through = _THROUGH.search(sentence)
+        if through and "?" not in sentence and not _ONLY_TALK.search(sentence[: through.start()]):
+            return _BY_THEN[through["when"].casefold()]
         if _ONLY_TALK.search(sentence):
             continue
         for words, time in _WHEN:

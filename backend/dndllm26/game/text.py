@@ -102,7 +102,7 @@ _GOES_OFF = re.compile(
     r"|\byou (?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30} and (?:return|head|go|walk|make)\b"
     r"|\byou (?:\w+ly )?leave [\w' ]{1,30} behind\b"
     r"|\byou (?:\w+ly )?(?:leave|exit) (?:the|his|her|their|this) [\w' ]{1,30}(?:[,.]|$)"
-    r"|\byou (?:\w+ly )?(?:hurry|walk|head|run|slip|step|stride|rush|dash|push) out\b"
+    r"|\byou (?:[^.!?\"“”]{0,60}? and )?(?:\w+ly )?(?:hurry|walk|head|run|slip|step|stride|rush|dash|push) out\b"
     r"|^as you (?:\w+ly )?(?:leave|walk away|step (?:away|out|back)|head (?:off|out|back)|make your way|"
     r"turn (?:away|to leave))\b|\byou (?:[^.!?]{0,40}? and )?turn to (?:leave|go)\b",
     re.I,
@@ -264,6 +264,21 @@ def before_a_stumble(text: str) -> str:
     return f"{before} {after[1]}".strip() if len(after) > 1 else text
 
 
+def _same_question(quote: str, action: str) -> bool:
+    asked = [
+        {
+            word for word in re.findall(r"[a-z]+", sentence.casefold())
+            if word in {"who", "what", "where", "why", "when", "how"}
+        }
+        for sentence in re.findall(r"[^.!?]*\?", quote)
+    ]  # fmt: skip
+    meant = {
+        word for sentence in re.findall(r"[^.!?]*\?", action)
+        for word in re.findall(r"[a-z]+", sentence.casefold())
+    }  # fmt: skip
+    return bool(asked) and bool(asked[-1] & meant)
+
+
 def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
@@ -277,6 +292,8 @@ def stop_where_the_hero_speaks(text: str, action: str) -> str:
         quote = led["quote"] if led else one if _BARE_QUOTE.match(one) else ""
         if not quote or _spoken_by_player(quote, action):
             continue
+        if _same_question(" ".join(re.findall(_QUOTE, one)) or quote, action):
+            continue  # "Who gave you this?", in the GM's words: the answer to it comes next
         names = set(re.findall(r"\b[A-Z][a-z]{2,}", re.sub(_QUOTE, " ", before)))
         answers = re.search(
             rf"{_QUOTE}[^\"“]*\b(?:he|she|they|[A-Z][a-z]+) \w+s\b", after
