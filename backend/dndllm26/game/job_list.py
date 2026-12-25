@@ -72,11 +72,11 @@ JOBS: tuple[Job, ...] = (
             "The parrot recites half of a combination to a strongbox, and others have heard about it.",
             "A street child has him, loves him, and can't pay for his seed."), "", 0, who="f"),
     Job("brother", "My Brother Is Late", "a potter",
-        "He went to fetch clay four days ago. He's never been late for his supper in his life.",
-        "the hero has found the brother and she knows what became of him", ("the clay pits",
+        "My brother Osk went to fetch clay four days ago. He's never been late for his supper in his life.",
+        "the hero has found Osk and the potter knows what became of him", ("the clay pits",
         "the old quarry road"), (
-            "He's alive, in a pit too deep to climb, with something else down there in the dark.",
-            "He ran off to be married and is ashamed to say so; but there really is something at the "
+            "Osk is alive, in a pit too deep to climb, with something else down there in the dark.",
+            "Osk ran off to be married and is ashamed to say so; but there really is something at the "
             "pits."), "swamp", who="f"),
     Job("churchyard", "Open Graves", "a sexton",
         "Three graves this week. The earth is thrown outward, if you take my meaning.",
@@ -91,11 +91,11 @@ JOBS: tuple[Job, ...] = (
             "What walks there only wants its bones moved from under the hearth.",
             "The landlord knows exactly who is buried there."), "haunted"),
     Job("debt", "Forty and Interest", "a moneylender",
-        "He owes me forty and he owes it since spring. Bring it back without breaking him.",
+        "Jem Tully owes me forty, and has since spring. Bring it back without breaking him.",
         "the debt is paid or settled so that the moneylender agrees", ("a cooper's yard",
         "a gambling den under a chandler's shop"), (
-            "He paid it back months ago, and has the receipt.",
-            "He has the money, but it's meant for a physician for his child."), "", 0),
+            "Jem paid it back months ago, and has the receipt.",
+            "Jem has the money, but it's meant for a physician, for his sick child."), "", 0),
     Job("marsh", "Moonwort Before Dawn", "an apothecary",
         "Two handfuls of moonwort, cut before the sun touches it. Mind the water. I mean that.",
         "two handfuls of moonwort are in the apothecary's hands", ("Sallow Fen", "the drowned "
@@ -109,10 +109,10 @@ JOBS: tuple[Job, ...] = (
             "They mended that bridge themselves and feel it's theirs; they can be bargained with."),
         "goblins"),
     Job("bride", "To the Church on Time", "a nervous groom",
-        "She rides in from her father's farm tomorrow, and her father's farm has enemies.",
-        "the bride has reached the church", ("the hollow road", "the forest road"), (
-            "The bride has hired the ambush herself: she doesn't want to marry.",
-            "Her cousin leads them and wants her dowry chest."), "raiders", who="m"),
+        "My Elsbeth rides in from her father's farm tomorrow, and the farm has enemies.",
+        "Elsbeth has reached the church", ("the hollow road", "the forest road"), (
+            "Elsbeth has hired the ambush herself: she doesn't want to marry.",
+            "Elsbeth's cousin leads them and wants her dowry chest."), "raiders", who="m"),
     Job("strongbox", "The Box That Walked", "a goldsmith",
         "A strongbox the size of a pig, and it's gone. I want the box. I don't care about the pig.",
         "the strongbox is back with the goldsmith", ("a boathouse", "the ruins of a dye works"), (
@@ -203,7 +203,7 @@ JOBS: tuple[Job, ...] = (
             "It escaped from a traveling show, and the owner wants it back alive and pays as well."),
         "beasts", 2),
     Job("taxes", "Nobody Likes a Tax Collector", "a tax collector",
-        "One village, one day, one bag. All you have to do is stand behind me and look tall.",
+        "One village, one day, one bag. You come with me, stand behind me and look tall.",
         "the collector is back in town with the bag", ("the village of Nether Wallop",
         "the village of Sour Ditch"), (
             "The collector takes a third more than is owed, and writes it nowhere.",
@@ -215,8 +215,8 @@ JOBS: tuple[Job, ...] = (
             "The passenger casts no reflection, and pays in coins two hundred years old.",
             "The passenger is a judge in a servant's coat, running from a verdict."), "deep"),
     Job("quarrel", "Two Farms and a Ditch", "a village elder",
-        "They've stopped speaking. Now they've started digging. Settle it before harvest.",
-        "both farmers agree on the ditch", ("the farms at Long Furrow", "two farms with one well"), (
+        "Gaffer Pike and Dunn Hollis have stopped speaking. Now they've started digging. Settle it before harvest.",
+        "Pike and Hollis agree on the ditch", ("the farms at Long Furrow", "two farms with one well"), (
             "The ditch has uncovered a stone lid, and each of them wants what's under it.",
             "Their children are secretly engaged and have moved the boundary stones to meet."), "", 0),
     Job("well", "Something in the Water", "a physician",
@@ -246,7 +246,7 @@ JOBS: tuple[Job, ...] = (
             "The bathers are still there, and have been waiting for fresh towels for six hundred years.",
             "The fire is a creature, bound to the boiler, and would like to be asked nicely."), "bones"),
     Job("recipe", "Grandmother's Ginger Cake", "a baker",
-        "She stole my grandmother's recipe. I only want to read it once. Through a window. At night.",
+        "Dorcas Plum stole my grandmother's recipe. I only want to read it once. Through a window. At night.",
         "the baker has the recipe", ("a bakery across the square", "a pastry shop with a very good "
         "lock"), (
             "It was the other baker's grandmother first; the two were sisters.",
@@ -264,11 +264,11 @@ JOBS: tuple[Job, ...] = (
             "Whoever carries it is courted by its owner, with great politeness and rising impatience.",
             "The thief who sold it is dead, and still following it."), "bones", gives="twice-wed ring"),
     Job("apprentice", "Followed the Music", "a harp maker",
-        "My apprentice heard music in the woods and went to look. That was at midsummer.",
-        "the apprentice is home, or has truly chosen to stay", ("the singing wood",
+        "My apprentice, Robin, heard music in the woods and went to look. That was at midsummer.",
+        "Robin is home, or has truly chosen to stay", ("the singing wood",
         "a ring of white birches"), (
-            "To him it's been one evening. He'll leave if somebody takes his place in the dance.",
-            "He's learned to play better than his master, and doesn't want to come back to sweep."),
+            "To Robin it's been one evening. He'll leave if somebody takes his place in the dance.",
+            "Robin has learned to play better than his master, and doesn't want to come back to sweep."),
         "fey"),
     Job("toll", "Stones from Above", "a road warden",
         "Every cart that uses the pass gets a rock through the roof. Somebody up there is bored.",
@@ -276,10 +276,10 @@ JOBS: tuple[Job, ...] = (
             "Nobody up there means harm: it's a game, and they'd stop for a better one.",
             "Somebody pays them by the cart, to send trade round by his own bridge."), "giants", 2),
     Job("inkwell", "The Clerk's New Friend", "a head clerk",
-        "One of my clerks does the work of nine since Tuesday. He's thin, he smiles, and he smells of "
+        "One of my clerks, Silas Nib, does the work of nine since Tuesday. He's thin, he smiles, and he smells of "
         "matches.",
-        "the thin clerk is free of whatever helps him", ("the counting house", "the town archive"), (
-            "He signed something. The clause that frees him is on the last page, in his own hand.",
+        "Silas Nib is free of whatever helps him", ("the counting house", "the town archive"), (
+            "Silas signed something. The clause that frees him is on the last page, in his own hand.",
             "The little helper hates the work, and would trade the contract for a good joke."),
         "fiends"),
     Job("rats", "Tails, a Copper Each", "a rat catcher",

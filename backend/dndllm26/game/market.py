@@ -201,8 +201,18 @@ def _magic_entry(name: str) -> tuple[str, int, str, int] | None:
     """What a magic item is worth to a merchant."""
     from dndllm26.game.treasury import identify, value_gp
 
+    from dndllm26.game.scrolls import scroll_worth
+
+    if worth := scroll_worth(name):
+        return (" ".join(name.casefold().split()), worth * 100, CURIO_SHELF, 1)
     item = identify(name)
     return (item.name, value_gp(item.name) * 100, CURIO_SHELF, 1) if item else None
+
+
+def fair_price(item: str) -> int:
+    """What a merchant gives for one of these, in copper; 0 for what no price list knows."""
+    entry = stocked(item) or _magic_entry(item)
+    return sale_price(entry[1], entry[3], 1) if entry else 0
 
 
 def market_status(session: Session, campaign_id: int) -> tuple[Shop | None, str]:

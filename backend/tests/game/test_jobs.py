@@ -565,7 +565,7 @@ def test_what_has_to_happen_names_who_it_has_to_happen_to(engine) -> None:
                           ("outlaw", "Red Annis is handed to {who} or will never be seen here again"),
                           ("strongbox", "the strongbox is back with {who}"),
                           ("marsh", "two handfuls of moonwort are in {who}'s hands"),
-                          ("brother", "the hero has found the brother and she knows what became of him")):  # fmt: skip
+                          ("brother", "the hero has found Osk and {who} knows what became of him")):  # fmt: skip
             offer = jobs._offer(BY_KEY[key], [hero], random.Random(3))
             assert offer["done"] == done.format(who=offer["who"]), key
 

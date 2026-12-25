@@ -834,6 +834,7 @@ def _apply_inventory(
         found_again,
         without_buildings,
         without_takings,
+        without_titles,
     )
     from dndllm26.game.offers import closed_in_scene, find_offers, without_settled
 
@@ -888,6 +889,7 @@ def _apply_inventory(
         )
         if not bought_in_story(session, campaign_id, world_update.said, dm_text, lost):
             found_again(session, campaign_id)
+        gained = without_titles(session, campaign_id, gained)
         from dndllm26.game.deals import into_ventures
 
         lost = into_ventures(session, campaign_id, world_update.said, dm_text, list(lost))

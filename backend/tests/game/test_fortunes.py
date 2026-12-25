@@ -242,6 +242,7 @@ def test_own_barges_carry_own_salt(engine) -> None:
     ("I put 600 gp of salt on the barges.", 600),
     ("What if I put 600 gp of salt on the barges?", 0),
     ("I pay Marlon 100 gold for a coat. Then I send the barges home.", 0),
+    ("I walk to Tam Weir. \"1,500 gold of salt on my barges, Tam, and sell it upstream!\"", 1500),
     ("I buy a hat for 5 gp.", 0),
 ])  # fmt: skip
 def test_barges_are_loaded_in_words(engine, move: str, gold: int) -> None:

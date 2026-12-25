@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.1",
+    title: "Keep the scroll",
+    items: [
+      "\"Sold, the coins and the jewelry! But not the scroll\" keeps the scroll, and the money for the rest stays in your purse.",
+      "Buyers know what your things are worth: a rare scroll no longer goes for the price of a coat. Spell scrolls can be sold in the Market too, at the 2024 prices.",
+      "The people in the jobs have names. Jem Tully owes the forty gold, and Gaffer Pike and Dunn Hollis are the two farmers with the ditch.",
+      "Creep up on somebody, and they haven't noticed you when the fight starts.",
+      "Following tracks is Survival, as in the 2024 rules. Asking for quiet isn't Stealth.",
+      "Somebody offers you a job? \"Take the job\" is one of the ideas.",
+      "Asking where somebody is doesn't take you there.",
+      "\"1,500 gold of salt on my barges, Tam!\" loads the barges. And you don't carry six barges in your backpack any more."
+    ]
+  },
+  {
     version: "1.27.0",
     title: "Your own cargo",
     items: [

@@ -129,7 +129,7 @@ def _venture(
 
 
 _LOADS = re.compile(
-    r"\b(?:load\w*|fill\w*|ship|send|sail|put|buy|carry|cargo|invest\w*|spend)\b|^\W*here(?:'s| is| are)\b",
+    r"\b(?:load\w*|fill\w*|ship|send|sail|put|buy|carry|cargo|invest\w*|spend|sell)\b|^\W*here(?:'s| is| are)\b",
     re.I,
 )
 _BOATS = {

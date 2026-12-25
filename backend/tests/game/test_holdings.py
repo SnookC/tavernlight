@@ -464,3 +464,22 @@ def test_down_at_the_river_a_deal_is_still_a_deal(engine) -> None:
         assert _purse(hero) == 800
         session.refresh(state)
         assert state.current_location == "river"
+
+
+def test_nobody_carries_six_barges(engine) -> None:
+    pack = ["barge (6)", "six barges", "rope", "toy ship", "2 stalls"]
+    assert without_buildings(pack) == ["rope", "toy ship"]
+    with Session(engine) as session:
+        cid, hero = _rich(session, "4000 gp", "barge (6)", "rope")
+        bought_in_story(session, cid, TO_TAM, TAM, ["2800 gp"])
+        assert json.loads(hero.inventory_json) == ["4000 gp", "rope"]
+
+
+def test_a_ship_s_papers_are_no_ship_in_the_pack(engine) -> None:
+    from dndllm26.game.holdings import without_titles
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "20000 gp")
+        take_over(session, cid, "ship")
+        session.flush()
+        assert without_titles(session, cid, ["good intention", "rope"]) == ["rope"]

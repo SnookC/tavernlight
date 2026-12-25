@@ -305,3 +305,72 @@ def test_a_thousand_it_is(engine) -> None:
         prepare_action(session, campaign_id=cid, idempotency_key="yes", action=yes)
         session.refresh(hero)
         assert json.loads(hero.inventory_json) == ["journal", "1000 gp"]
+
+
+RUNA = (
+    "“Let’s see,” she says. “I’ll offer you 200 gold pieces for the jewelry, 100 gold pieces for the scroll of "
+    "synaptic static, and 50 gold pieces for the ancient coins.”"
+)
+
+
+@pytest.mark.parametrize("said, left", [
+    ("\"Sold, the coins and the jewelry! But not the scroll, Runa, I keep that.\"", ["scroll of synaptic static"]),
+    ("Deal! I sell everything except the ancient coins.", ["ancient coins (16)"]),
+    ("Deal, Runa! All of it.", []),
+])  # fmt: skip
+def test_what_you_keep_you_keep(engine, said: str, left: list[str]) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(
+            ["10 gp", "valuable jewelry", "scroll of synaptic static", "ancient coins (16)"]
+        )
+        hero.level = 12
+        session.add(hero)
+        session.commit()
+        ask = "I put the jewelry, the scroll of synaptic static and the 16 ancient coins on her counter."
+        _scene(
+            session,
+            cid,
+            "runa",
+            ask,
+            RUNA,
+            location="Runa's pawnshop",
+        )
+        assert len(offers_view(session, cid)) == 3
+        gone = {"valuable jewelry": 200, "scroll of synaptic static": 100, "ancient coins (16)": 50}
+        paid = sum(price for name, price in gone.items() if name not in left)
+        told = f"Runa nods and counts out the coins. You leave with {10 + paid} gold pieces."
+        _scene(
+            session,
+            cid,
+            "sold",
+            said,
+            told,
+            items_gained=(f"{paid} gp",),
+            items_lost=(f"{paid} gp",),
+        )
+        session.refresh(hero)
+        pack = json.loads(hero.inventory_json)
+        assert f"{10 + paid} gp" in pack and [one for one in pack if not one.endswith("gp")] == left
+
+
+def test_a_rare_scroll_isnt_the_price_of_a_coat() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.market import fair_price
+    from dndllm26.game.paying import fair_offers
+    from dndllm26.game.scrolls import scroll_worth
+
+    assert scroll_worth("scroll of synaptic static") == 3000
+    assert scroll_worth("scroll of identify") == 50 and scroll_worth("treasure map") == 0
+    assert fair_price("scroll of synaptic static") == 150_000
+    hero = SimpleNamespace(inventory=("10 gp", "scroll of synaptic static", "rapier", "old boot"))
+    context = SimpleNamespace(characters=(hero,), world=SimpleNamespace(just_sold=()))
+    told = fair_offers(
+        "I put the scroll of synaptic static and the old boot down. What would you pay?", context
+    )
+    assert (
+        "scroll of synaptic static 1,500 gp" in told and "boot" not in told and "rapier" not in told
+    )
+    assert fair_offers("I read the scroll of synaptic static.", context) == ""

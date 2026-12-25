@@ -431,6 +431,27 @@ def test_watching_a_face_is_insight(move: str, skill: str | None) -> None:
     assert what_was_tried(check, move).get("skill") == skill
 
 
+def test_tracks_are_survival() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import what_was_tried
+
+    check = SimpleNamespace(skill="Perception", ability="Wisdom", reason="")
+    assert what_was_tried(check, "I look for the beast's tracks.")["skill"] == "Survival"
+    assert what_was_tried(check, "I look for the beast.") == {}
+
+
+def test_nobody_sneaks_by_saying_hush() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import what_was_tried
+
+    check = SimpleNamespace(skill="Stealth", ability="Dexterity", reason="")
+    said = '"Cora. Mirabel hired me. Quiet, please, it can hear us! Which way did it go?"'
+    assert what_was_tried(check, said)["requires_roll"] is False
+    assert what_was_tried(check, f"{said} I creep on.") == {}
+
+
 def test_a_question_in_quotes_is_a_question() -> None:
     from types import SimpleNamespace
 

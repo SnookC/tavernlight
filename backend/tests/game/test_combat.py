@@ -427,3 +427,24 @@ def test_a_lone_hero_gets_away_rather_than_leading_a_party(engine) -> None:
 
     assert flee_line("Mira", alone=True) == "Mira gets away safely."
     assert flee_line("Mira", alone=False) == "Mira leads the party to safety."
+
+
+def test_a_foe_that_was_crept_up_on_hasnt_noticed() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.prompts import comes_unseen
+
+    def turns(*lines: str) -> SimpleNamespace:
+        said = [one.partition("|") for one in lines]
+        return SimpleNamespace(turns=[SimpleNamespace(speaker=a, content=b) for a, _bar, b in said])
+
+    crept = (
+        "Player|I creep on.",
+        "Roll|Dexterity (Stealth): 1d20+15 -> [4] = 25 vs DC 15: success",
+        "DM|An ape.",
+    )
+    assert comes_unseen(turns(*crept))
+    assert not comes_unseen(turns(*crept, "Player|I sing.", "DM|It looks up."))
+    assert not comes_unseen(
+        turns("Player|I creep.", "Roll|Dexterity (Stealth): 3 vs DC 15: failure", "DM|Snap.")
+    )

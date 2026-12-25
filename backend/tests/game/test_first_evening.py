@@ -750,3 +750,20 @@ def test_a_long_story_leaves_room_for_the_answer() -> None:
     assert len(_context_block(small)) - len(_context_block(big)) < 9100 and kept[0] >= kept[1] > 0
     assert _letters_for_turns(5_000) == 9000 and _letters_for_turns(40_000) == 4500
     assert _letters_for_turns(12_000) == _letters_for_turns(12_600) == 6000
+
+
+def test_somebody_with_a_job_in_the_scene_is_an_idea() -> None:
+    from dataclasses import replace
+
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _offered_here
+
+    beast = (
+        "Mirabel Finch",
+        "Bigger Than a Horse",
+        "Mirabel Finch, the head of a village, pays 1,900 gp.",
+    )
+    town = replace(WorldSnapshot("Grand Bazaar", "", "", ()), work_on_offer=(beast,))
+    asks = 'Mirabel Finch crosses her arms. "It\'s bigger than a horse. Are you ready to take this on?"'
+    assert _offered_here(town, asks) == ["Take Mirabel Finch's job."]
+    assert _offered_here(town, "A cart rolls by.") == []

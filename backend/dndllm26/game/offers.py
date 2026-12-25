@@ -381,10 +381,19 @@ def accept_in_words(session: Session, campaign_id: int, action: str) -> tuple[st
     standing = open_offers(session, campaign_id)
     if not standing:
         return ()
+    # "Sold, the coins and the jewelry! But not the scroll, I keep that."
+    kept = " ".join(found.group(0) for found in _KEEPS.finditer(action))
+    standing = [
+        one for one in standing
+        if not kept or not _mentioned(kept, [tuple(good) for good in one["goods"]], plain=True)
+    ]  # fmt: skip
+    action = _KEEPS.sub(" ", action)
     named = [
         one for one in standing
         if _mentioned(action, [tuple(good) for good in one["goods"]], plain=True)
-        or any(re.search(rf"\b{re.escape(name)}\b", action) for name in _called(one["who"]))
+    ] or [
+        one for one in standing
+        if any(re.search(rf"\b{re.escape(name)}\b", action) for name in _called(one["who"]))
     ]  # fmt: skip
     if not named:
         # "Deal!" is said to whoever spoke last, and "I'll take the Red Annis job" isn't about a pearl.
@@ -399,6 +408,10 @@ def accept_in_words(session: Session, campaign_id: int, action: str) -> tuple[st
     return tuple(_settle(session, campaign_id, named, in_words=True)) if named else ()
 
 
+_KEEPS = re.compile(
+    r"\b(?:but )?(?:not|except(?: for)?|without|apart from|everything but|all but|i(?:'ll| will)? (?:\w+ )?(?:keep|hold on to)|"
+    r"keeping)\b(?! (?:enough|only|just))[^.!?,;]*", re.I,
+)  # fmt: skip
 _TAKES_ELSE = re.compile(
     r"\b(?:take|accept|sell) (?:the|his|her|that|this|your|their|a|an)\b"
     r"(?! (?:\w+'?s? ){0,2}?(?:offer|price|deal|money|gold|silver|coins?|\d[\d,]*|lot|sum|pair)\b)", re.I,
@@ -485,5 +498,9 @@ def without_settled(
 
     return (
         [item for item in gained if not paid_already(item)],
-        [item for item in lost if _coin(item) is not None or not _mentioned(item, sold)],
-    )
+        [
+            item for item in lost
+            if not _mentioned(item, sold)
+            and not ((coin := _coin(item)) and coin[1] and coin[1] * COIN_VALUES[coin[0]] in paid["sums"])
+        ],
+    )  # fmt: skip

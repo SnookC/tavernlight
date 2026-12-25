@@ -308,6 +308,13 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     return moves + last
 
 
+def _offered_here(current: WorldSnapshot, told: str) -> list[str]:
+    """ "Are you ready to take on this challenge?": then yes is the first idea."""
+    from dndllm26.game.jobs import meant
+
+    return [f"Take {who}'s job." for who, _title, _line in meant(told, current.work_on_offer)[:1]]
+
+
 def _hurt(hero: CharacterSnapshot | None) -> bool:
     return hero is not None and 0 < hero.current_hp * 2 < hero.max_hp
 
@@ -509,7 +516,11 @@ async def analyse_world_update(
     ]
     done = [*current.recent_actions, *([action] if action else [])]
     choices = fresh_choices(
-        choices, recent, scene=dm_text, done=done, errands=_errands(current, hurt=_hurt(hero))
+        choices,
+        recent,
+        scene=dm_text,
+        done=done,
+        errands=[*_offered_here(current, dm_text), *_errands(current, hurt=_hurt(hero))],
     )
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]

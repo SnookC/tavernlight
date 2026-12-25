@@ -163,3 +163,34 @@ def not_taken(lost: Sequence[str], told: str) -> list[str]:
                                     r"money|silver)\b", scene, re.I)):  # fmt: skip
         return list(lost)
     return [item for item in lost if _coin(item) is None]
+
+
+_SELLS = re.compile(
+    r"\b(?:sell\w*|sold|pay (?:me )?for|worth|offer|fetch|value|apprais\w*|counter|give me for|interested in|"
+    r"what (?:would|will|can) you (?:give|pay)|how much (?:for|are|is))\b", re.I,
+)  # fmt: skip
+
+
+def fair_offers(action: str, context: CampaignContext) -> str:
+    """For the GM, when the hero shows things of theirs to a buyer: what those are worth, so that a rare
+    scroll doesn't go for the price of a coat."""
+    from dndllm26.game.market import fair_price, price_text
+
+    if not _SELLS.search(action) or context.world.just_sold:
+        return ""
+    said = re.sub(r"[^a-z' +]", " ", action.casefold())
+    worth = []
+    for hero in context.characters:
+        for raw in hero.inventory:
+            parsed = parse_entry(str(raw))
+            if not parsed or parsed[0] in COIN_VALUES:
+                continue
+            name = parsed[0].casefold()
+            if re.search(rf"\b{re.escape(name)}", said) and (price := fair_price(name)):
+                worth.append(f"{name} {price_text(price)}" + (" each" if parsed[1] > 1 else ""))
+    if not worth:
+        return ""
+    return (
+        f"What a fair buyer gives for the hero's things: {'; '.join(worth[:5])}. Offers are near these "
+        "sums. Whoever hasn't got that much says so, and who has."
+    )

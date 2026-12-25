@@ -187,6 +187,10 @@ _GETS_TO = re.compile(
     r"^(?:As|When|Once) you (?:\w+ly )?(?:approach|near|reach|enter|arrive at|step into|draw near(?: to)?|come to)"
     r" (?:the |a |an )?(?P<where>[^,.!?]{3,40})", re.I,
 )  # fmt: skip
+_LEAVES = re.compile(
+    r"^(?:As|When|Once|After) you (?:\w+ly )?(?:leave|leaving|exit|step out of|walk away from|depart from) (?:the |his |her |their )?"
+    r"[\w'’ ]{3,40},", re.I,
+)  # fmt: skip
 _MOVES = re.compile(
     r"\b(?:go|goes|going|walk|head|travel|ride|sail|row|enter|return|climb|follow|sneak|visit|cross|back|leave|"
     r"run|set|come|find|look|search|explore|wander|continue|onward|way|carry|bring|take (?:it|them|him|her|me|us)|to the)\b",
@@ -198,8 +202,14 @@ def _is_taken_elsewhere(sentence: str, action: str) -> bool:
     """ "As you approach the river, you see...", when the move was to say yes to a job."""
     from dndllm26.game.places import is_a_place
 
-    found = _GETS_TO.search(sentence)
-    if not found or _MOVES.search(action) or not is_a_place(found["where"]):
+    found, leaves = _GETS_TO.search(sentence), _LEAVES.search(sentence)
+    # "Where do I find him?" goes nowhere yet.
+    does = " ".join(one for one in _SENTENCE.split(action) if not one.rstrip("\"”' ").endswith("?"))
+    if not (found or leaves) or _MOVES.search(does):
+        return False
+    if leaves:
+        return True
+    if not is_a_place(found["where"]):
         return False
     where = set(re.findall(r"[a-z]{4,}", found["where"].casefold()))
     return not where & set(re.findall(r"[a-z]{4,}", action.casefold()))
@@ -266,6 +276,8 @@ _STOCK_END = re.compile(
     r"\bwaiting (?:for you )?to (?:be )?(?:uncover|discover|reveal|explor|unravel)\w*\b|"
     r"\byou (?:now|finally|at last) (?:know|understand|have) (?:the (?:culprit|truth|answer|cause)|"
     r"a (?:clearer|better|clear) (?:picture|idea|understanding|sense))\b|"
+    r"\b(?:waiting|waits?|looks? (?:expectantly )?at you) for (?:your|you to) (?:\w+ )?(?:decision|answer|response|reply|decide|answer|respond|reply)\b|"
+    r"\ba place of (?:mystery|mysteries|danger|secrets)\b|"
     r"\bas you continue your (?:investigation|search|journey|quest|work|exploration)\b|"
     r"\b(?:might|may|could) (?:still )?hold (?:more |further |some )?(?:clues?|answers?|secrets?)\b|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,

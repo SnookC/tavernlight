@@ -104,11 +104,23 @@ _THREATENS = re.compile(
 )
 
 
+_WITH_THE_BODY = {"stealth", "athletics", "acrobatics", "sleight of hand", "survival"}
+
+
 def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
     """The check is for what the player does, not for what went wrong a moment ago: somebody who
     looks for a loose stone isn't sneaking, however noisy the climb was."""
     skill = (decision.skill or "").casefold()
-    if skill in {"stealth", "athletics", "acrobatics"} and _TRACKING.search(action):
+    if skill in _WITH_THE_BODY and not re.sub(r"[\"“][^\"”]*[\"”]", "", action).strip(" .,!?-\n"):
+        return {"requires_roll": False, "narration": ""}  # "Quiet, it can hear us!" is only said
+    # 2024: tracks and food are Survival, on the Search action too.
+    if skill in {
+        "stealth",
+        "athletics",
+        "acrobatics",
+        "perception",
+        "investigation",
+    } and _TRACKING.search(action):
         return {"ability": "Wisdom", "skill": "Survival",
                 "reason": "You follow a trail, one sign at a time."}  # fmt: skip
     if (

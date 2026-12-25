@@ -271,6 +271,11 @@ def _from_the_list(session: Session, campaign_id: int, action: str, told: str, p
         return ""
     one = meant[0]
     take_over(session, campaign_id, one.key)
+    hero = _hero(session, campaign_id)
+    if hero is not None:  # "barge (6)" went into the pack when the story said so
+        pack = json.loads(hero.inventory_json or "[]")
+        hero.inventory_json = json.dumps(without_buildings(pack), ensure_ascii=False)
+        session.add(hero)
     line = _say(
         session, campaign_id,
         f"{one.title} {_be(one.title)} yours, for {paid:,} gp. {one.who}, {one.role}, runs it, and sends about "
@@ -347,7 +352,22 @@ def found_again(session: Session, campaign_id: int) -> str:
 
 def without_buildings(gained: Sequence[str]) -> list[str]:
     """Nobody carries a stall in a pack."""
-    return [item for item in gained if not re.search(rf"\b{_PLACE}$", item.strip(), re.I)]
+    return [item for item in gained if not _is_a_building(item)]
+
+
+def without_titles(session: Session, campaign_id: int, gained: Sequence[str]) -> list[str]:
+    """The papers of The Good Intention are no ship in the pack."""
+    mine = {one.title.casefold().removeprefix("the ") for one, _bad in owned(session, campaign_id)}
+    return [
+        item for item in gained
+        if item.casefold().removeprefix("the ").strip() not in mine
+    ]  # fmt: skip
+
+
+def _is_a_building(item: str) -> bool:
+    if re.search(r"\b(?:toy|model|miniature|carved|painted|paper|tiny)\b", item, re.I):
+        return False
+    return bool(re.search(rf"\b{_PLACE}$", re.sub(r"\s*\(\d+\)\s*$", "", item.strip()), re.I))
 
 
 def _events(session: Session, campaign_id: int, *kinds: str) -> list[dict[str, Any]]:

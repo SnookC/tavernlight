@@ -434,3 +434,25 @@ def test_the_answer_after_a_retelling_stays() -> None:
     )
     kept = leave_to_player(told, move)
     assert kept.endswith('from Corvin Ashlock."') and "You explain" not in kept
+
+
+def test_waiting_for_your_decision_isnt_an_ending() -> None:
+    from dndllm26.game.text import without_stock_endings
+
+    told = 'Mirabel Finch crosses her arms. "If you can rid us of Fang, you\'ll earn 1,900 gold pieces."'
+    empty = (
+        " As you consider the offer, Mirabel Finch stands by the notice board, clearly waiting for your "
+        "decision. The gravel hills loom in the distance, a place of mystery and danger."
+    )
+    assert without_stock_endings(told + empty) == told
+
+
+def test_a_question_doesnt_take_you_to_the_village_hall() -> None:
+    told = (
+        "Nessa sighs. “He owes me forty gold pieces since spring. I last saw him at the village hall.” She hands "
+        "you a small note.\n\nAs you leave the cooper’s yard, the rain becomes a steady drizzle. The village hall "
+        "stands a short walk away, its doors slightly ajar, inviting you inside."
+    )
+    kept = leave_to_player(told, "Nessa, who is it that owes you forty, and where do I find him?")
+    assert kept.endswith("a small note.")
+    assert "village hall stands" in leave_to_player(told, "I ask who owes her, and go there.")
