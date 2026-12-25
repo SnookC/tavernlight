@@ -1,4 +1,4 @@
 {
-  "version": "1.26.2",
-  "notes": "Every deal counts: several deals in one move are all written down."
+  "version": "1.26.3",
+  "notes": "Paid is paid: a debt paid in full is settled."
 }

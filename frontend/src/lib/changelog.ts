@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.3",
+    title: "Paid is paid",
+    items: [
+      "Pay a debt in full and it's settled: no roll, no new conditions, and they put it in writing. The game remembers what somebody owes for days, and paying more than that settles it too.",
+      "Whoever you name is the one you're persuading. A friend standing by no longer lends you their good feelings.",
+      "A few days off count every night: five days of rest take five steps off exhaustion, or off the shadow of death."
+    ]
+  },
+  {
     version: "1.26.2",
     title: "Every deal counts",
     items: [

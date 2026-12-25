@@ -85,6 +85,25 @@ def test_death_lets_go_one_rest_at_a_time(engine) -> None:
         assert left == [4, 3, 2, 1, 0]
 
 
+def test_a_week_off_is_a_night_s_sleep_each_night(engine) -> None:
+    from dndllm26.game.exhaustion import add_exhaustion, exhaustion_level
+
+    with Session(engine) as session:
+        cid = _owner(session, "inn", "brewery")
+        _dies(session, cid)
+        raise_the_dead(session, cid, temple_options(session, cid)[0]["fallen_id"])
+        hero = protagonist(session, cid)
+        add_exhaustion(session, hero, 3)
+        session.commit()
+        rest_party(session, cid, "long", 0, dice=Calm(), downtime=True, nights=2)
+        session.expire_all()
+        hero = protagonist(session, cid)
+        assert exhaustion_level(hero) == 1 and exhaustion_penalty(hero) == 2 + 2
+        rest_party(session, cid, "long", 0, dice=Calm(), downtime=True, nights=5)
+        session.expire_all()
+        assert exhaustion_penalty(protagonist(session, cid)) == 0
+
+
 def test_the_first_words_are_about_what_happened(engine) -> None:
     from dndllm26.game.temple import first_waking
 

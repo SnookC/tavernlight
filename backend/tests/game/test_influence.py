@@ -165,3 +165,16 @@ def test_somebody_new_is_not_the_friend_from_the_last_scene(engine) -> None:
         new = 'I look for Marta Quill, the reeve, and tell her: "I accept your job."'
         assert edge_from_feelings(session, cid, "Persuasion", new) == ("", "")
         assert edge_from_feelings(session, cid, "Persuasion", "I tell him it's too much.")[0]
+
+
+def test_the_one_who_is_named_is_the_one_who_is_swayed(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Debtor: friendly - you lent him forty gold")
+        session.add(Turn(campaign_id=cid, speaker="DM", content=(
+            "Nessa Underhill greets you in the yard. “The debtor still owes me interest,” she says. The "
+            "Debtor looks at his shoes.")))  # fmt: skip
+        session.commit()
+        ask = "I put it on her desk. The man owes you nothing any more, Nessa. Please sign it."
+        assert edge_from_feelings(session, cid, "Persuasion", ask) == ("", "")
+        assert edge_from_feelings(session, cid, "Persuasion", "I tell the debtor to cheer up.")[0]
+        assert edge_from_feelings(session, cid, "Persuasion", "Please trust me on this.")[0]

@@ -53,7 +53,10 @@ def rest_asked(action: str) -> str:
     return ""
 
 
-_LATER = re.compile(r"\b(?:tonight|supper|dinner|evening|night(?:fall)?|sunset|dusk|dark)\b", re.I)
+_LATER = re.compile(
+    r"\b(?:(?:my|the|all|whole) day|tonight|supper|dinner|evening|night(?:fall)?|sunset|dusk|dark)\b",
+    re.I,
+)
 
 
 def _dice() -> RandomSource | None:

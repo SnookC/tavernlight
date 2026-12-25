@@ -350,6 +350,7 @@ def rest_party(
     dice: RandomSource | None = None,
     downtime: bool = False,
     in_a_move: bool = False,
+    nights: int = 1,
 ) -> list[str]:
     campaign = playable_campaign(session, campaign_id)
     if not in_a_move:
@@ -475,14 +476,12 @@ def rest_party(
             carried = refreshed | (
                 {"exhaustion": resources["exhaustion"]} if "exhaustion" in resources else {}
             )
-            ordeal = raised_penalty(character) - 1
+            ordeal = raised_penalty(character) - nights
             tired = [c for c in json.loads(character.conditions_json or "[]") if c == "exhausted"]
             # A hungry night takes no exhaustion away (2024: not until you've eaten).
-            resources, still = (
-                (carried, tired)
-                if character.name in hungry
-                else ease_after_long_rest(carried, tired)
-            )
+            resources, still = carried, tired
+            for _night in range(0 if character.name in hungry else nights):
+                resources, still = ease_after_long_rest(resources, still)
             events.append(
                 f"{character.name} completes a long rest"
                 + (f" (still exhausted, level {resources['exhaustion']})." if still else ".")

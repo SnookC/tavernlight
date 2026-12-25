@@ -138,6 +138,7 @@ def test_supper_and_bed_after_a_long_day(engine) -> None:
         ("afternoon", "I go to bed.", 1),
         ("morning", "I go to bed.", 0),
         ("morning", "I potter about until evening and then go to bed.", 1),
+        ("morning", "I spend my day getting ready: I buy arrows, eat well, and sleep.", 1),
     ):
         with Session(engine) as session:
             cid = _ready(session)

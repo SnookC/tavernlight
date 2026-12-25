@@ -131,3 +131,52 @@ def test_nothing_is_free(engine, move: str, says: str) -> None:
 def test_a_price_already_named_is_the_price(engine) -> None:
     with Session(engine) as session:
         assert price_to_name("I buy the stall.", _context(session)) == ""
+
+
+NESSA = (
+    "Nessa Underhill greets you. “The debtor still owes me interest, which amounts to an additional 40 gold "
+    "pieces,” she says. “If he can catch up, it would be a relief.”"
+)
+
+
+def test_what_is_owed_and_paid_is_settled(engine) -> None:
+    from dndllm26.game.paying import settled_line
+
+    move = (
+        "I put another 40 gold on her desk from my own purse. \"That's the interest. Forty and forty: the man "
+        "owes you nothing any more, Nessa. Please write 'paid' under it.\""
+    )
+    with Session(engine) as session:
+        context = _context(session, NESSA)
+        assert price_paid(move, context) == 4_000
+        assert "owed" in settled_line(move, context) and SOLD_LINE != settled_line(move, context)
+        assert settled_line(move, context) in build_dm_prompt(context, move, [])[1]
+        assert (
+            price_paid("I put 20 gold on her desk. Is that enough for the interest?", context) == 0
+        )
+        assert price_paid("I put the letter on her desk.", context) == 0
+    with Session(engine) as session:
+        assert settled_line("Deal! I pay Marlon 200 gold.", _context(session)) == SOLD_LINE
+
+
+def test_a_debt_is_remembered_longer_than_a_price(engine) -> None:
+    from dndllm26.game.paying import settled_line
+
+    move = (
+        "Perfect, everybody's here! I press 40 gold into the man's hand. He puts it on the barrel himself: the "
+        'forty he borrowed and the forty interest, all of it paid. "There, Nessa."'
+    )
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["420 gp"])
+        session.add(hero)
+        for told in (NESSA, "The debtor closes the door.", "Nan hands you an apple for 2 cp.",
+                     "“He’s behind on his interest,” Nessa insists."):  # fmt: skip
+            session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+            session.commit()
+        context = build_campaign_context(session, cid, turn_limit=10)
+        assert price_paid(move, context) == 4_000
+        assert "owed" in settled_line(move, context)
+        assert price_paid(move.replace("40", "15"), context) == 0
+        assert price_paid("I press 60 gold into her hand for the interest.", context) == 6_000

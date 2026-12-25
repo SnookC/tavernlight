@@ -323,7 +323,8 @@ def spend_downtime(
         },  # fmt: skip
     )
     session.flush()
-    events = rest_party(session, campaign_id, "long", 0, downtime=True, in_a_move=in_a_move)
+    events = rest_party(session, campaign_id, "long", 0, downtime=True, in_a_move=in_a_move,
+                        nights=max(1, days))  # fmt: skip
     for _ in range(days - 1):
         sleep_until_morning(session, campaign_id)
     if not in_a_move:

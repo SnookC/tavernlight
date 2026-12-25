@@ -13,7 +13,7 @@ from dndllm26.game.types import CampaignContext
 
 _PAYS = re.compile(
     r"\b(?:pay|buy|purchase|deal|agreed|i(?:'ll| will)? take (?:it|them|one|the|both)|"
-    r"(?:hand|give|count out|slide)\b[^.!?]{0,30}\b(?:gold|silver|coppers?|coins?|gp|sp|cp))\b", re.I,
+    r"(?:hand|give|count out|slide|put|lay|set|place|press|drop)\b[^.!?]{0,30}\b(?:gold|silver|coppers?|coins?|gp|sp|cp))\b", re.I,
 )  # fmt: skip
 _TAKEN = re.compile(
     r"\b(?:takes?|pockets?|snatch(?:es)?|grabs?|keeps?|counts?|accepts?|steals?|gone|lighter)\b",
@@ -33,8 +33,13 @@ def _sums(text: str) -> list[int]:
 
 def price_paid(action: str, context: CampaignContext) -> int:
     """What the hero hands over when they pay just what was asked, in copper; 0 for anything else."""
-    if "?" in action.split("!")[0] or not _PAYS.search(action) or _NO.search(action):
+    said = re.sub(r"\b(?:any|no) ?more\b", " ", action)
+    if "?" in action.split("!")[0] or not _PAYS.search(action) or _NO.search(said):
         return 0
+    if _OWED.search(said) and (owed := _owed(context)):
+        # What somebody owes is talked of for days, and paying more than that settles it too.
+        given = max(_sums(action), default=0)
+        return given if owed <= given <= _held(context) else 0
     asked: list[int] = []
     for turn in [one for one in context.turns if one.speaker in {"DM", "GM"}][-2:]:
         for sentence in re.split(r"(?<=[.!?])[\"”]?\s+", turn.content):
@@ -47,6 +52,25 @@ def price_paid(action: str, context: CampaignContext) -> int:
     if named and price not in asked:
         return 0
     return price if price <= _held(context) else 0
+
+
+_OWED = re.compile(r"\b(?:owes?|owed|owing|debts?|interest|fines?|dues)\b", re.I)
+
+
+def _owed(context: CampaignContext) -> int:
+    """The last sum somebody was said to owe, in copper."""
+    for turn in reversed([one for one in context.turns if one.speaker in {"DM", "GM"}]):
+        for sentence in reversed(re.split(r"(?<=[.!?])[\"”]?\s+", turn.content)):
+            if _OWED.search(sentence) and (sums := _sums(sentence)):
+                return max(sums)
+    return 0
+
+
+def settled_line(action: str, context: CampaignContext) -> str:
+    """For the GM, when the hero pays just what was asked, or just what was owed."""
+    if not price_paid(action, context):
+        return ""
+    return DEBT_LINE if _OWED.search(action) and _owed(context) else SOLD_LINE
 
 
 def _held(context: CampaignContext) -> int:
@@ -121,6 +145,10 @@ def _stocked(what: str) -> list[str]:
     ]
 
 
+DEBT_LINE = (
+    "The hero pays exactly what was owed, so it is settled now, with no test and no new condition: whoever it "
+    "was owed to takes the money, says in so many words that the debt is paid, and gives some proof of it."
+)
 SOLD_LINE = (
     "The hero pays exactly the price that was asked, so the sale goes through now, with no test and no "
     "new condition: the seller takes the money, hands over what was bought, and says one true and "

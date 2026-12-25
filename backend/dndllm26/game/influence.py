@@ -93,7 +93,15 @@ def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | 
         here = [one for one in named if _named(one.name, _last_scene(session, campaign_id))]
         return (here or named)[0]
     scene = _last_scene(session, campaign_id)
+    # "The man owes you nothing, Nessa": it's Nessa then, of whom nothing is known yet.
+    if not any(_named(one.name, action) for one in known) and any(
+        re.search(rf"\b{name}\b", scene) for name in _NAMES.findall(action)
+    ):
+        return None
     return next((one for one in known if _named(one.name, scene)), None)
+
+
+_NAMES = re.compile(r"(?<![.!?] )(?<!^)(?<![\"“])\b[A-Z][a-z]{2,}\b")
 
 
 def _last_scene(session: Session, campaign_id: int) -> str:
