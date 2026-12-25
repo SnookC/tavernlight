@@ -4,7 +4,7 @@
     "name": "adventure"
   },
   "index.html": {
-    "file": "assets/index-CNjxdVsV.js",
+    "file": "assets/index-BKJx7Lf-.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -26,7 +26,7 @@
     "isDynamicEntry": true
   },
   "src/features/campaigns/CreateCampaignDialog.tsx": {
-    "file": "assets/CreateCampaignDialog-Dv-CVvwb.js",
+    "file": "assets/CreateCampaignDialog-CkEeAHJl.js",
     "name": "CreateCampaignDialog",
     "src": "src/features/campaigns/CreateCampaignDialog.tsx",
     "isDynamicEntry": true,
@@ -36,7 +36,7 @@
     ]
   },
   "src/features/heroes/HeroManager.tsx": {
-    "file": "assets/HeroManager-CQjVS8Gy.js",
+    "file": "assets/HeroManager-Dm-OiFe9.js",
     "name": "HeroManager",
     "src": "src/features/heroes/HeroManager.tsx",
     "isDynamicEntry": true,
@@ -45,7 +45,7 @@
     ]
   },
   "src/features/lore/LorePanel.tsx": {
-    "file": "assets/LorePanel-DWA7xwDT.js",
+    "file": "assets/LorePanel-FoiAInNR.js",
     "name": "LorePanel",
     "src": "src/features/lore/LorePanel.tsx",
     "isDynamicEntry": true,
@@ -55,7 +55,7 @@
     ]
   },
   "src/features/settings/ModelSettingsPanel.tsx": {
-    "file": "assets/ModelSettingsPanel-DAGG7lvR.js",
+    "file": "assets/ModelSettingsPanel-DKTYiHuc.js",
     "name": "ModelSettingsPanel",
     "src": "src/features/settings/ModelSettingsPanel.tsx",
     "isDynamicEntry": true,

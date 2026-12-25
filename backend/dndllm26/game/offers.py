@@ -12,7 +12,16 @@ from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import Character, GameEvent, Turn, WorldState
-from dndllm26.game.coins import _BIG, _ONES, _TENS, _WILL_PAY, _coin, _numbers_in, _tier
+from dndllm26.game.coins import (
+    _BIG,
+    _ONES,
+    _PAID_OVER,
+    _TENS,
+    _WILL_PAY,
+    _coin,
+    _numbers_in,
+    _tier,
+)
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes, parse_entry
 from dndllm26.game.places import place_key
@@ -87,6 +96,36 @@ def _mentioned(
     ]
 
 
+_EVERY = re.compile(r"\b(?:both|all|every|each|lot|two|three|four|whole)\b", re.I)
+
+
+def _which(text: str, found: list[tuple[str, int]]) -> list[tuple[str, int]]:
+    """ "The old Fenwick rapier" is the fine one from the chest, not the one at the hero's belt, and it
+    is one, however many there are in the pack."""
+    kept = []
+    for name, count in found:
+        noun = name.casefold().split()[-1]
+        many = re.search(rf"\b{re.escape(noun)}(?:s|es)\b", text, re.I)
+        rivals = [one for one, _count in found if one.casefold().split()[-1] == noun]
+        if len(rivals) > 1 and not many:
+            told = set(re.findall(r"[a-z]{4,}", text.casefold()))
+            told_of = [
+                one for one in rivals
+                if (set(re.findall(r"[a-z]{4,}", one.casefold())) - {noun}) & told
+            ]  # fmt: skip
+            if told_of:
+                rivals = told_of
+            elif re.search(rf"\bmy (?:own )?{re.escape(noun)}\b", text, re.I):
+                rivals = [min(rivals, key=len)]
+            else:
+                rivals = [max(rivals, key=len)]
+            if name not in rivals:
+                continue
+        single = re.search(rf"\b{re.escape(noun)}\b", text, re.I) and not noun.endswith("s")
+        kept.append((name, 1 if single and not many and not _EVERY.search(text) else count))
+    return kept
+
+
 def _price(sentence: str) -> int:
     """The last sum named in a sentence, in copper."""
     found = list(_SUM.finditer(sentence))
@@ -117,6 +156,7 @@ def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dic
         price = _price(sentence) if offered else 0
         if price and (named or _FOR_IT.search(sentence)):
             goods = everything if _ALL_OF_THEM.search(sentence) else named or talked_of
+            goods = _which(f"{action} {text}", goods)
             if goods and price <= most:
                 if _EACH.search(sentence) and len(goods) == 1:
                     price *= goods[0][1]
@@ -341,6 +381,38 @@ def accept_in_words(session: Session, campaign_id: int, action: str) -> tuple[st
     return (
         tuple(_settle(session, campaign_id, named or standing, in_words=True)) if standing else ()
     )
+
+
+def closed_in_scene(session: Session, campaign_id: int, text: str, action: str) -> list[str]:
+    """ "Could you make it 1,000?" "Very well," says the lord, and counts it into your hand: that is
+    the sale, at the price the hero asked. Returns what was written down. No commit."""
+    standing = open_offers(session, campaign_id)
+    told = re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
+    if not standing or not _PAID_OVER.search(told):
+        return []
+    named = [
+        one for one in standing
+        if _mentioned(f"{action} {text}", [tuple(good) for good in one["goods"]], plain=True)
+    ]  # fmt: skip
+    chosen = named or standing
+    price = max(set(_all_sums(action)) & set(_all_sums(text)), default=0)
+    if len(chosen) != 1 or price < chosen[0]["price"] or price > 3 * chosen[0]["price"]:
+        return []
+    return _settle(session, campaign_id, [{**chosen[0], "price": price}], in_words=True)
+
+
+def _all_sums(text: str) -> list[int]:
+    coins = {"g": "gp", "s": "sp", "c": "cp", "p": "pp"}
+    found = [
+        max(_numbers_in(one["count"]), default=0) * COIN_VALUES[coins[one["coin"][0].casefold()]]
+        for one in _SUM.finditer(text)
+    ]
+    # "Could you make it 1,000?": a buyer and a seller both know it's gold.
+    bare = re.findall(
+        r"\b(?:make it|for|say|want|at) (\d[\d,]*)\b(?! ?(?:gold|gp|silver|sp|copper|cp|day|hour|men))",
+        text,
+    )
+    return found + [int(one.replace(",", "")) * COIN_VALUES["gp"] for one in bare]
 
 
 def without_settled(

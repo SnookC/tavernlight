@@ -188,3 +188,68 @@ def test_a_sale_the_story_shows_is_a_sale(engine) -> None:
                items_lost=("box of cloves",))  # fmt: skip
         session.refresh(hero)
         assert json.loads(hero.inventory_json) == ["60 gp"]
+
+
+def test_the_old_rapier_is_one_and_not_the_one_you_wear() -> None:
+    """Cora showed a lord the rapier from the chest, and he was offered her own blade as well."""
+    pack = ["rapier", "pearl of power", "finely crafted rapier (2)", "908 gp"]
+    told = ('"I would offer you 800 gold pieces for the pair, as they would greatly enhance my '
+            'collection."')  # fmt: skip
+    asked = (
+        "I show him the old Fenwick rapier and the pearl of power. What would you pay for these?"
+    )
+    (offer,) = find_offers(told, asked, pack, 9)
+    assert sorted(map(tuple, offer["goods"])) == [
+        ("finely crafted rapier", 1),
+        ("pearl of power", 1),
+    ]
+    many = ["silver ring", "golden ring", "ring"]
+    (offer,) = find_offers(
+        '"I\'ll give you 9 gold for the silver ring."', "I show him my rings.", many, 9
+    )
+    assert ["golden ring", 1] in offer["goods"] or offer["goods"] == [["silver ring", 1]]
+    (offer,) = find_offers('"I\'ll give you 20 gold for it."', "I offer him my rapier.", pack, 9)
+    assert offer["goods"] == [["rapier", 1]]
+    (offer,) = find_offers(
+        '"I\'ll give you 90 gold for the rapiers."', "I offer him the rapiers.", pack, 9
+    )
+    assert ["finely crafted rapier", 2] in offer["goods"]
+    (offer,) = find_offers(
+        '"I\'ll give you 5 gold for the arrows."', "I offer him my arrows.", ["arrows (20)"], 3
+    )
+    assert offer["goods"] == [["arrows", 20]]
+
+
+def test_a_higher_price_that_is_paid_is_the_sale(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["rapier", "pearl of power", "10 gp"])
+        hero.level = 9
+        session.add(hero)
+        session.commit()
+        _scene(session, cid, "a", "I show him the pearl of power. What would you pay?",
+               '"I would offer you 800 gold pieces for the pearl," says Lord Dorian.')  # fmt: skip
+        _scene(session, cid, "b", "Could you make it 1,000? There's a story to it.",
+               '"Very well, I will raise my offer to 1,000 gold pieces." He counts out the coins, placing '
+               "them into your hand.", items_gained=("1000 gp",))  # fmt: skip
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["rapier", "1010 gp"]
+        assert offers_view(session, cid) == []
+
+
+def test_a_higher_price_that_is_only_named_is_an_offer(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json = json.dumps(["pearl of power", "10 gp"])
+        hero.level = 9
+        session.add(hero)
+        session.commit()
+        _scene(session, cid, "a", "I show him the pearl of power. What would you pay?",
+               '"I would offer you 800 gold pieces for the pearl," says Lord Dorian.')  # fmt: skip
+        _scene(session, cid, "b", "Could you make it 1,000?",
+               '"Very well, I will offer 1,000 gold pieces for the pearl." He waits for your answer.')  # fmt: skip
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["pearl of power", "10 gp"]
+        assert offers_view(session, cid)[0]["price"] == "1,000 gp"

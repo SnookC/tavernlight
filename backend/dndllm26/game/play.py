@@ -809,8 +809,10 @@ def _apply_inventory(
     from dndllm26.game.market import purse_copper
 
     from dndllm26.game.holdings import bought_in_story, without_buildings, without_takings
-    from dndllm26.game.offers import find_offers, without_settled
+    from dndllm26.game.offers import closed_in_scene, find_offers, without_settled
 
+    if dm_text:
+        closed_in_scene(session, campaign_id, dm_text, world_update.said)
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     gained = _not_twice(session, campaign_id, gained, world_update.said)
     gained, lost = without_settled(session, campaign_id, gained, list(world_update.items_lost))

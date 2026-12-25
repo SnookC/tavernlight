@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.4",
+    title: "A fair price",
+    items: [
+      "An offer is for the thing you showed: the old rapier from the chest, not the one at your belt, and one of them, not every one you carry.",
+      "\"Could you make it 1,000?\" \"Very well,\" says the lord, and counts it into your hand: now that is the sale, and the coins are in your purse.",
+      "Walking over to the notice board at the bazaar is still being at the bazaar: the stalls, the job board and a day off stay open to you."
+    ]
+  },
+  {
     version: "1.25.3",
     title: "Once is enough",
     items: [

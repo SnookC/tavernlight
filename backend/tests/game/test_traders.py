@@ -138,3 +138,26 @@ def test_a_trader_stays_behind_when_the_place_changes(engine) -> None:
         )
         session.commit()
         assert shop_here(session, cid).kinds == {"inn"}
+
+
+def test_going_to_the_board_at_the_bazaar_is_no_leaving_it(engine) -> None:
+    from dndllm26.game.campaigns import add_event
+
+    board = "You head over to the notice board and scan the postings."
+    with Session(engine) as session:
+        cid = _at(session, "Grand Bazaar", "I go to the notice board at the bazaar.", board)
+        assert shop_here(session, cid).kinds == {"general"}
+    with Session(engine) as session:
+        cid = _at(
+            session, "Grand Bazaar", "I leave the bazaar and walk back to my inn.", "It rains."
+        )
+        assert shop_here(session, cid) is None
+    with Session(engine) as session:  # and somewhere new is what its name says it is
+        cid = _at(session, "The Old Mill", "I walk to the market square.", "It is a cold day.")
+        add_event(session, cid, "choices_updated", {"location": "The Old Mill"})
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        state.current_location = "Market Square"
+        session.add(state)
+        add_event(session, cid, "choices_updated", {"location": "Market Square"})
+        session.commit()
+        assert shop_here(session, cid).kinds == {"general"}

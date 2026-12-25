@@ -179,7 +179,19 @@ def _scenes_here(session: Session, campaign_id: int) -> int:
     return next((n for n, place in enumerate(places) if place != places[0]), len(places))
 
 
-def _from_story(session: Session, campaign_id: int, *, wild: bool) -> Shop | None | bool:
+_BOUND_FOR = re.compile(
+    rf"\b(?:to|into|at|in|through|around|across)\b[^.!?,;]{{0,40}}?\b(?P<shop>{_ANY_PLACE})\b", re.I
+)
+
+
+def _bound_for(action: str) -> frozenset[str]:
+    """The kinds of trading place a move goes to: "to the notice board at the bazaar"."""
+    return frozenset().union(*(_kinds(f["shop"], PLACES) for f in _BOUND_FOR.finditer(action)))
+
+
+def _from_story(
+    session: Session, campaign_id: int, *, wild: bool, place: str = ""
+) -> Shop | None | bool:
     """The shop the last scenes put the party in: False when they've just left one."""
     turns = session.exec(
         select(Turn)
@@ -196,7 +208,10 @@ def _from_story(session: Session, campaign_id: int, *, wild: bool) -> Shop | Non
                 return None
         if turn.speaker == "Player":
             if moves_on(turn.content):
-                return False if index <= 1 else None
+                # Over to the notice board at the bazaar, at the bazaar: they've gone nowhere. And
+                # where they've come to somewhere else, its own name says whether anyone sells there.
+                still = index > 1 or here == 1 or _bound_for(turn.content) & _of_place(place)
+                return None if still else False
             continue
         before = turns[index + 1] if index + 1 < len(turns) else None
         asked = before.content if before is not None and before.speaker == "Player" else ""
@@ -215,7 +230,7 @@ def shop_here(session: Session, campaign_id: int) -> Shop | None:
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     place = state.current_location if state else ""
     wild = in_the_wild(session, campaign_id)
-    told = _from_story(session, campaign_id, wild=wild)
+    told = _from_story(session, campaign_id, wild=wild, place=place)
     kinds = frozenset() if wild else _of_place(place)
     if told is False:
         return None
