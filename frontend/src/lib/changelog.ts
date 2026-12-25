@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.3",
+    title: "He or she",
+    items: [
+      "Captain Roz Tarn stays a woman. The GM remembers who is a he and who is a she, also for the people the story made up.",
+      "Nobody with work on the notice board shares a name with somebody who has a business. \"Fenwick\" is one man now.",
+      "What sits on the egg can lay one: a cockatrice, a griffon, a wyvern or a roc, and no longer a giant ape.",
+      "\"I spend four weeks minding my businesses\" takes four weeks.",
+      "Checking a chest for traps is Investigation. Taking the trap apart is still Sleight of Hand.",
+      "Thieves' tools by the 2024 rules: with training in both the tools and Sleight of Hand you have advantage on locks and traps, criminals and wayfarers know the tools too, and the game tells you when yours are missing."
+    ]
+  },
+  {
     version: "1.27.2",
     title: "Many hands",
     items: [

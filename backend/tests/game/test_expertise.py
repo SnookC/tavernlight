@@ -55,3 +55,31 @@ def test_thieves_tools_count_for_rogues_picking_locks() -> None:
     fighter = _hero("Fighter", 1, [])
     fighter.inventory_json = json.dumps(["thieves' tools"])
     assert tool_bonus(fighter, "Sleight of Hand", "I pick the lock.") == 0  # not trained
+
+
+def test_tools_and_training_together_are_advantage() -> None:
+    from dndllm26.game.skills import tool_bonus, tool_edge, tools_missing
+
+    def hero(klass: str, pack: str, *skills: str, past: str = "") -> Character:
+        return Character(campaign_id=1, name="Cora", character_class=klass, level=9, inventory_json=pack,
+                         skills_json=json.dumps(list(skills)), resources_json=json.dumps({"background": past}))  # fmt: skip
+
+    lock, tools = "I pick the clicking lock.", '["thieves\' tools"]'
+    both = hero("Rogue", tools, "Sleight of Hand")
+    assert tool_edge(both, "Sleight of Hand", lock) == "Thieves' Tools"
+    assert tool_bonus(both, "Sleight of Hand", lock) == 0  # the skill has it already
+    assert tool_edge(hero("Rogue", tools), "Sleight of Hand", lock) is None
+    assert tool_bonus(hero("Rogue", tools), "Sleight of Hand", lock) == 4
+    assert tool_bonus(hero("Rogue", tools), "Sleight of Hand", "I pick his pockets.") == 0
+    assert tool_bonus(hero("Fighter", tools, past="criminal"), "Sleight of Hand", lock) == 4
+    assert "+4 better" in tools_missing(hero("Rogue", "[]"), "Sleight of Hand", lock)
+    assert tools_missing(both, "Sleight of Hand", lock) == ""
+    assert tools_missing(hero("Wizard", "[]"), "Sleight of Hand", lock) == ""
+
+
+def test_a_criminal_brings_the_tools() -> None:
+    from dndllm26.game.campaigns import _with_the_past
+
+    assert _with_the_past(["mace"], '{"background": "criminal"}') == ["mace", "thieves' tools"]
+    assert _with_the_past(["lockpicks"], '{"background": "criminal"}') == ["lockpicks"]
+    assert _with_the_past(["mace"], '{"background": "sage"}') == ["mace"]

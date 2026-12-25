@@ -104,6 +104,10 @@ _THREATENS = re.compile(
 )
 
 
+_FOR_TRAPS = re.compile(
+    r"\b(?:check|look|search|examin|inspect|feel|test|prob)\w*\b[^.!?]{0,40}\b(?:for|any) (?:\w+ )?(?:traps?|needles?|wires?)\b",
+    re.I,
+)
 _WITH_THE_BODY = {"stealth", "athletics", "acrobatics", "sleight of hand", "survival"}
 
 
@@ -123,6 +127,9 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     } and _TRACKING.search(action):
         return {"ability": "Wisdom", "skill": "Survival",
                 "reason": "You follow a trail, one sign at a time."}  # fmt: skip
+    if skill == "sleight of hand" and _FOR_TRAPS.search(action):
+        return {"ability": "Intelligence", "skill": "Investigation",
+                "reason": "You look for a wire, a needle, a spring."}  # fmt: skip
     if (
         skill in {"sleight of hand", "acrobatics", "athletics"}
         and (_LOOKS_AT.search(action) or SEARCHES.search(action))

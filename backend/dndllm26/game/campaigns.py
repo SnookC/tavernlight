@@ -340,6 +340,7 @@ def build_campaign_context(
                 ).all()
             ),
             npc_feelings=plain(npc_feelings(session, campaign_id)),
+            who_is_who=_who_is_who(session, campaign_id, json.loads(state.npcs_json)),
             factions=faction_lines(session, campaign_id),
             places_visited=travel[0],
             roads=travel[1],
@@ -442,6 +443,17 @@ def character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
     return character
 
 
+def _with_the_past(items: list[str], resources_json: str) -> list[str]:
+    """2024: a Criminal and a Wayfarer bring their own thieves' tools."""
+    from dndllm26.game.backgrounds import background_of
+    from dndllm26.game.skills import TOOL_ITEMS, TOOL_PASTS
+
+    if background_of(resources_json) not in TOOL_PASTS:
+        return items
+    has = any(tool in str(item).casefold() for item in items for tool in TOOL_ITEMS)
+    return items if has else [*items, "thieves' tools"]
+
+
 def _character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
     return Character(
         campaign_id=campaign_id,
@@ -450,7 +462,10 @@ def _character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
         character_class=hero.character_class,
         backstory=hero.backstory,
         inventory_json=json.dumps(
-            with_starting_coins(json.loads(hero.inventory_json), hero.character_class),
+            with_starting_coins(
+                _with_the_past(json.loads(hero.inventory_json), hero.resources_json),
+                hero.character_class,
+            ),
             ensure_ascii=False,
         ),
         role=role,
@@ -653,6 +668,23 @@ def _table_talk(session: Session, campaign_id: int) -> list[dict[str, str]]:
     from dndllm26.game.ask_gm import table_talk
 
     return table_talk(session, campaign_id)
+
+
+def _who_is_who(
+    session: Session, campaign_id: int, here: Sequence[str]
+) -> tuple[tuple[str, str], ...]:
+    from dndllm26.game.holdings import owned
+    from dndllm26.game.jobs import open_jobs
+    from dndllm26.game.npc_memory import _remembered
+    from dndllm26.game.pronouns import he_or_she
+
+    names = [
+        *(str(one).partition(",")[0].partition("(")[0] for one in here),
+        *(one["who"] for one in open_jobs(session, campaign_id)),
+        *(one.who for one, _bad in owned(session, campaign_id)[:8]),
+        *(one.name for one in _remembered(session, campaign_id)[:12]),
+    ]
+    return he_or_she(session, campaign_id, names)
 
 
 def _settled(session: Session, campaign_id: int) -> bool:

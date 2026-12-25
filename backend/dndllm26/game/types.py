@@ -62,6 +62,7 @@ class WorldSnapshot:
     foes_at_large: tuple[str, ...] = ()
     fallen_foes: tuple[str, ...] = ()
     npc_feelings: tuple[str, ...] = ()
+    who_is_who: tuple[tuple[str, str], ...] = ()  # (name, "he" or "she")
     factions: tuple[str, ...] = ()
     places_visited: tuple[str, ...] = ()
     roads: tuple[str, ...] = ()

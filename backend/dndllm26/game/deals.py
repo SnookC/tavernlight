@@ -1,5 +1,5 @@
 """Money matters said in the story: "I put 200 gold into Yasmira Dove's caravan", "I buy the inn",
-"I'll take Hesper Moss's job". What the Journal's panels can do is done, by their rules, before the
+"I'll take Greta Moss's job". What the Journal's panels can do is done, by their rules, before the
 GM tells of it; otherwise the coins were gone and nobody had written down what for."""
 
 from __future__ import annotations

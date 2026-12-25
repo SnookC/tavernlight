@@ -569,10 +569,14 @@ def create_pending_roll(
                 "",
             )
             trait = save_edge(protagonist, against) if against else None
+    lacking = ""
     if protagonist:
         from dndllm26.game.exhaustion import exhaustion_penalty
+        from dndllm26.game.skills import tools_missing
 
         modifier -= exhaustion_penalty(protagonist)
+        if not saving:
+            lacking = tools_missing(protagonist, skill_name, request.action_text)
     formula = f"1d20{modifier:+d}" if modifier else "1d20"
     helper = trait or (None if saving else helper_in(request.action_text, party))
     if not helper and not saving and protagonist:
@@ -624,7 +628,9 @@ def create_pending_roll(
         ability=decision.ability,
         skill=decision.skill,
         dc=decision.dc,
-        reason=decision.reason or "Resolve the uncertain outcome.",
+        reason=" ".join(
+            part for part in (decision.reason or "Resolve the uncertain outcome.", lacking) if part
+        ),
         narration=decision.narration,
         status="pending",
         context_json=json.dumps(

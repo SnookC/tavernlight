@@ -187,14 +187,14 @@ _SPAN = re.compile(
 _LIVES = (
     ("research", r"research\w*|stud(?:y|ies|ying)|dig(?:ging)? through|read(?:ing)?"),
     ("carouse", r"carous\w*|drink(?:ing)?|party(?:ing)?|celebrat\w*|feast(?:ing)?"),
-    ("work", r"work(?:s|ing)?|labor|labour|help(?:s|ing)? out|perform(?:ing)?|run(?:ning)? the|serv(?:e|ing)|"
-             r"mind(?:ing)? the|tend(?:ing)?|apprentice|earn(?:ing)?|learn(?:ing)?"),
+    ("work", r"work(?:s|ing)?|labor|labour|help(?:s|ing)? out|perform(?:ing)?|run(?:ning)? (?:the|my)|serv(?:e|ing)|"
+             r"mind(?:ing)? (?:the|my)|look(?:ing)? after (?:the|my)|tend(?:ing)?|apprentice|earn(?:ing)?|learn(?:ing)?"),
     ("wait", r"wait(?:s|ing)?|rest(?:s|ing)?|stay(?:s|ing)?|sleep(?:ing)?|lie low|lay low|relax\w*|recover\w*|"
              r"train(?:ing)?|practi[cs]\w*|live|spend|let the|take it easy|heal(?:ing)?|settle"),
 )  # fmt: skip
 _NOT_NOW = re.compile(
     r"\?|\b(?:pay|rent|hire|suppl(?:y|ies)|rations?|provisions?|food|promise|offer|ask|asks|if|will you|"
-    r"could|would|travel|walk|ride|sail|march|journey|every|each)\b", re.I,
+    r"could|would|travel|walk|ride|sail|march|journey|(?:every|each) (?:day|night|week|month|morning|evening|time))\b", re.I,
 )  # fmt: skip
 
 

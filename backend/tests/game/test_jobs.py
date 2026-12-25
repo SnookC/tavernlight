@@ -651,3 +651,13 @@ def test_a_bandit_on_the_road_stays_a_bandit(engine) -> None:
         for names in ((), ("Bandit",), ("Opponent",), ("closest guard",)):
             assert jobs.foes_of_the_job(session, cid, ["bandit"], names) == ["bandit"]
         assert jobs.foes_of_the_job(session, cid, ["wolf"], ["Greyback"]) == ["wolf"]
+
+
+def test_nobody_with_work_is_called_like_somebody_with_a_business() -> None:
+    from dndllm26.game.holdings import HOLDINGS
+    from dndllm26.game.job_list import MEN, WOMEN
+    from dndllm26.game.jobs import names_in
+    from dndllm26.game.ventures import VENTURES
+
+    rich = {part for one in (*HOLDINGS, *VENTURES) for part in names_in(one.who)}
+    assert not {part for who in WOMEN + MEN for part in names_in(who)} & rich

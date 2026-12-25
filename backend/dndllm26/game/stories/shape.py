@@ -72,6 +72,8 @@ LADDERS: dict[str, tuple[str, ...]] = {
                "purple_worm"),
     "fiends": ("dretch", "imp", "bearded_devil", "nightmare", "vrock", "pit_fiend"),
     "beasts": ("boar", "brown_bear", "griffon", "owlbear", "giant_ape", "roc"),
+    # What lays an egg on a ledge. An ape doesn't.
+    "nests": ("venomous_snake", "cockatrice", "griffon", "wyvern", "roc"),
 }  # fmt: skip
 
 

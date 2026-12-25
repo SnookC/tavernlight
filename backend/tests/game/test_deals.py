@@ -450,6 +450,9 @@ def test_looking_for_loose_boards_is_investigation() -> None:
     move = "I walk to the old barn, go in with a lit lantern, and look for loose boards."
     assert what_was_tried(check, move)["skill"] == "Investigation"
     assert what_was_tried(check, "I pick the lock and look for the ledger.") == {}
+    traps = "I open the chest myself, checking it for traps first."
+    assert what_was_tried(check, traps)["skill"] == "Investigation"
+    assert what_was_tried(check, "I disarm the trap on the chest.") == {}
 
 
 def test_nobody_sneaks_by_saying_hush() -> None:

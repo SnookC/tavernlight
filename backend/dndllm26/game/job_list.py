@@ -27,13 +27,13 @@ class Job:
 
 WOMEN = (
     "Marta Quill", "Bettany Rook", "Ysolde Crane", "Gudrun Ashby", "Ines Valdry", "Dagny Holt",
-    "Nessa Underhill", "Sabine Thorne", "Rufina Dell", "Hesper Moss", "Thora Millway", "Calla Wren",
+    "Nessa Underhill", "Sabine Thorne", "Rufina Dell", "Greta Moss", "Thora Millway", "Calla Wren",
     "Mirabel Finch", "Runa Skarsgate", "Tilda Brand", "Wenna Hale",
 )  # fmt: skip
 MEN = (
-    "Osric Tannen", "Hob Merriweather", "Tam Fenwick", "Pell Harrow", "Corwin Slate", "Emeric Voss",
-    "Brock Larkin", "Wat Pickering", "Jorun Keel", "Lucan Bright", "Anselm Grey", "Piet Oster",
-    "Garrick Stone", "Odo Penhallow", "Severin Coil", "Ulric Farrow",
+    "Osric Tannen", "Gil Merriweather", "Linus Fennel", "Perrin Harrow", "Corwin Slate", "Edric Voss",
+    "Brock Larkin", "Wat Pickering", "Jorun Keel", "Lorcan Blythe", "Tobias Grey", "Piet Oster",
+    "Garrick Stone", "Basil Penrose", "Severin Coil", "Ulric Farrow",
 )  # fmt: skip
 
 JOBS: tuple[Job, ...] = (
@@ -176,7 +176,7 @@ JOBS: tuple[Job, ...] = (
         "an unbroken egg is in the collector's hands", ("the ledges of Mount Hask",
         "a broken tower on the cliffs"), (
             "The egg is about to hatch, and whatever hatches will take the hero for its mother.",
-            "The collector means to eat it."), "beasts", 2),
+            "The collector means to eat it."), "nests", 2),
     Job("study", "Touch Nothing", "a wizard's housekeeper",
         "He's away for one night. Sit in the hall. If the study door speaks to you, don't answer.",
         "the night is over and the house still stands", ("a crooked tower in town",

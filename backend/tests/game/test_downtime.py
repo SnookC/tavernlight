@@ -162,6 +162,9 @@ def test_downtime_needs_a_safe_place_and_a_sensible_length(engine) -> None:
     ('"I\'ll work here for a week," I lie.', ("", 0)),
     ("I work on the lock.", ("", 0)),
     ("I follow the trail from three days ago.", ("", 0)),
+    ("I spend four weeks minding my businesses: a day at each, in turn.", ("work", 28)),
+    ("I spend two weeks at home. Each day I feed the cat.", ("wait", 14)),
+    ("I pay him 5 gold each week for four weeks.", ("", 0)),
 ])  # fmt: skip
 def test_a_move_can_take_days(move: str, what: tuple[str, int]) -> None:
     assert long_move(move) == what

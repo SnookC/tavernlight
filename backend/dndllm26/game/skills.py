@@ -116,7 +116,11 @@ def feat_edge(character: Character, skill: str | None, action: str) -> str | Non
         return "Actor" if _PRETENDING.search(action) else None
     if wanted == "athletics" and has_feat(character, "athlete") and _SCRAMBLING.search(action):
         return "Athlete"
-    return _path_edge(character, wanted, action) or _many_hands(character, wanted, action)
+    return (
+        _path_edge(character, wanted, action)
+        or _many_hands(character, wanted, action)
+        or tool_edge(character, skill, action)
+    )
 
 
 _HELPERS = re.compile(
@@ -231,22 +235,57 @@ def skill_sheet(character: Character) -> dict[str, object]:
     }
 
 
-TOOL_WORDS = ("lock", "pick", "trap", "disarm", "thieves")
+# Not "I pick his pockets": that's fingers, not tools.
+_TOOL_WORK = re.compile(
+    r"\b(?:(?:un|pad)?lock\w*|traps?|disarm\w*|thieves['’]? tools?|clicking|tumblers?)\b", re.I
+)
 TOOL_ITEMS = ("thieves' tools", "thieves tools", "lockpicks", "lock picks", "lockpick")
 TOOL_TRAINED = frozenset({"Rogue"})
+TOOL_PASTS = frozenset({"criminal", "wayfarer"})  # 2024: these backgrounds bring the tools
+
+
+def _knows_the_tools(character: Character) -> bool:
+    from dndllm26.game.backgrounds import background_of
+
+    return (
+        character.character_class in TOOL_TRAINED
+        or background_of(character.resources_json) in TOOL_PASTS
+    )
+
+
+def _has_the_tools(character: Character) -> bool:
+    pack = " ".join(str(item).casefold() for item in json.loads(character.inventory_json or "[]"))
+    return any(item in pack for item in TOOL_ITEMS)
+
+
+def tool_edge(character: Character, skill: str | None, action: str) -> str | None:
+    """2024: whoever is trained with the tool and in the skill has advantage."""
+    if (skill or "").casefold() != "sleight of hand" or not _TOOL_WORK.search(action):
+        return None
+    trained = "Sleight of Hand" in _trained(character)
+    known = _knows_the_tools(character) and _has_the_tools(character)
+    return "Thieves' Tools" if trained and known else None
+
+
+def tools_missing(character: Character, skill: str | None, action: str) -> str:
+    """What a player ought to know who picks a lock with a hairpin."""
+    if (skill or "").casefold() != "sleight of hand" or not _TOOL_WORK.search(action):
+        return ""
+    if not _knows_the_tools(character) or _has_the_tools(character):
+        return ""
+    return (
+        f"{character.name} has no thieves' tools here. With a set (25 gp in the Market) this check "
+        f"would be {proficiency_bonus(character.level):+d} better."
+    )
 
 
 def tool_bonus(character: Character, skill: str | None, action: str) -> int:
     """Thieves' tools: a trained rogue carrying them adds proficiency to picking locks and
     disarming traps (even when the GM calls it a Dexterity or Sleight of Hand check)."""
-    if character.character_class not in TOOL_TRAINED:
+    if not _knows_the_tools(character) or not _TOOL_WORK.search(f"{skill or ''} {action}"):
         return 0
-    text = f"{skill or ''} {action}".casefold()
-    if not any(word in text for word in TOOL_WORDS):
-        return 0
-    pack = " ".join(str(item).casefold() for item in json.loads(character.inventory_json or "[]"))
-    if not any(item in pack for item in TOOL_ITEMS):
+    if not _has_the_tools(character):
         return 0
     if (skill or "").casefold() in {"sleight of hand"} and "Sleight of Hand" in _trained(character):
-        return 0  # already counted through the skill
+        return 0  # already counted through the skill; both together give advantage (tool_edge)
     return proficiency_bonus(character.level)

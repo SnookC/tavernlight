@@ -310,9 +310,8 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
 
 def _offered_here(current: WorldSnapshot, told: str) -> list[str]:
     """ "Are you ready to take on this challenge?": then yes is the first idea."""
-    from dndllm26.game.jobs import meant
-
-    return [f"Take {who}'s job." for who, _title, _line in meant(told, current.work_on_offer)[:1]]
+    # The whole name: Fenwick the printer isn't Toby Fenwick with the sick cow.
+    return [f"Take {who}'s job." for who, *_rest in current.work_on_offer if who in told][:1]
 
 
 def _hurt(hero: CharacterSnapshot | None) -> bool:
