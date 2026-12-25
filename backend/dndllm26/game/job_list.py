@@ -92,7 +92,7 @@ JOBS: tuple[Job, ...] = (
             "The landlord knows exactly who is buried there."), "haunted"),
     Job("debt", "Forty and Interest", "a moneylender",
         "He owes me forty and he owes it since spring. Bring it back without breaking him.",
-        "the debt is paid or settled so that the lender agrees", ("a cooper's yard",
+        "the debt is paid or settled so that the moneylender agrees", ("a cooper's yard",
         "a gambling den under a chandler's shop"), (
             "He paid it back months ago, and has the receipt.",
             "He has the money, but it's meant for a physician for his child."), "", 0),
@@ -278,7 +278,7 @@ JOBS: tuple[Job, ...] = (
     Job("inkwell", "The Clerk's New Friend", "a head clerk",
         "One of my clerks does the work of nine since Tuesday. He's thin, he smiles, and he smells of "
         "matches.",
-        "the clerk is free of whatever helps him", ("the counting house", "the town archive"), (
+        "the thin clerk is free of whatever helps him", ("the counting house", "the town archive"), (
             "He signed something. The clause that frees him is on the last page, in his own hand.",
             "The little helper hates the work, and would trade the contract for a good joke."),
         "fiends"),

@@ -140,7 +140,7 @@ _NOBODY_THERE = re.compile(
     r"\b(?:ruin(?:s|ed)?|abandoned|deserted|sunken|collapsed|forsaken|(?:dead|lost|cursed) "
     r"(?:city|town|village|temple|house|keep|castle))\b", re.I,
 )  # fmt: skip
-_IN_TOWN = re.compile(
+IN_TOWN = re.compile(
     r"\b(?:streets?|lane|avenue|alley|square|plaza|promenade|boulevard|quays?|docks?|dockside|harbou?r|wharf|"
     r"playhouse|theat(?:er|re)|district|quarter|suburb|office|workshop|courthouse|bathhouse|bank|baths|auction\w*|"
     r"gallery|museum|guildhall|city hall|town hall|barracks|stables?|studio|warehouse|brewery|pawnshop)\b", re.I,
@@ -159,8 +159,19 @@ def settled(session: Session, campaign_id: int) -> bool:
         return False
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     place = state.current_location if state else ""
-    if _IN_TOWN.search(place) and not _NOBODY_THERE.search(place):
+    if IN_TOWN.search(place) and not _NOBODY_THERE.search(place):
         return True
+    from dndllm26.game.places import at_somebodys
+
+    # At the wizard's, coming from the pawnshop: that's in town too.
+    before = at_somebodys(session, campaign_id, place)
+    if before and not _NOBODY_THERE.search(before) and not any(
+        re.search(rf"\b{word}\b", before.casefold()) for word in WILD_PLACES
+    ):  # fmt: skip
+        if IN_TOWN.search(before) or any(
+            re.search(rf"\b{word}s?\b", before.casefold()) for word in (*SAFE_PLACES, "bazaar", "market")
+        ):  # fmt: skip
+            return True
     return shop_here(session, campaign_id) is not None
 
 

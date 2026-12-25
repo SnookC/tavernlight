@@ -434,8 +434,8 @@ def test_when_ideas_run_out_the_hero_s_errands_come_first() -> None:
     ideas = _errands(world)
     assert ideas == [
         "Go to a farm with a black fence for Piet Oster.",
-        "Talk the job over with Piet Oster.",
         "Ask who can help with “Buy a Shop”.",
+        "Talk the job over with Piet Oster.",
     ]
     rain = "The rain drums on the stalls."
     assert fresh_choices([], [], scene=rain, errands=ideas) == ideas[:2]
@@ -459,9 +459,9 @@ def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
     )
     assert _errands(town) == [
         "Go to the charcoal burners' camp for Marta Quill.",
-        "Talk the job over with Marta Quill.",
         "Ask Mirabel Finch about “A Tooth in the Pie”.",
         "Ask what is cheap and what is dear today.",
+        "Talk the job over with Marta Quill.",
     ]
 
 

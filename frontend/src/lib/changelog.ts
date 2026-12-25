@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.9",
+    title: "Six barges",
+    items: [
+      "Haggle over a business and it's yours at the price you shook on. Before, the barge man took the gold, and there were no barges. If that happened to you lately, the next thing you do puts it right.",
+      "Your own inn has trouble? Go there and ask, or search the cellar: that's taking it on, pay included, and the GM knows what is behind it. No button needed.",
+      "\"I spend a week at the brewery and learn how to brew beer\" is a week of lessons, at 25 gp a week. So are smithing, cooking, herbs and the other trades.",
+      "You're paid by the one who hired you, when they're there and have what they asked for. Copying the baker's recipe through a window at night isn't handing it over.",
+      "Somebody's house in town is in town, and a deal down at the river still counts.",
+      "Saying that Runa would pay 750 doesn't make the wizard your friend: how she feels about you is what counts.",
+      "\"A thousand it is. Deal!\" sells what was on the table, and the offer says who made it."
+    ]
+  },
+  {
     version: "1.26.8",
     title: "The next morning",
     items: [

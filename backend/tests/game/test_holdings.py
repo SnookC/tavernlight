@@ -135,6 +135,45 @@ def test_trouble_seen_to_in_person_is_a_job(engine) -> None:
         assert open_jobs(session, cid)[0]["title"] == "Trouble at The Second-Best Inn (2)"
 
 
+@pytest.mark.parametrize("place, move, starts", [
+    ("The Second-Best Inn", "Which room did they leave from, Hob, and what did they leave behind?", True),
+    ("The Second-Best Inn", "I search the empty rooms.", True),
+    ("The Second-Best Inn", "I go to bed.", False),
+    ("The Second-Best Inn", "I leave for the market.", False),
+    ("Market square", "I go to The Second-Best Inn and see to the trouble there.", True),
+    ("Market square", "I ask Hob Larder what is wrong with his guests.", True),
+    ("Market square", "What's for sale here, and who has trouble with money?", False),
+    ("Market square", "I go to The Second-Best Inn for a beer.", False),
+])  # fmt: skip
+def test_an_owner_who_looks_into_it_has_taken_it_on(engine, place, move, starts) -> None:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.play import prepare_action
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "1000 gp")
+        buy(session, cid, "inn")
+        week_passes(session, cid, 1, 7, Dice(1))
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        state.current_location = place
+        session.add(state)
+        session.commit()
+        ready = prepare_action(session, campaign_id=cid, idempotency_key="see", action=move)
+        assert bool(open_jobs(session, cid)) is starts
+        told = build_dm_prompt(ready.context, move, [])[1]
+        assert ("Hob Larder, an innkeeper, pays the hero" in told) is starts
+        # Asked, Hob can only say what he has seen; whoever searches can find it.
+        assert ("pays a man to moan in the cellar" in told) is (starts and "Hob" not in move)
+
+
+def test_nothing_is_wrong_so_nothing_is_taken_on(engine) -> None:
+    from dndllm26.game.holdings import see_to_it
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "1000 gp")
+        buy(session, cid, "inn")
+        assert see_to_it(session, cid, "What is wrong at The Second-Best Inn?") == ""
+
+
 def test_the_days_bring_the_takings_by_themselves(engine) -> None:
     with Session(engine) as session:
         cid, _hero = _rich(session, "100 gp")
@@ -161,6 +200,67 @@ def test_a_stall_bought_in_the_story_is_a_business(engine) -> None:
         week_passes(session, cid, 7, 14, Dice(1))
         mend(session, cid, "own:marlon-s-spice-stall", in_person=True)
         assert open_jobs(session, cid)[0]["title"] == "Trouble at Marlon's Spice Stall"
+
+
+TAM = (
+    "Tam Weir’s weathered face breaks into a grin. “Deal!” he exclaims. “You’ve got yourself six barges for "
+    "2,800 gold pieces.” He hands over the titles and keys to the barges."
+)
+TO_TAM = '"2,800 and I take them now? Deal, Tam!" I count out 2,800 gold and shake his hand. I own six barges!'
+
+
+def test_a_business_on_the_list_can_be_had_for_less(engine) -> None:
+    from dndllm26.db.models import WorldState
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "4000 gp")
+        session.add(Quest(campaign_id=cid, title="Barge Purchase", objective="Buy the barges."))
+        session.flush()
+        line = bought_in_story(session, cid, TO_TAM, TAM, ["2800 gp"])
+        assert "Six River Barges" in line and "160 gp a week" in line
+        assert [one.key for one, _bad in owned(session, cid)] == ["barges"]
+        quest = session.exec(select(Quest).where(Quest.title == "Barge Purchase")).one()
+        assert quest.status == "complete"
+        assert bought_in_story(session, cid, TO_TAM, TAM, ["2800 gp"]) == ""
+        assert session.exec(select(WorldState).where(WorldState.campaign_id == cid)).first()
+
+
+def test_a_song_doesnt_buy_a_fleet_of_barges(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "4000 gp")
+        line = bought_in_story(session, cid, TO_TAM, TAM, ["100 gp"])
+        assert "5 gp a week" in line and owned(session, cid)[0][0].price == 100
+
+
+def test_a_purchase_the_game_missed_is_found_again(engine) -> None:
+    from dndllm26.game.holdings import found_again
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "4000 gp")
+        add_event(session, cid, "player_action", {"content": TO_TAM})
+        session.add(Turn(campaign_id=cid, speaker="Player", content=TO_TAM))
+        session.flush()
+        session.add(Turn(campaign_id=cid, speaker="DM", content=TAM))
+        add_event(session, cid, "inventory_changed", {"gained": [], "lost": ["2800 gp"]})
+        session.flush()
+        assert "Six River Barges" in found_again(session, cid)
+        assert found_again(session, cid) == "" and len(owned(session, cid)) == 1
+
+
+def test_what_was_bought_and_sold_again_isnt_found_again(engine) -> None:
+    from dndllm26.game.holdings import found_again
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "4000 gp")
+        add_event(session, cid, "player_action", {"content": TO_TAM})
+        session.add(Turn(campaign_id=cid, speaker="Player", content=TO_TAM))
+        session.flush()
+        session.add(Turn(campaign_id=cid, speaker="DM", content=TAM))
+        add_event(session, cid, "inventory_changed", {"gained": [], "lost": ["2800 gp"]})
+        take_over(session, cid, "barges")
+        session.commit()
+        sell(session, cid, "barges")
+        assert found_again(session, cid) == ""
 
 
 def test_a_bought_place_has_a_proper_name() -> None:
@@ -336,3 +436,31 @@ def test_without_the_money_there_is_no_answer(engine) -> None:
         assert [one["can"] for one in letter_view(session, cid)["answers"]] == [False, False]
         with pytest.raises(ConflictError, match="doesn't have 50,000 gp"):
             answer_letter(session, cid, "Hadrak Goldvein", "scale")
+
+
+def test_down_at_the_river_a_deal_is_still_a_deal(engine) -> None:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.play import prepare_action
+    from dndllm26.game.progression import settled
+
+    with Session(engine) as session:
+        cid, hero = _rich(session, "4000 gp")
+        for place in ("Runa Skarsgate's pawnbroker's shop", "Vex Thorn's"):
+            add_event(session, cid, "choices_updated", {"location": place, "choices": []})
+            state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+            state.current_location = place
+            session.add(state)
+            session.flush()
+            assert settled(session, cid)
+        add_event(session, cid, "choices_updated", {"location": "river", "choices": []})
+        state.current_location = "river"
+        session.add(state)
+        session.commit()
+        assert not settled(session, cid)
+        move = '"Six barges, slow and ugly, for 3,200? I\'ll buy them, Tam!"'
+        prepare_action(session, campaign_id=cid, idempotency_key="tam", action=move)
+        assert [one.key for one, _bad in owned(session, cid)] == ["barges"]
+        session.refresh(hero)
+        assert _purse(hero) == 800
+        session.refresh(state)
+        assert state.current_location == "river"

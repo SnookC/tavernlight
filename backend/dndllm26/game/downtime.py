@@ -198,21 +198,28 @@ _NOT_NOW = re.compile(
 )  # fmt: skip
 
 
+def days_in(sentence: str) -> int:
+    """How many days a sentence says it takes: "for two weeks" is fourteen, no span is none."""
+    span = _SPAN.search(sentence)
+    if span is None:
+        return 0
+    count = span["n"].casefold()
+    n = int(count) if count.isdigit() else _COUNTS[count]
+    return n * {"d": 1, "w": 7, "f": 14, "m": 28}[span["unit"][0].casefold()]
+
+
 def long_move(action: str) -> tuple[str, int]:
     """ "I work at his stall for a week": what kind of downtime a move is, and how many days."""
     for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
-        span = _SPAN.search(sentence)
-        if span is None or _NOT_NOW.search(sentence):
+        days = days_in(sentence)
+        if not days or _NOT_NOW.search(sentence):
             continue
         doing = next(
             (kind for kind, words in _LIVES if re.search(rf"\b(?:{words})\b", sentence, re.I)), ""
         )
         if not doing:
             continue
-        count = span["n"].casefold()
-        n = int(count) if count.isdigit() else _COUNTS[count]
-        unit = {"d": 1, "w": 7, "f": 14, "m": 28}[span["unit"][0].casefold()]
-        return doing, min(n * unit, LONGEST.get(doing, MAX_DAYS))
+        return doing, min(days, LONGEST.get(doing, MAX_DAYS))
     return "", 0
 
 

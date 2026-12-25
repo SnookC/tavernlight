@@ -268,7 +268,9 @@ def go_on(session: Session, campaign_id: int) -> dict[str, Any]:
     return _spend(session, campaign_id, "craft", int(made["left"]), False, "")
 
 
-def learn(session: Session, campaign_id: int, trade: str, weeks: int = 1) -> dict[str, Any]:
+def learn(
+    session: Session, campaign_id: int, trade: str, weeks: int = 1, *, in_a_move: bool = False
+) -> dict[str, Any]:
     """Lessons, a week at a time."""
     hero, _everyone = _party(session, campaign_id)
     if trade not in TRADE or trade in trades(hero):
@@ -288,7 +290,7 @@ def learn(session: Session, campaign_id: int, trade: str, weeks: int = 1) -> dic
     _write(hero, sheet)
     session.add(hero)
     session.flush()
-    return _spend(session, campaign_id, "learn", weeks * 7, False,
+    return _spend(session, campaign_id, "learn", weeks * 7, in_a_move,
                   f"The lessons cost {LESSON_GP * weeks} gp. ")  # fmt: skip
 
 
@@ -391,4 +393,62 @@ def make_in_words(session: Session, campaign_id: int, action: str) -> str:
         f"The move is work, and the game has played it, days and all: {note} Tell the work in two "
         "sentences, by its smells, sounds and small mistakes, then somebody who comes in or something "
         "outside that the hero can do something about."
+    )
+
+
+# How people talk about each trade when they want to learn it.
+_TALK = {
+    "smith": r"smith\w*|black ?smith\w*|forge|forging|armou?r(?:er|ing)?|metalwork\w*",
+    "leatherworker": r"leather\w*|tann(?:er|ery|ing)|cobbl\w+|saddl\w+",
+    "woodcarver": r"wood ?carv\w*|carv(?:e|ing)|whittl\w+|fletch\w*|bowyer\w*|bows",
+    "carpenter": r"carpent\w*|join(?:er|ery)|woodwork\w*",
+    "weaver": r"weav\w+|sew(?:ing)?|tailor\w*|loom",
+    "alchemist": r"alchem\w+",
+    "brewer": r"brew\w*|beer|ale|mash tun",
+    "cook": r"cook(?:ing|ery)?|bak(?:e|ing)|kitchen",
+    "tinker": r"tinker\w*|lanterns?",
+    "calligrapher": r"calligraph\w*|penmanship|fine hand",
+    "herbalism": r"herbs?|herbal\w*|healing potions?",
+}
+_LESSONS = re.compile(
+    r"\b(?:learn(?:s|ing)?(?! (?:about|that|what|who|where|why|more|anything|everything)\b)|lessons?|"
+    r"taught|teach(?:es)? me|train(?:s|ing)? (?:as|with)|apprentice\w*)\b", re.I,
+)  # fmt: skip
+
+
+def lessons_in(action: str) -> tuple[str, int]:
+    """ "I spend a week at the brewery and learn how to brew beer": which trade, and how many weeks."""
+    from dndllm26.game.downtime import days_in
+
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“][^\"”]*[\"”]", " ", action)):
+        if sentence.rstrip().endswith("?") or re.search(r"\b(?:if|could|would)\b", sentence, re.I):
+            continue
+        days = days_in(sentence)
+        said = _LESSONS.search(sentence)
+        if days < 7 or not said:
+            continue
+        # What stands behind "learn" counts first: "at the brewery I learn to cook".
+        for part in (sentence[said.end() :], sentence):
+            for trade, words in _TALK.items():
+                if re.search(rf"\b(?:{words})\b", part, re.I):
+                    return trade, days // 7
+    return "", 0
+
+
+def learn_in_words(session: Session, campaign_id: int, action: str) -> str:
+    """The move is lessons in a trade: they're paid and the weeks go by. Returns what the GM should
+    know of it, or nothing when it can't be (too poor, known already). No commit of its own."""
+    from dndllm26.game.progression import settled
+
+    trade, weeks = lessons_in(action)
+    if not trade or not settled(session, campaign_id):
+        return ""
+    try:
+        note = str(learn(session, campaign_id, trade, weeks, in_a_move=True)["note"])
+    except (ConflictError, ValidationError):
+        return ""
+    return (
+        f"The move is lessons, and the game has played them, days and all: {note} Tell the lessons in "
+        "two sentences: one thing that went wrong and one the hero can do now. Then somebody who comes "
+        "in or something outside that the hero can do something about."
     )

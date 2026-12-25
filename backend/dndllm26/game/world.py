@@ -283,6 +283,7 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     from dndllm26.game.places import same_place
 
     moves = ["Get somewhere safe and rest."] if hurt else []
+    last = []
     for job in current.jobs:
         found = re.match(r"(?P<title>.+?): (?P<who>[^,:]+),.*? Where: (?P<spot>[^.]+)\.", job)
         if found and same_place(found["spot"], current.current_location):
@@ -291,10 +292,8 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
                 f"Look for {whom}." if _mark else f"Search {found['spot']} from end to end."
             )
         elif found:
-            moves += [
-                f"Go to {found['spot']} for {found['who']}.",
-                f"Talk the job over with {found['who']}.",
-            ]
+            moves.append(f"Go to {found['spot']} for {found['who']}.")
+            last.append(f"Talk the job over with {found['who']}.")
     worked_for = " ".join(current.jobs)
     for quest in current.active_quests:
         title = quest.partition(":")[0].strip(" .")
@@ -306,7 +305,7 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     moves += [f"Ask {who} about “{title}”." for who, title, _line in current.work_on_offer[:2]]
     if current.trade_talk:
         moves.append("Ask what is cheap and what is dear today.")
-    return moves
+    return moves + last
 
 
 def _hurt(hero: CharacterSnapshot | None) -> bool:

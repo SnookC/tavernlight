@@ -24,7 +24,7 @@ from dndllm26.game.coins import (
 )
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes, parse_entry
-from dndllm26.game.places import place_key
+from dndllm26.game.places import is_a_place, place_key
 
 MADE, SETTLED = "offers_made", "offer_settled"
 LASTS = 3  # moves before the buyer thinks of something else
@@ -50,7 +50,7 @@ _PLAIN = frozenset(
 )
 _SMALL_WORDS = frozenset("some with from that this your".split())
 _YES = re.compile(
-    r"^\W*(?:yes|deal|agreed|done|sold)\b|\b(?:it'?s a deal|you(?:'ve| have) (?:got )?a deal|i accept|"
+    r"^\W*(?:yes|deal|agreed|done|sold)\b|[.!,;] [\"“]?(?:deal|agreed|done|sold)(?=[.!,;])|\b(?:it'?s a deal|you(?:'ve| have) (?:got )?a deal|i accept|"
     r"i agree|i(?:'ll| will)? (?:take|sell)|accept (?:the|his|her|their|\w+'s) (?:offer|price)|"
     r"accept \w+'s|sell (?:it|them|her|him|the|my|both|everything))\b", re.I,
 )  # fmt: skip
@@ -185,7 +185,13 @@ def _buyer(text: str, known: list[str]) -> str:
         r"innkeeper|collector|captain|priest|scholar|noble\w*|stranger|buyer|old (?:man|woman)))\b",
         text, re.I,
     )  # fmt: skip
-    return f"the {found[1].casefold()}" if found else "the buyer"
+    if found:
+        return f"the {found[1].casefold()}"
+    # Somebody the story has only just named: "Vex Thorn's eyes sparkle."
+    named = re.search(
+        r"\b(?!(?:The|You|Your|As|In|At|And|But|She|He)\b)[A-Z][a-z'-]+ [A-Z][a-z-]+\b", text
+    )
+    return named[0] if named and not is_a_place(named[0]) else "the buyer"
 
 
 def _moves(session: Session, campaign_id: int) -> int:

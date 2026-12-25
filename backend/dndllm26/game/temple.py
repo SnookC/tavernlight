@@ -120,7 +120,7 @@ def _note(dead: FallenHero, spell: str, price: int, coins: int, selling: list[An
 
 
 def _last_town(session: Session, campaign_id: int) -> str:
-    from dndllm26.game.progression import _IN_TOWN, _NOBODY_THERE
+    from dndllm26.game.progression import IN_TOWN, _NOBODY_THERE
     from dndllm26.game.traders import _of_place
 
     for told in session.exec(
@@ -130,7 +130,7 @@ def _last_town(session: Session, campaign_id: int) -> str:
         .limit(200)
     ).all():
         place = str(json.loads(told or "{}").get("location") or "")
-        if (_IN_TOWN.search(place) or _of_place(place)) and not _NOBODY_THERE.search(place):
+        if (IN_TOWN.search(place) or _of_place(place)) and not _NOBODY_THERE.search(place):
             return place
     return ""
 

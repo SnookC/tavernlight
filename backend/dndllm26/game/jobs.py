@@ -69,10 +69,14 @@ def _offer(
     first = dice.randrange(len(names))
     turn = [*names[first:], *names[:first]]
     who = next((name for name in turn if name not in met), turn[0])
+    # "The baker has the recipe": there are two bakers in it, and only one of them pays.
+    done = job.done
+    for word in re.findall(r"[a-z]{4,}", job.role):
+        done = re.sub(rf"\bthe {word}\b", who, done)
     return {
         "key": job.key, "title": job.title, "who": who, "role": job.role,
         "pitch": job.pitch, "pay": pay, "risk": RISK[job.risk][1], "spot": dice.choice(job.spots),
-        "twist": dice.choice(job.twists), "done": job.done, "foes": foes, "gives": job.gives,
+        "twist": dice.choice(job.twists), "done": done, "foes": foes, "gives": job.gives,
     }  # fmt: skip
 
 
@@ -319,7 +323,7 @@ def _here(who: str, told: str, action: str = "") -> bool:
     scene = re.sub(r"[\"“][^\"“”]*[\"”]", " ", told)
     if any(
         re.search(
-            rf"(?<!for )(?<!from )(?<!of )(?<!about )\b{name}\b(?!['’]s (?!{_OF_A_FACE}))",
+            rf"(?<!for )(?<!from )(?<!of )(?<!about )\b{name}\b(?!(?: [A-Z][\w-]+)?['’]s (?!{_OF_A_FACE}))",
             scene,
             re.I,
         )
@@ -502,6 +506,8 @@ def _with_the_client(session: Session, campaign_id: int, job: dict[str, Any]) ->
     since = select(Turn.id).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
     if (
         taken
+        # An owner who starts by searching the cellar is past the talking.
+        and not str(job.get("key", "")).startswith("holding:")
         and not session.exec(
             since.where(col(Turn.created_at) > taken[0].created_at).limit(1)
         ).first()

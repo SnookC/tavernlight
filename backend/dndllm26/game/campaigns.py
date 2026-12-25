@@ -856,12 +856,13 @@ def _for_sale(session: Session, campaign_id: int) -> str:
 
 @contextmanager
 def as_if_in_town(
-    session: Session, campaign_id: int, action: str, places: Sequence[str]
+    session: Session, campaign_id: int, action: str, places: Sequence[str], *, near: bool = False
 ) -> Iterator[bool]:
     """ "I go back to the Grand Bazaar and ...": what the move does next, it does there. For as long
     as this lasts the hero is in the town place it names, if they've been there; then where they were
-    before, until the scene says that they have arrived. Yields whether that's in town."""
-    from dndllm26.game.places import place_key
+    before, until the scene says that they have arrived. `near`: down at the river, two scenes from the
+    market, a deal is still a deal in town. Yields whether that's in town."""
+    from dndllm26.game.places import lately, place_key
     from dndllm26.game.progression import settled
     from dndllm26.game.traders import moves_on
 
@@ -871,12 +872,19 @@ def as_if_in_town(
     said = f" {action.casefold()} "
     been = [one for one in places if place_key(one) and place_key(one) in said]
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
-    if state is None or not been or not moves_on(action):
+    going = [max(been, key=len)] if been and moves_on(action) else []
+    if near:
+        going += lately(session, campaign_id)
+    if state is None or not going:
         yield False
         return
-    away, state.current_location = state.current_location, max(been, key=len)
-    session.add(state)
-    session.flush()
+    away = state.current_location
+    for place in going:
+        state.current_location = place
+        session.add(state)
+        session.flush()
+        if settled(session, campaign_id):
+            break
     try:
         yield settled(session, campaign_id)
     finally:

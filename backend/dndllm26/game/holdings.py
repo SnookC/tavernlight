@@ -14,7 +14,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
-from dndllm26.db.models import Character, GameEvent, Turn
+from dndllm26.db.models import Campaign, Character, GameEvent, Quest, Turn, WorldState
 from dndllm26.game.dice import RandomSource, roll_formula
 
 BOUGHT, SOLD, TROUBLE, MENDED = (
@@ -141,8 +141,8 @@ BY_KEY = {one.key: one for one in HOLDINGS}
 
 
 _PLACE = (
-    r"(?:stall|stand|shop|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|mine|"
-    r"barge|boat|ferry|ship|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
+    r"(?:stalls?|stand|shops?|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|mine|"
+    r"barges?|boats?|ferry|ships?|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
     r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop)"
 )
 BUSINESS = re.compile(
@@ -168,6 +168,10 @@ _TROUBLES = (
     ("a man with a ledger says there are nine years of dues to pay",
      "The ledger is real. The man isn't: the real one is locked in his own office."),
 )  # fmt: skip
+
+
+def _be(title: str) -> str:
+    return "are" if re.search(r"[^'’s]s$", title) else "is"
 
 
 def _event_key(title: str) -> str:
@@ -223,6 +227,14 @@ def bought_in_story(
     place = _A_PLACE.search(action) or _A_PLACE.search(told)
     if hero is None or paid * 100 > purse_copper(hero):
         return ""  # nobody sells for money that isn't there
+    if line := _from_the_list(session, campaign_id, action, told, paid):
+        return line
+    from dndllm26.game.deals import _named
+
+    if any(
+        one.for_sale and _named(action, one.who, "") for one, _bad in owned(session, campaign_id)
+    ):
+        return ""  # Tam Weir's barges, once more
     if paid < 20 or place is None or not (_BUYING.search(action) and _YOURS.search(told)):
         return ""
     if not re.search(rf"\b{_PLACE}\b", action, re.I):
@@ -238,9 +250,99 @@ def bought_in_story(
     )
     return _say(
         session, campaign_id,
-        f"{title} is yours. {who} minds it for you, and it should bring in about "
+        f"{title} {_be(title)} yours. {who} minds it for you, and it should bring in about "
         f"{price // WEEKLY:,} gp a week.",
     )  # fmt: skip
+
+
+def _from_the_list(session: Session, campaign_id: int, action: str, told: str, paid: int) -> str:
+    """ "2,800 for the barges? Deal, Tam!": what Tam Weir has for sale, at the price they agreed on."""
+    from dndllm26.game.deals import _named
+
+    if not (paid and _BUYING.search(action) and _YOURS.search(told)):
+        return ""
+    ever = {one["key"] for one in _events(session, campaign_id, BOUGHT)}
+    meant = [
+        one for one in HOLDINGS
+        if one.for_sale and one.key not in ever and one.price * 2 <= paid * 3 <= one.price * 5
+        and _named(f"{action} {told}", one.who, one.title)
+    ]  # fmt: skip
+    if len(meant) != 1:
+        return ""
+    one = meant[0]
+    take_over(session, campaign_id, one.key)
+    line = _say(
+        session, campaign_id,
+        f"{one.title} {_be(one.title)} yours, for {paid:,} gp. {one.who}, {one.role}, runs it, and sends about "
+        f"{one.price // WEEKLY:,} gp a week.",
+    )  # fmt: skip
+    _bought_what_they_wanted(session, campaign_id, one.title)
+    return line
+
+
+def _bought_what_they_wanted(session: Session, campaign_id: int, title: str) -> None:
+    """ "Barge Purchase" is over once the barges are the hero's."""
+    from dndllm26.game.jobs import open_jobs
+    from dndllm26.game.progression import finish_quest
+
+    campaign = session.get(Campaign, campaign_id)
+    jobs = {one["title"] for one in open_jobs(session, campaign_id)}
+    things = {word.rstrip("s") for word in re.findall(r"[a-z]{4,}", title.casefold())}
+    for quest in session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all():
+        words = {word.rstrip("s") for word in re.findall(r"[a-z]{4,}", quest.title.casefold())}
+        wants = re.search(r"\b(?:buy\w*|purchase|acquire|own|take over)\b", quest.title, re.I)
+        if campaign and wants and words & things and quest.title not in jobs:
+            finish_quest(session, campaign, quest)
+
+
+def found_again(session: Session, campaign_id: int) -> str:
+    """A business from the list that was paid for a few moves ago, and that the game missed at the
+    time. Returns the line for the story. No commit."""
+    rows = session.exec(
+        select(GameEvent)
+        .where(
+            GameEvent.campaign_id == campaign_id,
+            col(GameEvent.event_type).in_(("player_action", "inventory_changed")),
+        )
+        .order_by(col(GameEvent.id).desc())
+        .limit(24)
+    ).all()
+    from dndllm26.game.coins import _coin
+    from dndllm26.game.inventory import COIN_VALUES
+
+    for at, row in enumerate(rows):
+        if row.event_type != "inventory_changed":
+            continue
+        coins = [
+            coin for item in json.loads(row.payload_json).get("lost", [])
+            if (coin := _coin(str(item))) and coin[1]
+        ]  # fmt: skip
+        paid = sum(int(amount or 0) * COIN_VALUES[name] for name, amount in coins) // 100
+        move = next((one for one in rows[at:] if one.event_type == "player_action"), None)
+        if paid < 60 or move is None:
+            continue
+        action = str(json.loads(move.payload_json).get("content", ""))
+        said = session.exec(
+            select(Turn.id)
+            .where(
+                Turn.campaign_id == campaign_id, Turn.speaker == "Player", Turn.content == action
+            )
+            .order_by(col(Turn.id).desc())
+        ).first()
+        told = session.exec(
+            select(Turn.content)
+            .where(
+                Turn.campaign_id == campaign_id, Turn.speaker == "DM", col(Turn.id) > (said or 0)
+            )
+            .order_by(col(Turn.id))
+        ).first()
+        if said and told and (
+            line := _from_the_list(session, campaign_id, action, told, paid)
+        ):  # fmt: skip
+            return line
+    return ""
 
 
 def without_buildings(gained: Sequence[str]) -> list[str]:
@@ -419,13 +521,15 @@ def sell(session: Session, campaign_id: int, key: str) -> str:
     return line
 
 
-def mend(session: Session, campaign_id: int, key: str, *, in_person: bool) -> str:
+def mend(
+    session: Session, campaign_id: int, key: str, *, in_person: bool, in_a_move: bool = False
+) -> str:
     """See to trouble: with money, or by taking it on as a job."""
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.jobs import MOST as MOST_JOBS
     from dndllm26.game.jobs import give, open_jobs
 
-    hero = _ready(session, campaign_id)
+    hero = _ready(session, campaign_id, in_a_move=in_a_move)
     holding, bad = _mine(session, campaign_id, key)
     if not bad:
         raise ConflictError(f"All is well at {holding.title}.")
@@ -453,8 +557,50 @@ def mend(session: Session, campaign_id: int, key: str, *, in_person: bool) -> st
             "twist": holding.twist, "foes": "",
             "done": "the cause of the trouble is found and dealt with",
         }, milestone=1)  # fmt: skip
-    session.commit()
+    if not in_a_move:
+        session.commit()
     return line
+
+
+_LOOKS_IN = re.compile(
+    r"\b(?:trouble|problem|wrong|what(?:'s| is| has| was) (?:happen\w*|going on|the matter)|what happened|"
+    r"investigat\w*|look(?:ing)? into|see(?:ing)? to|find(?:ing)? out|sort(?:ing)? (?:it|this|that|things)|"
+    r"deal(?:ing)? with|get to the bottom)\b", re.I,
+)  # fmt: skip
+_SEARCHES = re.compile(
+    r"\?|\b(?:search|inspect|examine|look (?:at|around|for|under)|check|watch)\b", re.I
+)
+# Words of a trouble that anybody uses about anything.
+_EVERYDAY = {
+    "night", "every", "everybody", "nobody", "somebody", "leave", "comes", "moved", "over", "with", "have",
+    "gone", "across", "admits", "stretched", "that", "from", "they", "there", "their", "what", "when",
+}  # fmt: skip
+
+
+def see_to_it(session: Session, campaign_id: int, action: str) -> str:
+    """The owner asks what's wrong at a place of theirs, or looks for it there: that is taking it on,
+    and the GM hears what is behind it. No commit."""
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    said = action.casefold().replace("’", "'")
+    here = (state.current_location if state else "").casefold().replace("’", "'")
+    for holding, bad in owned(session, campaign_id):
+        if not bad:
+            continue
+        title = holding.title.casefold().removeprefix("the ")
+        about = [
+            word for word in re.findall(r"[a-z]{4,}", holding.trouble.casefold())
+            if word not in _EVERYDAY
+        ]  # fmt: skip
+        asks = bool(_LOOKS_IN.search(said)) or any(
+            re.search(rf"\b{word.removesuffix('s')}s?\b", said) for word in about
+        )
+        named = title in said or holding.who.casefold() in said
+        if (asks and (named or title in here)) or (title in here and _SEARCHES.search(said)):
+            try:
+                return mend(session, campaign_id, holding.key, in_person=True, in_a_move=True)
+            except ConflictError:
+                return ""
+    return ""
 
 
 def week_passes(

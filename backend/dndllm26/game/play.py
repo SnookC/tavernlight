@@ -407,17 +407,23 @@ def prepare_action(
             )  # fmt: skip
         from dndllm26.game.downtime import spend_days_in_words
 
-        from dndllm26.game.crafting import make_in_words
+        from dndllm26.game.crafting import learn_in_words, make_in_words
 
         from dndllm26.game.deals import close_in_words
 
         from dndllm26.game.campaigns import as_if_in_town
 
         with as_if_in_town(session, campaign_id, action, context.world.places_visited):
-            made = make_in_words(session, campaign_id, action) or close_in_words(
+            made = learn_in_words(session, campaign_id, action) or make_in_words(
                 session, campaign_id, action
             )
-        if made or spend_days_in_words(session, campaign_id, action):
+        with as_if_in_town(session, campaign_id, action, context.world.places_visited, near=True):
+            made = made or close_in_words(session, campaign_id, action)
+        from dndllm26.game.holdings import see_to_it
+
+        with as_if_in_town(session, campaign_id, action, context.world.places_visited):
+            looks_in = see_to_it(session, campaign_id, action)
+        if made or spend_days_in_words(session, campaign_id, action) or looks_in:
             session.flush()
             context = build_campaign_context(
                 session, campaign_id, turn_limit=prompt_history_limit,
@@ -823,7 +829,12 @@ def _apply_inventory(
     from dndllm26.game.loot import without_paid_loot
     from dndllm26.game.market import purse_copper
 
-    from dndllm26.game.holdings import bought_in_story, without_buildings, without_takings
+    from dndllm26.game.holdings import (
+        bought_in_story,
+        found_again,
+        without_buildings,
+        without_takings,
+    )
     from dndllm26.game.offers import closed_in_scene, find_offers, without_settled
 
     if dm_text:
@@ -875,7 +886,8 @@ def _apply_inventory(
         gained = without_takings(
             session, campaign_id, without_buildings(gained), dm_text, world_update.location
         )
-        bought_in_story(session, campaign_id, world_update.said, dm_text, lost)
+        if not bought_in_story(session, campaign_id, world_update.said, dm_text, lost):
+            found_again(session, campaign_id)
         from dndllm26.game.deals import into_ventures
 
         lost = into_ventures(session, campaign_id, world_update.said, dm_text, list(lost))
@@ -1120,6 +1132,10 @@ def _track_quests(
     active = session.exec(
         select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
     ).all()
+    for quest in active:
+        if not re.search(r"[^\W\d_]", quest.title):  # once, one was called ","
+            session.delete(quest)
+    active = [quest for quest in active if re.search(r"[^\W\d_]", quest.title)]
     active = _without_solved(session, campaign, active, dm_text)
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         met = next((quest.title for quest in active if _met(quest.title, dm_text)), "")

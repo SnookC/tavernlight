@@ -131,3 +131,44 @@ def not_a_person(session: Session, campaign_id: int, place: str) -> str:
         if where and where.casefold() not in {one.casefold() for one in known}:
             return where
     return f"{who}'s place"
+
+
+def lately(session: Session, campaign_id: int, scenes: int = 3) -> list[str]:
+    """Where the last few scenes were, the latest first, each place once."""
+    rows = session.exec(
+        select(GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated")
+        .order_by(col(GameEvent.id).desc())
+        .limit(scenes)
+    ).all()
+    places = (str(json.loads(row or "{}").get("location") or "").strip() for row in rows)
+    return [one for one in dict.fromkeys(places) if one]
+
+
+_TRADES = re.compile(
+    r"\b(?:bazaar|market\w*|fair|bridge|gate|guild|mill|tower|stalls?|school)\b", re.I
+)
+
+
+def is_a_place(name: str) -> bool:
+    """ "Grand Bazaar" and "The Second-Best Inn" are written like people, and aren't."""
+    from dndllm26.game.progression import IN_TOWN, SAFE_PLACES, WILD_PLACES
+
+    words = set(re.findall(r"[a-z]+", name.casefold()))
+    return bool(
+        words & {*SAFE_PLACES, *WILD_PLACES} or IN_TOWN.search(name) or _TRADES.search(name)
+    )
+
+
+# "Vex Thorn's", "Old Harrow's study": where somebody lives or works, and nothing said of where that is.
+_SOMEBODYS = re.compile(
+    r"(?:[A-Z][\w-]+ ?){1,3}['’]s?(?: (?:place|study|rooms?|residence|parlou?r|kitchen|tower|workroom|"
+    r"laboratory|garden|attic|door|quarters|chambers?))?"
+)
+
+
+def at_somebodys(session: Session, campaign_id: int, place: str) -> str:
+    """The hero is at somebody's, straight from another place: that one, or ""."""
+    if not _SOMEBODYS.fullmatch(place.strip()):
+        return ""
+    return next((one for one in lately(session, campaign_id, 12) if not same_place(one, place)), "")

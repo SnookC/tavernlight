@@ -538,3 +538,29 @@ def test_one_place_under_two_names() -> None:
     assert same_place("The old tiltyard", "Tiltyard")
     assert not same_place("Market", "the cistern under the market")
     assert not same_place("Harbor", "Dead Garden") and not same_place("", "the inn")
+
+
+def test_a_recipe_of_hers_is_not_her(engine) -> None:
+    told = (
+        "You feel a sense of satisfaction knowing that Ysolde Crane’s recipe will soon be restored."
+    )
+    assert not _here("Ysolde Crane", told)
+    assert _here("Ysolde Crane", "Ysolde Crane’s eyes widen as you put it on the counter.")
+    assert _here("Ysolde Crane", "Ysolde takes the paper.")
+
+
+def test_what_has_to_happen_names_who_it_has_to_happen_to(engine) -> None:
+    import random
+
+    from dndllm26.game import jobs
+
+    with Session(engine) as session:
+        cid = _town(session, level=5)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).first()
+        for key, done in (("recipe", "{who} has the recipe"), ("wreck", "{who} has the ship's chest"),
+                          ("outlaw", "Red Annis is handed to {who} or will never be seen here again"),
+                          ("strongbox", "the strongbox is back with {who}"),
+                          ("marsh", "two handfuls of moonwort are in {who}'s hands"),
+                          ("brother", "the hero has found the brother and she knows what became of him")):  # fmt: skip
+            offer = jobs._offer(BY_KEY[key], [hero], random.Random(3))
+            assert offer["done"] == done.format(who=offer["who"]), key

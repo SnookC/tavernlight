@@ -192,3 +192,35 @@ def test_not_out_in_the_woods(engine) -> None:
             make(session, cid, "arrows")
         session.rollback()
         assert _pack(session, hero) == ["1000 gp"]
+
+
+@pytest.mark.parametrize("move, what", [
+    ("I spend a week at The Black Swan Brewery with Marget Stout and learn how to brew beer.", ("brewer", 1)),
+    ("I take lessons at the smithy for two weeks.", ("smith", 2)),
+    ("Old Hanna teaches me about herbs, and I stay for a week.", ("herbalism", 1)),
+    ("I spend the next week learning to cook from Hob Larder.", ("cook", 1)),
+    ("I spend a week learning to swim.", ("", 0)),
+    ("I spend a day learning how to brew beer.", ("", 0)),
+    ("Could I learn to brew beer in a week?", ("", 0)),
+    ("I spend a week working in the brewery.", ("", 0)),
+])  # fmt: skip
+def test_a_move_can_be_lessons(move: str, what: tuple[str, int]) -> None:
+    assert crafting.lessons_in(move) == what
+
+
+def test_a_week_with_the_brewer_is_a_week_of_lessons(engine) -> None:
+    move = "I spend a week at the brewery and learn how to brew beer."
+    with Session(engine) as session:
+        cid, hero = _hero(session, gold=100, place="Market square")
+        day, _ = current_time(session, cid)
+        ready = prepare_action(session, campaign_id=cid, idempotency_key="beer", action=move)
+        assert current_time(session, cid) == (day + 7, "morning")
+        assert _pack(session, hero) == ["75 gp"]
+        assert bench(session, cid)["learning"]
+        told = build_dm_prompt(ready.context, move, [])[1]
+        assert "lessons" in told and "7 weeks to go" in told
+        # The last coin is spent, so the next week is honest work at the brewer's instead.
+        hero.inventory_json = json.dumps(["3 gp"])
+        session.add(hero)
+        session.commit()
+        assert not crafting.learn_in_words(session, cid, move)

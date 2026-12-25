@@ -195,3 +195,16 @@ def test_two_people_can_have_one_surname(engine) -> None:
     assert _named("Garrick Stone", "I ask Stone about it.") and _named(
         "Garrick Stone", "hey garrick!"
     )
+
+
+def test_a_name_dropped_in_talk_isnt_who_is_talked_to(engine) -> None:
+    with Session(engine) as session:
+        cid = _meets(session, "Runa Skarsgate: friendly - you were polite", "Vex Moss: hostile")
+        move = 'I go to Lena Thorn, the wizard, and show her the stones. "Runa pays me 750. Can you do better?"'
+        assert edge_from_feelings(session, cid, "Persuasion", move) == ("", "")
+        move = 'I go to Vex Moss and show her the stones. "Runa pays me 750. Can you do better?"'
+        assert edge_from_feelings(session, cid, "Persuasion", move) == ("", "Vex Moss is hostile")
+        move = 'I go to the Grand Bazaar. "Runa, will you pay 800?"'
+        assert (
+            edge_from_feelings(session, cid, "Persuasion", move)[0] == "Runa Skarsgate is friendly"
+        )

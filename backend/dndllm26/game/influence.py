@@ -10,6 +10,7 @@ import re
 from sqlmodel import Session, col, select
 
 from dndllm26.db.models import GameEvent, NpcMemory, Turn, now_utc
+from dndllm26.game.places import is_a_place
 from dndllm26.game.npc_memory import ATTITUDES, MAX_NOTES, _remembered
 
 GOODWILL = "goodwill"
@@ -94,6 +95,13 @@ def _talking_to(session: Session, campaign_id: int, action: str) -> NpcMemory | 
     """Whoever the hero is dealing with: named in the move, or else in the last scene. A crowd is
     nobody in particular."""
     known = _remembered(session, campaign_id)
+    told = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    if told != action and told.strip():
+        # "I go to Vex Thorn: Runa pays me 750": Runa is only talked about.
+        if at := [one for one in known if _named(one.name, told)]:
+            known = at
+        elif (new := _SOMEBODY_NEW.search(told)) and not is_a_place(new[0]):
+            return None
     if spoken_to := _SPOKEN_TO.search(action):
         them = spoken_to["whom"]
         if one := next((one for one in known if _named(one.name, them)), None):

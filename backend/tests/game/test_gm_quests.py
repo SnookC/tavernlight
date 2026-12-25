@@ -296,3 +296,12 @@ def test_errands_are_no_quests(engine, title: str) -> None:
         cid = _ready(session)
         _turn(session, cid, "e-1", quest_started=title, quest_objective="Do it.")
         assert _quests(session, cid) == [("Answer the opening call", "active")]
+
+
+def test_a_quest_without_a_name_goes_away(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        session.add(Quest(campaign_id=cid, title=",", objective=""))
+        session.commit()
+        _turn(session, cid, "comma", "The street is quiet.")
+        assert "," not in session.exec(select(Quest.title).where(Quest.campaign_id == cid)).all()

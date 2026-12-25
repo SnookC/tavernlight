@@ -280,3 +280,28 @@ def test_taking_a_job_sells_nothing(engine, said: str, sold: bool) -> None:
         _scene(session, cid, "c", said, "Somebody nods.")
         session.refresh(hero)
         assert ("pearl of power" not in json.loads(hero.inventory_json)) is sold
+
+
+VEX = (
+    "Vex Thorn’s keen eyes sparkle. “These stones certainly have potential,” she remarks. “I’ll offer you "
+    "1,000 gold pieces for them, and perhaps more if you can tell me where they are from.”"
+)
+
+
+def test_a_thousand_it_is(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).one()
+        hero.inventory_json, hero.level = (
+            json.dumps(["small pouch of glowing stones", "journal"]),
+            12,
+        )
+        session.add(hero)
+        session.commit()
+        move = "I show Vex Thorn the glowing stones. What would you pay?"
+        _scene(session, cid, "vex", move, VEX, location="Vex Thorn's")
+        assert [one["who"] for one in offers_view(session, cid)] == ["Vex Thorn"]
+        yes = '"A thousand it is, Vex. Deal!" I give her the pouch of stones and keep the journal.'
+        prepare_action(session, campaign_id=cid, idempotency_key="yes", action=yes)
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["journal", "1000 gp"]
