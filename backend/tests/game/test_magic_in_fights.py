@@ -151,9 +151,9 @@ def test_poison_cannot_touch_a_periapt_wearer(engine) -> None:
     with Session(engine) as session:
         encounter, _who = begin(session, ["giant_spider"], "periapt of proof against poison")
         events: list[str] = []
-        took = combat.toxin_damage(foe(session, encounter), me(session, encounter), 0, False, events,
+        took = combat.rider_damage(session, foe(session, encounter), me(session, encounter), events,
                                    dice=Fixed(1))  # fmt: skip
-        assert took == 0
+        assert took == (0, 0)
         assert "immune to poison" in events[0]
 
 

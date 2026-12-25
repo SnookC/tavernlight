@@ -289,8 +289,6 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
     if not foe.defeated and through:
         if {"fire", "acid"} & set(types):  # a troll can't knit a burned wound
             _add_condition(foe, "burned")
-        if "radiant" in types:
-            _add_condition(foe, "seared")
     return through
 
 

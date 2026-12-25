@@ -30,7 +30,7 @@ from dndllm26.game.combat import (
     regenerate,
     shove_dc,
     swarm_damage,
-    toxin_damage,
+    rider_damage,
     trip,
 )
 from dndllm26.game.dice import roll_formula
@@ -105,42 +105,40 @@ def test_naming_a_monster_in_an_action() -> None:
 def test_venom_burns_unless_you_resist_it() -> None:
     hero = _c("Hero", side="party")
     events: list[str] = []
-    # save 3 fails: all of 2d8; save 15 makes it: half
-    assert toxin_damage(_c("giant_spider"), hero, 0, False, events, dice=Rolls(3, 6, 6)) == 12
-    assert toxin_damage(_c("giant_spider"), hero, 0, False, events, dice=Rolls(15, 6, 6)) == 6
-    # a centipede's is all or nothing
-    assert toxin_damage(_c("giant_centipede"), hero, 0, False, events, dice=Rolls(15, 6, 6, 6)) == 0
-    assert toxin_damage(_c("orc"), hero, 0, False, events, dice=Rolls(1, 6, 6)) == 0
-    assert any("venom" in e and "DC 11" in e for e in events)
+    # 2024 venom comes with the hit: there's nothing to roll against it
+    assert rider_damage(None, _c("giant_spider"), hero, events, dice=Rolls(6, 6)) == (12, 0)
+    assert rider_damage(None, _c("orc"), hero, events, dice=Rolls(6, 6)) == (0, 0)
+    assert events == ["Giant Spider's hit carries 12 poison damage as well."]
 
 
 def test_a_dwarf_shrugs_off_half_of_any_venom() -> None:
     hero = _c("Hero", side="party", dex_save={"resist": ["poison"]})
-    # advantage on the save (3, then 4: both fail), then half of 12
-    assert toxin_damage(_c("giant_spider"), hero, 0, True, [], dice=Rolls(3, 4, 6, 6)) == 6
+    assert rider_damage(None, _c("giant_spider"), hero, [], dice=Rolls(6, 6)) == (6, 0)
 
 
-def test_a_poisoned_beard_needs_a_save() -> None:
+def test_a_pit_fiends_bite_needs_a_save() -> None:
     sick, fine = _c("Hero", side="party"), _c("Friend", side="party")
-    poison_bite(_c("bearded_devil"), sick, 0, False, [], dice=Rolls(5))
-    poison_bite(_c("bearded_devil"), fine, 0, False, [], dice=Rolls(12))
+    poison_bite(_c("pit_fiend"), sick, 0, False, [], dice=Rolls(5))
+    poison_bite(_c("pit_fiend"), fine, 10, False, [], dice=Rolls(12))
     assert "poisoned" in _conds(sick) and "poisoned" not in _conds(fine)
 
 
-def test_wolves_and_lions_drag_you_down() -> None:
-    for key, dc in (("wolf", 11), ("dire_wolf", 13), ("lion", 13), ("winter_wolf", 14)):
-        down, up = _c("Hero", side="party"), _c("Friend", side="party")
-        trip(_c(key), down, 0, [], dice=Rolls(dc - 1))
-        trip(_c(key), up, 0, [], dice=Rolls(dc))
-        assert "prone" in _conds(down) and "prone" not in _conds(up), key
+def test_wolves_drag_you_down_and_no_save_helps() -> None:
+    for key in ("wolf", "dire_wolf", "winter_wolf", "brown_bear", "hill_giant"):
+        down = _c("Hero", side="party")
+        trip(_c(key), down, 20, [], dice=Rolls(20))
+        assert "prone" in _conds(down), key
+    up = _c("Friend", side="party")
+    trip(_c("lion"), up, 0, [], dice=Rolls(1))
+    assert "prone" not in _conds(up)
 
 
 def test_a_medusas_eyes() -> None:
     caught = _c("Hero", side="party")
     events: list[str] = []
-    assert gaze(_c("medusa"), caught, 0, events, dice=Rolls(13)) is True
+    assert gaze(_c("medusa"), caught, 0, events, dice=Rolls(12)) is True
     assert "restrained" in _conds(caught) and any("medusa" in e for e in events)
-    assert gaze(_c("medusa"), _c("F", side="party"), 0, [], dice=Rolls(14)) is False
+    assert gaze(_c("medusa"), _c("F", side="party"), 0, [], dice=Rolls(13)) is False
 
 
 def test_dread_comes_once_a_fight_and_passes() -> None:
@@ -178,30 +176,30 @@ def test_a_rust_monster_eats_metal_but_not_leather() -> None:
 
 
 def test_a_hydra_regrows_unless_burned() -> None:
-    hydra = _c("hydra", hp=172)
+    hydra = _c("hydra", hp=184)
     hydra.current_hp = 100
     regenerate(hydra, [])
-    assert hydra.current_hp == 110
+    assert hydra.current_hp == 120
     hydra.conditions_json = json.dumps(["burned"])
     regenerate(hydra, [])
-    assert hydra.current_hp == 110 and "burned" not in _conds(hydra)
+    assert hydra.current_hp == 120 and "burned" not in _conds(hydra)
     regenerate(hydra, [])
-    assert hydra.current_hp == 120
+    assert hydra.current_hp == 140
 
 
-def test_a_doppelganger_strikes_first_and_hard() -> None:
+def test_a_minotaur_strikes_first_and_hard() -> None:
     events: list[str] = []
-    fake = _c("doppelganger")
-    assert minotaur_charge(fake, events, dice=Rolls(4, 4, 4)) == 12
-    assert minotaur_charge(fake, events, dice=Rolls(4, 4, 4)) == 0
-    assert any("friendly face" in e for e in events)
+    bull = _c("minotaur")
+    assert minotaur_charge(bull, events, dice=Rolls(4, 4)) == 8
+    assert minotaur_charge(bull, events, dice=Rolls(4, 4)) == 0
+    assert any("charges" in e for e in events)
 
 
 def test_the_breathers_and_the_bosses() -> None:
     for key in ("winter_wolf", "chimera", "storm_giant", "iron_golem", "archmage", "ankheg"):
         assert key in BLASTS and key in BLAST_ELEMENT
     assert {"hydra", "lich", "balor", "vampire", "purple_worm"} <= GREAT_FOES
-    assert "lich" in FEARLESS and "knight" not in FEARLESS
+    assert "lich" in FEARLESS and "knight" in FEARLESS and "spy" not in FEARLESS
     assert shove_dc(_c("treant")) is None and shove_dc(_c("imp")) is not None
 
 

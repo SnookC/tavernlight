@@ -28,20 +28,16 @@ def test_a_high_level_paladin_keeps_fear_away(engine) -> None:
         assert json.loads(hero.conditions_json) == ["frightened"]
 
 
-def test_a_level_six_monk_strikes_with_magic(engine) -> None:
-    from sqlmodel import select
-
+def test_a_level_six_monk_strikes_with_force_where_flesh_wont_do(engine) -> None:
     from dndllm26.db.models import Character, Combatant
-    from dndllm26.game.combat import _has_magic_weapon
-    from tests.game.test_barbarian_paladin import _fight
+    from dndllm26.game.combat import _finest_edge
 
-    with Session(engine) as session:
-        encounter, me = _fight(session, "Monk", level=5)
-        combatant = session.exec(
-            select(Combatant).where(
-                Combatant.encounter_id == encounter.id, Combatant.side == "party"
-            )
-        ).one()
-        assert _has_magic_weapon(session, combatant) is False
-        session.get(Character, me.id).level = 6
-        assert _has_magic_weapon(session, combatant) is True
+    ghost = Combatant(encounter_id=1, name="Ghost", side="enemy", initiative=1, max_hp=45,
+                      current_hp=45, armor_class=11, resources_json='{"enemy_key": "ghost"}')  # fmt: skip
+    monk = Character(campaign_id=1, name="Suri", character_class="Monk", level=5)
+    fists = ("bludgeoning",)
+    assert _finest_edge(monk, "flurry_of_blows", fists, ghost) == fists
+    monk.level = 6
+    assert _finest_edge(monk, "flurry_of_blows", fists, ghost) == ("force",)
+    fighter = Character(campaign_id=1, name="Bo", character_class="Fighter", level=9)
+    assert _finest_edge(fighter, "weapon_attack", fists, ghost) == fists

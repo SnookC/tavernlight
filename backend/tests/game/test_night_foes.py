@@ -11,8 +11,6 @@ from dndllm26.game.combat import (
     UNDEAD,
     _enemy_template,
     regenerate,
-    sears,
-    stone_skin,
 )
 from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL
 from dndllm26.game.loot import GREAT_FOES, LOOT, PEOPLE
@@ -55,28 +53,8 @@ def test_names_find_them() -> None:
     assert _enemy_template("Dire Wolf") == "dire_wolf"  # werewolf words don't steal wolves
 
 
-def test_werewolves_shrug_off_ordinary_weapons_but_not_silver_or_magic() -> None:
-    wolf = _c("werewolf")
-    assert stone_skin(wolf, 10, magical=False) == 5
-    assert stone_skin(wolf, 10, magical=True) == 10
-
-
-def test_vampire_spawn_regenerate_unless_seared_by_radiance() -> None:
-    spawn = _c("vampire_spawn", hp=82)
+def test_vampire_spawn_do_not_knit_their_wounds_any_more() -> None:
+    spawn = _c("vampire_spawn", hp=90)
     spawn.current_hp = 50
-    events: list[str] = []
-    regenerate(spawn, events)
-    assert spawn.current_hp == 60
-    assert sears("sacred_flame") and sears("divine_smite") and not sears("fire_bolt")
-    spawn.conditions_json = json.dumps(["seared"])
-    regenerate(spawn, events)
-    assert spawn.current_hp == 60
-    assert "seared" not in json.loads(spawn.conditions_json)
-
-
-def test_silver_weapons_count_against_werewolves() -> None:
-    from dndllm26.game.combat import has_silver_weapon
-
-    assert has_silver_weapon(["silvered longsword", "rope"])
-    assert has_silver_weapon(["silver dagger"])
-    assert not has_silver_weapon(["silver necklace", "longsword"])
+    regenerate(spawn, [])
+    assert spawn.current_hp == 50

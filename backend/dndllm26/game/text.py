@@ -864,7 +864,10 @@ _SCENE_IDEAS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (re.compile(r"\b(footprints|tracks|trail)\b", re.I), "Follow the {0}."),
     (
-        re.compile(r"\b(guards?|patrol|soldiers|footsteps|boots)\b", re.I),
+        re.compile(
+            r"\b(patrol|footsteps|heavy boots|(?:guards?|soldiers) (?:pass|come|approach|march|walk by|turn)\w*)\b",
+            re.I,
+        ),
         "Listen for anyone coming back this way.",
     ),
     (
@@ -879,7 +882,8 @@ _PEOPLE_HERE = re.compile(
 _SPEAKS = re.compile(
     r"\b(?!(?:He|She|They|It|You|The|One|Someone|Everyone|Nobody|This|That|Another|Then)\b)"
     r"((?:[A-Z][a-z]{2,} ){0,2}[A-Z][a-z]{2,}) (?:says|asks|replies|whispers|mutters|calls|adds|murmurs|answers|growls|"
-    r"snaps|smiles|grins|nods|shrugs|leans|waits)\b"
+    r"snaps|smiles|grins|nods|shrugs|leans|waits|informs|tells|explains|assures|insists|suggests|admits|warns|"
+    r"confirms|greets|laughs|sighs|pauses|offers|thanks|agrees|hesitates|gestures|points)\b"
 )
 _NEEDS_PEOPLE = "Ask someone nearby what they know."
 _NEEDS_FAILURE = "Change your approach entirely."

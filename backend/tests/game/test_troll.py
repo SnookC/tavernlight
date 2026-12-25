@@ -1,4 +1,4 @@
-"""Trolls regenerate 10 hit points a turn unless fire burned them since their last turn."""
+"""Trolls regenerate 15 hit points a turn unless fire burned them since their last turn."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def _troll(conditions=()):
 def test_a_troll_knits_its_wounds_each_turn() -> None:
     troll, events = _troll(), []
     regenerate(troll, events)
-    assert troll.current_hp == 50 and any("regenerates" in e for e in events)
+    assert troll.current_hp == 55 and any("regenerates" in e for e in events)
 
 
 def test_fire_stops_the_regeneration_for_one_turn() -> None:

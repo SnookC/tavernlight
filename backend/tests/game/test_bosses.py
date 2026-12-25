@@ -37,10 +37,13 @@ def _c(key: str, side: str = "enemy", hp: int = 60, conditions: tuple[str, ...] 
 
 
 def test_only_the_legendary_refuse_to_fail() -> None:
-    for key in ("adult_dragon", "lich", "vampire", "mummy_lord", "balor", "pit_fiend"):
+    for key, times in (("adult_dragon", 3), ("vampire", 3), ("mummy_lord", 3), ("balor", 3),
+                       ("lich", 4), ("pit_fiend", 4)):  # fmt: skip
         foe, events = _c(key), []
-        assert [legendary_resistance(foe, events) for _ in range(4)] == [True, True, True, False]
-        assert sum("Legendary Resistance" in e for e in events) == 3
+        assert [legendary_resistance(foe, events) for _ in range(5)] == [
+            turn < times for turn in range(5)
+        ]
+        assert sum("Legendary Resistance" in e for e in events) == times
     for key in ("young_blue_dragon", "ogre", "troll", "bandit", "fire_giant", "hydra"):
         assert not legendary_resistance(_c(key), []), key
 

@@ -57,6 +57,7 @@ class WorldSnapshot:
     recent_choices: tuple[str, ...] = ()
     recent_actions: tuple[str, ...] = ()
     active_quests: tuple[str, ...] = ()
+    quest_aims: tuple[str, ...] = ()  # the same ones, "title: what has to happen"
     over_now: tuple[str, ...] = ()  # the last few quests that were finished
     renown: str = ""
     camp_companion: str = ""
@@ -92,6 +93,9 @@ class WorldSnapshot:
     mysteries: tuple[Mystery, ...] = ()  # what is behind the open quests
     claimed_done: tuple[str, ...] = ()  # jobs said to be done twice already, and not believed
     jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
+    # Offers for things in the pack: (who, what, copper).
+    on_the_table: tuple[tuple[str, str, int], ...] = ()
+    quiet_quests: tuple[str, ...] = ()  # taken on long ago, and nobody has spoken of them since
     # Work on the board, not taken yet: (who offers it, title, what the GM should know of it).
     work_on_offer: tuple[tuple[str, str, str], ...] = ()
 

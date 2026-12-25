@@ -222,6 +222,8 @@ def test_twice_in_one_day_does_no_good(engine) -> None:
 @pytest.mark.parametrize(("move", "nights"), [
     ("I go home, sleep, and next morning I buy The Grand Theater, if it's for sale.", 1),
     ("I finish my ale and the next morning I go to the docks.", 1),
+    ("I go to bed early at home. Next morning I ride out to the farm before sunrise.", 1),
+    ("I ask about the farm. Next morning they all ride out.", 0),
     ("I ask when he'll be back, and the next day I'll come again.", 0),
     ('I say "sleep on it, and next morning we talk".', 0),
 ])  # fmt: skip

@@ -14,7 +14,6 @@ from dndllm26.game.combat import (
     ghoul_paralysis,
     mimic_adhesive,
     minotaur_charge,
-    stone_skin,
 )
 from dndllm26.game.loot import LOOT, PEOPLE
 
@@ -76,13 +75,6 @@ def test_ghoul_claws_can_paralyse_but_not_elves() -> None:
     )
 
 
-def test_gargoyles_shrug_off_ordinary_weapons() -> None:
-    gargoyle = _c("gargoyle")
-    assert stone_skin(gargoyle, 10, magical=False) == 5
-    assert stone_skin(gargoyle, 10, magical=True) == 10
-    assert stone_skin(_c("bandit"), 10, magical=False) == 10
-
-
 def test_a_minotaur_charges_once() -> None:
     bull = _c("minotaur")
     events: list[str] = []
@@ -125,7 +117,7 @@ def _fixed_dice(monkeypatch) -> None:
     )
 
 
-def test_a_plain_sword_does_half_to_a_gargoyle_but_a_magic_one_does_not(
+def test_a_magic_sword_is_better_than_a_plain_one_but_not_by_getting_through_stone(
     engine, monkeypatch
 ) -> None:
     from sqlmodel import Session, select
@@ -140,9 +132,9 @@ def test_a_plain_sword_does_half_to_a_gargoyle_but_a_magic_one_does_not(
         first.status = "victory"
         session.add(first)
         session.commit()
-        # One blow of 1d8+3 (all 4s) = 7, halved to 3; magic: 8 in full. The Extra Attack's own
-        # roll (a 4) misses the gargoyle.
-        for pack, expected_hp in ((["longsword"], 52 - 3), (["+1 longsword"], 52 - 8)):
+        # One blow of 1d8+3 (all 4s) = 7; magic: 8. Since 2024 a gargoyle doesn't halve steel. The
+        # Extra Attack's own roll (a 4) misses it.
+        for pack, expected_hp in ((["longsword"], 67 - 7), (["+1 longsword"], 67 - 8)):
             hero = session.get(Character, me.id)
             hero.inventory_json = json.dumps(pack)
             session.add(hero)

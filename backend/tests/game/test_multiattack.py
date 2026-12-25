@@ -12,7 +12,7 @@ from tests.game.party import make_party
 
 def test_stat_blocks_give_multiattack() -> None:
     assert ENEMIES["troll"].get("attacks") == 3
-    assert ENEMIES["veteran"].get("attacks") == 3
+    assert ENEMIES["veteran"].get("attacks") == 2
     assert ENEMIES["bandit"].get("attacks", 1) == 1
 
 

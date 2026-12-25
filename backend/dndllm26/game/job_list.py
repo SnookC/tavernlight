@@ -109,7 +109,7 @@ JOBS: tuple[Job, ...] = (
             "They mended that bridge themselves and feel it's theirs; they can be bargained with."),
         "goblins"),
     Job("bride", "To the Church on Time", "a nervous groom",
-        "My Elsbeth rides in from her father's farm tomorrow, and the farm has enemies.",
+        "My bride, Elsbeth, rides in from her father's farm tomorrow, and the farm has enemies.",
         "Elsbeth has reached the church", ("the hollow road", "the forest road"), (
             "Elsbeth has hired the ambush herself: she doesn't want to marry.",
             "Elsbeth's cousin leads them and wants her dowry chest."), "raiders", who="m"),

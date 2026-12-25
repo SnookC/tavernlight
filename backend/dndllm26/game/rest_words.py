@@ -46,7 +46,10 @@ _NEXT_DAY = re.compile(
 )  # fmt: skip
 
 
-_A_DAY_LATER = re.compile(r"^\W*(?:the )?(?:next|following) (?:morning|day)\b", re.I)
+_A_DAY_LATER = re.compile(
+    r"(?:^\W*|[.!?]\s+)(?:then )?(?:early |late )?(?:the )?(?:next|following) (?:morning|day)\b(?!,? (?:he|she|they|you))",
+    re.I,
+)
 
 
 _AND_NEXT_DAY = re.compile(

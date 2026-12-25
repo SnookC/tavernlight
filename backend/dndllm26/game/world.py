@@ -335,6 +335,8 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     worked_for = " ".join(current.jobs)
     for quest in current.active_quests:
         title = quest.partition(":")[0].strip(" .")
+        if title in current.quiet_quests:
+            continue  # nobody has spoken of it in a long while
         if title and title not in worked_for and title != "Answer the opening call":
             who = _who_could_know(title, current)
             moves.append(f"Ask {who} about “{title}”." if who else _next_step(title))
@@ -500,18 +502,33 @@ _FINISHED = re.compile(
 )  # fmt: skip
 
 
+_A_TREASURE = re.compile(
+    r"\b(?:treasures?|hoards?|chests?|riches|loot|valuables|buried gold)\b", re.I
+)
+_LAID_BARE = re.compile(
+    r"\b(?:reveal\w*|contain\w*|holds?|inside|find|finds|lies?|lying|full of|filled with|glitter\w*|gleam\w*|glint\w*)\b"
+    r"[^.!?]{0,90}\b(?:gold|coins?|jewels?|gems?|treasures?|silver)\b", re.I,
+)  # fmt: skip
+
+
 def _chore_done(current: WorldSnapshot, action: str, dm_text: str) -> str:
     """ "Clean Up", when the scene says that the sweeping is finished: a small quest that nobody
     pays for and nobody is behind. Returns its line, or ''."""
-    if not _FINISHED.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", dm_text)):
+    scene = re.sub(r"[\"“][^\"”]*[\"”]", " ", dm_text)
+    finished, laid_bare = _FINISHED.search(scene), _LAID_BARE.search(scene)
+    if not finished and not laid_bare:
         return ""
     paid = " ".join(current.jobs)
     riddles = {one.title for one in current.mysteries if one.clues}
-    told = _place_words(f"{action} {dm_text}")
-    for quest in reversed(current.active_quests):
+    told = _place_words(
+        f"{action} {dm_text}" + (f" {current.current_location}" if laid_bare else "")
+    )
+    for quest in reversed(current.quest_aims or current.active_quests):
         title, _colon, objective = quest.partition(":")
         if title in riddles or title in paid or title == "Answer the opening call":
             continue
+        if not finished and not _A_TREASURE.search(objective or title):
+            continue  # an open chest ends a treasure hunt, and nothing else
         if len(_place_words(objective or title) & told) >= 2:
             return quest
     return ""

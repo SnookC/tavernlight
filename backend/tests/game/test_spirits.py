@@ -7,6 +7,7 @@ import typing
 
 from dndllm26.db.models import Combatant
 from dndllm26.game.bestiary import TRAITS
+from dndllm26.game.damage_types import temper
 from dndllm26.game.catalog import ENEMIES, ENEMY_GUIDE
 from dndllm26.game.combat import (
     lingering_penalty,
@@ -15,7 +16,6 @@ from dndllm26.game.combat import (
     UNDEAD,
     _enemy_template,
     chilling_touch,
-    stone_skin,
 )
 from dndllm26.game.monsters import kind_of
 from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL
@@ -47,9 +47,10 @@ def test_names() -> None:
     assert _enemy_template("Shadow Cultist") == "cultist"
 
 
-def test_ordinary_weapons_do_half() -> None:
-    assert stone_skin(_c("specter"), 10, magical=False) == 5
-    assert stone_skin(_c("shadow"), 10, magical=True) == 10
+def test_a_specter_halves_steel_magic_or_not_and_a_shadow_doesnt() -> None:
+    assert temper("specter", 10, ("slashing",)) == (5, "resists")
+    assert temper("shadow", 10, ("slashing",)) == (10, "")
+    assert temper("shadow", 10, ("radiant",)) == (20, "vulnerable")
 
 
 def test_a_shadows_touch_chills_for_the_rest_of_the_fight() -> None:

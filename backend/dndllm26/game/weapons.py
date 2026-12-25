@@ -247,7 +247,7 @@ def weapon_ability(character: Character, weapon: str | None = None) -> str:
     )
     if name in RANGED and name not in FINESSE:
         return "dexterity"
-    if name and character.character_class == "Warlock" and _pact_blade(character):
+    if name and character.character_class == "Warlock" and pact_blade(character):
         return "charisma"
     if name in FINESSE or (
         character.character_class == "Monk" and (not name or name in MONK_WEAPONS)
@@ -256,7 +256,7 @@ def weapon_ability(character: Character, weapon: str | None = None) -> str:
     return "strength"
 
 
-def _pact_blade(character: Character) -> bool:
+def pact_blade(character: Character) -> bool:
     from dndllm26.game.path_choices import picked
 
     return picked(character, "pact_of_the_blade")

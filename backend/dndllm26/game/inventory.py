@@ -120,6 +120,7 @@ def parse_entry(text: str) -> tuple[str, int] | None:
                 name = name[len(word) + 1 :]
                 break
     name = re.sub(r"^(?:the|some|of)\s+", "", name).strip()
+    name = re.sub(r",? (?:valued|worth|priced)(?: at)?$", "", name)  # "jewels valued at" what?
     coin = _PURE_COIN.match(name)
     if coin:
         denomination = _METALS[coin["metal"]] if coin["metal"] else coin["abbr"]

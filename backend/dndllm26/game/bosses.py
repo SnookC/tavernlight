@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from dndllm26.db.models import Combatant
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.spells import SPELLS
+from dndllm26.game.book_2024 import OLDER
 from dndllm26.game.monsters import MONSTERS, keys_where
 
 SLEEP_POOL = "5d8"
@@ -61,6 +62,7 @@ FOE_SAVES: dict[str, tuple[int, int, int, int, int, int]] = {
     "werewolf": (2, 1, 2, 0, 0, 0), "wight": (2, 2, 3, 0, 1, 2),
     "wolf": (1, 2, 1, -4, 1, -2), "wyvern": (4, 0, 3, -3, 1, -2),
     "zombie": (1, -2, 3, -4, 0, -3),
+    **{key: page["saves"] for key, page in OLDER.items()},  # as the 2024 pages have them
     **{key: monster.saves for key, monster in MONSTERS.items()},
 }  # fmt: skip
 FOE_SAVE_KEYS = frozenset(FOE_SAVES)

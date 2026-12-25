@@ -15,7 +15,7 @@ from dndllm26.game.combat import (
     dragon_breath,
     gaze,
     mimic_adhesive,
-    toxin_damage,
+    rider_damage,
 )
 from dndllm26.game.fate import FATE_BY_ENEMY, PLURAL
 from dndllm26.game.loot import GREAT_FOES
@@ -66,17 +66,17 @@ def test_names_find_the_right_monster() -> None:
 def test_a_hell_hound_breathes_fire() -> None:
     hound, hero = _c("hell_hound"), _c("Hero", side="party")
     events: list[str] = []
-    assert dragon_breath(hound, [hero], events, dice=Rolls(2, *[3] * 6)) is True
-    assert hero.current_hp == 40 - 18 and any("fire" in e for e in events)
+    assert dragon_breath(hound, [hero], events, dice=Rolls(2, *[3] * 5)) is True
+    assert hero.current_hp == 40 - 15 and any("fire" in e for e in events)
 
 
 def test_stings_and_bites_carry_venom() -> None:
-    for key in ("wyvern", "giant_scorpion", "giant_spider"):
+    for key, dice in (("wyvern", 7), ("giant_scorpion", 2), ("giant_spider", 2)):
         events: list[str] = []
-        dice = Rolls(1, *[4] * 7)
-        assert toxin_damage(_c(key), _c("Hero", side="party"), 0, False, events, dice=dice) > 0
-        assert events
-    assert toxin_damage(_c("orc"), _c("Hero", side="party"), 0, False, [], dice=Rolls(1)) == 0
+        hero = _c("Hero", side="party")
+        assert rider_damage(None, _c(key), hero, events, dice=Rolls(*[4] * dice)) == (4 * dice, 0)
+        assert "poison damage as well" in events[0]
+    assert rider_damage(None, _c("orc"), _c("Hero", side="party"), [], dice=Rolls(1)) == (0, 0)
 
 
 def test_a_gelatinous_cube_engulfs_what_it_hits() -> None:

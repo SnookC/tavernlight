@@ -10,6 +10,7 @@ from dndllm26.game.downtime import long_move
 from dndllm26.game.jobs import meant
 from dndllm26.game.paying import _sums, price_paid, short_of_money
 from dndllm26.game.coins import is_tall_tale, says_they_get
+from dndllm26.game.bargaining import bargain, reason
 from dndllm26.game.checks import recent_failed_checks, record_failed_check
 from dndllm26.game.prompts import SEARCHES, build_roll_decision_messages
 from dndllm26.game.schemas import (
@@ -256,9 +257,17 @@ _KIND_DEED = re.compile(
 )
 
 
+_SMALL_FAVOUR = re.compile(
+    r"\bask(?:s|ing)? (?:[\w']+ ){1,4}?to (?:show (?:me|us) (?:around|round|the way|how|the place|(?:his|her|their) \w+)|"
+    r"explain|describe|introduce|sit|have a (?:drink|seat|bite)|join (?:me|us) for|say (?:it|that) again)\b", re.I,
+)  # fmt: skip
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
+    if skill == "persuasion" and _SMALL_FAVOUR.search(action) and not _AGAINST_THEM.search(action):
+        return True  # nobody needs winning over to show a visitor around
     if _WANTS_SOMETHING.search(action):
         return False
     asks = (action.rstrip("\"”’' ").endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
@@ -375,6 +384,14 @@ async def decide_roll(
         or short_of_money(action, context)
     ):
         return fallback.model_copy(update={"requires_roll": False})
+    if deal := bargain(action, context):
+        return fallback.model_copy(
+            update={
+                "requires_roll": True, "ability": "Charisma", "skill": "Persuasion", "dc": deal.dc,
+                "reason": reason(deal), "narration": "", "encounter_enemies": [],
+                "encounter_names": [], "action_summary": "",
+            }
+        )  # fmt: skip
     blows = bool(_COULD_COME_TO_BLOWS.search(action)) or context.world.trouble
     system, user = build_roll_decision_messages(context, action, blows=blows)
     try:

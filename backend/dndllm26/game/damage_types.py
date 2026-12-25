@@ -1,9 +1,8 @@
 """Damage types: what a weapon or spell deals, and what each foe makes of it.
 
 By the book: an immune foe takes nothing, a resistant one half, a vulnerable one double. A blow
-with two types (Ice Storm's hail and frost) splits evenly between them. Ordinary weapons that
-glance off stone or spirit are handled separately (combat.stone_skin); magic weapons get past
-that, but a skeleton is still weak to a magic mace.
+with two types (Ice Storm's hail and frost) splits evenly between them. In the 2024 rules whoever
+resists steel resists all steel, magic or not: it's the other kinds of harm that get through.
 """
 
 from __future__ import annotations

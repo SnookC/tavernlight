@@ -40,7 +40,7 @@ def test_weapons_have_their_types() -> None:
         ("shambling_mound", ("fire",), 10, "resists"),
         ("skeleton", ("bludgeoning",), 40, "vulnerable"),
         ("mummy", ("fire",), 40, "vulnerable"),
-        ("fire_elemental", ("fire", "bludgeoning"), 10, "resists"),
+        ("fire_elemental", ("fire", "bludgeoning"), 5, "resists"),
         ("orc", ("fire",), 20, ""),
         ("orc", (), 20, ""),
     ],

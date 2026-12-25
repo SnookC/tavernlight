@@ -67,12 +67,16 @@ def test_a_blue_dragons_lightning_only_hits_the_front_line() -> None:
     assert any("lightning" in e for e in events)
 
 
-def test_a_green_dragons_poison_breath_poisons_those_who_fail() -> None:
+def test_a_green_dragons_poison_breath_is_held_off_with_the_body() -> None:
     dragon = _c("young_green_dragon", hp=136)
     hero = _c("Hero", side="party", dex=0)
     friend = _c("Friend", side="party", dex=0)
     events: list[str] = []
-    # hero fails (2), friend saves (19); 12d6 at 3s = 36
-    assert dragon_breath(dragon, [hero, friend], events, dice=Rolls(2, 19, *[3] * 12)) is True
-    assert "poisoned" in json.loads(hero.conditions_json)
-    assert "poisoned" not in json.loads(friend.conditions_json or "[]")
+    hero.id, friend.id = 1, 2
+    hero.resources_json = json.dumps({"dex_save": {"bonus": 20, "evasion": True}})
+    tough = {1: (0, False), 2: (5, False)}  # Constitution: quick feet don't help
+    dice = Rolls(9, 9, *[3] * 12)  # 9 fails DC 14, 9 + 5 makes it; 12d6 at 3s = 36
+    assert dragon_breath(dragon, [hero, friend], events, bodily=tough, dice=dice) is True
+    assert hero.max_hp - hero.current_hp == 36 and friend.max_hp - friend.current_hp == 18
+    assert "poisoned" not in json.loads(hero.conditions_json or "[]")
+    assert any("(half)" in e for e in events)

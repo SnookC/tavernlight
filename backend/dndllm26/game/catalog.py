@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from dndllm26.game.inventory import starting_coins
+from dndllm26.game.book_2024 import OLDER
 from dndllm26.game.monsters import MONSTERS
 from dndllm26.game.path_moves import move_actions
 from dndllm26.game.spells import spell_actions
@@ -532,8 +533,8 @@ ENEMY_GUIDE: dict[str, str] = {
     "thug": "tough brawlers, enforcers, Redbrand ruffians",
     "guard": "watchmen, soldiers, sentries, town guards",
     "cultist": "cultists, acolytes, fanatics",
-    "werewolf": "werewolves and other lycanthropes (only silver or magic bites deep)",
-    "vampire_spawn": "vampire spawn, lesser vampires (radiant light stops their healing)",
+    "werewolf": "werewolves and other lycanthropes",
+    "vampire_spawn": "vampire spawn, lesser vampires (their bite heals them)",
     "bandit_captain": "bandit captains, brigand leaders, pirate captains",
     "ettin": "ettins, two-headed giants (never caught off guard)",
     "mage": "mages, evil wizards, sorcerers, necromancers (opens with a fireball)",
@@ -547,8 +548,8 @@ ENEMY_GUIDE: dict[str, str] = {
     "dire_wolf": "dire wolves, huge wolves, worgs",
     "giant_rat": "giant rats, swarms of vermin",
     "giant_spider": "giant spiders",
-    "specter": "specters and wailing spirits (drain life; ordinary weapons do half)",
-    "shadow": "shadows, living darkness (a chilling touch; ordinary weapons do half)",
+    "specter": "specters and wailing spirits (drain life; weapons do half)",
+    "shadow": "shadows, living darkness (a chilling touch)",
     "brown_bear": "bears of any kind",
     "boar": "boars and wild pigs (charge)",
     "lizardfolk": "lizardfolk",
@@ -581,28 +582,13 @@ ENEMY_GUIDE: dict[str, str] = {
     "young_black_dragon": "black dragons (a line of acid down the front rank)",
 }
 
-# Checked against the stat blocks (SRD 5.1): a whole turn deals what the book's turn does.
-_BY_THE_BOOK: dict[str, dict[str, Any]] = {
-    "thug": {"attacks": 2},
-    "lizardfolk": {"attacks": 2},
-    "harpy": {"damage": "2d4", "attacks": 2},
-    "hell_hound": {"damage": "3d8+1"},  # the bite and its fire
-    "basilisk": {"damage": "4d6+3"},  # the bite and its poison
-    "brown_bear": {"damage": "1d10+4"},
-    "mimic": {"damage": "2d8+3"},
-    "troll": {"damage": "2d6+3"},
-    "vampire_spawn": {"damage": "2d6+3"},
-    "mage": {"ac": 15},  # with mage armor up
-    "priest": {"attack": 5, "damage": "2d8"},
-    "veteran": {"attacks": 3},
-    "young_white_dragon": {"damage": "2d8+5", "attacks": 3},
-    "young_black_dragon": {"damage": "2d8+5", "attacks": 3},
-    "young_blue_dragon": {"damage": "3d6+5", "attacks": 3},
-    "young_green_dragon": {"damage": "3d6+4", "attacks": 3},
-    "young_dragon": {"hp": 178, "attack": 10, "damage": "3d6+5", "attacks": 3},
-}
-for _key, _stats in _BY_THE_BOOK.items():
-    ENEMIES[_key].update(_stats)
+# The rows above are the older book's. These are the 2024 stat blocks.
+for _key, _page in OLDER.items():
+    _row = ENEMIES[_key]
+    _row.update({name: _page[name] for name in ("hp", "ac", "attack", "damage")})
+    _row.pop("attacks", None)
+    if _page["attacks"] > 1:
+        _row["attacks"] = _page["attacks"]
 
 # The monster pack (monsters.py) fills in the rest.
 ENEMIES.update(

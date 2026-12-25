@@ -1,4 +1,5 @@
-"""The monster pack: 65 more creatures from the 5e SRD, each described once.
+"""The monster pack: 65 more creatures from the SRD, each described once. Their numbers are the 2024
+ones: book_2024.py has the pages that changed.
 
 Every table that needs to know about a monster (stats, names, loot, fate, saves, traits...) is
 filled from here, so a new monster is one entry. The older monsters keep their own rows in those
@@ -10,8 +11,10 @@ blow's dice chosen so a full turn deals what the stat block's turn does.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
+
+from dndllm26.game.book_2024 import PACK, Sting
 
 Kind = Literal[
     "beast", "construct", "dragon", "elemental", "fiend", "giant", "humanoid", "fey",
@@ -43,7 +46,6 @@ class Monster:
     archer: bool = False  # hits past the front line
     pack: bool = False  # better with a packmate standing
     magic_resist: bool = False  # advantage on saves against spells
-    tough: bool = False  # ordinary weapons do half
     legendary: int = 0  # Legendary Resistances a fight
     toxin: tuple[str, int, bool] | None = None  # extra poison dice, Con DC, half on a save
     poisons: int = 0  # Con DC or poisoned
@@ -63,6 +65,10 @@ class Monster:
     resists: tuple[str, ...] = ()
     immune: tuple[str, ...] = ()
     weak: tuple[str, ...] = ()
+    rider: tuple[str, str] | None = None  # with every hit, no save: dice, element
+    sting: Sting | None = None  # the same, but with one hit a turn, and some can be resisted
+    sick: bool = False  # whoever it hits is poisoned until its next turn
+    drops: bool = False  # whoever it hits falls prone, no save
 
 
 _WEAPONS = ("bludgeoning", "piercing", "slashing")
@@ -165,7 +171,7 @@ MONSTERS: dict[str, Monster] = {
         "Imp", 10, 13, 5, "1d4+3", (-2, 3, 1, 0, 1, 2), 2, "fiend",
         r"imps?|quasits?", "imps, quasits, tiny tempters", "imps",
         "Its sting burns (Constitution DC 11 for half). Fire and poison do nothing to it.",
-        lane="back", toxin=("3d6", 11, True), magic_resist=True, tough=True,
+        lane="back", toxin=("3d6", 11, True), magic_resist=True,
         resists=("cold",), immune=("fire", "poison"),
     ),
     "spy": Monster(
@@ -215,7 +221,7 @@ MONSTERS: dict[str, Monster] = {
         r"will[- ]o['’]?[- ]?(?:the[- ])?wisps?|corpse lights?|ghost lights?",
         "will-o'-wisps, lights that lure travellers", "will-o'-wisps",
         "Almost impossible to hit, and lightning does nothing. Area magic finds it best.",
-        lane="back", fearless=True, tough=True,
+        lane="back", fearless=True,
         resists=("acid", "cold", "fire", "necrotic", "thunder"), immune=("lightning", "poison"),
     ),
     "griffon": Monster(
@@ -275,7 +281,7 @@ MONSTERS: dict[str, Monster] = {
         "Bearded Devil", 52, 13, 5, "1d10+3", (5, 2, 4, -1, 0, 2), 5, "fiend",
         r"(?:bearded )?devils?|fiends?", "devils, fiends", "devils",
         "Glaive and poison beard (Constitution DC 12). Fire does nothing; ordinary steel half.",
-        attacks=2, fearless=True, magic_resist=True, tough=True, poisons=12,
+        attacks=2, fearless=True, magic_resist=True, poisons=12,
         resists=("cold",), immune=("fire", "poison"),
     ),
     "nightmare": Monster(
@@ -296,7 +302,7 @@ MONSTERS: dict[str, Monster] = {
         "Ghost", 45, 11, 5, "4d6+3", (-2, 1, 0, 0, 1, 3), 7, "undead",
         r"ghosts?(?! lights?)|poltergeists?", "ghosts of the restless dead", "ghosts",
         "A face that stops the heart (Wisdom DC 13 or frightened). Radiance and force reach it.",
-        fearless=True, dread=13, tough=True,
+        fearless=True, dread=13,
         resists=("acid", "cold", "fire", "lightning", "thunder"), immune=("necrotic", "poison"),
     ),
     "dragon_wyrmling": Monster(
@@ -312,7 +318,7 @@ MONSTERS: dict[str, Monster] = {
         "Wraith", 67, 13, 6, "4d8+3", (-2, 3, 3, 1, 2, 2), 9, "undead",
         r"wraiths?", "wraiths, life-stealing dead", "wraiths",
         "Drinks your life: maximum HP lost until a long rest. Radiance hurts it in full.",
-        fearless=True, drains=True, tough=True,
+        fearless=True, drains=True,
         resists=("acid", "cold", "fire", "lightning", "thunder"), immune=("necrotic", "poison"),
     ),
     "gladiator": Monster(
@@ -339,26 +345,26 @@ MONSTERS: dict[str, Monster] = {
         "Air Elemental", 90, 15, 8, "2d8+5", (2, 5, 2, -2, 0, -2), 9, "elemental",
         r"(?:air|wind|storm) elementals?|living whirlwinds?", "air elementals", "air elementals",
         "A living storm. Ordinary weapons, lightning and thunder do it half harm.",
-        attacks=2, fearless=True, tough=True,
+        attacks=2, fearless=True,
         resists=("lightning", "thunder"), immune=("poison",),
     ),
     "earth_elemental": Monster(
         "Earth Elemental", 126, 17, 8, "2d8+5", (5, -1, 5, -3, 0, -3), 9, "elemental",
         r"(?:earth|stone|rock) elementals?", "earth elementals", "earth elementals",
         "Walking bedrock. Thunder shatters it; ordinary weapons do half.",
-        attacks=2, fearless=True, tough=True, immune=("poison",), weak=("thunder",),
+        attacks=2, fearless=True, immune=("poison",), weak=("thunder",),
     ),
     "fire_elemental": Monster(
         "Fire Elemental", 102, 13, 6, "3d6+3", (0, 3, 3, -2, 0, -2), 9, "elemental",
         r"(?:fire|flame|magma) elementals?|living flames?", "fire elementals", "fire elementals",
         "Living flame. Fire does nothing to it and ordinary weapons do half.",
-        attacks=2, fearless=True, tough=True, immune=("fire", "poison"),
+        attacks=2, fearless=True, immune=("fire", "poison"),
     ),
     "water_elemental": Monster(
         "Water Elemental", 114, 14, 7, "2d8+4", (4, 2, 4, -3, 0, -1), 9, "elemental",
         r"(?:water|ice) elementals?|living waves?", "water elementals", "water elementals",
         "A wave that hits back, and pulls you under. Ordinary weapons do half.",
-        attacks=2, fearless=True, tough=True, grabs="is pulled under the churning water",
+        attacks=2, fearless=True, grabs="is pulled under the churning water",
         resists=("acid",), immune=("poison",),
     ),
     "flesh_golem": Monster(
@@ -385,7 +391,7 @@ MONSTERS: dict[str, Monster] = {
         "Vrock", 104, 15, 6, "2d8+3", (3, 5, 4, -1, 4, 2), 10, "fiend",
         r"vrocks?|(?<!lesser )demons?", "demons", "demons",
         "A vulture demon trailing poison spores. Spells slide off; most elements do half.",
-        attacks=2, great=True, fearless=True, magic_resist=True, tough=True, poisons=14,
+        attacks=2, great=True, fearless=True, magic_resist=True, poisons=14,
         resists=("cold", "fire", "lightning"), immune=("poison",),
     ),
     "stone_giant": Monster(
@@ -444,7 +450,7 @@ MONSTERS: dict[str, Monster] = {
         r"(?:stone |clay |marble )golems?|(?<!flesh )(?<!iron )golems?|(?:living|animated|walking) statues?|coloss(?:us|i)",
         "stone golems, living statues", "stone golems",
         "Two hammering fists. Spells slide off it, and ordinary weapons do half.",
-        attacks=2, great=True, fearless=True, magic_resist=True, tough=True,
+        attacks=2, great=True, fearless=True, magic_resist=True,
         immune=("poison", "psychic"),
     ),
     "remorhaz": Monster(
@@ -474,7 +480,7 @@ MONSTERS: dict[str, Monster] = {
         r"|(?:true|master|elder|ancient) vampires?|dracula",
         "vampire lords (use vampire_spawn for lesser ones)", "vampire lords",
         "Heals 20 a turn unless radiance sears it, drains life, and shrugs off three spells.",
-        attacks=2, great=True, fearless=True, tough=True, legendary=3, drains=True,
+        attacks=2, great=True, fearless=True, legendary=3, drains=True,
         regenerates=(20, "seared"), loot=("6d6", "gp", 5), resists=("necrotic",),
     ),
     "storm_giant": Monster(
@@ -490,7 +496,7 @@ MONSTERS: dict[str, Monster] = {
         r"mumm(?:y|ified) (?:lords?|kings?|queens?|pharaohs?|priests?)|pharaohs?|tomb (?:kings?|lords?)",
         "mummy lords, undead pharaohs", "mummy lords",
         "Dread, rot and a curse older than the kingdom. Fire is its one weakness.",
-        great=True, fearless=True, magic_resist=True, tough=True, legendary=3, dread=16,
+        great=True, fearless=True, magic_resist=True, legendary=3, dread=16,
         drains=True, loot=("8d6", "gp", 10), immune=("necrotic", "poison"), weak=("fire",),
     ),
     "purple_worm": Monster(
@@ -503,7 +509,7 @@ MONSTERS: dict[str, Monster] = {
         "Iron Golem", 210, 20, 13, "3d8+7", (7, -1, 5, -4, 0, -5), 19, "construct",
         r"(?:iron|steel|metal|bronze) golems?", "iron golems", "iron golems",
         "Breathes poison (Dexterity DC 19). Fire mends it, spells slide off, plain steel does half.",
-        attacks=2, great=True, fearless=True, magic_resist=True, tough=True,
+        attacks=2, great=True, fearless=True, magic_resist=True,
         immune=("fire", "poison", "psychic"),
         blast=("10d8", 19, 6, "breathes a cloud of poison gas", "poison", None),
     ),
@@ -512,7 +518,7 @@ MONSTERS: dict[str, Monster] = {
         r"balors?|balrogs?|demon (?:lords?|princes?|kings?)|greater demons?",
         "balors, demon lords", "balors",
         "A burning giant with a sword of lightning. Fire does nothing; most elements do half.",
-        attacks=2, great=True, fearless=True, magic_resist=True, tough=True, legendary=3,
+        attacks=2, great=True, fearless=True, magic_resist=True, legendary=3,
         loot=("8d6", "gp", 10), resists=("cold", "lightning"), immune=("fire", "poison"),
     ),
     "pit_fiend": Monster(
@@ -520,19 +526,22 @@ MONSTERS: dict[str, Monster] = {
         r"pit fiends?|arch-?devils?|devil (?:lords?|princes?|kings?)|greater devils?",
         "pit fiends, lords of hell", "pit fiends",
         "Four attacks a turn, poisoned fangs and an aura of dread (Wisdom DC 21).",
-        attacks=4, great=True, fearless=True, magic_resist=True, tough=True, legendary=3,
+        attacks=4, great=True, fearless=True, magic_resist=True, legendary=3,
         dread=21, poisons=21, loot=("8d6", "gp", 10), resists=("cold",), immune=("fire", "poison"),
     ),
     "lich": Monster(
         "Lich", 135, 17, 12, "4d10", (0, 10, 10, 12, 9, 3), 24, "undead",
         r"lich(?:es)?|undead (?:wizards?|sorcerers?|kings?)", "liches", "liches",
         "Spells that kill, a touch that paralyses (Constitution DC 18), and three refusals to die.",
-        lane="back", archer=True, great=True, fearless=True, magic_resist=True, tough=True,
+        lane="back", archer=True, great=True, fearless=True, magic_resist=True,
         legendary=3, paralyses=18, loot=("10d6", "gp", 10),
         resists=("cold", "lightning", "necrotic"), immune=("poison",),
         blast=("8d8", 20, 5, "speaks a word of freezing death", "cold", None),
     ),
 }  # fmt: skip
+
+for _key, _changes in PACK.items():
+    MONSTERS[_key] = replace(MONSTERS[_key], **_changes)
 
 # What the older monsters are, and what hurts them (SRD 5.1 and 5.2.1).
 OLD_KINDS: dict[str, Kind] = {
@@ -563,7 +572,7 @@ OLD_KINDS: dict[str, Kind] = {
 }  # fmt: skip
 _ELEMENTS = ("acid", "cold", "fire", "lightning", "thunder")
 OLD_RESISTS: dict[str, tuple[str, ...]] = {
-    "wight": ("necrotic",), "vampire_spawn": ("necrotic",), "specter": _ELEMENTS,
+    "wight": ("necrotic",), "vampire_spawn": ("necrotic",), "specter": (*_ELEMENTS, *_WEAPONS),
     "shadow": _ELEMENTS,
 }  # fmt: skip
 OLD_IMMUNE: dict[str, tuple[str, ...]] = {

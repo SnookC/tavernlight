@@ -89,7 +89,7 @@ from dndllm26.game.gifts import (
 from dndllm26.game.magic_items import save_bonus, save_edge, wears, worn_bonuses
 from dndllm26.game.scores import modifier as score_modifier
 from dndllm26.game.scores import score
-from dndllm26.game.treasury import identify, weapon_in_hand
+from dndllm26.game.treasury import identify
 from dndllm26.game.subclasses import (
     assign_companion_subclasses,
     crit_threshold,
@@ -188,6 +188,7 @@ from dndllm26.game.weapons import main_weapon as weapon_of
 from dndllm26.game.weapons import (
     hero_damage,
     holds_blade,
+    pact_blade,
     weapon_ability,
     is_ranged,
     martial_arts_die,
@@ -277,6 +278,7 @@ from dndllm26.game.wondrous import (
     wand_action,
     wands_in_pack,
 )
+from dndllm26.game.book_2024 import BY_CONSTITUTION, drops, rider_of, sickens, sting_of
 from dndllm26.game.bosses import (
     SPELL_SAVE_ABILITY,
     foes_saving_for_half,
@@ -2462,8 +2464,6 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             recipient.defeated = recipient.current_hp == 0
             if action_id in FIRE_ACTIONS and not recipient.defeated:
                 _add_condition(recipient, "burned")
-            if sears(action_id) and not recipient.defeated:
-                _add_condition(recipient, "seared")
             session.add(recipient)
         if action_id in FLASKS:
             if targets:
@@ -2555,13 +2555,6 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             if swordarm and weapon_id in WEAPON_BLOWS - {"flurry_of_blows", "offhand_attack"}:
                 more, _names = extra_damage(actor, swordarm, natural=natural, roll=roll_formula)
                 damage_total += more
-            if weapon_id in WEAPON_BLOWS:
-                bite = weapon_id == "weapon_attack" and "wild_shape" in _conditions(actor)
-                damage_total = stone_skin(
-                    target,
-                    damage_total,
-                    magical=not bite and _has_magic_weapon(session, actor, target),
-                )
             damage_total = _typed(session, actor, target, damage_total, action_id, events)
             if weapon_id in WEAPON_BLOWS:
                 damage_total += blow(
@@ -2601,8 +2594,6 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             target.defeated = target.current_hp == 0
             if action_id in FIRE_ACTIONS and not target.defeated:
                 _add_condition(target, "burned")
-            if sears(action_id) and not target.defeated:
-                _add_condition(target, "seared")
             if target.defeated:
                 dark_blessing(actor, swordarm, events)
             if definition.get("condition") and not target.defeated and not smite:
@@ -3093,6 +3084,8 @@ def _run_automatic_turns(
                 turn_order.append(legendary_actor(standing_foes))
             continue
         legendary = turn_number in legendary_turns
+        if actor.side == "enemy" and not legendary:
+            sickness_passes(actor, [item for item in combatants if item.side == "party"])
         if actor.defeated or actor.current_hp <= 0:
             continue
         if _resources_of(actor).get("beast"):
@@ -3244,7 +3237,7 @@ def _run_automatic_turns(
             actor.side == "enemy"
             and not legendary
             and not ("silenced" in _conditions(actor) and enemy_key(actor) in CASTERS)
-            and dragon_breath(actor, party, events)
+            and dragon_breath(actor, party, events, bodily=_bodily_saves(session, actor, party))
         ):
             for item in party:
                 lost = hp_before.get(item.id, item.current_hp) - item.current_hp
@@ -3270,7 +3263,7 @@ def _run_automatic_turns(
         )
         if actor.side == "party" and is_creature(actor):
             strikes = max(1, int(_resources_of(actor).get("swings", 1)))
-        stung = False
+        stung = pricked = False
         for swing in range(strikes):
             if swing:
                 _remove_condition(actor, "hidden")  # the first swing gives you away
@@ -3372,7 +3365,7 @@ def _run_automatic_turns(
             if lands:
                 if helpless_hit(target, melee=melee):
                     natural = 20  # struck up close, someone helpless takes a critical hit
-                rolled = 0
+                rolled = sapped = 0
                 turned = natural == 20 and bool(
                     (_resources_of(target).get("dex_save") or {}).get("crit_proof")
                 )
@@ -3389,18 +3382,21 @@ def _run_automatic_turns(
                 )
                 rolled = blow_weakened(actor, swarm_damage(actor, rolled), roll_formula)
                 damage = _after_resistance(target, rolled + minotaur_charge(actor, events))
-                if (
-                    actor.side == "enemy"
-                    and target.side == "party"
-                    and (not stung or enemy_key(actor) == "assassin")
-                ):
-                    stung = True  # one sting a turn, but both an assassin's blades are poisoned
+                if actor.side == "enemy" and target.side == "party" and not stung:
+                    stung = True  # one sting a turn
                     damage += toxin_damage(
                         actor,
                         target,
                         *_hero_save(session, target, "constitution", "poison"),
                         events,
                     )
+                if actor.side == "enemy" and target.side == "party":
+                    more, sapped = rider_damage(
+                        session, actor, target, events,
+                        critical=natural == 20 and not turned, stung=pricked,
+                    )  # fmt: skip
+                    damage += more
+                    pricked = True
                 sneaked = "weapon_attack"
                 if actor.side == "party" and target.side == "enemy":
                     damage += marked_bonus(actor, target, roll_formula)
@@ -3420,11 +3416,6 @@ def _run_automatic_turns(
                         damage += sneak
                         sneaked = "sneak_attack"
                         events.append(f"{actor.name} finds an opening: +{sneak} (Sneak Attack).")
-                    damage = stone_skin(
-                        target,
-                        damage,
-                        magical=_has_magic_weapon(session, actor, target),
-                    )
                     damage = _typed(session, actor, target, damage, "weapon_attack", events)
                     damage += blow(
                         scene, actor, friend, target, action=sneaked, critical=natural == 20,
@@ -3498,7 +3489,7 @@ def _run_automatic_turns(
                     for item in combatants:
                         session.add(item)
                 if actor.side == "enemy":
-                    _monster_hit(session, actor, target, damage, events)
+                    _monster_hit(session, actor, target, damage, events, sapped=sapped)
                     if melee:
                         retort(target, actor, events, roll_formula)
                     slips_away(scene, target, stood_at)
@@ -3821,39 +3812,7 @@ WEAPON_BLOWS = frozenset(
 )
 
 
-def has_silver_weapon(entries: list[str]) -> bool:
-    """A silvered blade bites a werewolf as deep as a magic one."""
-    from dndllm26.game.magic_items import WEAPONS
-
-    for entry in entries:
-        parsed = parse_entry(str(entry))
-        if not parsed:
-            continue
-        words = parsed[0].replace("silvered", "silver").split()
-        if "silver" in words and any(" ".join(words[i:]) in WEAPONS for i in range(len(words))):
-            return True
-    return False
-
-
 EMPOWERED_STRIKES_LEVEL = 6
-
-
-def _has_magic_weapon(
-    session: Session, combatant: Combatant, target: Combatant | None = None
-) -> bool:
-    if is_creature(combatant):
-        return True
-    character = session.get(Character, combatant.character_id) if combatant.character_id else None
-    if character is None:
-        return False
-    if holds_blade(character):
-        return True
-    if character.character_class == "Monk" and character.level >= EMPOWERED_STRIKES_LEVEL:
-        return True  # Empowered Strikes
-    pack = json.loads(character.inventory_json or "[]")
-    if target is not None and enemy_key(target) == "werewolf" and has_silver_weapon(pack):
-        return True
-    return weapon_in_hand(character) is not None or worn_bonuses(character)["attack"] > 0
 
 
 def _group_name(keys: list[str]) -> str:
@@ -3928,6 +3887,7 @@ FIGHT_FLAGS = (
     "indomitable_used",
     "concentrating",
     "bastion",
+    "sick_of",
     "deals",
     "inspired_by_valor",
     "folk",
@@ -4348,8 +4308,6 @@ def _enchanted(
     events.extend(blow.lines)
     if blow.kinds & {"fire", "acid"}:  # a troll can't knit a burned wound
         _add_condition(target, "burned")
-    if "radiant" in blow.kinds:
-        _add_condition(target, "seared")
     if blow.healing and actor.current_hp > 0:
         gained = min(blow.healing, actor.max_hp - actor.current_hp)
         if gained:
@@ -4461,19 +4419,11 @@ FIRE_ACTIONS = frozenset(
 )
 
 
-RADIANT_ACTIONS = frozenset(
-    {"sacred_flame", "guiding_bolt", "divine_smite", "spirit_guardians", "turn_undead"}
-)
-
-
-def sears(action_id: str) -> bool:
-    """Radiant magic: it stops a vampire spawn knitting its wounds."""
-    return action_id in RADIANT_ACTIONS
+TROLL_HEALS = 15
 
 
 def regenerate(actor: Combatant, events: list[str]) -> None:
-    """Trolls (unless burned) and vampire spawn (unless seared by radiance) heal 10 each turn;
-    so do some of the monster pack."""
+    """Trolls heal each turn, unless burned; so do some of the monster pack."""
     key = enemy_key(actor)
     knits = MONSTERS[key].regenerates if key in MONSTERS else None
     if knits and not actor.defeated and actor.current_hp > 0:
@@ -4485,23 +4435,14 @@ def regenerate(actor: Combatant, events: list[str]) -> None:
             actor.current_hp += min(amount, actor.max_hp - actor.current_hp)
             events.append(f"{actor.name}'s wounds close over.")
         return
-    if key not in {"troll", "vampire_spawn"} or actor.defeated or actor.current_hp <= 0:
-        return
-    if key == "vampire_spawn":
-        if "seared" in _conditions(actor):
-            _remove_condition(actor, "seared")
-            events.append(f"{actor.name}'s seared flesh will not close this turn.")
-            return
-        if actor.current_hp < actor.max_hp:
-            actor.current_hp += min(10, actor.max_hp - actor.current_hp)
-            events.append(f"{actor.name}'s wounds close over.")
+    if key != "troll" or actor.defeated or actor.current_hp <= 0:
         return
     if "burned" in _conditions(actor):
         _remove_condition(actor, "burned")
         events.append(f"{actor.name}'s burns stop it from healing this turn: fire works on trolls.")
         return
     if actor.current_hp < actor.max_hp:
-        healed = min(10, actor.max_hp - actor.current_hp)
+        healed = min(TROLL_HEALS, actor.max_hp - actor.current_hp)
         actor.current_hp += healed
         events.append(f"{actor.name} regenerates: its wounds knit closed.")
 
@@ -4848,7 +4789,6 @@ def extra_attack(
     if "raging" in _conditions(actor):
         damage += rage_damage(_character_level(session, actor))
     damage += marked_bonus(actor, target, partial(roll_formula, random_source=dice))
-    damage = stone_skin(target, damage, magical=_has_magic_weapon(session, actor, target))
     damage = _typed(session, actor, target, damage, "weapon_attack", events)
     damage += blow(
         scene, actor, swordarm, target, action="weapon_attack", critical=natural == 20,
@@ -5221,19 +5161,13 @@ def ghoul_paralysis(
     return True
 
 
-def stone_skin(target: Combatant, damage: int, *, magical: bool) -> int:
-    """Gargoyles take half damage from ordinary weapons; magic and spells hit them in full."""
-    tough = {"gargoyle", "werewolf", "specter", "shadow"} | keys_where("tough")
-    return damage // 2 if enemy_key(target) in tough and not magical else damage
-
-
 def minotaur_charge(
     actor: Combatant, events: list[str], *, dice: RandomSource | None = None
 ) -> int:
-    """A minotaur's first hit of the fight is a gore at the charge (2d8 more damage); a boar's
+    """A minotaur's first hit of the fight is a gore at the charge (2d6 more damage); a boar's
     is a tusk charge (1d6 more)."""
     key = enemy_key(actor)
-    charge = {"minotaur": "2d8", "boar": "1d6"}.get(key)
+    charge = {"minotaur": "2d6", "boar": "1d6"}.get(key)
     line = "charges and gores"
     if key in MONSTERS and MONSTERS[key].charge:
         charge, line = MONSTERS[key].charge
@@ -5256,14 +5190,9 @@ STICKY = {
 }
 # Venom: extra dice, the Constitution DC, and whether a save still leaves half (SRD).
 TOXINS: dict[str, tuple[str, int, bool]] = {
-    "giant_spider": ("2d8", 11, True),
-    "wyvern": ("7d6", 15, True),
-    "giant_scorpion": ("4d10", 12, True),
     **{key: monster.toxin for key, monster in MONSTERS.items() if monster.toxin},
 }
 TRIPS = {
-    "wolf": 11,
-    "dire_wolf": 13,
     **{key: monster.trips for key, monster in MONSTERS.items() if monster.trips},
 }
 GAZES: dict[str, tuple[int, str]] = {
@@ -5373,6 +5302,84 @@ def toxin_damage(
     return burn
 
 
+def rider_damage(
+    session: Session,
+    actor: Combatant,
+    target: Combatant,
+    events: list[str],
+    *,
+    critical: bool = False,
+    stung: bool = False,
+    dice: RandomSource | None = None,
+) -> tuple[int, int]:
+    """What comes with a monster's hit besides the blow itself: venom, frost, grave cold. Most of it
+    can't be saved against. Returns how much in all, and how much of it was life (necrotic)."""
+    key = enemy_key(actor)
+    parts: list[tuple[str, str]] = []
+    if rider := rider_of(key):
+        parts.append(rider)
+    sting = None if stung else sting_of(key)
+    if sting is not None:
+        held_off = False
+        if sting.dc:
+            cause = "poison" if sting.element == "poison" else ""
+            bonus, twice = _hero_save(session, target, sting.save, cause)
+            save = _save_total(bonus, twice, dice)
+            held_off = save >= sting.dc
+            if held_off:
+                events.append(
+                    f"{target.name} rolls {save} on a {sting.save.title()} save (DC {sting.dc}) and "
+                    f"escapes the worst of {actor.name}."
+                )
+        if not held_off:
+            parts.append((sting.dice, sting.element))
+    total = life = 0
+    said = []
+    for formula, element in parts:
+        if _shrugs_off(target, element):
+            events.append(f"{target.name} is immune to {element}: that part does nothing.")
+            continue
+        burn = roll_formula(formula, random_source=dice).total
+        if critical and not (sting and sting.dc and (formula, element) == sting[:2]):
+            burn += roll_formula(dice_only(formula), random_source=dice).total
+        halved = element in (
+            (_resources_of(target).get("dex_save") or {}).get("resist") or []
+        ) or shrugs(target, element)
+        if halved:
+            burn //= 2
+        total += burn
+        life += burn if element == "necrotic" else 0
+        said.append(f"{burn} {element}" + (" (resisted)" if halved else ""))
+    if said:
+        events.append(f"{actor.name}'s hit carries {' and '.join(said)} damage as well.")
+    return total, life
+
+
+def sicken(actor: Combatant, target: Combatant, events: list[str]) -> None:
+    """Some hits leave the victim poisoned until the monster's next turn, with no save."""
+    if not sickens(enemy_key(actor)) or target.current_hp <= 0 or _shrugs_off(target, "poison"):
+        return
+    held = _resources_of(target)
+    if "poisoned" in _conditions(target) and not held.get("sick_of"):
+        return  # poisoned by something worse
+    if "poisoned" not in _conditions(target):
+        _add_condition(target, "poisoned")
+        events.append(f"{target.name} is poisoned until {actor.name}'s next turn.")
+    held["sick_of"] = actor.id
+    target.resources_json = json.dumps(held)
+
+
+def sickness_passes(actor: Combatant, party: list[Combatant]) -> None:
+    """The monster's turn has come round again (or would have): what it gave them wears off."""
+    if not sickens(enemy_key(actor)):
+        return
+    for item in party:
+        held = _resources_of(item)
+        if held.get("sick_of") == actor.id and held.pop("sick_of", None) is not None:
+            _remove_condition(item, "poisoned")
+            item.resources_json = json.dumps(held)
+
+
 def poison_bite(
     actor: Combatant,
     target: Combatant,
@@ -5406,10 +5413,11 @@ def trip(
     dice: RandomSource | None = None,
 ) -> None:
     """Wolves and big cats drag down what they bite: a Strength save or prone."""
+    flat = drops(enemy_key(actor))  # in the 2024 book there's no save against most of these
     dc = TRIPS.get(enemy_key(actor))
-    if dc is None or "prone" in _conditions(target) or target.current_hp <= 0:
+    if (dc is None and not flat) or "prone" in _conditions(target) or target.current_hp <= 0:
         return
-    if _save_total(str_save, False, dice) >= dc:
+    if not flat and _save_total(str_save, False, dice) >= (dc or 0):
         return
     _add_condition(target, "prone")
     events.append(f"{actor.name} drags {target.name} to the ground.")
@@ -5536,14 +5544,22 @@ def corrode(actor: Combatant, target: Combatant, armor: str, events: list[str]) 
 
 
 def _monster_hit(
-    session: Session, actor: Combatant, target: Combatant, damage: int, events: list[str]
+    session: Session,
+    actor: Combatant,
+    target: Combatant,
+    damage: int,
+    events: list[str],
+    *,
+    sapped: int | None = None,
 ) -> None:
-    """Everything a monster's hit does besides the damage."""
+    """Everything a monster's hit does besides the damage. `sapped`: how much of it was life drunk."""
     from dndllm26.game.armor import worn_armor
 
-    life_drain(session, actor, target, damage, events)
-    if enemy_key(actor) in {"vampire_spawn", "vampire"} and damage > 0:
-        actor.current_hp = min(actor.max_hp, actor.current_hp + damage // 2)
+    carries = rider_of(enemy_key(actor)) or sting_of(enemy_key(actor))
+    lost = damage if carries is None or sapped is None else min(damage, sapped)
+    life_drain(session, actor, target, lost, events)
+    if enemy_key(actor) in {"vampire_spawn", "vampire"} and lost > 0:
+        actor.current_hp = min(actor.max_hp, actor.current_hp + lost)
         events.append(f"{actor.name} feeds on the wound.")
     if target.side != "party" or not target.character_id:
         return
@@ -5557,6 +5573,7 @@ def _monster_hit(
         latch(actor, target, events)
         corrode(actor, target, worn_armor(hit) if hit else "", events)
     poison_bite(actor, target, con, twice, events)
+    sicken(actor, target, events)
     chilling_touch(actor, target, events)
 
 
@@ -5568,13 +5585,13 @@ BREATH_DC = 15
 # looks like, and optionally who it reaches ("front": a line down the front rank) and what lingers.
 BLASTS: dict[str, tuple[str, int, int | None, str, str | None, str | None]] = {
     "young_dragon": ("16d6", 17, 5, "breathes fire over the party", None, None),
-    "adult_dragon": ("18d6", 21, 5, "breathes a roaring torrent of fire", None, None),
-    "young_white_dragon": ("10d8", 15, 5, "breathes a blast of freezing cold", None, None),
+    "adult_dragon": ("17d6", 21, 5, "breathes a roaring torrent of fire", None, None),
+    "young_white_dragon": ("9d8", 15, 5, "breathes a blast of freezing cold", None, None),
     "young_blue_dragon": ("10d10", 16, 5, "breathes a line of lightning", "front", None),
-    "young_green_dragon": ("12d6", 14, 5, "breathes a cloud of poison", None, "poisoned"),
-    "young_black_dragon": ("11d8", 14, 5, "breathes a line of acid", "front", None),
+    "young_green_dragon": ("12d6", 14, 5, "breathes a cloud of poison", None, None),
+    "young_black_dragon": ("14d6", 14, 5, "breathes a line of acid", "front", None),
     "mage": ("8d6", 14, None, "hurls a fireball into the party", None, None),
-    "hell_hound": ("6d6", 12, 5, "breathes a gout of fire", None, None),
+    "hell_hound": ("5d6", 12, 5, "breathes a gout of fire", None, None),
     **{
         key: (dice, dc, recharge, verb, reach, None)
         for key, monster in MONSTERS.items()
@@ -5597,16 +5614,30 @@ BLAST_ELEMENT = {
 }
 
 
+def _bodily_saves(
+    session: Session, actor: Combatant, party: list[Combatant]
+) -> dict[int, tuple[int, bool]] | None:
+    """The party's Constitution saves, for frost and gas: a bonus each, and whether it's rolled
+    twice. None for a blast that is dodged."""
+    key = enemy_key(actor)
+    if key not in BY_CONSTITUTION:
+        return None
+    cause = "poison" if BLAST_ELEMENT.get(key) == "poison" else ""
+    return {item.id or 0: _hero_save(session, item, "constitution", cause) for item in party}
+
+
 def dragon_breath(
     actor: Combatant,
     party: list[Combatant],
     events: list[str],
     *,
+    bodily: dict[int, tuple[int, bool]] | None = None,
     dice: RandomSource | None = None,
 ) -> bool:
     """A dragon's fire breath (recharges on a 5-6) or a mage's fireball (once a fight).
 
-    Everyone standing in the party makes a Dex save; a success halves the damage.
+    Everyone standing in the party makes a Dex save, or the Constitution save in `bodily`; a
+    success halves the damage.
     """
     blast = BLASTS.get(enemy_key(actor))
     if blast is None:
@@ -5626,29 +5657,44 @@ def dragon_breath(
         or {"bonus": item.dexterity_modifier, "evasion": False, "advantage": False}
         for index, item in enumerate(targets)
     }
+    if bodily is not None:  # quick feet are no help against cold and gas
+        profiles = {
+            key: {
+                **profile,
+                "bonus": bodily.get(key, (0, False))[0],
+                "advantage": bodily.get(key, (0, False))[1],
+                "evasion": False,
+                "evade": 0,
+            }
+            for key, profile in profiles.items()
+        }
     saves = {}
     for index, item in enumerate(targets):
         profile = profiles[item.id or index]
         states = _conditions(item)
-        better = bool(profile.get("advantage")) or bool(
-            {"dodging", "hasted", "foresight", "holy_aura", "zealous"} & set(states)
-        )
+        lifts = {"foresight", "holy_aura", "zealous"}
+        if bodily is None:
+            lifts |= {"dodging", "hasted"}
+        better = bool(profile.get("advantage")) or bool(lifts & set(states))
         better = better or (enemy_key(actor) in CASTERS and spell_proof(item))
-        worse = "restrained" in states
+        worse = "restrained" in states and bodily is None
         natural = roll_formula("1d20", random_source=dice).total
         if better != worse:
             second = roll_formula("1d20", random_source=dice).total
             natural = max(natural, second) if better else min(natural, second)
         if "trance" in states:
             natural = max(natural, 10)
-        lift = roll_formula(BLESS_DIE, random_source=dice).total if "blessed" in states else 0
+        lift = 0  # a Constitution save has its blessing in it already
+        if "blessed" in states and bodily is None:
+            lift = roll_formula(BLESS_DIE, random_source=dice).total
         short = dc - natural - int(profile.get("bonus", 0)) - lift
         if short > 0 and (luck := lucky_save(item, short, dice=dice)):
             short -= luck
             events.append(
                 f"{item.name}'s patron lends a hand: +{luck} on the save (Dark One's Own Luck)."
             )
-        made = short <= 0 and "paralyzed" not in states
+        frozen = "paralyzed" in states and bodily is None
+        made = short <= 0 and not frozen
         held = _resources_of(item)
         if not made and profile.get("reroll") and not held.get("indomitable_used"):
             held["indomitable_used"] = True
@@ -5660,7 +5706,7 @@ def dragon_breath(
                 f"{item.name} refuses to fall and tries again (Fanatical Focus): "
                 + ("it works." if made else "no luck.")
             )
-        if not made and "paralyzed" not in states:
+        if not made and not frozen:
             made = second_try(item, int(profile.get("bonus", 0)), dc, events, dice=dice)
         spare = int(profile.get("evade") or 0)
         if not made and spare:
@@ -5678,13 +5724,15 @@ def dragon_breath(
     parts = []
     for index, item in enumerate(targets):
         saved = saves[item.id or index]
-        evasion = bool(profiles[item.id or index].get("evasion")) or evades(item, party)
+        evasion = bodily is None and (
+            bool(profiles[item.id or index].get("evasion")) or evades(item, party)
+        )
         if evasion:
             taken = 0 if saved else damage // 2
             note = " (dodged it all, Evasion)" if saved else " (half, Evasion)"
         else:
             taken = damage // 2 if saved else damage
-            note = " (dodged half)" if saved else ""
+            note = "" if not saved else " (half)" if bodily is not None else " (dodged half)"
         element = BLAST_ELEMENT.get(enemy_key(actor))
         tough = element in (profiles[item.id or index].get("resist") or []) or (
             element is not None and shrugs(item, element)
@@ -5830,7 +5878,7 @@ def companion_heals(
     return True
 
 
-DRAINERS = keys_where("drains") | {"wight", "specter"}
+DRAINERS = keys_where("drains") | {"wight", "specter", "vampire_spawn"}
 
 
 def life_drain(
@@ -5884,12 +5932,27 @@ def _typed(
     )
     if types == ("bludgeoning",) and "attuned" in _conditions(actor):
         types = best_element(target, ELEMENTS)  # fists of fire, frost and stone
+    elif len(types) == 1 and character is not None and not form_of(actor):
+        types = _finest_edge(character, action_id, types, target)
     through, verdict = temper(enemy_key(target), damage, types)
     if verdict == "resists" and ignores_resistance(actor, action_id, types):
         return damage
     if verdict:
         events.append(temper_line(target.name, types, verdict))
     return through
+
+
+def _finest_edge(
+    character: Character, action_id: str, types: tuple[str, ...], target: Combatant
+) -> tuple[str, ...]:
+    """The blows whose kind of harm the fighter picks: a monk's fists from level 6 (Empowered
+    Strikes) and a warlock's pact blade. They take whatever bites deepest."""
+    bare = action_id == "flurry_of_blows" or not weapon_of(character)[0]
+    if bare and character.character_class == "Monk" and character.level >= EMPOWERED_STRIKES_LEVEL:
+        return best_element(target, (*types, "force"))
+    if action_id in WEAPON_BLOWS - {"flurry_of_blows", "offhand_attack"} and pact_blade(character):
+        return best_element(target, (*types, "necrotic", "psychic", "radiant"))
+    return types
 
 
 def ignores_resistance(actor: Combatant, action_id: str, types: tuple[str, ...]) -> bool:
@@ -5922,11 +5985,14 @@ def _effective_defense(combatant: Combatant) -> int:
 def _clear_encounter_conditions(session: Session, encounter: Encounter) -> None:
     keep_beasts(session, _combatants(session, encounter.id))
     for combatant in _combatants(session, encounter.id):
+        held = _resources_of(combatant)
+        passing = {"poisoned"} if held.get("sick_of") else set()
         remaining = [
-            value for value in _conditions(combatant) if value not in _ENCOUNTER_CONDITIONS
+            value
+            for value in _conditions(combatant)
+            if value not in _ENCOUNTER_CONDITIONS and value not in passing
         ]
         combatant.conditions_json = json.dumps(remaining)
-        held = _resources_of(combatant)
         if any(
             [spend_fight_elixirs(held), *(held.pop(flag, None) is not None for flag in FIGHT_FLAGS)]
         ):

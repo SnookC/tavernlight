@@ -501,3 +501,13 @@ def test_what_is_bought_can_be_named_before_it_is_said(engine) -> None:
         _say(session, cid, f'I go to {one["who"]}. "I\'ll buy it for {one["price"]} gold, today!"')
         assert [each["key"] for each in holdings_view(session, cid)["owned"]] == [one["key"]]
         assert _pack(session, hero) == [f"{1000 - one['price']} gp"]
+
+
+def test_showing_a_visitor_around_takes_no_dice() -> None:
+    from dndllm26.game.rules import _only_asks
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    check = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion", dc=15)
+    assert _only_asks(check, "I say hello, tell her who I am, and ask her to show me around.")
+    assert not _only_asks(check, "I ask her to show me around, and pretend to be the new owner.")
+    assert not _only_asks(check, "I ask the guard to let me in.")

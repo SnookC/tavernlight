@@ -23,7 +23,7 @@ def test_the_ability_matters() -> None:
     assert foe_save_bonus(_foe("zombie"), "constitution") == 3
     assert foe_save_bonus(_foe("zombie"), "dexterity") == -2
     assert foe_save_bonus(_foe("mage"), "intelligence") == 6
-    assert foe_save_bonus(_foe("adult_dragon"), "constitution") == 13
+    assert foe_save_bonus(_foe("adult_dragon"), "strength") == 8
 
 
 def test_spells_name_the_save_they_call_for() -> None:

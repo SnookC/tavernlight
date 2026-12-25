@@ -16,6 +16,7 @@ from dndllm26.game.paying import (
     settled_line,
     short_of_money,
 )
+from dndllm26.game.bargaining import bargain_line
 from dndllm26.game.holdings import after_a_business
 from dndllm26.game.darkness import DARKVISION
 from dndllm26.game.text import MAX_DM_CHARS, MAX_DM_WORDS, trim_dm_text, waits_and_sees
@@ -1665,7 +1666,7 @@ the stored outcome in story terms and never state dice numbers, totals, modifier
 first sentence is something new: how it turns out, not the attempt told back. {HERO_IS_THEIRS} Say exact
 amounts whenever coins change hands. Whatever is written, sung or overheard is given in its own words,
 in quotation marks, a line or two that say something definite; never call it cryptic.
-{pronoun_line(context.world.who_is_who, pending.action_text, _just_told(context))} {_asks_line(pending.action_text) if won else ""} {"" if fight else wait_line(pending.action_text, won=won)} {"" if fight else truth_line(pending.action_text, context.world.jobs, won=won)} {"" if fight else work_line(pending.action_text, context.world.work_on_offer)} {"" if fight else short_of_money(pending.action_text, context) or offers_too_much(pending.action_text, context) or price_to_name(pending.action_text, context)} {"" if fight else fair_offers(pending.action_text, context)} {about_the_rich(pending.action_text)} Write {word_range} words and
+{pronoun_line(context.world.who_is_who, pending.action_text, _just_told(context))} {_asks_line(pending.action_text) if won else ""} {"" if fight else wait_line(pending.action_text, won=won)} {"" if fight else truth_line(pending.action_text, context.world.jobs, won=won)} {"" if fight else work_line(pending.action_text, context.world.work_on_offer)} {"" if fight else short_of_money(pending.action_text, context) or offers_too_much(pending.action_text, context) or price_to_name(pending.action_text, context)} {"" if fight else fair_offers(pending.action_text, context)} {"" if fight else bargain_line(pending.action_text, context, won=won)} {about_the_rich(pending.action_text)} Write {word_range} words and
 stay under {MAX_DM_CHARS} characters. Never invent mechanical effects beyond the authoritative
 events. Address the player-controlled protagonist only as you/your, never as a separate named
 person. When authoritative events are present, the game shows those event lines to the player

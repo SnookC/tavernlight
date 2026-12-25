@@ -843,3 +843,19 @@ def test_freeing_the_clerk_is_a_step_of_the_job() -> None:
     about = "A man with a ledger says there are nine years of dues to pay. The real clerk is locked in his office."
     assert _a_step_of(job, "Rescue the clerk of dues", "Free him.", job=True, about=about)
     assert not _a_step_of(job, "Rescue Sildar", "Free him.", job=True, about=about)
+
+
+def test_an_open_chest_ends_a_treasure_hunt_and_nothing_else() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _chore_done
+
+    hunt = "Investigate the wreck: Find the buried treasure near the wrecked ship."
+    ghost = "Investigate the ghost: Find out who haunts the wrecked ship."
+    world = WorldSnapshot(
+        current_location="wrecked ship", active_objective="", scene_summary="", choices=(), facts=(),
+        npcs=(), quest_aims=(hunt, ghost),
+    )  # fmt: skip
+    move = "I disarm the trap, then open the rusted chest."
+    told = "The trap clicks. The chest opens, revealing a gleaming pile of gold coins."
+    assert _chore_done(world, move, told) == hunt
+    assert _chore_done(world, move, "The chest is empty but for a dead crab.") == ""

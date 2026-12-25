@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.29.0",
+    title: "The 2024 monsters",
+    items: [
+      "The 2024 monsters. All the monsters that are in the 2024 rules now fight with their 2024 numbers: hit points, armor, blows, saving throws and breath. A lich has 315 hit points, a troll knits 15 a turn, a mage throws three bursts of magic after the fireball.",
+      "Some hits now carry something more, and there is no saving throw against it: a spider's venom, a fire giant's flames, a wight's grave cold. Resistance halves just that part, and a critical hit doubles it.",
+      "Wolves, bears and hill giants knock you down when they hit. A wyvern or an assassin leaves you poisoned until its next turn.",
+      "Frost, poison gas and a cone of cold are held off with Constitution, not with quick feet.",
+      "As in the 2024 book, a magic or silver sword gets no further than a plain one against a ghost or a specter, but gargoyles, golems and werewolves no longer halve your blows. A monk from level 6 can strike with force, and a warlock's pact blade picks the harm that bites deepest.",
+      "Haggle in your own words. \"Make it eighteen thousand and we shake hands\" is now a Persuasion roll, and the more you ask, the harder it is. The same when you offer less than a seller wants.",
+      "Finding the treasure finishes the treasure hunt. Quests that nobody has spoken of in a long while are no longer pushed at you as suggestions.",
+      "No more Persuasion rolls for asking somebody to show you around."
+    ]
+  },
+  {
     version: "1.28.0",
     title: "Spells for coin",
     items: [

@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 import json
+import re
 from typing import Any, Sequence
 
 from sqlalchemy import and_, or_
@@ -339,6 +340,14 @@ def build_campaign_context(
                     .order_by(Quest.id)
                 ).all()
             ),
+            quest_aims=tuple(
+                f"{title}: {aim}"
+                for title, aim in session.exec(
+                    select(Quest.title, Quest.objective)
+                    .where(Quest.campaign_id == campaign_id, Quest.status == "active")
+                    .order_by(Quest.id)
+                ).all()
+            ),
             over_now=_over_now(session, campaign_id),
             npc_feelings=plain(npc_feelings(session, campaign_id)),
             who_is_who=_who_is_who(session, campaign_id, json.loads(state.npcs_json)),
@@ -369,6 +378,8 @@ def build_campaign_context(
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
+            on_the_table=_on_the_table(session, campaign_id),
+            quiet_quests=_quiet_quests(session, campaign_id),
             claimed_done=_claimed_done(session, campaign_id),
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
@@ -952,6 +963,8 @@ def on_the_way_to(
             world,
             for_sale=_for_sale(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
+            on_the_table=_on_the_table(session, campaign_id),
+            quiet_quests=_quiet_quests(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
         )
 
@@ -1047,6 +1060,39 @@ def _jobs_for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
     from dndllm26.game.jobs import for_the_gm
 
     return for_the_gm(session, campaign_id)
+
+
+def _on_the_table(session: Session, campaign_id: int) -> tuple[tuple[str, str, int], ...]:
+    from dndllm26.game.offers import open_offers
+
+    return tuple(
+        (one["who"], one["item"], int(one["price"])) for one in open_offers(session, campaign_id)
+    )
+
+
+QUIET_AFTER = 40  # turns: the player's moves and the GM's scenes together
+
+
+def _quiet_quests(session: Session, campaign_id: int) -> tuple[str, ...]:
+    """Quests that nobody has said a word about in the last forty turns."""
+    lately = session.exec(
+        select(Turn.content, Turn.created_at)
+        .where(Turn.campaign_id == campaign_id, col(Turn.speaker).in_(["Player", "DM"]))
+        .order_by(col(Turn.id).desc())
+        .limit(QUIET_AFTER)
+    ).all()
+    if len(lately) < QUIET_AFTER:
+        return ()
+    since, told = lately[-1][1], " ".join(content for content, _when in lately).casefold()
+    quiet = []
+    for quest in session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all():
+        words = [word for word in re.findall(r"[a-z]{5,}", quest.title.casefold())
+                 if word not in {"investigate", "trouble", "about"}]  # fmt: skip
+        if quest.created_at < since and words and not any(word in told for word in words):
+            quiet.append(quest.title)
+    return tuple(quiet)
 
 
 def _work_on_offer(session: Session, campaign_id: int) -> tuple[tuple[str, str, str], ...]:
