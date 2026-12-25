@@ -22,7 +22,7 @@ _TIERS: tuple[tuple[int, tuple[str, int], tuple[str, int], int], ...] = (
     (1, ("3d6", 1), ("2d4", 20), 800),
 )
 _CHEST = re.compile(
-    r"\b(?:chests?|hoards?|strongbox(?:es)?|coffers?|vaults?|treasures?|trunks?|casks?|"
+    r"\b(?:chests?|(?:wooden|iron|locked|buried|metal|old) box(?:es)?|hoards?|strongbox(?:es)?|coffers?|vaults?|treasures?|trunks?|casks?|"
     r"(?:sacks?|piles?|heaps?|bags) of (?:gold|silver|coins?))\b", re.I,
 )  # fmt: skip
 _ONES = {
@@ -48,7 +48,8 @@ _UNCOUNTED = re.compile(
 
 
 _BARE = re.compile(
-    r"^(?:(?:a|an|the|some|few|several|handful|couple|bag|pouch|purse|of|small|little|more|heavy|loose) )*"
+    r"^(?:(?:a|an|the|some|few|several|handful|couple|bag|pouch|purse|of|small|little|more|heavy|loose|"
+    r"collection|pile|ancient|old|antique|strange|foreign|tarnished|glittering|shiny|dwarven|elven) )*"
     r"(?:coins?|money)$", re.I,
 )  # fmt: skip
 _FEW = re.compile(
@@ -95,6 +96,25 @@ def _coin(item: str) -> tuple[str, int | None] | None:
     return ("gp", None) if _UNCOUNTED.search(item.strip()) else None
 
 
+_SHARES = (
+    (re.compile(r"\b(?:a|one) third\b|\b(?:three|3) ways\b|\bthirds\b", re.I), 3),
+    (
+        re.compile(
+            r"\bhalf (?:for|to|each|of it|is)\b|\bhalves\b|\b(?:two|2) ways\b|\bfifty[- ]fifty\b",
+            re.I,
+        ),
+        2,
+    ),
+    (re.compile(r"\b(?:a|one) quarter\b|\b(?:four|4) ways\b", re.I), 4),
+    (re.compile(r"\b(?:a|one) fifth\b|\b(?:five|5) ways\b", re.I), 5),
+)
+
+
+def _shares(said: str) -> int:
+    """Among how many the hero shares a find: "a third each"."""
+    return next((count for words, count in _SHARES if words.search(said)), 1)
+
+
 def count_coins(
     gained: Sequence[str],
     text: str,
@@ -132,7 +152,14 @@ def count_coins(
                 )
             else:
                 counted = f"{purse_for(level, dice, chest=chest)} gp"
-            kept.append(counted)
+            shares = _shares(said)
+            total = int(counted.split()[0])
+            if shares > 1 and total >= shares:
+                mine = f"{total // shares} {counted.split()[1]}"
+                kept.append(mine)
+                counted = f"{counted}, and {mine} of it is yours"
+            else:
+                kept.append(counted)
     return kept, counted
 
 
@@ -181,13 +208,17 @@ _SMALL_THING = (
     r"hat|boots|gloves?|badge|seal|dice|cards?|flute|medallion|locket|brooch|bracelet|crown|idol|figurine|"
     r"statuette|tablet|page|paper|parchment|ledger|feather|skull|tooth|claw|shard|crystal|stone|orb|herbs?|"
     r"mushrooms?|flowers?|scarf|handkerchief|bell|whistle|compass|spyglass|hammer|chain|button|doll|mirror|"
-    r"comb|pipe|quill|painting|music box|horn|wand|staff|shield|helmet"
+    r"comb|pipe|quill|painting|music box|horn|wand|staff|shield|helmet|coins"
 )
 _TAKES = re.compile(
     rf"\bi (?:\w+ly |then |also )?(?:take|pocket|pick up|pack|grab|put|keep|slip|stow|tuck|gather up) "
     rf"(?:up )?(?:the|that|this|his|her|their) (?P<what>(?:[a-z-]+ ){{0,2}}(?:{_SMALL_THING}))\b"
-    r"(?! (?:to|back|on|down|off|away|from|out)\b)", re.I,
+    rf"(?P<more>(?:,? and |, )(?:the|that|this|his|her|their) (?:[a-z-]+ ){{0,2}}(?:{_SMALL_THING})\b)*"
+    r"(?! (?:to|back|on|down|off|away|from|out(?! of (?:the|its|his|her|their|it)))\b)", re.I,
 )  # fmt: skip
+_AND_THE = re.compile(
+    rf"(?:the|that|this|his|her|their) (?:[a-z-]+ ){{0,2}}(?P<thing>{_SMALL_THING})\b", re.I
+)
 
 
 def took_in_words(
@@ -198,8 +229,11 @@ def took_in_words(
     aside = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
     have = " ".join([*pack, *gained]).casefold()
     out: list[str] = []
-    for found in _TAKES.finditer(aside):
-        thing = found["what"].casefold().split()[-1]
+    things = [
+        one["thing"].casefold()
+        for found in _TAKES.finditer(aside) for one in _AND_THE.finditer(found.group(0))
+    ]  # fmt: skip
+    for thing in dict.fromkeys(things):
         if re.search(rf"\b{thing}\b", have) or not re.search(rf"\b{thing}\b", before, re.I):
             continue
         # The story knows which map: "a tattered, ancient map".

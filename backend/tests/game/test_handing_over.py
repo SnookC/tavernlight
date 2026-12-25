@@ -72,3 +72,29 @@ def test_what_is_taken_in_words_is_taken(move: str, got: list[str]) -> None:
 ])  # fmt: skip
 def test_money_only_goes_when_somebody_says_so(said: str, told: str, goes: bool) -> None:
     assert money_left(said, told) is goes
+
+
+BOX = (
+    "The farmers uncover a wooden box partially buried beneath the soil. Inside the box lies a collection of "
+    "ancient coins and a small, ornate key."
+)
+
+
+def test_what_is_in_the_box_is_taken_out_of_it() -> None:
+    move = "When the smoke is gone I take the ancient coins and the ornate key out of the box. A third each!"
+    assert took_in_words(move, BOX, ["290 gp"], []) == ["ancient coins", "ornate key"]
+    assert took_in_words("I take the coins and the key.", BOX, [], []) == [
+        "ancient coins",
+        "ornate key",
+    ]
+    assert took_in_words("I take the key out to show him.", BOX, [], []) == []
+    assert took_in_words("I take the key and the farmer home.", BOX, [], []) == ["ornate key"]
+
+
+def test_a_share_is_a_share() -> None:
+    told = "You share out the coins from the chest."
+    for said, share in (("A third each, as promised.", 20), ("Half for you, half for me.", 30),
+                        ("We split it four ways.", 15), ("I put them in my purse.", 60)):  # fmt: skip
+        kept, counted = count_coins(["ancient coins"], told, 1, Dice(1, 2), said=said)
+        assert kept == [f"{share} gp"], said
+        assert ("60 gp" in counted) and (f"{share} gp" in counted)

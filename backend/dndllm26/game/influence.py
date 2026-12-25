@@ -31,11 +31,38 @@ def _named(name: str, text: str) -> bool:
     """Their name, or a part of it nobody would mistake: "Harrow" for Old Man Harrow."""
     parts = [name, *(part for part in name.split() if len(part) > 3 and part[0].isupper())]
     plain = {"old", "young", "lady", "lord", "captain", "sister", "brother", "father", "mother"}
+    own = {one.casefold() for one in name.split()} | plain | _BEFORE_A_NAME
+
+    def theirs(found: re.Match[str]) -> bool:
+        """ "Pell Harrow" is somebody else than Old Man Harrow."""
+        word = found.group(0)
+        if word.islower() and word in _WORDS_TOO and " " in name:
+            return False  # "that stone lid" isn't Garrick Stone
+        first = re.search(r"([A-Z][\w'’-]*) $", text[: found.start()])
+        return first is None or first[1].casefold() in own
+
     return any(
-        re.search(rf"\b{re.escape(part)}\b", text, re.I)
+        theirs(found)
         for part in parts
         if part.casefold() not in plain
+        for found in re.finditer(rf"\b{re.escape(part)}\b", text, re.I)
     )
+
+
+# Surnames that are also things: only with a capital letter are they people.
+_WORDS_TOO = frozenset(
+    "stone grey gray slate moss dove crane finch bright brand keel coil rook hale dell voss frost winter snow "
+    "wood woods hill hills river rivers field fields brook marsh reed thorn thorne rose lily ivy hazel ash "
+    "oak birch elm fox wolf hawk raven swan drake bell cook baker smith miller fisher hunter mason carter "
+    "cooper potter tanner weaver shepherd farmer debtor guard stout pickle spoon comb crumb penny silver "
+    "gold iron steel flint amber pearl ruby storm rain wind sky star moon day dawn hope faith grace joy may "
+    "june august king knight page price small little long short strong young old white black brown green".split()
+)
+_BEFORE_A_NAME = frozenset(
+    "the a an this that his her my your our their both each as when then and but now so if while yet after before with for to from at by mister mr mrs miss ms "
+    "master mistress dame sir uncle aunt granny tell ask thank meet find see hey hello dear poor good "
+    "professor doctor constable sergeant reeve elder please yes no well oh only even perhaps today".split()
+)
 
 
 _A_CROWD = re.compile(

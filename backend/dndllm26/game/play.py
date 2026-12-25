@@ -998,7 +998,9 @@ def _is_about(quest: Quest, told: str) -> bool:
 
 
 _MEET = re.compile(
-    r"^(?:find|locate|meet|see|visit|speak (?:with|to)|talk (?:with|to))\s+(?P<who>.+)$", re.I
+    r"^(?:find|locate|meet|see|visit|speak (?:with|to)|talk (?:with|to)|confront|question|interrogate|warn|"
+    r"thank|apologi[sz]e to|ask)\s+(?P<who>.+)$",
+    re.I,
 )
 
 

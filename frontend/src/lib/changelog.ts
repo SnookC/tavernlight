@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.5",
+    title: "A third each",
+    items: [
+      "\"I take the ancient coins and the ornate key out of the box\" puts both in your pack, and old, strange or tarnished coins are counted like any others.",
+      "Promise your companions a share, \"a third each\" or \"half for you\", and the game counts it out: what was in the chest, and how much of it is yours.",
+      "People with the same surname are two people, and a stone lid is no longer mistaken for your friend Garrick Stone.",
+      "\"Confront Ral\" is done once you've had it out with him."
+    ]
+  },
+  {
     version: "1.26.4",
     title: "Quick again",
     items: [

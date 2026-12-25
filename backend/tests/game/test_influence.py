@@ -119,6 +119,7 @@ def test_finding_somebody_is_done_when_they_talk_to_you() -> None:
     told = 'An old man opens the door. "I\'m Old Man Harrow," he says.'
     assert _met("Find Old Man Harrow", told)
     assert _met("Speak with Old Man Harrow.", told)
+    assert _met("Confront Old Man Harrow", told) and _met("Warn Old Man Harrow", told)
     assert not _met("Find Old Man Harrow", "People here speak of Old Man Harrow in whispers.")
     assert not _met("Find a way into the vault", told)
     assert not _met("Rescue Old Man Harrow", told)
@@ -178,3 +179,17 @@ def test_the_one_who_is_named_is_the_one_who_is_swayed(engine) -> None:
         assert edge_from_feelings(session, cid, "Persuasion", ask) == ("", "")
         assert edge_from_feelings(session, cid, "Persuasion", "I tell the debtor to cheer up.")[0]
         assert edge_from_feelings(session, cid, "Persuasion", "Please trust me on this.")[0]
+
+
+def test_two_people_can_have_one_surname(engine) -> None:
+    from dndllm26.game.influence import _named
+
+    assert _named("Old Man Harrow", "Mister Harrow leans on his cane.")
+    assert _named("Old Man Harrow", "I ask Harrow about Kael")
+    assert not _named("Old Man Harrow", "Pell Harrow eagerly greets you.")
+    assert _named("Pell Harrow", "Pell Harrow eagerly greets you.")
+    assert _named("Pell Harrow", "Pell nods.")
+    assert not _named("Garrick Stone", "What is under that stone lid in the ditch?")
+    assert _named("Garrick Stone", "I ask Stone about it.") and _named(
+        "Garrick Stone", "hey garrick!"
+    )
