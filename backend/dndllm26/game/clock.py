@@ -85,6 +85,11 @@ _WHEN = tuple(
         ("morning", "morning"), ("noon|midday|afternoon", "afternoon"),
         ("dusk|sunset|sundown|evening", "evening"),
     )
+) + (
+    (re.compile(r"\btonight\b", re.I), "evening"),
+    (re.compile(
+        r"\b(?:after (?:hours|closing(?: time)?|lights[- ]out)|under (?:the )?cover of (?:night|dark(?:ness)?)|"
+        r"in the (?:dead|middle) of the night)\b", re.I), "night"),
 )  # fmt: skip
 _ONLY_TALK = re.compile(
     r"\?|\b(?:ask\w*|tell|promise\w*|plan\w*|will|should|if|when|usually|every|last|yesterday|happened|"

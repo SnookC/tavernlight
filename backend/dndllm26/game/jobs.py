@@ -435,7 +435,7 @@ def pay_for(session: Session, campaign_id: int, title: str, told: str = "") -> s
         return ""
     if job.get("gives"):  # delivered, whether or not the story took it out of the pack
         _carry(session, campaign_id, [], [job["gives"]])
-    if told and not _here(job["who"], told):
+    if told and not _here(job["who"], told) and not _just_got(session, campaign_id, job["pay"]):
         add_event(session, campaign_id, DONE, {"title": title})
         return f"{job['who']} owes you {job['pay']:,} gp: go and tell them it's done."
     return _pay(session, campaign_id, job)
@@ -495,10 +495,27 @@ def _paid_lately(session: Session, campaign_id: int, moves: int = 8) -> set[str]
     return {str(json.loads(row)["title"]) for row in rows} - open_now
 
 
+def _just_got(session: Session, campaign_id: int, pay: int) -> bool:
+    """The story may just have counted the same money into the hero's hand."""
+    from dndllm26.game.coins import _coin
+    from dndllm26.game.inventory import COIN_VALUES
+
+    last = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id,
+               col(GameEvent.event_type).in_(["inventory_changed", "dm_response"]))
+        .order_by(col(GameEvent.id).desc())
+    ).first()  # fmt: skip
+    if last is None or last.event_type != "inventory_changed":
+        return False
+    coins = [_coin(item) for item in json.loads(last.payload_json).get("gained", [])]
+    got = sum((amount or 0) * COIN_VALUES[name] for name, amount in filter(None, coins))
+    return got >= pay * COIN_VALUES["gp"] // 2
+
+
 def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     from dndllm26.game.campaigns import add_event
-    from dndllm26.game.coins import _coin
-    from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes
+    from dndllm26.game.inventory import apply_inventory_changes
     from dndllm26.game.loot import LOOT_EVENT
 
     hero = _hero(_party(session, campaign_id))
@@ -509,18 +526,8 @@ def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
         from dndllm26.game.influence import grateful
 
         grateful(session, campaign_id, job["who"], "you did a good job for them")
-    # The story may just have counted the same money into the hero's hand.
-    last = session.exec(
-        select(GameEvent)
-        .where(GameEvent.campaign_id == campaign_id,
-               col(GameEvent.event_type).in_(["inventory_changed", "dm_response"]))
-        .order_by(col(GameEvent.id).desc())
-    ).first()  # fmt: skip
-    if last is not None and last.event_type == "inventory_changed":
-        coins = [_coin(item) for item in json.loads(last.payload_json).get("gained", [])]
-        got = sum((amount or 0) * COIN_VALUES[name] for name, amount in filter(None, coins))
-        if got >= job["pay"] * COIN_VALUES["gp"] // 2:
-            return f"{job['who']} has paid you for the job."
+    if _just_got(session, campaign_id, job["pay"]):
+        return f"{job['who']} has paid you for the job."
     hero.inventory_json = json.dumps(
         apply_inventory_changes(json.loads(hero.inventory_json), [f"{job['pay']} gp"], []),
         ensure_ascii=False,

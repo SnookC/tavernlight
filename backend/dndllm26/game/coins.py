@@ -86,10 +86,19 @@ def purse_for(level: int, dice: RandomSource | None = None, *, chest: bool) -> i
     return roll_formula(formula, random_source=dice).total * worth
 
 
+_POUCH_OF = re.compile(
+    r"(?:an? |the |one )?(?:\w+ )?(?:pouch|purse|bag|sack|chest|box|stack|pile|heap|handful|payment|reward|sum|total) "
+    r"(?:of|with|containing|holding) (?P<sum>\d[\d,]* (?:gold|silver|copper|platinum|electrum|gp|sp|cp|pp|ep)\b"
+    r"(?: (?:pieces?|coins?))?)$", re.I,
+)  # fmt: skip
+
+
 def _coin(item: str) -> tuple[str, int | None] | None:
     """The coin and how many of it, None for how many when nobody said; None if it isn't money."""
     if _BARE.match(item.strip()):
         return ("gp", None)
+    if holds := _POUCH_OF.match(item.strip()):  # "pouch of 500 gold pieces" says how many
+        item = holds["sum"]
     parsed = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
     if parsed is not None:
         if parsed[0] in COIN_VALUES:
@@ -393,6 +402,44 @@ def right_way_round(
         elif not any(_coin(one) == coin for one in gained):
             gained.append(item)
     return gained, kept
+
+
+_HANDS_YOU = re.compile(
+    r"\b(?:hands|gives|pays|counts|presses|tosses|slides|passes|pushes|drops|handing|giving|paying|counting|pressing|"
+    r"tossing|sliding|passing|pushing|dropping)\b(?P<rest>[^.!?;]*)", re.I,
+)  # fmt: skip
+_A_SUM = re.compile(
+    r"\b(?P<sum>\d[\d,]*) (?:\w+ )?(?P<coin>gold|silver|copper|platinum|gp|sp|cp|pp)\b", re.I
+)
+_TO_YOU = re.compile(
+    r"^(?: \w+)?(?: over)? (?:to |out to )?you\b|\b(?:to you|for you|in(?:to)? your (?:\w+ )?(?:hands?|palms?|purse))\b",
+    re.I,
+)
+_ONLY_IF = re.compile(
+    r"\b(?:if|when|once|would|will|could|until|unless|offers?|promis\w*|back|change|bill|invoice|debt|note for|"
+    r"worth|as though|as if|imagine|instead|nothing|never|not|no|isn't|doesn't)\b", re.I,
+)  # fmt: skip
+
+
+def paid_in_words(gained: Sequence[str], text: str) -> list[str]:
+    """ "She hands you a pouch of 500 gold pieces as a reward", and nobody wrote it down. Nothing, when
+    the finds have coins on them already."""
+    if any(_coin(item) for item in gained):
+        return []
+    for sentence in re.split(r"(?<=[.!?])\s+", _quiet(text)):
+        if _BY_THE_HERO.search(sentence) or _ONLY_IF.search(sentence):
+            continue
+        for handed in _HANDS_YOU.finditer(sentence):
+            sum_ = _A_SUM.search(handed["rest"])
+            if sum_ and _TO_YOU.search(handed["rest"]):
+                coin = sum_["coin"].casefold()
+                coin = (
+                    coin
+                    if coin in COIN_VALUES
+                    else {"g": "gp", "s": "sp", "c": "cp", "p": "pp"}[coin[0]]
+                )
+                return [f"{int(sum_['sum'].replace(',', ''))} {coin}"]
+    return []
 
 
 _HIRES = re.compile(

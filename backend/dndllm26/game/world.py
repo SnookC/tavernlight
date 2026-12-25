@@ -449,6 +449,8 @@ async def _really_done(
     )
     if job is not None:
         name, condition = job["title"], job["done"]
+        if name.startswith("Trouble at "):
+            condition = f"the {name[0].lower()}{name[1:]} is over, or {job['who']} says that it is"
     else:
         riddle = next(
             (one for one in current.mysteries

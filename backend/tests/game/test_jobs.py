@@ -770,3 +770,49 @@ def test_the_next_step_of_a_quest() -> None:
     assert _next_step("Investigate the boulder") == "Investigate the boulder."
     assert _next_step("Meeting the Magistrate") == "Go and see the Magistrate."
     assert _next_step("The Red Salt") == "Ask who can help with “The Red Salt”."
+
+
+def test_nobody_owes_what_the_story_has_paid(engine) -> None:
+    """ "...earning the 10,000 gold pieces from Orsolya", who wasn't there: 10,000 in the purse, and as
+    much owed on top of it."""
+    with Session(engine) as session:
+        cid = _town(session)
+        offer = jobs_view(session, cid)["offers"][0]
+        take_job(session, cid, offer["key"])
+        add_event(session, cid, "inventory_changed", {"gained": [f"{offer['pay']} gp"], "lost": []})
+        quest = session.exec(select(Quest).where(Quest.title == offer["title"])).one()
+        finish_quest(
+            session, session.get(Campaign, cid), quest, "You have done it, and earned your pay."
+        )
+        session.commit()
+        assert jobs_view(session, cid)["owed"] == []
+
+
+def test_the_right_door_has_the_secret_behind_it(engine) -> None:
+    """The real clerk was locked in his own office, and the hero, who picked that lock, found it empty."""
+    from dndllm26.game.holdings import TROUBLE, mend, owned
+    from dndllm26.game.jobs import for_the_gm
+    from dndllm26.game.prompts import truth_line
+
+    with Session(engine) as session:
+        cid = _town(session)
+        for title in ("Dorn's Mine", "Dorn's Old Mine", "Dorn's Gold Mine", "Dorn's Copper Mine"):
+            bought = {"key": f"own:{title}", "title": title, "price": 900, "who": "Emeric Voss"}
+            add_event(session, cid, "holding_bought", bought)
+            place = next(each for each, _bad in owned(session, cid) if each.title == title)
+            if "ledger" in place.trouble:
+                break
+        add_event(session, cid, TROUBLE, {"key": place.key})
+        session.flush()
+        mend(session, cid, place.key, in_person=True, in_a_move=True)
+        jobs = for_the_gm(session, cid)
+        door = "I go to City Hall, and pick the lock of the office of dues to see who is inside."
+        assert "the real one is locked in his own office" in truth_line(door, jobs)
+        assert truth_line(door, jobs, won=True) and not truth_line(door, jobs, won=False)
+        assert (
+            truth_line("I buy a pie.", jobs)
+            == ""
+            == truth_line("I climb the wall.", jobs, won=True)
+        )
+        assert truth_line("I watch the man with the ledger.", jobs, won=True)
+        assert truth_line("I greet the man with the ledger.", jobs) == ""

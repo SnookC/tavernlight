@@ -327,3 +327,15 @@ def test_a_treasure_hunt_ends_with_the_treasure(engine) -> None:
         _turn(session, cid, "dig", told, items_gained=("gold coins",))
         over = [title for title, status in _quests(session, cid) if status == "complete"]
         assert over == ["Treasure Hunt"] or over == ["Find the Buried Gold"]
+
+
+def test_a_hunt_that_began_a_move_ago_ends_with_the_chest(engine) -> None:
+    """The chest was open and 58,000 gp were counted, and "Find the buried treasure" stayed open."""
+    with Session(engine) as session:
+        cid = _ready(session)
+        _turn(session, cid, "map", "The map shows a chest under the sand near the wreck.",
+              quest_started="Find the buried treasure", quest_objective="Dig it up.")  # fmt: skip
+        assert ("Find the buried treasure", "active") in _quests(session, cid)
+        _turn(session, cid, "dig", "You lift the lid. The chest is filled with gold coins and jewels.",
+              items_gained=("gold coins", "jewels"))  # fmt: skip
+        assert ("Find the buried treasure", "complete") in _quests(session, cid)

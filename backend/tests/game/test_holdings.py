@@ -577,3 +577,39 @@ def test_dues_paid_in_the_story_are_paid(engine, told, over) -> None:
         line = settled_in_story(session, cid, f"I pay the man with the ledger at {title}.", told)
         assert bool(line) is over
         assert next(bad for each, bad in owned(session, cid) if each.title == title) is not over
+
+
+def test_the_lease_of_the_mint_is_a_business(engine) -> None:
+    pay = "I count out 75,000 gold for the lease of the Mint, and not a coin for a partnership."
+    told = "Orsolya Quill looks at the gold for a long time. Then she signs. “The lease is yours,” she says."
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "118652 gp")
+        line = bought_in_story(session, cid, pay, told, ["75,000 gold"])
+        assert "The Mint is yours" in line and "3,750 gp a week" in line
+        assert owned(session, cid)[0][0].price == 75000
+
+
+def test_mint_in_the_tea_is_no_business(engine) -> None:
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "400 gp")
+        for move in ("I pay 30 gold for a sprig of mint.", "I buy tea with mint for 25 gold."):
+            assert bought_in_story(session, cid, move, "“It's yours,” she says.", ["30 gp"]) == ""
+
+
+def test_an_owner_is_at_home_in_their_own_exchange(engine) -> None:
+    """The Journal had nothing for sale any more, because the hero stood in The Spice Exchange."""
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.holdings import take_over
+    from dndllm26.game.progression import settled
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "36652 gp")
+        world = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        for place, before in (("The Salt Pans", False), ("The Spice Exchange", True)):
+            world.current_location = place
+            session.add(world)
+            session.flush()
+            assert settled(session, cid) is before, place
+            take_over(session, cid, "salt" if "Salt" in place else "spice")
+            session.flush()
+            assert settled(session, cid) and holdings_view(session, cid)["for_sale"]

@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.6",
+    title: "Behind the right door",
+    items: [
+      "Go to the right place and you find what's there: when your move touches the secret behind a job, the GM shows it. The real clerk, locked in his own office, is no longer an empty room.",
+      "\"Handing you a pouch of 500 gold pieces\" puts 500 gold in your purse, also when nobody wrote it down. And a job the story has already paid for isn't paid a second time.",
+      "Have your jewels valued: gems and works of art have the prices of the 2024 treasure tables, and a jeweler names a sum.",
+      "Dig up the chest and the treasure hunt is over, even if it began a minute ago.",
+      "The Mint, a bank, a shipyard, a lighthouse: more places can be bought in the story and earn for you. At a place of your own there's always somebody to do business with.",
+      "When you hide and wait, the GM doesn't follow the stranger inside for you, and doesn't put new words in your mouth in the middle of a talk. A price that you named yourself can be agreed on.",
+      "\"After hours\", \"tonight\" and \"under cover of darkness\" move the clock."
+    ]
+  },
+  {
     version: "1.27.5",
     title: "Wait and see",
     items: [

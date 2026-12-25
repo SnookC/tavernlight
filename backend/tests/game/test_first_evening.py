@@ -835,3 +835,43 @@ def test_the_gm_is_told_to_stop_when_somebody_comes() -> None:
     assert "They have noticed" in wait_line("I hide and wait to see who comes.", won=False)
     assert wait_line("I ask the waiter for soup.") == ""
     assert wait_line('I say "wait for me here".') == ""
+
+
+def test_the_player_s_own_price_may_be_agreed_on() -> None:
+    told = (
+        "Rylan Millway looks at the gems for a long time. After a brief negotiation, you agree on a price of twenty "
+        "thousand gold pieces. Rylan counts them out."
+    )
+    assert leave_to_player(told, '"Twenty thousand gold for the lot, Rylan."') == told
+    assert leave_to_player(told, '"20,000 gold for the lot, Rylan."') == told
+    assert "you agree" not in leave_to_player(told, "I show him the jewels.")
+
+
+def test_who_waits_doesnt_follow_them_in() -> None:
+    told = (
+        "As you hide in the shadows near the Mint, a figure approaches the door after hours. It's Fenwick Tolle, the "
+        "printer. He enters the Mint, and a moment later, another figure follows him in. You wait until they leave, "
+        "then slip inside to confront Fenwick. With this, you complete your task."
+    )
+    kept = leave_to_player(
+        told, "I go to the Mint, hide where I can see the door, and wait to see who comes."
+    )
+    assert kept.endswith("another figure follows him in.")
+
+
+def test_half_the_player_s_words_and_half_the_gm_s() -> None:
+    told = (
+        '"You are the one who pays the dues," says the man with the ledger, his voice cold and unwavering. "I have the '
+        'ledger here, showing nine years of unpaid dues. You must settle this debt."\n\n'
+        '"You have the receipt from Aldric, correct?" you ask, your tone steady and firm. "Then show me the ledger. If '
+        "there's a discrepancy, we'll resolve it.\"\n\nThe man hesitates, and offers to negotiate."
+    )
+    move = (
+        '"I have paid you once, Aldric. I have your receipt here. Where is the real clerk of dues?"'
+    )
+    assert leave_to_player(told, move).endswith('You must settle this debt."')
+    mine = told.replace(
+        "Then show me the ledger. If there's a discrepancy, we'll resolve it.",
+        "I paid you once, Aldric.",
+    )
+    assert "I paid you once" in leave_to_player(mine, move)

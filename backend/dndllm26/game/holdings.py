@@ -144,7 +144,10 @@ _PLACE = (
     r"(?:stalls?|stand|shops?|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|"
     r"(?<!\bis )(?<!\bare )(?<!\bbe )(?<!\bwas )(?<!\bit['’]s )(?<!\bthat['’]s )(?<!\bof )(?<!\band )mine|"
     r"barges?|boats?|ferry|ships?|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
-    r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop)"
+    r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop|"
+    r"(?<!of )(?<!some )(?<!with )(?<!fresh )mint|bank(?! of the| on the river)|shipyard|lighthouse|printing (?:house|press)|gaming (?:house|hall)|"
+    r"auction house|counting house|trading post|distillery|foundry|glassworks|salt works|fishery|ranch|windmill|"
+    r"watermill|playhouse|opera house|music hall|toll bridge|toll house|hospital|school)"
 )
 BUSINESS = re.compile(
     rf"\b(?:business(?:es)?|invest(?:ment|ors?)?|ventures?|for sale|(?:looking for|needs?|put in|make) money)\b|\b(?:buy|own|purchase|run|take over)\b[^.!?]{{0,40}}"
@@ -155,7 +158,7 @@ _A_PLACE = re.compile(
     rf"a\b|for\b|own\b)[a-z-]+ )?{_PLACE})\b"
 )  # fmt: skip
 # "The Grand Theater", with its capitals on.
-_A_TITLE = re.compile(rf"\b[Tt]he (?P<name>(?:[A-Z][\w'’-]+ )+(?i:{_PLACE}))\b")
+_A_TITLE = re.compile(rf"\b[Tt]he (?P<name>(?:[A-Z][\w'’-]+ )*(?=[A-Z])(?i:{_PLACE}))\b")
 _BUYING = re.compile(r"\b(?:buy|purchase|pay|take over|deal|agree|hand|count|give)\b", re.I)
 _YOURS = re.compile(
     r"\byours\b|\bnew owner\b|\b(?:now|you) own\b|\bbelongs? to you\b|\bdeeds?\b|\bsign\w* (?:it )?over\b|"
@@ -600,8 +603,7 @@ def mend(
             "role": holding.role, "pitch": f"Come quickly: {holding.trouble}.",
             "pay": holding.price // WEEKLY, "risk": "May come to a fight", "spot": holding.spot,
             "twist": holding.twist, "foes": "",
-            "done": f"the trouble there is over (it began like this: {holding.trouble}), or {holding.who} "
-            "says that it's over",
+            "done": "the trouble there is over",
         }, milestone=1)  # fmt: skip
     if not in_a_move:
         session.commit()

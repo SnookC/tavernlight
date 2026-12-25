@@ -296,6 +296,8 @@ def gm_lines(
     close to it. The two the move has most to do with."""
     near = _stems(f"{action} {scene}")
     chosen = sorted(open_ones, key=lambda one: _closeness(one, near), reverse=True)[:2]
+    # The boulder in the river has nothing to say in the office of dues.
+    chosen = [one for one in chosen if _closeness(one, near)] or chosen[:1]
     if not chosen:
         return ""
     lines = []

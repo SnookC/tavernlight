@@ -365,7 +365,9 @@ def test_a_rare_scroll_isnt_the_price_of_a_coat() -> None:
     assert scroll_worth("scroll of synaptic static") == 3000
     assert scroll_worth("scroll of identify") == 50 and scroll_worth("treasure map") == 0
     assert fair_price("scroll of synaptic static") == 150_000
-    hero = SimpleNamespace(inventory=("10 gp", "scroll of synaptic static", "rapier", "old boot"))
+    hero = SimpleNamespace(
+        level=9, inventory=("10 gp", "scroll of synaptic static", "rapier", "old boot")
+    )
     context = SimpleNamespace(characters=(hero,), world=SimpleNamespace(just_sold=()))
     told = fair_offers(
         "I put the scroll of synaptic static and the old boot down. What would you pay?", context

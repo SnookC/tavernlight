@@ -143,7 +143,7 @@ _NOBODY_THERE = re.compile(
 IN_TOWN = re.compile(
     r"\b(?:streets?|lane|avenue|alley|square|plaza|promenade|boulevard|quays?|docks?|dockside|harbou?r|wharf|"
     r"playhouse|theat(?:er|re)|district|quarter|suburb|office|workshop|courthouse|bathhouse|bank|baths|auction\w*|"
-    r"gallery|museum|guildhall|city hall|town hall|barracks|stables?|studio|warehouse|brewery|pawnshop)\b", re.I,
+    r"gallery|museum|exchange|mint|counting house|opera|guildhall|city hall|town hall|barracks|stables?|studio|warehouse|brewery|pawnshop)\b", re.I,
 )  # fmt: skip
 
 
@@ -161,7 +161,11 @@ def settled(session: Session, campaign_id: int) -> bool:
     place = state.current_location if state else ""
     if IN_TOWN.search(place) and not _NOBODY_THERE.search(place):
         return True
-    from dndllm26.game.places import at_somebodys
+    from dndllm26.game.holdings import owned
+    from dndllm26.game.places import at_somebodys, same_place
+
+    if any(same_place(one.title, place) for one, _bad in owned(session, campaign_id)):
+        return True  # at a place of one's own there's always somebody to talk business with
 
     # At the wizard's, coming from the pawnshop: that's in town too.
     before = at_somebodys(session, campaign_id, place)

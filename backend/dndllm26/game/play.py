@@ -36,6 +36,7 @@ from dndllm26.game.coins import (
     count_coins,
     gave_in_words,
     money_left,
+    paid_in_words,
     right_way_round,
     took_in_words,
     hired_in_words,
@@ -741,6 +742,12 @@ def earned_inspiration(reason: str, outcome: str | None) -> str:
 _AGAIN = re.compile(r"\b(?:again|another|more|second|also|other)\b", re.I)
 
 
+# "jewels valued": what was done with them, and nothing new.
+_LOOKED_AT = re.compile(
+    r" (?:valued|appraised|examined|inspected|counted|identified|sold|returned|delivered|opened|read|cleaned)$"
+)
+
+
 def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str) -> list[str]:
     """ "Thank you," says the sergeant in the next scene, "here are your 50 gold": the same sum told
     twice is one reward. Unless the player asked for another."""
@@ -771,7 +778,7 @@ def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str)
         item
         for item in gained
         if not ((coin := _coin(item)) and coin in paid)
-        and not (coin is None and _plain_name(item) in had)
+        and not (coin is None and _LOOKED_AT.sub("", _plain_name(item)) in had)
     ]
 
 
@@ -852,6 +859,7 @@ def _apply_inventory(
     came, went = right_way_round(
         world_update.items_gained, world_update.items_lost, dm_text, world_update.said
     )
+    came += paid_in_words(came, dm_text)
     world_update = replace(world_update, items_gained=tuple(came), items_lost=tuple(went))
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     gained = _not_twice(session, campaign_id, gained, world_update.said)
@@ -1173,6 +1181,7 @@ def _track_quests(
             session.delete(quest)
     active = [quest for quest in active if re.search(r"[^\W\d_]", quest.title)]
     active = _without_solved(session, campaign, active, dm_text)
+    rich_now = bool(dm_text) and _just_counted(session, campaign_id, within=1)
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         rich = _just_counted(session, campaign_id, within=1)
         met = next(
@@ -1190,7 +1199,10 @@ def _track_quests(
         found_it = done is not None and _dug_up(done.title, dm_text)
         if done and not found_it and not _is_about(done, f"{world_update.said} {dm_text}"):
             done = None
-        if done is not None and _quest_old_enough(session, campaign_id, done.title):
+        # What was dug up is dug up, also when the hunt was only written down a move ago.
+        if done is not None and (
+            found_it and rich_now or _quest_old_enough(session, campaign_id, done.title)
+        ):
             finish_quest(session, campaign, done, dm_text)
             for twin in _same_riddle(session, campaign_id, done.title, active):
                 twin.milestone_reward = 0  # one ghost, one reward

@@ -166,7 +166,7 @@ def not_taken(lost: Sequence[str], told: str) -> list[str]:
 
 
 _SELLS = re.compile(
-    r"\b(?:sell\w*|sold|pay (?:me )?for|worth|offer|fetch|value|apprais\w*|counter|give me for|interested in|"
+    r"\b(?:sell\w*|sold|pay (?:me )?for|worth|offer|fetch|valu(?:ed?|ation|ing)|apprais\w*|counter|give me for|interested in|"
     r"what (?:would|will|can) you (?:give|pay)|how much (?:for|are|is))\b", re.I,
 )  # fmt: skip
 
@@ -174,6 +174,7 @@ _SELLS = re.compile(
 def fair_offers(action: str, context: CampaignContext) -> str:
     """For the GM, when the hero shows things of theirs to a buyer: what those are worth, so that a rare
     scroll doesn't go for the price of a coat."""
+    from dndllm26.game.gems import gem_worth
     from dndllm26.game.market import fair_price, price_text
 
     if not _SELLS.search(action) or context.world.just_sold:
@@ -186,7 +187,9 @@ def fair_offers(action: str, context: CampaignContext) -> str:
             if not parsed or parsed[0] in COIN_VALUES:
                 continue
             name = parsed[0].casefold()
-            if re.search(rf"\b{re.escape(name)}", said) and (price := fair_price(name)):
+            if re.search(rf"\b{re.escape(name)}", said) and (
+                price := fair_price(name) or gem_worth(name, hero.level) * 100
+            ):
                 worth.append(f"{name} {price_text(price)}" + (" each" if parsed[1] > 1 else ""))
     if not worth:
         return ""

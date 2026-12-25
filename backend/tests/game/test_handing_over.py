@@ -147,3 +147,28 @@ def test_a_note_in_the_hand_is_no_purse() -> None:
     assert count_coins(["1 gp"], note, 16) == ([], "")
     kept, counted = count_coins(["coins"], "She presses a purse into your hand.", 16)
     assert counted and kept == [counted]
+
+
+@pytest.mark.parametrize(("told", "got"), [
+    ('"The crate seems safe now," she says, handing you a pouch of 500 gold pieces as a reward.', ["500 gp"]),
+    ("Tam counts 1,250 gold into your hand and grins.", ["1250 gp"]),
+    ("She gives you 12 silver pieces for the eggs.", ["12 sp"]),
+    ("“I'll give you 500 gold for it,” he says.", []),
+    ("He pays you nothing, and the 500 gold stay in his chest.", []),
+    ("She offers you 500 gold pieces, giving you time to think.", []),
+    ("You count out 40 gold, handing it to her with a nod to you.", []),
+    ("He gives the guard 40 gold.", []),
+    ("She hands you the bill for 40 gold.", []),
+    ("He gives you back 40 gold in change.", []),
+])  # fmt: skip
+def test_a_reward_nobody_wrote_down(told, got) -> None:
+    from dndllm26.game.coins import paid_in_words
+
+    assert paid_in_words([], told) == got
+    assert paid_in_words(["3 gp"], told) == []
+
+
+def test_a_pouch_says_what_it_holds() -> None:
+    assert _coin("pouch of 500 gold pieces") == ("gp", 500)
+    assert _coin("a small bag of 1,200 gp") == ("gp", 1200)
+    assert _coin("pouch of coins") == ("gp", None)

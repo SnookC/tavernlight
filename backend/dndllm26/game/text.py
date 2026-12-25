@@ -390,6 +390,11 @@ def _same_question(quote: str, action: str) -> bool:
     return bool(asked) and bool(asked[-1] & meant)
 
 
+_SOMEBODY_SAYS = re.compile(
+    r"\b(?:he|she|they|[A-Z][a-z]+)\b[^.!?\"“”]{0,30}\b\w+s\b|\b(?:says|asks|replies|answers) \w+"
+)
+
+
 def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
@@ -401,7 +406,10 @@ def stop_where_the_hero_speaks(text: str, action: str) -> str:
         after = paragraphs[number + 1] if number + 1 < len(paragraphs) else ""
         led = _YOU_THEN_SPEAK.search(one) or _SPEAK_THEN_YOU.match(one)
         quote = led["quote"] if led else one if _BARE_QUOTE.match(one) else ""
-        if not quote or _spoken_by_player(quote, action):
+        rest = one[led.end() :] if led else ""
+        # '"You have the receipt?" you ask. "Then show me the ledger!"': the second half is new.
+        more = [] if _SOMEBODY_SAYS.search(rest) else re.findall(_QUOTE, rest)
+        if not quote or all(_spoken_by_player(each, action) for each in (quote, *more)):
             continue
         if _same_question(" ".join(re.findall(_QUOTE, one)) or quote, action):
             continue  # "Who gave you this?", in the GM's words: the answer to it comes next
@@ -469,6 +477,9 @@ _STEPS_IN = re.compile(
     r"(?:\w+ )?(?:out|forward|toward|towards|from|in front|into (?:the light|view|their path|his path|her path))|"
     r"confront|challenge|demand|call out|reveal yourself|lunge|attack|strike|tackle|grab|charge|"
     r"draw your|block|ambush|seize|pounce|close in|intercept|make your move|spring into|decide)\b|"
+    r"\byou\b[^.!?\"“”]{0,60}\b(?:then|and|before you|to) (?:\w+ly )?(?:slip|step|leap|spring|jump|emerge|confront|"
+    r"challenge|enter|approach|rush|attack|grab|seize|demand|burst|walk (?:up|in|over))\b|"
+    r"\byou (?:\w+ly )?(?:enter|approach|follow (?:him|her|them)|have uncovered|complete)\b|"
     r"\bthe (?:night|hours?|rest of the night) (?:passes|pass|goes by|wears on)\b", re.I,
 )  # fmt: skip
 
@@ -532,7 +543,13 @@ def leave_to_player(text: str, action: str) -> str:
         asked = quote.rstrip("\"”’' ").endswith("?")
         return after if asked and not after.rstrip('"” ').endswith("?") else ""
 
+    from dndllm26.game.coins import _numbers_in
+
+    named = {sum_ for sum_ in _numbers_in(action) if sum_ > 12}
+
     def decided(sentence: str) -> bool:
+        if named & _numbers_in(sentence):
+            return False  # "you agree on twenty thousand": the player's own price
         found = _DECIDES.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
         if found:
             words = [
