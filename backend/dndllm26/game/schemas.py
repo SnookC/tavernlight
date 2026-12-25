@@ -62,10 +62,12 @@ class StuntOutput(BaseModel):
 
 
 class ComeTrueOutput(BaseModel):
-    """A second look at whether a job is done: what's left first, and only then yes or no."""
+    """A second look at whether a job is done: the words that show it, what's left, and only then
+    yes or no."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
+    shown_by: str = ""
     still_to_do: str = ""
     true_now: StrictBool = False
 

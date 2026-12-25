@@ -331,3 +331,32 @@ def test_money_the_story_takes_for_a_venture_is_in_it(engine) -> None:
         assert into_ventures(session, cid, said, told, ["200 gp", "rope"]) == ["rope"]
         assert [each["stake"] for each in at_work(session, cid)] == [200]
         assert _pack(session, hero) == ["800 gp"]
+
+
+def test_what_is_for_sale_is_known_on_the_way_there(engine) -> None:
+    from dndllm26.db.models import WorldState
+    from dndllm26.game.campaigns import add_event
+
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session, level=9)
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        add_event(session, cid, "choices_updated", {"location": "Grand Bazaar"})
+        add_event(session, cid, "choices_updated", {"location": "Charcoal Burners' Camp"})
+        state.current_location = "Charcoal Burners' Camp"
+        session.add(state)
+        session.commit()
+        move = (
+            "I go back to the Grand Bazaar. Who is looking for money today, and what is for sale?"
+        )
+        context = prepare_action(
+            session, campaign_id=cid, idempotency_key="way", action=move, prompt_history_limit=5,
+            stale_seconds=900,
+        ).context  # fmt: skip
+        told = build_dm_prompt(context, move, [])[1]
+        assert "Businesses for sale in town" in told and "Looking for money" in told
+        assert (
+            context.world.work_on_offer
+            and context.world.current_location == "Charcoal Burners' Camp"
+        )
+        session.refresh(state)
+        assert state.current_location == "Charcoal Burners' Camp"

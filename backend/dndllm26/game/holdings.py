@@ -146,7 +146,7 @@ _PLACE = (
     r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop)"
 )
 BUSINESS = re.compile(
-    rf"\b(?:business(?:es)?|invest(?:ment)?|for sale)\b|\b(?:buy|own|purchase|run|take over)\b[^.!?]{{0,40}}"
+    rf"\b(?:business(?:es)?|invest(?:ment|ors?)?|ventures?|for sale|(?:looking for|needs?|put in|make) money)\b|\b(?:buy|own|purchase|run|take over)\b[^.!?]{{0,40}}"
     rf"\b{_PLACE}\b", re.I,
 )  # fmt: skip
 _A_PLACE = re.compile(
@@ -566,10 +566,23 @@ def for_sale_here(session: Session, campaign_id: int) -> str:
         return ""
     shown = _for_sale(session, campaign_id, purse_copper(hero) // 100)
     names = "; ".join(f"{one.title}, {one.price:,} gp, ask {one.who}, {one.role}" for one in shown)
-    return (
-        f"Businesses for sale in town: {names}. Each earns about a twentieth of its price a week. "
-        "Whoever is asked names one of these, or one the story has already named."
-    ) if names else ""  # fmt: skip
+    from dndllm26.game.ventures import ventures_view
+
+    seekers = "; ".join(
+        f"{one['who']}, {one['role']}, for {one['title']} ({one['risk'].casefold()}, {one['weeks']} weeks)"
+        for one in ventures_view(session, campaign_id)["offers"]
+    )
+    lines = []
+    if names:
+        lines.append(
+            f"Businesses for sale in town: {names}. Each earns about a twentieth of its price a week. "
+            "Whoever is asked names one of these, or one the story has already named."
+        )
+    if seekers:
+        lines.append(
+            f"Looking for money today, to pay back with a profit or not at all: {seekers}."
+        )
+    return " ".join(lines)
 
 
 def for_the_gm(session: Session, campaign_id: int) -> str:

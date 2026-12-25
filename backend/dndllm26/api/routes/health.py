@@ -85,6 +85,18 @@ async def _health_payload(resources: AppResources, session: Session) -> HealthOu
     )
 
 
+@router.get("/health/calls")
+async def calls(resources: AppResources = Depends(get_resources)) -> dict[str, object]:
+    """The model's last answers by size and seconds, to see where the time goes."""
+    window = resources.models.window
+    return {
+        "room": window.size,
+        "good": window.good,
+        "tokens_a_second": {str(size): round(speed, 1) for size, speed in window.speeds.items()},
+        "calls": list(resources.models.calls),
+    }
+
+
 @router.get("/health/ready", response_model=HealthOut)
 async def ready(
     response: Response,

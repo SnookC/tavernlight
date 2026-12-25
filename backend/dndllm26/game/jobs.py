@@ -326,8 +326,17 @@ def _here(who: str, told: str, action: str = "") -> bool:
         for name in names
     ):
         return True
-    spoken = re.search(r"[\"“]", told) is not None
-    return spoken and any(re.search(rf"\b{name}\b", action, re.I) for name in names)
+    if not re.search(r"[\"“]", told):
+        return False
+    # Gone to, or spoken to: "I ask Marta", "It's done, Marta." Not "Marta wants you gone, Annis."
+    return any(
+        re.search(
+            rf"\b(?:to|find|see|visit|meet|for|tell|ask|with|thank|approach|greet|show|give|hand|bring|call|"
+            rf"at|seek(?: out)?) (?:the |old |my )?(?:\w+ )?{name}\b|(?:^|[\"“,.!] ?){name}(?=\s*[,.!?:;\"”]|\s*$)",
+            action, re.I,
+        )
+        for name in names
+    )  # fmt: skip
 
 
 def owed(session: Session, campaign_id: int) -> list[dict[str, Any]]:
@@ -337,8 +346,26 @@ def owed(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     return [one for one in _events(session, campaign_id, TAKEN) if one["title"] in done]
 
 
+CLAIMS_COUNT = 6  # moves
+
+
 def claimed_twice(session: Session, campaign_id: int) -> tuple[str, ...]:
-    titles = [one["title"] for one in _events(session, campaign_id, "job_not_done")]
+    """Said to be done twice in the last few moves, and not believed: then the story has moved on."""
+    moves = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action")
+        .order_by(col(GameEvent.id).desc())
+        .limit(CLAIMS_COUNT)
+    ).all()
+    claims = session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id,
+            GameEvent.event_type == "job_not_done",
+            col(GameEvent.id)
+            > (min(one or 0 for one in moves) if len(moves) == CLAIMS_COUNT else 0),
+        )
+    ).all()
+    titles = [json.loads(one)["title"] for one in claims]
     return tuple(sorted({title for title in titles if titles.count(title) >= 2}))
 
 

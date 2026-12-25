@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.4",
+    title: "Quick again",
+    items: [
+      "In a long campaign, moves had grown slow: the GM was asking for more memory than the graphics card had free, and wrote at a third of its speed. The game now keeps a long story inside what's quick, watches how fast the GM writes, and goes back if more memory made things worse.",
+      "A job is done when something in the scene shows it. An outlaw who lets you pass is still there.",
+      "Nobody pays you from the other side of town because you said their name.",
+      "Ask what's for sale or who's looking for money on your way into town, and you hear of it when you get there."
+    ]
+  },
+  {
     version: "1.26.3",
     title: "Paid is paid",
     items: [

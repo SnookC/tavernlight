@@ -430,6 +430,9 @@ def prepare_action(
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
             context = replace(context, world=replace(context.world, just_played=rested))
+        from dndllm26.game.campaigns import on_the_way_to
+
+        context = replace(context, world=on_the_way_to(session, campaign_id, action, context.world))
         from dndllm26.game.temple import first_waking
 
         if woke := first_waking(session, campaign_id):

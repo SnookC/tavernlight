@@ -852,6 +852,42 @@ def _for_sale(session: Session, campaign_id: int) -> str:
     return for_sale_here(session, campaign_id)
 
 
+def on_the_way_to(
+    session: Session, campaign_id: int, action: str, world: WorldSnapshot
+) -> WorldSnapshot:
+    """ "I go back to the Grand Bazaar. What's for sale?": the scene is told there, so what the GM
+    knows of the place has to be there too. Nothing is moved by it."""
+    from dataclasses import replace
+
+    from dndllm26.game.places import place_key
+    from dndllm26.game.progression import settled
+    from dndllm26.game.traders import moves_on
+
+    if not moves_on(action) or settled(session, campaign_id):
+        return world
+    said = f" {action.casefold()} "
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    been = [one for one in world.places_visited if place_key(one) and place_key(one) in said]
+    if state is None or not been:
+        return world
+    away, state.current_location = state.current_location, max(been, key=len)
+    session.add(state)
+    session.flush()
+    try:
+        if settled(session, campaign_id):
+            world = replace(
+                world,
+                for_sale=_for_sale(session, campaign_id),
+                work_on_offer=_work_on_offer(session, campaign_id),
+                trade_talk=_trade_talk(session, campaign_id),
+            )
+    finally:
+        state.current_location = away
+        session.add(state)
+        session.flush()
+    return world
+
+
 def _the_rich(session: Session, campaign_id: int) -> str:
     from dndllm26.game.fortunes import who_is_rich
 

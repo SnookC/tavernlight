@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from collections.abc import AsyncIterator, Collection, Sequence
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from datetime import datetime, timezone
@@ -213,6 +214,8 @@ class ModelService:
         self.embed_model = config.embed_model
         self.timeout = settings.llm_timeout_seconds or settings.ollama_timeout_seconds
         self.window = Window(settings.ollama_context_window, remember)
+        # The last requests, for finding out why it's slow: sizes and seconds, never a word of the story.
+        self.calls: deque[dict[str, Any]] = deque(maxlen=60)
         self.catalog_timeout = settings.ollama_health_timeout_seconds
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
@@ -235,6 +238,21 @@ class ModelService:
             if getattr(self, field) != value:
                 self._runtime[role] = {"status": "unverified", "detail": None, "updated_at": None}
                 setattr(self, field, value)
+
+    def _count(self, what: str, letters: int, room: int, data: dict[str, Any]) -> None:
+        self.window.learn(letters, data)
+
+        def seconds(name: str) -> float:
+            return round(int(data.get(name) or 0) / 1e9, 1)
+
+        self.calls.append(
+            {
+                "what": what, "letters": letters, "room": room,
+                "read": data.get("prompt_eval_count"), "wrote": data.get("eval_count"),
+                "load_s": seconds("load_duration"), "read_s": seconds("prompt_eval_duration"),
+                "write_s": seconds("eval_duration"),
+            }
+        )  # fmt: skip
 
     def runtime_status(self) -> dict[str, dict[str, str | None]]:
         return {key: value.copy() for key, value in self._runtime.items()}
@@ -393,6 +411,7 @@ class ModelService:
         if not self.chat_model:
             raise ModelUnavailableError("Choose a Dungeon Master model in Settings first.")
         temperature, limit = _PROFILES.get(narration_style, _PROFILES["balanced"])
+        room, limit = self.window.room_for(len(system) + len(prompt), limit)
         path, body = _chat_request(
             self.endpoint,
             self.chat_model,
@@ -401,7 +420,7 @@ class ModelService:
             stream=True,
             temperature=temperature,
             tokens=limit,
-            context_window=self.window.room_for(len(system) + len(prompt), limit),
+            context_window=room,
         )
         emitted = False
         terminal = False
@@ -434,7 +453,7 @@ class ModelService:
                         )
                         if data.get("done") and self.endpoint.protocol == "ollama":
                             speed = _speed_note(data)
-                            self.window.learn(len(system) + len(prompt), data)
+                            self._count("scene", len(system) + len(prompt), room, data)
                         content = _assistant_text(self.endpoint.protocol, data, stream=True)
                         if content:
                             if not emitted:
@@ -479,6 +498,12 @@ class ModelService:
         try:
             if not selected:
                 raise ModelUnavailableError("The utility model is unset.")
+            # Few answers are as long as they may be, and a bigger window costs far more than it's worth.
+            room, num_predict = self.window.room_for(
+                len(system) + len(prompt),
+                num_predict,
+                max(min(num_predict, 300), num_predict * 6 // 10),
+            )
             path, body = _chat_request(
                 self.endpoint,
                 selected,
@@ -488,11 +513,11 @@ class ModelService:
                 temperature=temperature,
                 tokens=num_predict,
                 schema=format_schema,
-                context_window=self.window.room_for(len(system) + len(prompt), num_predict),
+                context_window=room,
             )
             data = await self._json(self.endpoint, path, body)
             if self.endpoint.protocol == "ollama":
-                self.window.learn(len(system) + len(prompt), data)
+                self._count("facts", len(system) + len(prompt), room, data)
             content = _assistant_text(self.endpoint.protocol, data, stream=False).strip()
             if not content or len(content) > 65_536:
                 raise ModelResponseError("The utility model returned no usable content.")

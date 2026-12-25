@@ -456,3 +456,59 @@ def test_a_chore_is_over_when_it_is_done() -> None:
     assert _chore_done(world, move, "Elara nods. There is still a lot to do in the inn.") == ""
     assert _chore_done(world, "I walk on.", "You finish your apple.") == ""
     assert _chore_done(world, move, '"You finish your tasks first," says Elara of the inn.') == ""
+
+
+def test_done_takes_something_to_show_for_it() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _come_true
+
+    class Kind:
+        utility_model = "helper"
+
+        def __init__(self, shown: str) -> None:
+            self.shown = shown
+
+        async def chat_structured(self, _system, user, _model, **_kwargs):
+            assert "copied exactly" in user
+            return ComeTrueOutput(shown_by=self.shown, still_to_do="nothing", true_now=True)
+
+    world = WorldSnapshot("Camp", "", "", ())
+    told = "The gladiator steps aside, allowing you to pass."
+    for shown, done in (
+        ("nowhere", False),
+        ("Nowhere.", False),
+        ("She rides away for good.", True),
+        ("", True),
+    ):
+        found = asyncio.run(_come_true(Kind(shown), "she is gone", world, told))  # type: ignore[arg-type]
+        assert found[0] is done, shown
+
+
+@pytest.mark.parametrize(
+    ("action", "here"),
+    [
+        ("I go back to Marta Quill and tell her it's done.", True),
+        ('"It is done, Marta."', True),
+        ("I ask Marta for my money.", True),
+        ('I sit by the fire. "Marta Quill offers 640 gold to be rid of you, Annis."', False),
+        ("Annis, Marta doesn't want you dead.", False),
+    ],
+)
+def test_who_is_spoken_of_is_not_there_to_pay(action: str, here: bool) -> None:
+    assert _here("Marta Quill", '"I understand," she says quietly.', action) is here
+
+
+def test_two_claims_long_ago_prove_nothing(engine) -> None:
+    from dndllm26.game.jobs import claimed_twice
+
+    with Session(engine) as session:
+        cid = _town(session)
+        for _ in range(2):
+            add_event(session, cid, "player_action", {})
+            add_event(session, cid, "job_not_done", {"title": "Wanted: Red Annis"})
+        session.commit()
+        assert claimed_twice(session, cid) == ("Wanted: Red Annis",)
+        for _ in range(8):
+            add_event(session, cid, "player_action", {})
+        session.commit()
+        assert claimed_twice(session, cid) == ()

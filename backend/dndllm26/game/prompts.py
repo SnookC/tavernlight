@@ -727,11 +727,10 @@ def _context_block(context: CampaignContext) -> str:
         f"{'; magic that works for them (remember it): ' + character.magic if character.magic else ''}"
         for character in context.characters
     )
-    recent = "\n".join(_recent_rows(context, player_character))
     references = ", ".join(reference.filename for reference in context.lore_documents)
     # What stays the same comes first and what changes with every move last: a local model keeps
     # what it has read, and only reads on from the first word that is different.
-    return f"""
+    block = f"""
 Campaign: {context.title}
 Setting: {context.setting}
 Tone: {context.tone}
@@ -746,7 +745,7 @@ Party:
 {sheet or "No party members."}
 {_adventure_block(context)}
 {_chronicle_block(context)}Recent turns:
-{recent or "No turns yet."}
+{_TURNS_HERE}
 
 As things stand now:
 Current location: {context.world.current_location}
@@ -763,13 +762,28 @@ How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelin
 {today or "nobody"}
 {light_line(context.characters) if context.characters else ""}
 """.strip()
+    recent = "\n".join(_recent_rows(context, player_character, _letters_for_turns(len(block))))
+    return block.replace(_TURNS_HERE, recent or "No turns yet.", 1)
 
 
 TURNS_AT_ONCE = 10
-_RECENT_CHARS = 9000
+_RECENT_CHARS, _FEWEST_CHARS = 9000, 4500
+_TURNS_HERE = "<the last turns>"
+# A long story's people, places, jobs and businesses take up room too. Everything together has to fit
+# in 8,192 tokens with the answer: on a common graphics card, more than that is three times as slow.
+_BLOCK_CHARS = 19_200
 
 
-def _recent_rows(context: CampaignContext, player_character: str) -> list[str]:
+def _letters_for_turns(rest: int) -> int:
+    """How much of the last scenes fits beside the rest, in steps, so that the beginning stays the
+    same from one move to the next and needn't be read again."""
+    left = (_BLOCK_CHARS - rest) // 1500 * 1500
+    return min(_RECENT_CHARS, max(_FEWEST_CHARS, left))
+
+
+def _recent_rows(
+    context: CampaignContext, player_character: str, most: int = _RECENT_CHARS
+) -> list[str]:
     """The last scenes, from a line that stays the first one for several moves: if the oldest
     were dropped with every move, a local model would have to read all of them again each time."""
     rows = [
@@ -788,11 +802,11 @@ def _recent_rows(context: CampaignContext, player_character: str) -> list[str]:
     if len(rows) < 14:
         starts.insert(0, 0)  # a young story, told from its beginning
     for start in starts:
-        if len(rows) - start >= 5 and sum(map(len, rows[start:])) <= _RECENT_CHARS:
+        if len(rows) - start >= 5 and sum(map(len, rows[start:])) <= most:
             return rows[start:]
     kept: list[str] = []
     for row in reversed(rows):
-        if kept and sum(map(len, kept)) + len(row) > 7000:
+        if kept and sum(map(len, kept)) + len(row) > most * 7 // 9:
             break
         kept.append(row)
     return kept[::-1]
@@ -1446,6 +1460,8 @@ What has happened:
 {told}
 
 The question is whether this has come true: "{condition}".
+shown_by: the words above, copied exactly, in which that happens, or "nowhere". A foe who stops
+fighting, lets the hero pass or tells them to go is still there.
 still_to_do: what still has to happen before that is true, in under ten words, or "nothing". Somebody
 found is not yet out, a promise is not a deed, and a plan is not a success; but whoever is arrested,
 driven off or dead is stopped.

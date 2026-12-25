@@ -729,3 +729,24 @@ def test_lines_from_the_last_scene_are_not_told_again() -> None:
     assert kept.endswith("you go to bed.") and "bargain" not in kept
     assert without_echoes(now, []) == now
     assert without_echoes("He nods. The rain falls.", ["He nods. The rain falls."]) != ""
+
+
+def test_a_long_story_leaves_room_for_the_answer() -> None:
+    from dataclasses import replace
+
+    from dndllm26.game.prompts import _context_block, _letters_for_turns
+    from dndllm26.game.types import CampaignContext, TurnSnapshot, WorldSnapshot
+
+    turns = tuple(
+        TurnSnapshot("DM" if number % 2 else "Player", f"{number} " + "word " * 120, number)
+        for number in range(1, 25)
+    )
+    world = WorldSnapshot("Grand Bazaar", "", "", ())
+    small = CampaignContext(1, "Rich", "A city", "fun", (), turns, world, ())
+    big = replace(small, world=replace(world, jobs=("A job: " + "secret " * 1300,)))
+    assert len(_context_block(big)) < 19_200 + 1500
+    kept = [_context_block(one).count(" word word word") for one in (small, big)]
+    assert "24 word" in _context_block(big) and _context_block(small).count("DM: ") >= 2
+    assert len(_context_block(small)) - len(_context_block(big)) < 9100 and kept[0] >= kept[1] > 0
+    assert _letters_for_turns(5_000) == 9000 and _letters_for_turns(40_000) == 4500
+    assert _letters_for_turns(12_000) == _letters_for_turns(12_600) == 6000

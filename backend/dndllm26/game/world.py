@@ -419,7 +419,10 @@ async def _come_true(
         )
     except (ModelUnavailableError, ModelResponseError):
         return True, ""
-    return answer.true_now, " ".join(answer.still_to_do.split())[:120]
+    left = " ".join(answer.still_to_do.split())[:120]
+    if answer.true_now and re.fullmatch(r"\W*nowhere\W*", answer.shown_by, re.I):
+        return False, left  # said to be so, with nothing to show for it
+    return answer.true_now, left
 
 
 async def analyse_world_update(
