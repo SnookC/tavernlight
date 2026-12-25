@@ -675,8 +675,9 @@ def test_a_glad_client_may_mean_that_its_done() -> None:
     assert _client_is_glad(world, pulls, told) == "Trouble at The Salt Pans"
     assert _client_is_glad(world, "I ask her what she saw.", told) == ""
     assert _client_is_glad(world, pulls, "The chain comes out. Brock nods.") == ""
+    # Twice not believed is no reason never to look again.
     tired = WorldSnapshot("x", "", "", (), jobs=(salt,), claimed_done=("Trouble at The Salt Pans",))
-    assert _client_is_glad(tired, pulls, told) == ""
+    assert _client_is_glad(tired, pulls, told) == "Trouble at The Salt Pans"
 
 
 def test_a_meeting_is_over_when_they_have_met() -> None:
@@ -816,3 +817,29 @@ def test_the_right_door_has_the_secret_behind_it(engine) -> None:
         )
         assert truth_line("I watch the man with the ledger.", jobs, won=True)
         assert truth_line("I greet the man with the ledger.", jobs) == ""
+
+
+def test_a_settled_matter_is_a_reason_to_ask() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _job_is_settled
+
+    mine = ("Trouble at Dorn's Mine: Emeric Voss, who minds the place, pays the hero 600 gp when the trouble there is "
+            "over. Where: Dorn's Mine. The secret: the clerk.")  # fmt: skip
+    told = "He counts out the gold and leaves with the guards. With the matter resolved, you see the clerk home."
+    assert (
+        _job_is_settled(WorldSnapshot("Dorn's Mine", "", "", (), jobs=(mine,)), told)
+        == "Trouble at Dorn's Mine"
+    )
+    assert _job_is_settled(WorldSnapshot("City Hall", "", "", (), jobs=(mine,)), told) == ""
+    assert (
+        _job_is_settled(WorldSnapshot("Dorn's Mine", "", "", (), jobs=(mine,)), "He leaves.") == ""
+    )
+
+
+def test_freeing_the_clerk_is_a_step_of_the_job() -> None:
+    from dndllm26.game.play import _a_step_of
+
+    job = Quest(campaign_id=1, title="Trouble at Dorn's Mine", objective="See to it.")
+    about = "A man with a ledger says there are nine years of dues to pay. The real clerk is locked in his office."
+    assert _a_step_of(job, "Rescue the clerk of dues", "Free him.", job=True, about=about)
+    assert not _a_step_of(job, "Rescue Sildar", "Free him.", job=True, about=about)

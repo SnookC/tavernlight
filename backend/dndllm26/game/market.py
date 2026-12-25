@@ -299,6 +299,17 @@ def _refresh_armour(session: Session, campaign_id: int, name: str) -> None:
 
 def buy(session: Session, campaign_id: int, character_id: int, item: str, quantity: int = 1) -> str:
     """Pay for goods from the market. Returns the line written into the story."""
+    from dndllm26.game.hired_spells import hire, hired_named
+
+    if spell := hired_named(item):
+        shop = _open(session, campaign_id)
+        if not buys(shop):
+            raise ConflictError(f"Nobody at {shop.name} casts spells. Try a market or a temple.")
+        line = hire(
+            session, campaign_id, _shopper(session, campaign_id, character_id).id or 0, spell
+        )
+        session.commit()
+        return line
     entry = stocked(item) or next(
         (curio for curio in curios(session, campaign_id) if curio[0] == item.casefold().strip()),
         None,
@@ -527,6 +538,7 @@ def sale_price(price: int, bundle: int, quantity: int) -> int:
 
 def market_view(session: Session, campaign_id: int) -> dict[str, object]:
     """What the market sells, whether it's open, each hero's purse and what they could sell."""
+    from dndllm26.game.hired_spells import HIRED, on_the_shelf
     from dndllm26.game.treasury import describe
 
     shop, why = market_status(session, campaign_id)
@@ -614,8 +626,10 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
             }
             for lot in lots.values()
             if trading
-        ],
+        ]
+        + (on_the_shelf() if shop and buys(shop) else []),
         "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)}
+        | {one.name: one.what for one in HIRED}
         | {
             lot.name: f"{lot.word + ', ' if lot.word else ''}they have {lot.stock}"
             for lot in lots.values()

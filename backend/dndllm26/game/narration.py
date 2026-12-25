@@ -80,11 +80,31 @@ _ANSWER_THEM = (
 _ENDS_ASKING = re.compile(r"\?[\"”][^\"“”?]{0,90}$")
 
 
+def _asks_it_back(told: str, action: str) -> bool:
+    """ "Have you thought about my 75,000?" asks the hero. "Have you thought about my 75,000 gold
+    pieces?" asks Orsolya."""
+
+    def questions(text: str) -> list[set[str]]:
+        spoken = " ".join(re.findall(r"[\"“]([^\"“”]*)[\"”]", text))
+        return [
+            words for one in re.findall(r"[^.!?]*\?", spoken)
+            if len(words := set(re.findall(r"[a-z\d']+", one.casefold().replace("’", "'")))) >= 5
+        ]  # fmt: skip
+
+    asked = questions(action)
+    return any(
+        len(mine & theirs) >= 0.8 * len(mine) and len(mine & theirs) >= 0.7 * len(theirs)
+        for mine in asked for theirs in questions(told)[:2]
+    )  # fmt: skip
+
+
 def _no_answer(draft: str, action: str) -> bool:
     """ "What brings you here?" she asks. "I need the bill of sale," you reply. And that was all."""
     if not action:
         return False
     left = leave_to_player(draft, action)
+    if _asks_it_back(left, action):
+        return True
     return len(left.split()) < min(45, len(draft.split())) and bool(
         _ENDS_ASKING.search(left.strip())
     )

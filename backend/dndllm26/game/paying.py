@@ -99,6 +99,27 @@ def short_of_money(action: str, context: CampaignContext) -> str:
     )
 
 
+_OFFERS = re.compile(
+    r"\b(?:you can (?:take|have)|i offer|i'll (?:pay|give|offer|make it)|my (?:offer|price) is|i named|let's say|"
+    r"what about|how about|i can pay|for the lot|deal)\b|\bgold for\b|\bi (?:want|wish|would like|'d like) to buy\b", re.I,
+)  # fmt: skip
+
+
+def offers_too_much(action: str, context: CampaignContext) -> str:
+    """For the GM, when the hero names a price that they couldn't put on the table today: 75,000 for the
+    lease of the Mint, with 37,852 in the purse."""
+    if short_of_money(action, context) or not _OFFERS.search(action.replace("’", "'")):
+        return ""
+    held, sums = _held(context), _sums(action)
+    if not sums or max(sums) <= held:
+        return ""
+    return (
+        f"The hero offers {max(sums) // 100:,} gp and has {held // 100:,} gp. They can agree on the price, or fix a "
+        "day for it, but no coin and no paper changes hands in this scene: whoever sells wants to see the whole sum "
+        "first, and says so."
+    )
+
+
 _BUYS = re.compile(
     r"\bi(?:(?:'d like to |'ll | )(?:\w+ly |then |also |go and |stop to |want to |would like to |will )?|"
     r" (?:\w+ ){0,4}?(?:go|walk|head|return|run|stop|visit)\b[^.!?]{0,60}? to )"

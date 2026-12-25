@@ -140,3 +140,19 @@ test("selling several stops at what the hero has", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Sell 2 dagger for 1 gp each" }));
   expect(onSell).toHaveBeenCalledWith(1, "dagger", 2);
 });
+
+test("a temple casts spells for coin", async () => {
+  const temple: MarketView = { ...view(30000), stock: [...view().stock,
+    { item: "Lesser Restoration", price: "200 gp", price_cp: 20000, shelf: "Spells cast for you", bundle: 1, available: true }],
+    notes: { "Lesser Restoration": "Ends blindness, deafness, paralysis or poison." } };
+  const onBuy = vi.fn().mockResolvedValue("Mira is no longer poisoned.");
+  render(<MarketDialog load={vi.fn().mockResolvedValue(temple)} onBuy={onBuy} onSell={vi.fn()} onClose={vi.fn()} />);
+  await userEvent.selectOptions(await screen.findByLabelText("Shelf"), "Spells cast for you");
+  expect(screen.getByText(/The temple casts these for coin/)).toBeInTheDocument();
+  expect(screen.getByText(/Ends blindness/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("How many"), "5");
+  const cast = screen.getByRole("button", { name: "Buy Lesser Restoration, 200 gp" });
+  expect(cast).toHaveTextContent("Have it cast");
+  await userEvent.click(cast);
+  expect(onBuy).toHaveBeenCalledWith(1, "Lesser Restoration", 1);
+});

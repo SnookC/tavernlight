@@ -180,3 +180,61 @@ def test_a_debt_is_remembered_longer_than_a_price(engine) -> None:
         assert "owed" in settled_line(move, context)
         assert price_paid(move.replace("40", "15"), context) == 0
         assert price_paid("I press 60 gold into her hand for the interest.", context) == 6_000
+
+
+MINT = (
+    "You nod, feeling a sense of satisfaction as you hand over the 75,000 gold pieces, securing the lease for the Mint. "
+    "Orsolya takes the gold."
+)
+FOR_THE_MINT = '"Orsolya, Fenwick has told me everything. You can take 75,000 of mine for the lease, or 75,000 gold for nothing."'
+
+
+def test_telling_everything_empties_no_purse(engine) -> None:
+    """37,852 gp in the purse, 75,000 asked: all of it went, and there was no Mint for it."""
+    from dndllm26.game.coins import settle_payments
+
+    assert settle_payments(["75000 gp"], MINT, FOR_THE_MINT, 37_852_00) == ([], "")
+    assert settle_payments(
+        ["90 gp"], "You hand her everything you have.", "I give her all my gold.", 80_00
+    )[0] == ["90 gp"]
+    assert settle_payments(
+        ["75000 gp"], "The robber takes your purse and is gone. He stole it all.", "", 80_00
+    )[0]
+
+
+def test_an_offer_above_the_purse_waits_for_the_money(engine) -> None:
+    from dndllm26.game.paying import offers_too_much
+
+    with Session(engine) as session:
+        context = _context(session, purse="37852 gp")
+        told = offers_too_much(FOR_THE_MINT, context)
+        assert (
+            "offers 75,000 gp and has 37,852 gp" in told
+            and told in build_dm_prompt(context, FOR_THE_MINT, [])[1]
+        )
+        assert offers_too_much('"You can have 30,000 gold for the lease."', context) == ""
+        assert offers_too_much("Is 75,000 gold a fair price?", context) == ""
+
+
+def test_the_player_hears_that_nothing_was_paid(engine) -> None:
+    from dndllm26.db.models import Character, Turn
+    from dndllm26.game.play import _apply_inventory
+    from dndllm26.game.types import WorldUpdate
+    from sqlmodel import select
+    from tests.game.test_fortunes import _rich
+
+    with Session(engine) as session:
+        cid, hero = _rich(session, "37852 gp")
+        update = WorldUpdate(
+            location="Mint",
+            objective="o",
+            summary="s",
+            choices=(),
+            items_lost=("75000 gp",),
+            said=FOR_THE_MINT,
+        )
+        _apply_inventory(session, cid, update, MINT)
+        session.flush()
+        said = session.exec(select(Turn.content).where(Turn.speaker == "System")).all()
+        assert any("hasn't got 75,000 gp (the purse holds 37,852 gp)" in line for line in said)
+        assert "37852 gp" in session.get(Character, hero.id).inventory_json

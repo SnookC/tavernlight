@@ -330,7 +330,10 @@ def still_haggling(gained: Sequence[str], text: str, *, on_the_table: bool = Fal
 
 
 _ALL_OF_IT = re.compile(
-    r"\b(?:all (?:of )?(?:my|the|it|your|her|his)|everything|every (?:last )?(?:coin|copper)|"
+    r"\b(?:all (?:of )?(?:my|the|it|your|her|his)|"
+    # "Fenwick has told me everything" empties no purse.
+    r"(?:give|gives|hand|hands|pay|take|takes|spend|bet|put|leave|lose|count out)\b[^.!?]{0,30}\beverything|"
+    r"everything (?:i|you) (?:have|own|carry|'ve got)|every (?:last )?(?:coin|copper)|"
     r"(?:my|your|the) (?:whole |entire )?purse|whatever (?:i|you) have)\b", re.I,
 )  # fmt: skip
 _TAKEN = re.compile(
@@ -421,17 +424,28 @@ _ONLY_IF = re.compile(
 )  # fmt: skip
 
 
-def paid_in_words(gained: Sequence[str], text: str) -> list[str]:
+_GIVE_ME = re.compile(
+    r"\b(?:give|pay|hand|return|bring|count)\b[^.!?]{0,20}\b(?:me|us|back|over)\b|\b(?:i want|i'll take|you owe me)\b",
+    re.I,
+)
+
+
+def paid_in_words(gained: Sequence[str], text: str, said: str = "") -> list[str]:
     """ "She hands you a pouch of 500 gold pieces as a reward", and nobody wrote it down. Nothing, when
-    the finds have coins on them already."""
+    the finds have coins on them already. "Give me back my 1,200 gold", and he counts out 1,200: that
+    needs no "to you"."""
     if any(_coin(item) for item in gained):
         return []
+    asked = _numbers_in(said) if _GIVE_ME.search(said.replace("’", "'")) else set()
     for sentence in re.split(r"(?<=[.!?])\s+", _quiet(text)):
         if _BY_THE_HERO.search(sentence) or _ONLY_IF.search(sentence):
             continue
         for handed in _HANDS_YOU.finditer(sentence):
             sum_ = _A_SUM.search(handed["rest"])
-            if sum_ and _TO_YOU.search(handed["rest"]):
+            if sum_ and (
+                _TO_YOU.search(handed["rest"])
+                or int(sum_["sum"].replace(",", "")) in asked - {1, 2}
+            ):
                 coin = sum_["coin"].casefold()
                 coin = (
                     coin
@@ -480,7 +494,7 @@ def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tu
         if coin is None or coin[1] is None:
             kept.append(item)
         elif coin[1] * COIN_VALUES[coin[0]] > purse and not (
-            _TAKEN.search(text) or _ALL_OF_IT.search(told)
+            _TAKEN.search(text) or (_ALL_OF_IT.search(told) and coin[1] not in stated)
         ):
             continue  # that was a price, or a promise: nobody pays what they haven't got
         elif coin[1] in stated:

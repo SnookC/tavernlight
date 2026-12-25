@@ -613,3 +613,22 @@ def test_an_owner_is_at_home_in_their_own_exchange(engine) -> None:
             take_over(session, cid, "salt" if "Salt" in place else "spice")
             session.flush()
             assert settled(session, cid) and holdings_view(session, cid)["for_sale"]
+
+
+def test_the_lease_that_was_paid_for_is_found_again(engine) -> None:
+    from dndllm26.game.holdings import found_again, sell
+
+    move = '"Orsolya, you can take 75,000 of mine for the lease of the Mint. Deal?"'
+    told = "You hand over the 75,000 gold pieces, securing the lease for the Mint. With the deal sealed, you leave."
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "10 gp")
+        add_event(session, cid, "player_action", {"content": move})
+        session.add(Turn(campaign_id=cid, speaker="Player", content=move))
+        session.flush()
+        session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+        add_event(session, cid, "inventory_changed", {"gained": [], "lost": ["75000 gp"]})
+        session.flush()
+        assert "The Mint is yours" in found_again(session, cid) and found_again(session, cid) == ""
+        session.commit()
+        sell(session, cid, "own:the-mint")
+        assert found_again(session, cid) == ""

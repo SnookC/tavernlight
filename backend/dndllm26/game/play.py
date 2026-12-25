@@ -415,10 +415,13 @@ def prepare_action(
         from dndllm26.game.deals import close_in_words
 
         from dndllm26.game.campaigns import as_if_in_town
+        from dndllm26.game.hired_spells import hire_in_words
 
         with as_if_in_town(session, campaign_id, action, context.world.places_visited):
-            made = learn_in_words(session, campaign_id, action) or make_in_words(
-                session, campaign_id, action
+            made = (
+                learn_in_words(session, campaign_id, action)
+                or make_in_words(session, campaign_id, action)
+                or hire_in_words(session, campaign_id, action)
             )
         with as_if_in_town(session, campaign_id, action, context.world.places_visited, near=True):
             made = made or close_in_words(session, campaign_id, action)
@@ -842,7 +845,8 @@ def _apply_inventory(
 ) -> None:
     """Put what the story says the hero gained or lost into their inventory."""
     from dndllm26.game.loot import without_paid_loot
-    from dndllm26.game.market import purse_copper
+    from dndllm26.game.inventory import COIN_VALUES
+    from dndllm26.game.market import purse_copper, purse_text
 
     from dndllm26.game.holdings import (
         bought_in_story,
@@ -859,7 +863,7 @@ def _apply_inventory(
     came, went = right_way_round(
         world_update.items_gained, world_update.items_lost, dm_text, world_update.said
     )
-    came += paid_in_words(came, dm_text)
+    came += paid_in_words(came, dm_text, world_update.said)
     world_update = replace(world_update, items_gained=tuple(came), items_lost=tuple(went))
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
     gained = _not_twice(session, campaign_id, gained, world_update.said)
@@ -905,6 +909,17 @@ def _apply_inventory(
             world_update.said,
             purse_copper(hero),
         )
+        if dear := [
+            coin for item in given_up
+            if item not in lost and (coin := _coin(item)) and coin[1]
+            and coin[1] * COIN_VALUES[coin[0]] > purse_copper(hero)
+        ]:  # fmt: skip
+            # The scene may have paid it all the same: then the player should know that it didn't happen.
+            line = (
+                f"{hero.name} hasn't got {dear[0][1]:,} {dear[0][0]} (the purse holds {purse_text(hero)}): "
+                "no coin has changed hands, and the deal isn't done."
+            )
+            session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
         if hired := hired_in_words(world_update.said, dm_text, lost, purse_copper(hero)):
             lost, paid = [*lost, hired], hired
         gained = without_takings(
@@ -988,9 +1003,14 @@ def _words(text: str) -> set[str]:
     return {word.removesuffix("s") for word in found} - _LITTLE
 
 
-def _a_step_of(quest: Quest, title: str, objective: str, *, job: bool = False) -> bool:
-    """ "Find Old Man Harrow" is a step of the job about Harrow Bridge, not a quest of its own."""
+def _a_step_of(
+    quest: Quest, title: str, objective: str, *, job: bool = False, about: str = ""
+) -> bool:
+    """ "Find Old Man Harrow" is a step of the job about Harrow Bridge, not a quest of its own.
+    `about`: what else the job is known to be about, down to its secret."""
     if job and _words(title) & _words(quest.title):  # "Cellar Investigation", for the cellar job
+        return True
+    if job and (_words(title) - _DOING) & _words(about):  # "Rescue the clerk of dues"
         return True
     return len(_words(f"{title} {objective}") & _words(f"{quest.title} {quest.objective}")) >= 2
 
@@ -1250,10 +1270,16 @@ def _track_quests(
         title = (
             ""  # "Confront Ral", heard from the kitchen boy in the guild kitchen: that's the job
         )
+    behind = {
+        str(job["title"]): f"{job.get('pitch', '')} {job.get('twist', '')}" for job in working
+    }
     if title and any(
-        _a_step_of(one, title, world_update.quest_objective, job=one.title in jobs)
+        _a_step_of(
+            one, title, world_update.quest_objective,
+            job=one.title in jobs, about=behind.get(one.title, ""),
+        )
         for one in active
-    ):
+    ):  # fmt: skip
         title = ""
     if title and any(
         _same_subject(one.title, title)

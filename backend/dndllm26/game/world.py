@@ -417,19 +417,43 @@ _SETTLES_IT = re.compile(
 )  # fmt: skip
 
 
+_IT_IS_SETTLED = re.compile(
+    r"\b(?:matter|issue|trouble|dispute|case|problem|affair|job|task|mystery|business)\b[^.!?\"“”]{0,30}"
+    r"\b(?:resolved|settled|over|closed|solved|dealt with|done|complete[d]?|behind you)\b|"
+    r"\b(?:justice|order) (?:is|has been) (?:done|restored)\b", re.I,
+)  # fmt: skip
+
+
+def _job_is_settled(current: WorldSnapshot, told: str) -> str:
+    """The job at this very place, when the scene says that the matter is resolved, also with nobody there
+    to say thank you."""
+    from dndllm26.game.places import same_place
+
+    if not _IT_IS_SETTLED.search(told):
+        return ""
+    for line in current.jobs:
+        job = _JOB.match(line)
+        where = re.search(r"\. Where: (?P<spot>[^.]+)\.", line)
+        if job and where and (
+            same_place(where["spot"], current.current_location) or where["spot"] in told
+        ):  # fmt: skip
+            return job["title"]
+    return ""
+
+
 def _client_is_glad(current: WorldSnapshot, action: str, told: str) -> str:
     """The job whose client is there and relieved, when the move may have settled it."""
     if not _SETTLES_IT.search(action) or not _GLAD.search(told.replace("’", "'")):
         return ""
     for line in current.jobs:
         job = _JOB.match(line)
-        if job and job["title"] not in current.claimed_done and job["who"].split()[0] in told:
+        if job and job["who"].split()[0] in told:
             return job["title"]
     return ""
 
 
 async def _really_done(
-    models: ModelService, title: str, current: WorldSnapshot, told: str
+    models: ModelService, title: str, current: WorldSnapshot, told: str, *, claimed: bool = True
 ) -> tuple[bool, str]:
     """A job ends with money, so the claim that it's done gets a second look. Returns whether it is,
     and otherwise what's left to do."""
@@ -462,7 +486,7 @@ async def _really_done(
         condition = (
             f"{riddle.done}, or it is settled another way and {riddle.who} won't go on with it"
         )
-    if name in current.claimed_done:
+    if claimed and name in current.claimed_done:
         return True, ""
     return await _come_true(models, condition, current, told)
 
@@ -635,9 +659,11 @@ async def analyse_world_update(
                 )
     elif met := _met(current, action, dm_text):
         completed = met
-    elif glad := _client_is_glad(current, action, dm_text):
+    elif glad := _job_is_settled(current, dm_text) or _client_is_glad(current, action, dm_text):
         # "Thank you, Cora. The salt will be white again": then the job may well be done.
-        done, _left = await _really_done(models, glad, current, f"{action}\n{dm_text}")
+        done, _left = await _really_done(
+            models, glad, current, f"{action}\n{dm_text}", claimed=False
+        )
         completed = glad if done else ""
     elif (
         riddle := next(

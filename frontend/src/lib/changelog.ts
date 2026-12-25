@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.28.0",
+    title: "Spells for coin",
+    items: [
+      "A temple casts spells for you, at the 2024 prices: Cure Wounds, Lesser and Greater Restoration, Aid, Death Ward and Heroes' Feast. Look under \"Spells cast for you\" in the Market, or just say \"I pay the priest to cure the poison\".",
+      "Nobody pays with money they haven't got. \"Fenwick has told me everything, and you can have 75,000 for the lease\" once emptied the whole purse. Now you hear that the deal isn't done, and what you have.",
+      "Ask for your money back, and what's counted out on the table is yours again.",
+      "The GM looks again at whether a job is done when the matter is settled, however often it had doubts before. Loose ends don't count.",
+      "The rescue of the locked-up clerk belongs to the job it's part of, and is no longer a second quest.",
+      "Captain Roz Tarn is at sea when she's at sea.",
+      "\"I don't take bribes,\" you retort: that's for you to say. The GM no longer says it for you, and nobody throws your own question back at you."
+    ]
+  },
+  {
     version: "1.27.6",
     title: "Behind the right door",
     items: [

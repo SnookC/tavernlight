@@ -26,7 +26,7 @@ _PRONOUN = re.compile(r"\b(he|him|his|himself|she|her|hers|herself)\b", re.I)
 _OTHERS = re.compile(r"(?<![.!?] )(?<!^)\b[A-Z][a-z]{2,}\b")
 
 
-def _known(name: str) -> str:
+def known_as(name: str) -> str:
     from dndllm26.game.job_list import MEN, WOMEN
 
     first = {word.casefold() for word in name.split()}
@@ -90,7 +90,7 @@ def he_or_she(
         .order_by(col(Turn.id).desc())
         .limit(LOOKED_AT)
     ).all()
-    found = ((name, _known(name) or told_as(name, scenes)) for name in wanted)
+    found = ((name, known_as(name) or told_as(name, scenes)) for name in wanted)
     return tuple((name, word) for name, word in found if word)
 
 

@@ -79,3 +79,17 @@ def test_a_question_that_was_answered_before_is_no_scene() -> None:
     assert tell(Teller(), ANSWERS, KNOCK) == ANSWERS  # and nothing more is asked
     alone = ASKS.partition("\n")[0]
     assert tell(Teller(), alone, KNOCK) == alone  # nothing was cut: somebody asks, that's a scene
+
+
+def test_a_question_thrown_back_is_no_answer() -> None:
+    from dndllm26.game.narration import _asks_it_back
+
+    move = 'I walk to the Mint. "Good evening, Orsolya. Have you thought about my 75,000?"'
+    back = "“Ah, Cora. I've been expecting you. Have you thought about my 75,000 gold pieces?” she asks."
+    assert _asks_it_back(back, move)
+    assert not _asks_it_back(
+        "“I have,” she says. “Have you thought about what I want for it?”", move
+    )
+    assert not _asks_it_back(
+        "“What do you want?” she asks.", '"What do you want?"'
+    )  # too short to tell

@@ -875,3 +875,18 @@ def test_half_the_player_s_words_and_half_the_gm_s() -> None:
         "I paid you once, Aldric.",
     )
     assert "I paid you once" in leave_to_player(mine, move)
+
+
+def test_i_dont_take_bribes_is_for_the_player_to_say() -> None:
+    told = (
+        "Orsolya Quill glances up from her work, and her expression hardens as she sees you standing in the door of the "
+        "counting room. “Ah, Cora. I've been expecting you. Have you thought about my 75,000 gold pieces?” she asks.\n\n"
+        "“I have. I don't take bribes,” you retort, standing firm.\n\nOrsolya's eyes narrow. “Very well.”"
+    )
+    move = 'I walk to the Mint. "Good evening, Orsolya. Have you thought about my 75,000?"'
+    assert leave_to_player(told, move).endswith("gold pieces?” she asks.")
+    assert leave_to_player(told.replace("you retort", "you shoot at her"), move).endswith(
+        "she asks."
+    )
+    heard = told.replace("you retort, standing firm", "you hear a clerk say behind her")
+    assert "bribes" in leave_to_player(heard, move)

@@ -25,7 +25,7 @@ export type MarketView = {
   }[];
 };
 
-const SHELVES = ["All", "Magic", "Potions", "Supplies", "Weapons", "Armour", "Trade goods", "Services"];
+const SHELVES = ["All", "Magic", "Potions", "Supplies", "Weapons", "Armour", "Trade goods", "Services", "Spells cast for you"];
 const AMOUNTS = [1, 2, 3, 5, 10, 20, 50];
 
 /** Buy what this shop has at Player's Handbook prices, sell gear back for half, and trade goods
@@ -109,10 +109,11 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
             {amountField}
           </div>
           {shelf === "Trade goods" && <p className="dialog-copy">Buy where it's cheap, sell where it's dear. Prices change from town to town and every week, and each place only has so much. What you just bought fetches no more around the corner: give it two days.</p>}
+          {shelf === "Spells cast for you" && <p className="dialog-copy">The temple casts these for coin, on whoever you're shopping for, at the 2024 prices.</p>}
           {(shelf === "Trade goods" || shelf === "All") && road}
           <ul className="market-list" aria-label="For sale" tabIndex={0}>
             {view.stock.filter((entry) => shelf === "All" || entry.shelf === shelf).map((entry) => {
-              const single = entry.shelf === "Services";
+              const single = entry.shelf === "Services" || entry.shelf === "Spells cast for you";
               const count = single ? 1 : amount;
               const short = !hero || hero.purse_cp < entry.price_cp * count;
               const label = entry.bundle > 1 ? `${entry.item} (${entry.bundle})` : entry.item;
@@ -131,7 +132,7 @@ export function MarketDialog({ load, onBuy, onSell, onClose }: {
                     if (untrained && !asking) { setConfirming(`buy:${entry.item}`); return; }
                     setConfirming(null);
                     void trade(onBuy, entry.item, count);
-                  }}>{asking ? "Buy anyway" : count > 1 ? `Buy ${count}` : "Buy"}</button>
+                  }}>{asking ? "Buy anyway" : entry.shelf === "Spells cast for you" ? "Have it cast" : count > 1 ? `Buy ${count}` : "Buy"}</button>
               </li>;
             })}
           </ul>

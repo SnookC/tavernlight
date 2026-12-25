@@ -284,3 +284,21 @@ def test_two_cargoes_in_one_breath(engine, move) -> None:
         assert sorted(one["stake"] for one in running) == [1600, 5000], told
         by_boat = {one["who"]: one["stake"] for one in running}
         assert by_boat == {"Tam Weir": 1600, "Captain Roz Tarn": 5000}
+
+
+def test_a_captain_at_sea_isnt_in_town(engine) -> None:
+    """Roz Tarn loaded the silk, sailed, and waved from the docks the next morning; and she was a he."""
+    from dndllm26.game.holdings import for_the_gm, take_over
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session, "20000 gp")
+        take_over(session, cid, "ship")
+        session.flush()
+        assert "Captain Roz Tarn (she)" in for_the_gm(session, cid)
+        assert "is away" not in for_the_gm(session, cid)
+        stake(session, cid, "cargo:ship", 5000)
+        told = for_the_gm(session, cid)
+        assert (
+            "Captain Roz Tarn is away with the hero's cargo, Silk in Your Hold, until about day"
+            in told
+        )

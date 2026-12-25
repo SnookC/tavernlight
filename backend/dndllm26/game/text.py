@@ -132,6 +132,8 @@ _RETELLS = re.compile(
 )
 _SAYS = (
     r"you (?:\w+ly )?(?:say|ask|reply|call|shout|whisper|murmur|answer|begin|respond|add|mutter|"
+    r"retort|snap back|fire back|scoff|object|protest|quip|remark|comment|observe|admit|concede|confess|repeat|"
+    r"chuckle|laugh|grin|smirk|interject|cut in|point out|remind (?:him|her|them)|deadpan|growl|snarl|spit|"
     r"offer|venture|announce|declare|explain|inquire|exclaim|continue|assure|promise|confirm|insist|"
     r"state|agree|counter|shoot back|urge|probe|prompt|plead|joke|tease|demand|greet (?:him|her|them)|warn (?:him|her|them)|order|command|hiss|"
     r"press(?! (?:the|a|an|your|on|against|into|down))|tell (?:him|her|them))\b"
@@ -348,7 +350,12 @@ _YOU_THEN_SPEAK = re.compile(
 )  # fmt: skip
 
 
-_SPEAK_THEN_YOU = re.compile(rf"^\s*(?P<quote>{_QUOTE})\s*{_SAYS}", re.I)
+_SPEAK_THEN_YOU = re.compile(
+    rf"^\s*(?P<quote>{_QUOTE})\s*{_SAYS}|"
+    # Whatever the verb is: '"I don't take bribes," you shoot at her.'
+    r"^\s*(?P<any>[\"“][^\"“”]*[,?!—-][\"”])\s*you (?:\w+ly )?(?!hear|see|notice|find|feel|recogni[sz]e|watch|know|"
+    r"reali[sz]e|understand|think|remember|can|could|are|were|have|had)\w+", re.I,
+)  # fmt: skip
 
 
 # "she wontheses4552": now and then a local model stumbles over its own tongue.
@@ -395,6 +402,10 @@ _SOMEBODY_SAYS = re.compile(
 )
 
 
+def _led_quote(led: re.Match[str]) -> str:
+    return str(led.groupdict().get("quote") or led.groupdict().get("any") or "")
+
+
 def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
@@ -405,7 +416,7 @@ def stop_where_the_hero_speaks(text: str, action: str) -> str:
             continue
         after = paragraphs[number + 1] if number + 1 < len(paragraphs) else ""
         led = _YOU_THEN_SPEAK.search(one) or _SPEAK_THEN_YOU.match(one)
-        quote = led["quote"] if led else one if _BARE_QUOTE.match(one) else ""
+        quote = _led_quote(led) if led else one if _BARE_QUOTE.match(one) else ""
         rest = one[led.end() :] if led else ""
         # '"You have the receipt?" you ask. "Then show me the ledger!"': the second half is new.
         more = [] if _SOMEBODY_SAYS.search(rest) else re.findall(_QUOTE, rest)

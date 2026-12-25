@@ -159,10 +159,13 @@ _A_PLACE = re.compile(
 )  # fmt: skip
 # "The Grand Theater", with its capitals on.
 _A_TITLE = re.compile(rf"\b[Tt]he (?P<name>(?:[A-Z][\w'’-]+ )*(?=[A-Z])(?i:{_PLACE}))\b")
-_BUYING = re.compile(r"\b(?:buy|purchase|pay|take over|deal|agree|hand|count|give)\b", re.I)
+_BUYING = re.compile(
+    r"\b(?:buy|purchase|pay|take over|deal|agree|hand|count|give|lease|you can (?:take|have))\b",
+    re.I,
+)
 _YOURS = re.compile(
     r"\byours\b|\bnew owner\b|\b(?:now|you) own\b|\bbelongs? to you\b|\bdeeds?\b|\bsign\w* (?:it )?over\b|"
-    r"\bkeys?\b", re.I,
+    r"\bkeys?\b|\b(?:secur\w+|with|sign\w*) (?:you )?(?:the|this|your|a) (?:lease|deal)\b|\bdeal (?:is )?sealed\b", re.I,
 )  # fmt: skip
 _TROUBLES = (
     ("the lock has been changed, and it wasn't you who changed it",
@@ -225,10 +228,8 @@ def bought_in_story(
 ) -> str:
     """The hero pays for a stall or an inn, and the story says it's theirs: then it is, and it
     earns like any other. Returns the line for the story. No commit."""
-    from dndllm26.game.campaigns import add_event
     from dndllm26.game.coins import _coin
     from dndllm26.game.inventory import COIN_VALUES
-    from dndllm26.game.jobs import MEN, WOMEN
     from dndllm26.game.market import purse_copper
 
     hero = _hero(session, campaign_id)
@@ -253,9 +254,17 @@ def bought_in_story(
     if not re.search(rf"\b{_PLACE}\b", action, re.I):
         return ""
     title = _name_of(action, told)
-    key = _event_key(title)
-    if any(one.key == key for one, _bad in owned(session, campaign_id)):
+    if any(one.key == _event_key(title) for one, _bad in owned(session, campaign_id)):
         return ""
+    return _bought(session, campaign_id, title, paid)
+
+
+def _bought(session: Session, campaign_id: int, title: str, paid: int) -> str:
+    """A place of the story's own is the hero's from today, for what they paid. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.jobs import MEN, WOMEN
+
+    key = _event_key(title)
     who = random.Random(f"{campaign_id}:{key}").choice(WOMEN + MEN)
     price = paid // WEEKLY * WEEKLY
     add_event(
@@ -368,10 +377,15 @@ def found_again(session: Session, campaign_id: int) -> str:
             )
             .order_by(col(Turn.id))
         ).first()
-        if said and told and (
-            line := _from_the_list(session, campaign_id, action, told, paid)
-        ):  # fmt: skip
+        if not (said and told):
+            continue
+        if line := _from_the_list(session, campaign_id, action, told, paid):
             return line
+        # Or a place that no list has: "the lease of the Mint".
+        if _A_TITLE.search(action) and _BUYING.search(action) and _YOURS.search(told):
+            ever = {one["key"] for one in _events(session, campaign_id, BOUGHT)}
+            if _event_key(_name_of(action, told)) not in ever:
+                return _bought(session, campaign_id, _name_of(action, told), paid)
     return ""
 
 
@@ -845,7 +859,13 @@ def for_the_gm(session: Session, campaign_id: int) -> str:
     mine = owned(session, campaign_id)
     if not mine:
         return ""
-    names = "; ".join(f"{one.title} (run by {one.who}, {one.role})" for one, _bad in mine[:5])
+    from dndllm26.game.pronouns import known_as
+
+    def runs(one: Holding) -> str:
+        word = known_as(one.who)
+        return f"{one.who} ({word})" if word else one.who
+
+    names = "; ".join(f"{one.title} (run by {runs(one)}, {one.role})" for one, _bad in mine[:5])
     more = f" and {len(mine) - 5} smaller ones" if len(mine) > 5 else ""
     bad = [f"At {one.title} {one.trouble}." for one, trouble in mine if trouble]
     weekly = sum(one.price // WEEKLY for one, trouble in mine if not trouble)
@@ -853,11 +873,19 @@ def for_the_gm(session: Session, campaign_id: int) -> str:
         f"Their takings, about {weekly:,} gp a week, reach the purse by themselves at the week's end: "
         "a scene may say what a day brings in (a seventh of that), but nobody hands it over."
     )
-    from dndllm26.game.ventures import ventures_view
+    from dndllm26.game.ventures import CARGO, at_work, ventures_view
 
+    sailing = {one.key: one for one in CARGO.values()}
+    away = [
+        f"{sailing[one['key']].who} is away with the hero's cargo, {sailing[one['key']].title}, until about day "
+        f"{one['due']}, boat and all, and not in town: news of them comes by letter."
+        for one in at_work(session, campaign_id) if one["key"] in sailing
+    ]  # fmt: skip
     boats = [
         f"{one['who']} can take cargo of the hero's own, {one['title']}: up to {one['most']:,} gp of it, "
         f"{one['weeks']} weeks there and back, and it usually earns about a fifth more."
         for one in ventures_view(session, campaign_id)["cargo"][:1]
     ]
-    return " ".join([f"The hero owns businesses: {names}{more}. {pay_day}", *bad[:2], *boats])
+    return " ".join(
+        [f"The hero owns businesses: {names}{more}. {pay_day}", *bad[:2], *away, *boats]
+    )

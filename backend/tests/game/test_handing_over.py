@@ -172,3 +172,12 @@ def test_a_pouch_says_what_it_holds() -> None:
     assert _coin("pouch of 500 gold pieces") == ("gp", 500)
     assert _coin("a small bag of 1,200 gp") == ("gp", 1200)
     assert _coin("pouch of coins") == ("gp", None)
+
+
+def test_give_me_back_my_money() -> None:
+    from dndllm26.game.coins import paid_in_words
+
+    told = "“Very well,” he mutters, reaching into a drawer and counting out 1,200 gold pieces. “Take this and leave.”"
+    assert paid_in_words([], told, '"Give me back my 1,200 gold, Aldric."') == ["1200 gp"]
+    assert paid_in_words([], told, '"Twelve hundred is a lot."') == []
+    assert paid_in_words([], told) == []
