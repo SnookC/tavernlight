@@ -30,6 +30,8 @@ RULES = (
     "the hero can Demand Surrender (Intimidation) of the people still standing. "
     "Short rests are an hour; a long rest is a night's sleep, once a day, and out in the wild it "
     "eats a ration per hero (go hungry and you make a DC 10 Constitution save or gain a level of exhaustion). "
+    "A temple casts Raise Dead for 2,500 gp within ten days of a death (Resurrection, 21,000 gp, later): "
+    "the raised wake with 1 HP and -4 to d20 rolls, one less a long rest. "
     "Downtime is a few days "
     "spent in a safe place working, brewing potions, carousing or researching. "
     "In town the Market button buys gear at Player's Handbook prices and buys it back for half; "

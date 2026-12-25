@@ -982,13 +982,22 @@ def use_magic_item(
 @router.get("/{campaign_id}/revivify")
 def revive_options(campaign_id: int, session: Session = Depends(get_session)) -> list[dict]:
     """Fallen heroes who can still be brought back, and who can do it."""
-    return revivify_options(session, campaign_id)
+    from dndllm26.game.temple import temple_options
+
+    friends = revivify_options(session, campaign_id)
+    helped = {one["fallen_id"] for one in friends}
+    temple = temple_options(session, campaign_id)
+    return [*friends, *(one for one in temple if one["fallen_id"] not in helped)]
 
 
 @router.post("/{campaign_id}/revivify")
 def revive(
     campaign_id: int, payload: ReviveRequest, session: Session = Depends(get_session)
 ) -> dict[str, object]:
+    if not payload.caster_id:
+        from dndllm26.game.temple import raise_the_dead
+
+        return {"message": raise_the_dead(session, campaign_id, payload.fallen_id)}
     return {"message": revivify(session, campaign_id, payload.fallen_id, payload.caster_id)}
 
 

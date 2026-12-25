@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from sqlmodel import Session, select
 
-from dndllm26.db.models import Quest, Turn
+from dndllm26.db.models import Combatant, Quest, Turn
 from dndllm26.game import deals
 from dndllm26.game.holdings import holdings_view
 from dndllm26.game.jobs import jobs_view, open_jobs
@@ -245,3 +245,44 @@ def test_the_job_is_whoevers_was_just_speaking(engine) -> None:
         session.commit()
         _say(session, cid, "I'll take the job.")
         assert [each["title"] for each in open_jobs(session, cid)] == [one["title"]]
+
+
+def test_the_job_takes_over_what_the_story_began(engine) -> None:
+    from dndllm26.game.jobs import on_offer
+    from dndllm26.game.play import _same_subject
+
+    assert _same_subject("Handle Red Annis", "Wanted: Red Annis")
+    assert not _same_subject("Handle Red Annis", "Help Mirabel Finch")
+    assert not _same_subject("The Warm Baths", "The Warm Welcome")
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session, level=9)
+        who, title, _line = on_offer(session, cid)[0]
+        begun = Quest(campaign_id=cid, title=f"Handle {title}", objective="See to it.")
+        session.add(begun)
+        session.add(Quest(campaign_id=cid, title="Buy a boat", objective="Any boat."))
+        session.commit()
+        _say(session, cid, f"I'll take {who}'s job.")
+        active = session.exec(select(Quest.title).where(Quest.campaign_id == cid)).all()
+        assert sorted({*active} - {"Answer the opening call"}) == sorted([title, "Buy a boat"])
+
+
+def test_the_outlaw_on_the_notice_is_the_one_you_fight(engine) -> None:
+    import random
+
+    from dndllm26.game import jobs
+    from dndllm26.game.combat import start_encounter
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, level=9)
+        offer = jobs._offer(jobs.BY_KEY["outlaw"], [hero], random.Random(1))
+        assert offer["foes"].startswith("Red Annis herself")
+        jobs.give(session, cid, offer, milestone=1)
+        session.commit()
+        key = jobs.muster(jobs.Foe("raiders", "", boss=True), 9, 1)[0]
+        fight = start_encounter(session, cid, [key], ["Gladiator"])
+        names = session.exec(
+            select(Combatant.name).where(
+                Combatant.encounter_id == fight.id, Combatant.side == "enemy"
+            )
+        ).all()
+        assert names == ["Red Annis"] and "Red Annis" in fight.name

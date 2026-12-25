@@ -359,7 +359,7 @@ _LEADS = (
 )
 _LINKS = (
     "to|the|a|an|his|her|their|your|down|up|out|back|away|into|onto|at|with|from|toward|"
-    "towards|over|off|on|in|through|across|around|behind|past"
+    "towards|over|off|on|in|through|across|around|behind|past|only|no|nothing|half"
 )
 
 
@@ -451,6 +451,7 @@ def _as_you(text: str, name: str) -> str:
         rewritten = re.sub(rf"\b{re.escape(alias)}['’]s\b", "your", rewritten, flags=re.I)
         rewritten = re.sub(rf"\b{re.escape(alias)}\b", "you", rewritten, flags=re.I)
     replacements = {
+        "aside and takes only": "aside and take only",
         "you is": "you are",
         "you has": "you have",
         "you does": "you do",
@@ -1461,6 +1462,9 @@ FIGHT_OVER = {
     "what can be seen and heard now that it's quiet. No more blows.",
     "fled": "The fight is over: the hero got away. Tell where they stop for breath, out of reach of "
     "whoever they left behind. No more blows.",
+    "died": "The fight is over, and the hero has died. Tell their last moments, gently and truly: what "
+    "they see and hear at the end, and the place going quiet around them. They do not wake, nobody comes "
+    "in time, and nothing is said of what happens to anybody else.",
     "defeat": "The fight is over and lost. Time has passed. Follow the events above to the letter "
     "(robbed, held, or left for dead) and tell how the hero comes round: where, in what state, and "
     "what is different now. Whoever beat them is done with them: nobody attacks any more.",
@@ -1470,6 +1474,10 @@ FIGHT_OVER = {
 def how_it_ended(encounter: Mapping[str, Any] | None, events: Sequence[str]) -> str:
     if not encounter:
         return ""
+    # The dead are taken off the list of those who fight, so there is no hero to be found there.
+    gone = encounter.get("protagonist_combatant_id", 0) is None
+    if encounter["status"] == "defeat" and gone and any(" dies." in one for one in events):
+        return "died"
     if encounter["status"] == "victory" and any("nobody else gets hurt" in one for one in events):
         return "talked"
     return str(encounter["status"])

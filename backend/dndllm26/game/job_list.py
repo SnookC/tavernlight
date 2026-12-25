@@ -21,6 +21,7 @@ class Job:
     ladder: str = ""
     risk: int = 1
     who: str = ""  # "f" or "m" where the job says so, or a name of their own
+    foe: str = ""  # the one the job is about, when that is somebody to fight
 
 
 WOMEN = (
@@ -193,7 +194,7 @@ JOBS: tuple[Job, ...] = (
         "Red Annis is handed to the reeve or will never be seen here again", ("a hunting lodge "
         "nobody owns", "the charcoal burners' camp"), (
             "She robs the reeve's tax carts and gives the money back to those who paid it.",
-            "She has a sick child with her, and will bargain."), "raiders", 2),
+            "She has a sick child with her, and will bargain."), "raiders", 2, foe="Red Annis"),
     Job("beast", "Bigger Than a Horse", "the head of a village",
         "It took a cow over a fence. Not through: over. We've put together what we have.",
         "the beast is dead or gone from here", ("the beech woods", "the gravel hills"), (

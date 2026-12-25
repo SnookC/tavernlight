@@ -32,6 +32,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Falls, traps, poison and fire hurt even outside fights; the game rolls the damage.",
       "At 0 HP you fall unconscious. A conscious companion may stabilise you; otherwise death saves decide: three successes and you wake with 1 HP, three failures and your hero dies.",
       "A cleric of level 5 (or paladin of level 9) can cast Revivify on someone who has only just died, once the fight is over and before you make another move. It costs a 3rd-level slot and a diamond or 300 gp.",
+      "A temple can do it for longer. Raise Dead costs 2,500 gp (2,000 for the casting, 500 for the diamond) within ten days, and Resurrection 21,000 gp after that. In a town, you can pay it for a fallen friend. If it's your own hero who died, their people carry the body in and sell what they must of the businesses to pay for it. Whoever comes back has 1 HP and −4 on every d20 roll, one less after each long rest.",
       "If your hero dies, the story goes on: choose another hero from your library to carry it."
     ]
   },

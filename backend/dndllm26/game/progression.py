@@ -470,10 +470,12 @@ def rest_party(
                 if kept in resources:
                     refreshed[kept] = resources[kept]
             from dndllm26.game.exhaustion import ease_after_long_rest
+            from dndllm26.game.temple import CONDITION as RAISED, raised_penalty
 
             carried = refreshed | (
                 {"exhaustion": resources["exhaustion"]} if "exhaustion" in resources else {}
             )
+            ordeal = raised_penalty(character) - 1
             tired = [c for c in json.loads(character.conditions_json or "[]") if c == "exhausted"]
             # A hungry night takes no exhaustion away (2024: not until you've eaten).
             resources, still = (
@@ -481,11 +483,17 @@ def rest_party(
                 if character.name in hungry
                 else ease_after_long_rest(carried, tired)
             )
-            character.conditions_json = json.dumps(still)
             events.append(
                 f"{character.name} completes a long rest"
                 + (f" (still exhausted, level {resources['exhaustion']})." if still else ".")
             )
+            if ordeal > 0:  # back from the dead, and a little less so every morning
+                resources[RAISED] = ordeal
+                still = [*still, RAISED]
+                events.append(
+                    f"{character.name} is still −{ordeal} on every d20: death lets go slowly."
+                )
+            character.conditions_json = json.dumps(still)
             if (
                 character.role == "protagonist"
                 and character.ancestry.casefold() == "human"

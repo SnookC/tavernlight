@@ -41,8 +41,10 @@ def exhaustion_level(hero: Any) -> int:
 
 
 def exhaustion_penalty(hero: Any) -> int:
-    """What exhaustion takes off a d20 test."""
-    return 2 * exhaustion_level(hero)
+    """What exhaustion takes off a d20 test, and coming back from the dead."""
+    from dndllm26.game.temple import raised_penalty
+
+    return 2 * exhaustion_level(hero) + raised_penalty(hero)
 
 
 def _store(hero: Any, resources: dict, conditions: list, level: int) -> None:

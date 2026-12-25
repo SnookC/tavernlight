@@ -13,6 +13,7 @@ from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import Character, FallenHero, GameEvent, Turn
 from dndllm26.game.catalog import normalise_resources, slot_for
 from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes, parse_entry
+from dndllm26.game.temple import bring_back
 
 REVIVERS = {"Cleric": 5, "Paladin": 9}
 PRICE_GP = 300
@@ -126,45 +127,13 @@ def revivify(session: Session, campaign_id: int, fallen_id: int, caster_id: int)
     member.inventory_json = json.dumps(
         apply_inventory_changes(json.loads(member.inventory_json or "[]"), [], [str(cost)])
     )
-    sheet = json.loads(dead.sheet_json or "{}")
-    has_hero = any(member.role == "protagonist" for member in party)
-    role = "companion" if dead.role == "protagonist" and has_hero else dead.role
-    back = Character(
-        campaign_id=campaign_id,
-        name=dead.name,
-        ancestry=dead.ancestry,
-        character_class=dead.character_class,
-        role=role,
-        level=dead.level,
-        backstory=dead.backstory,
-        **{
-            field: sheet[field]
-            for field in (
-                "strength",
-                "dexterity",
-                "constitution",
-                "intelligence",
-                "wisdom",
-                "charisma",
-                "max_hp",
-                "armor_class",
-                "speed",
-            )
-            if field in sheet
-        },
-        current_hp=1,
-        inventory_json=json.dumps(sheet.get("inventory") or []),
-        skills_json=json.dumps(sheet.get("skills") or []),
-        saves_json=json.dumps(sheet.get("saves") or []),
-        spells_json=json.dumps(sheet.get("spells") or []),
-        resources_json=json.dumps(sheet.get("resources") or {}),
-        conditions_json="[]",
-    )
-    session.add_all([caster, member, back])
-    session.delete(dead)
+    name = dead.name
+    inventory = json.loads(dead.sheet_json or "{}").get("inventory") or []
+    bring_back(session, campaign_id, dead, inventory=[str(one) for one in inventory])
+    session.add_all([caster, member])
     message = (
-        f"{caster.name} presses {paid} to {dead.name}'s heart and calls them back: "
-        f"{dead.name} returns to life with 1 HP (Revivify)."
+        f"{caster.name} presses {paid} to {name}'s heart and calls them back: "
+        f"{name} returns to life with 1 HP (Revivify)."
     )
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=message))
     session.add(GameEvent(campaign_id=campaign_id, event_type="revived", payload_json="{}"))

@@ -327,3 +327,9 @@ def test_a_preface_is_still_taken_off() -> None:
         == "Rain drums on the roof."
     )
     assert strip_dm_meta_output('This is it: the gate. "Open up!"').startswith("This is it")
+
+
+def test_the_second_verb_agrees_too() -> None:
+    line = "Cora Thistledown twists aside and takes only half (Uncanny Dodge)."
+    told = safe_second_person_narration(line, "Cora Thistledown")
+    assert told == "You twist aside and take only half (Uncanny Dodge)."

@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.0",
+    title: "The way back",
+    items: [
+      "A temple can raise the dead, by the 2024 rules: Raise Dead for 2,500 gold within ten days, Resurrection for 21,000 after that. In a town you can pay it for a friend, from the Party panel.",
+      "If your own hero dies, their people carry them in and sell what they must of the businesses to pay for it. You wake in the temple two days later with 1 HP and −4 on every d20 roll, one less after each long rest. If there isn't enough, you're told the price, and somebody new takes up the story.",
+      "Dying is told as dying, and nobody finishes a quest that way.",
+      "The outlaw on the wanted notice is the one you fight, by her own name.",
+      "When you take a job the story had already begun, that quest becomes the job, so there aren't two of them in your Journal.",
+      "\"Would this be worth anything?\" gets you a price. The scene stops before the scroll changes hands: selling is yours to say."
+    ]
+  },
+  {
     version: "1.25.5",
     title: "Said and done",
     items: [

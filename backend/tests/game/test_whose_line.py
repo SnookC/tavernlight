@@ -238,3 +238,27 @@ def test_it_stops_at_a_yes_that_nobody_said() -> None:
 )
 def test_other_people_talk_as_long_as_they_like(scene: str) -> None:
     assert _written_until_stopped(scene, "What is it worth?") == scene
+
+
+HANDS_OVER = (
+    "“This is intriguing indeed. I’ll give you 150 gold pieces for it.” You hand over the scroll, and "
+    "Eldric counts out the coins, placing them in your palm. “Good luck,” he adds."
+)
+
+
+@pytest.mark.parametrize(
+    ("move", "sold"),
+    [
+        (
+            "I look at the stalls. Could a scroll with runes be worth something to anybody here?",
+            False,
+        ),
+        ("I sell him the scroll.", True),
+        ("I give it to him.", True),
+    ],
+)
+def test_handing_it_over_for_coins_is_the_players_to_say(move: str, sold: bool) -> None:
+    kept = leave_to_player(f"Eldric looks up from his scrolls. {HANDS_OVER}", move)
+    assert ("You hand over the scroll" in kept) is sold and "150 gold" in kept
+    paid = "“Two silver,” says the barmaid. You hand over the coins, and she brings the ale."
+    assert leave_to_player(paid, "I order an ale.") == paid

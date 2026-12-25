@@ -1299,6 +1299,9 @@ def start_encounter(
     active = active_encounter(session, campaign_id)
     if active:
         raise ConflictError("An encounter is already active.")
+    from dndllm26.game.jobs import foe_names
+
+    display_names = foe_names(session, campaign_id, enemy_keys, display_names)
     keys = balanced_enemy_keys(session, campaign_id, enemy_keys, picked=picked)
     stand_in_for = (
         next((key for key in enemy_keys if key in ENEMIES), "")

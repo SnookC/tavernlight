@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timezone
 from collections.abc import Sequence
 from dataclasses import replace
+import itertools
 import json
 import logging
 import re
@@ -950,7 +951,26 @@ _DOING = frozenset(
 def _same_subject(first: str, second: str) -> bool:
     """ "Investigate the ghost" and "Banish the ghost" are one piece of business."""
     subject = [_words(title) - _DOING for title in (first, second)]
-    return bool(subject[0]) and subject[0] == subject[1]
+    if subject[0] and subject[0] == subject[1]:
+        return True
+    # "Handle Red Annis" and "Wanted: Red Annis"; "See to A Tooth in the Pie" and the job itself.
+    if _full_names(first) & _full_names(second):
+        return True
+    short, long = sorted((first.casefold(), second.casefold()), key=len)
+    return (
+        len(_words(short) - _DOING) > 1
+        and re.search(rf"\b{re.escape(short)}(?![\w-])", long) is not None
+    )
+
+
+def _full_names(title: str) -> set[str]:
+    words = re.findall(r"[\w'’-]+[^\w\s]?", title)
+    return {
+        f"{one} {two}".rstrip(".,!?")
+        for one, two in itertools.pairwise(words)
+        if one[:1].isupper() and two[:1].isupper() and one[-1:].isalnum()
+        and one not in {"The", "A", "An", "Of", "In", "Old"}
+    }  # fmt: skip
 
 
 def _is_about(quest: Quest, told: str) -> bool:
@@ -1073,8 +1093,10 @@ def _track_quests(
     session: Session, campaign_id: int, world_update: WorldUpdate, dm_text: str = ""
 ) -> None:
     """The GM opens and completes quests from the story; the player never awards themselves."""
+    from dndllm26.game.history import needs_successor
+
     campaign = session.get(Campaign, campaign_id)
-    if campaign is None:
+    if campaign is None or needs_successor(session, campaign_id):  # nobody finishes a job by dying
         return
     active = session.exec(
         select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")

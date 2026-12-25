@@ -62,6 +62,8 @@ def _offer(
         levels, heads = sum(one.level for one in party) or 1, len(party)
         key, count = muster(Foe(job.ladder, "", boss=job.risk == 2), levels, heads)
         foes = f"{count} {PLURAL.get(key, key)}" if count > 1 else f"one {key.replace('_', ' ')}"
+    if job.foe and foes:
+        foes = f"{job.foe} herself, who fights as {foes}"
     names = {"f": WOMEN, "m": MEN, "": WOMEN + MEN}.get(job.who, (job.who,))
     # Somebody new each time: the innkeeper of last month isn't this month's moneylender.
     first = dice.randrange(len(names))
@@ -253,17 +255,25 @@ def take_job(
 def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone: int) -> str:
     """Put a job in the hero's hands: the quest, and what the GM and the paymaster know. No commit."""
     from dndllm26.game.campaigns import add_event
+    from dndllm26.game.play import _same_subject
 
-    session.add(
-        Quest(
-            campaign_id=campaign_id,
-            title=offer["title"],
-            objective=f"{offer['pitch']} {offer['who']} pays {offer['pay']:,} gp when "
-            f"{offer['done']}. Where: {offer['spot']}.",
-            status="active",
-            milestone_reward=milestone,
-        )
+    # What the story had already begun about it becomes the job, and not a second quest beside it.
+    active = session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all()
+    taken = {one["title"] for one in open_jobs(session, campaign_id)}
+    begun = [
+        one for one in active
+        if one.title not in taken and _same_subject(one.title, offer["title"])
+    ]  # fmt: skip
+    quest = begun[0] if begun else Quest(campaign_id=campaign_id, title="", objective="")
+    quest.title = offer["title"]
+    quest.objective = (
+        f"{offer['pitch']} {offer['who']} pays {offer['pay']:,} gp when {offer['done']}. "
+        f"Where: {offer['spot']}."
     )
+    quest.milestone_reward = milestone
+    session.add(quest)
     add_event(session, campaign_id, TAKEN, offer)
     note = (
         f"Job taken: {offer['title']}. {offer['who']}, {offer['role']}, pays {offer['pay']:,} gp "
@@ -427,3 +437,18 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"pays the hero exactly {one['pay']} gp when they meet."
         )
     return tuple(lines)
+
+
+def foe_names(
+    session: Session, campaign_id: int, keys: Sequence[str], names: Sequence[str]
+) -> list[str]:
+    """The outlaw on the notice is the one in the fight, by her own name."""
+    named = [*names, *([""] * (len(keys) - len(names)))]
+    for one in open_jobs(session, campaign_id):
+        foe = BY_KEY[one["key"]].foe if one.get("key") in BY_KEY else ""
+        if not foe or any(foe.casefold() == name.casefold() for name in named):
+            continue
+        at = next((at for at, key in enumerate(keys) if key.replace("_", " ") in one["foes"]), None)
+        if at is not None:
+            named[at] = foe
+    return named

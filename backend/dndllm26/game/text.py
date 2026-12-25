@@ -295,7 +295,9 @@ _SETTLES = re.compile(
     r"\byou (?:[^.!?\"“”]{0,40}? and )?(?:\w+ly )?(?:accept (?:the|his|her|their|this|it)|"
     r"agree to (?:the|his|her|their|this|sell|buy|pay|help|take|work|join)|"
     r"take (?:him|her|them) up on|take (?:his|her|their|the) (?:offer|deal|job)|shake (?:hands )?on|"
-    r"strike (?:a|the) deal|sell (?:him|her|them|the|your|it))\b|\bin exchange for the \w+ (?:gold|silver)\b",
+    r"strike (?:a|the) deal|sell (?:him|her|them|the|your|it)|"
+    r"hand (?:over |him |her |them )*(?:the|your) (?!coins?\b|gold\b|silver\b|money\b|purse\b)[^.!?\"“”]{1,60}?"
+    r"\b(?:counts? out|pays?|the coins))\b|\bin exchange for the \w+ (?:gold|silver)\b",
     re.I,
 )  # fmt: skip
 _AGREED = re.compile(
