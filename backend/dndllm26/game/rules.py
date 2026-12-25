@@ -255,7 +255,7 @@ _AGAINST_THEM = re.compile(
 
 # "It's done, and here is what I was promised": whether it is, the story knows.
 _REPORTS = re.compile(
-    r"\b(?:report\w*|(?:it's|it is|that's|job's|job is|all|we're|i'm|i am) (?:all )?(?:done|finished|over|settled|sorted)|"
+    r"\b(?:report\w*|(?:is|are) (?:all )?(?:over|finished|done|back (?:with|in|where|home))|(?:it's|it is|that's|job's|job is|all|we're|i'm|i am) (?:all )?(?:done|finished|over|settled|sorted)|"
     r"taken care of|dealt with)\b", re.I,
 )  # fmt: skip
 _CHEATS = re.compile(

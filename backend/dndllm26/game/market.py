@@ -8,6 +8,7 @@ story so the Game Master knows. Gems and anything unusual are bought and sold th
 from __future__ import annotations
 
 import json
+import re
 
 from sqlmodel import Session, select
 
@@ -319,7 +320,8 @@ def buy(session: Session, campaign_id: int, character_id: int, item: str, quanti
             f"{purse_text(character)}."
         )
     if name in SERVICES:
-        return _rent_room(session, campaign_id, character, price)
+        own = own_inn(session, campaign_id)
+        return _rent_room(session, campaign_id, character, 0 if own else price)
     count = bundle * quantity
     pack = json.loads(character.inventory_json or "[]")
     character.inventory_json = json.dumps(
@@ -345,8 +347,21 @@ def _travellers(session: Session, campaign_id: int) -> int:
     )
 
 
+def own_inn(session: Session, campaign_id: int) -> str:
+    """The inn or tavern that belongs to the hero, if there is one."""
+    from dndllm26.game.holdings import owned
+
+    return next(
+        (one.title for one, _bad in owned(session, campaign_id)
+         if re.search(r"\b(?:inn|tavern|hotel|lodging|guesthouse|hostel)\b", one.title, re.I)), "",
+    )  # fmt: skip
+
+
 def room_price(session: Session, campaign_id: int) -> int:
-    """A night's lodging for everybody who travels with the hero, in copper."""
+    """A night's lodging for everybody who travels with the hero, in copper. Nothing, for somebody
+    who owns an inn."""
+    if own_inn(session, campaign_id):
+        return 0
     return _BY_KEY[_key("a room at the inn")][1] * _travellers(session, campaign_id)
 
 
@@ -364,9 +379,10 @@ def rent_room(session: Session, campaign_id: int, character: Character, price: i
 
     if room_tonight(session, campaign_id):
         raise ConflictError("The party already has a room here tonight.")
-    pack = json.loads(character.inventory_json or "[]")
-    character.inventory_json = json.dumps(apply_inventory_changes(pack, [], [f"{price} cp"]))
-    session.add(character)
+    if price:
+        pack = json.loads(character.inventory_json or "[]")
+        character.inventory_json = json.dumps(apply_inventory_changes(pack, [], [f"{price} cp"]))
+        session.add(character)
     day, _time = current_time(session, campaign_id)
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     add_event(
@@ -379,6 +395,8 @@ def rent_room(session: Session, campaign_id: int, character: Character, price: i
         f"{character.name} takes a room at the inn for the party ({price_text(price)}). Tonight's "
         f"long rest is under a roof. Purse: {purse_text(character)}."
     )
+    if not price:
+        line = f"{character.name} sleeps at {own_inn(session, campaign_id)}, their own. Tonight's long rest is under a roof."
     _note(session, campaign_id, line)
     return line
 

@@ -95,6 +95,9 @@ _DECIDES = re.compile(
     r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)|"
     r"\byou (?:realize|realise|know|understand) (?:that )?you(?:'ll)? (?:need|must|should|have) to\b", re.I,
 )  # fmt: skip
+_NODS_AND = re.compile(
+    r"^You (?:\w+ly )?(?:nod|agree|accept)\b[^.!?,\"“”]{0,40},? (?:and|as|while) (?=[A-Z][\w'’-]+ )"
+)
 # "Satisfied, you slip away unnoticed": leaving is the player's to say.
 _GOES_OFF = re.compile(
     r"\byou (?:\w+ly )?(?:slip|sneak|creep|steal|melt|back|hurry|walk|head|run|turn|retreat|withdraw|"
@@ -190,6 +193,9 @@ _STOCK_END = re.compile(
     r"\b(?:you )?(?:can't|cannot) (?:help but|shake) (?:wonder|feel|the feeling)\b|"
     r"\b(?:a|an?|the) (?:\w+ )?(?:sense|surge|wave|mix|feeling) of (?:\w+ and )?(?:accomplishment|satisfaction|relief|"
     r"purpose|excitement|anticipation|contentment|determination|achievement|pride|hope)\b|"
+    r"\bthe air (?:is|feels|grows|hangs|seems) (?:thick|heavy|charged|alive) with (?:the |a |an )?(?:\w+ )?"
+    r"(?:secrets?|tension|weight|anticipation|expectation|unease|suspicion|uncertainty|mystery|possibilit\w+|"
+    r"promise|intrigue|agendas?|emotions?|energy)\b|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
 )  # fmt: skip
 _LEFT_TO_WONDER = re.compile(
@@ -367,6 +373,11 @@ def leave_to_player(text: str, action: str) -> str:
 
     def silence(found: re.Match[str]) -> str:
         quote = found["before"] or found["quote"] or ""
+        rest = found.group(0)[len(found["before"] or "") :]
+        if found["before"] and re.match(r"\s*You\b", rest):
+            # '"They come back with shaved heads." You ask, "Where?"': the first quote is not yours.
+            mine = found["after"] or ""
+            return found.group(0) if not mine or _spoken_by_player(mine, action) else quote
         if _spoken_by_player(quote, action):
             return found.group(0)
         # "How much?" you ask. "Five gold.": what follows a question may be the answer to it.
@@ -396,6 +407,9 @@ def leave_to_player(text: str, action: str) -> str:
             starts_spoken = spoken or one[:1] in '"“'
             for mark in re.findall(r"[\"“”]", one):
                 spoken = {"“": True, "”": False}.get(mark, not spoken)
+            if not starts_spoken and decided(one):
+                # "You nod, and Ines continues, "I need your help."": only the nod is the hero's.
+                one = _NODS_AND.sub("", one)
             if not starts_spoken and (
                 decided(one) or ((number or any(kept)) and _goes_elsewhere(one, action))
             ):

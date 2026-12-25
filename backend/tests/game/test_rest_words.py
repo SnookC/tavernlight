@@ -42,6 +42,13 @@ class Die:
         ("I catch my breath and bandage my wounds.", "short"),
         ("All right. I'll sleep here tonight, if I may.", "long"),
         ("If you don't mind, I'll go to bed.", "long"),
+        ("I say goodnight to Jorun and the watch, go home to my inn and sleep.", "long"),
+        ("After supper I go to bed.", "long"),
+        ("When night falls we go to sleep.", "long"),
+        ("I say that I go to sleep.", ""),
+        ("Before I go to bed I read the letter.", ""),
+        ("After I sleep I go to the market.", ""),
+        ("When everybody sleeps I climb out of the window.", ""),
         ("Can I sleep here?", ""),
         ("I look for a place to sleep.", ""),
         ("I wait until the guard goes to sleep.", ""),
@@ -103,6 +110,23 @@ def test_a_night_in_town_costs_a_room_and_heals(engine) -> None:
         assert "The night is over" in told and "day " + str(day + 1) in told.lower()
 
 
+def test_nobody_pays_for_a_bed_in_their_own_inn(engine) -> None:
+    from dndllm26.game.holdings import take_over
+    from dndllm26.game.market import room_price
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        hero = _hero(session, cid, "Kael's stall")
+        assert room_price(session, cid) > 0
+        take_over(session, cid, "inn")
+        session.commit()
+        assert room_price(session, cid) == 0
+        _move(session, cid, "I sleep like a stone at my inn.")
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["100 gp"]
+        assert "at The Second-Best Inn, their own" in _notes(session, cid)
+
+
 def test_no_coin_no_room(engine, monkeypatch) -> None:
     monkeypatch.setattr(rest_words, "_dice", lambda: Die(1))
     with Session(engine) as session:
@@ -127,6 +151,28 @@ def test_a_short_rest_spends_the_hit_dice_it_needs(engine) -> None:
         assert hero.current_hp > 4 and "hit di" in _notes(session, cid)
         assert current_time(session, cid) == when
         assert "An hour's rest" in build_dm_prompt(context, "I take a short rest.", [])[1]
+
+
+def test_in_the_morning_a_night_has_passed(engine) -> None:
+    from dndllm26.game.clock import _set
+
+    for time, move, nights in (
+        ("evening", "In the morning I tell Ines Valdry that the meetings are over.", 1),
+        ("night", "After breakfast I set off for the dead garden.", 1),
+        ("evening", "The next day we go to the market.", 1),
+        ("morning", "In the morning I like to walk.", 0),
+        ("evening", "I ask if she will be there in the morning.", 0),
+        ("evening", "In the morning, I promise him, you'll have your money.", 0),
+    ):
+        with Session(engine) as session:
+            cid = _ready(session)
+            _hero(session, cid, "The Stonehill Inn")
+            _set(session, cid, 5, time)
+            session.commit()
+            context = _move(session, cid, move)
+            assert current_time(session, cid)[0] == 5 + nights, move
+            told = build_dm_prompt(context, move, [])[1]
+            assert ("what the hero does this morning" in told) is bool(nights)
 
 
 def test_supper_and_bed_after_a_long_day(engine) -> None:

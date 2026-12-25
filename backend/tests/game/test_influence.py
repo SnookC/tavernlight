@@ -142,6 +142,8 @@ def test_talking_a_job_over_with_the_employer_is_no_check() -> None:
     done = "I go back to Piet, tell him it's done, and ask for my 10 gold."
     assert _with_the_employer(ask, done, context)
     assert not _with_the_employer(ask, done + " I lie about Harrow.", context)
+    over = "I tell Piet that the meetings are over and the money is back with its owners."
+    assert _with_the_employer(ask, over, context)
     assert not _with_the_employer(ask, "I ask Kael to come with me.", context)
     assert not _with_the_employer(ask, "I tell Piet Harrow agreed.",
                                   replace(context, world=bare))  # fmt: skip

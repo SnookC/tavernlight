@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.8",
+    title: "The next morning",
+    items: [
+      "\"In the morning I tell her\", \"After breakfast we set off\": if it was evening, there has been a night, and you've slept it.",
+      "\"I say goodnight, go home and sleep\" is a night's sleep too, and so is \"After supper I go to bed\".",
+      "If you own an inn, you sleep there for free.",
+      "Telling whoever hired you that it's over needs no roll: they're glad to hear it.",
+      "What somebody says is no longer cut out of a scene because you asked something right after it."
+    ]
+  },
+  {
     version: "1.26.7",
     title: "Say it plainly",
     items: [

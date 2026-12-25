@@ -23,8 +23,11 @@ _SHORT = re.compile(
 )  # fmt: skip
 # Somebody else's sleep, a spell, a plan, or a wish.
 _NOT_MINE = re.compile(
-    r"\?|\b(?:if|while|when|unless|before|after|without|instead of|pretend\w*|cast\w*|spell|scroll|don't|"
-    r"do not|can't|cannot|won't|never|ask|asks|tell|says?|where|dream|look(?:ing)? for|search|find a place|"
+    r"\?|\b(?:before|while|without|instead of) (?:[\w']+ ){0,5}?(?:sleep(?:ing|s)?|bed|rest)\b|"
+    r"\bafter (?:i|we|a|the|my|our) (?:[\w']+ ){0,3}?(?:sleep(?:ing)?|bed|rest)\b|\bafter sleeping\b|"
+    r"\bwhen (?!(?:the )?(?:night|evening|sun|dark)|it['’ ]|i(?:['’]m| am))|"
+    r"\b(?:if|unless|pretend\w*|cast\w*|spell|scroll|don't|"
+    r"do not|can't|cannot|won't|never|ask|asks|tell|says?(?! good ?(?:night|bye)| farewell| thank)|where|dream|look(?:ing)? for|search|find a place|"
     r"somewhere|(?:he|she|they|guards?|everyone|everybody|baby|child|them|him|her) \w* ?(?:goes|go|falls?|is|are)? ?"
     r"(?:to )?(?:sleep|bed|asleep))\b|\bput\b.*\bto (?:sleep|bed)\b|\b(?:the|with|among) sleep", re.I,
 )  # fmt: skip
@@ -33,6 +36,13 @@ _NOT_MINE = re.compile(
 _MANNERS = re.compile(
     r"\bif (?:i may|i might|you don't mind|you (?:will |would )?(?:let|allow) me|that's (?:all right|okay|ok|fine)"
     r"(?: with you)?|it's (?:all right|no trouble))\b", re.I,
+)  # fmt: skip
+
+
+_NEXT_DAY = re.compile(
+    r"^\W*(?:(?:early )?in the morning|(?:the )?next (?:morning|day)|the following (?:morning|day)|"
+    r"(?:at|after|over) breakfast|when (?:the sun|morning) (?:rises|comes)|at first light)\b"
+    r"(?!,? (?:i promise|he|she|they|you))", re.I,
 )  # fmt: skip
 
 
@@ -84,6 +94,9 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     )
 
     kind = rest_asked(action)
+    next_day = not kind and _NEXT_DAY.search(action) is not None
+    if next_day and current_time(session, campaign_id)[1] in {"evening", "night"}:
+        kind = "long"  # "In the morning I tell her": then there has been a night
     if not kind or active_encounter(session, campaign_id) is not None:
         return ""
     hero = session.exec(
@@ -124,6 +137,11 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
         return (
             f"{told} An hour's rest is over now. Tell it in a sentence or two, then what the hero "
             "sees or hears when they get up."
+        )
+    if next_day:
+        return (
+            f"{told} The night is over and it is morning now. Pass over the night in half a sentence, and "
+            "tell what the hero does this morning."
         )
     return (
         f"{told} The night is over and it is morning now. Tell the night in a sentence, where the "

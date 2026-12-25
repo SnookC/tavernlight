@@ -315,3 +315,19 @@ def test_pressing_somebody_is_speaking() -> None:
     move = 'I knock. "Good evening, Eldric. What are you doing?"'
     assert runs_on(told + more, move)
     assert leave_to_player(told + more + 'He nods. "Follow me."', move) == told.strip()
+
+
+INES = (
+    '"Good morning, Cora," Ines greets you warmly. "I see you\'ve been quite busy." You nod, and Ines continues, '
+    '"I need your help. My flock has been disappearing every Thursday night and returning with shaved heads." '
+    'You ask, "Weren\'t you the lady with the smuggled goods under my baths, Ines?" Ines smiles faintly, "Ah, yes. '
+    'Old habits die hard. Where do they meet? The tannery loft, as I said."'
+)
+
+
+def test_what_you_ask_next_takes_nothing_from_what_was_said_before() -> None:
+    move = "I take her job. Weren't you the lady with the smuggled goods under my baths, Ines? Where do they meet?"
+    assert leave_to_player(INES, move) == INES.replace("You nod, and Ines", "Ines")
+    kept = leave_to_player(INES, "I take her job.")
+    assert "shaved heads" in kept and "smuggled goods" not in kept
+    assert "Old habits die hard" in kept
