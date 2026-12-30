@@ -102,13 +102,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Magic items",
     points: [
-      "Great foes and hoards hold magic that suits your level: more than 130 kinds of item, and enchantments for any weapon or armour. Hover an item to see what it does; its colour shows how rare it is (green uncommon, blue rare, purple very rare, orange legendary).",
+      "Great foes and hoards hold magic that suits your level: every item in the 2024 rules, more than 250 of them, and enchantments for any weapon or armour. Hover an item to see what it does; its colour shows how rare it is (green uncommon, blue rare, purple very rare, orange legendary).",
       "Some items work only once you're attuned to them, an hour's quiet with the item. You can be attuned to three at most. Any rest fills your free places by itself, and Magic items on the Party sheet lets you choose.",
       "Some answer only to certain heroes: a wand of fireballs needs a spellcaster, a holy avenger a paladin.",
       "Magic weapons, armour and shields count only while you use them: the weapon you fight with, the best armour you can wear.",
       "Wands and staffs cast from their own charges, with their own save DC. Some charges come back each long rest. Use the very last one and there's a small chance the wand crumbles.",
       "A potion's effect lasts until your next rest or until the time of day changes.",
-      "Everyday magic (a bag of holding, an immovable rod, boots of levitation) works in the story: tell the GM how you use it."
+      "What an item does in a fight is a button there: a horn to blow, a figurine to throw, a staff to break. What it casts in the story is on the Magic list with your spells, even if you're no caster, or just say so: \"I gaze into the crystal ball.\"",
+      "Some things are used between fights, with a button under Magic items: draw from a mysterious deck, plant a bean, tear a patch off a robe, build a golem that serves you for good, or cast a spell into a ring for later.",
+      "A few items are cursed. You only find out once you're attuned, and then nothing but Remove Curse (a caster's, or 300 gp at a temple) sets you free.",
+      "Magic arrows and bolts fit themselves to your bow. One that hits has spent its magic; one that misses you pick up again.",
+      "Everyday magic (a bag of holding, an immovable rod) works in the story: tell the GM how you use it."
     ]
   },
   {

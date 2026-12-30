@@ -19,7 +19,10 @@ from dndllm26.game.spells import SPELLS
 SCROLLS: tuple[str, ...] = tuple(
     key
     for key, spell in SPELLS.items()
-    if spell.level and spell.does != "smite" and (not spell.reaction or key == "shield")
+    if spell.level
+    and not spell.power
+    and spell.does != "smite"
+    and (not spell.reaction or key == "shield")
 )
 PREFIX = "scroll_"
 SCROLL_CARRIERS = frozenset({"mage", "priest", "cultist"})

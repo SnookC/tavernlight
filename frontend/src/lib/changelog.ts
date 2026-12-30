@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.33.0",
+    title: "Everything in the treasury",
+    items: [
+      "Every magic item in the 2024 rules is in the game now: more than 250, where there were 145. Horns, rods, staffs of power and of the magi, figurines, ioun stones, flying swords, cursed armor. They turn up in hoards that suit your level.",
+      "Things that call somebody: bags of tricks, figurines that become griffons and lions, elemental gems, a horn that brings warriors out of legend, a djinni in a ring, an efreeti in a bottle. They fight beside you with their own numbers.",
+      "The mysterious deck. Say how many cards you'll draw, and take what comes: a wish, a keep, a knight who follows you for good, fifty rubies, or the loss of everything you own. Some of it really does change your hero for ever.",
+      "Used between fights, with a button under Magic items: plant a bean and see what comes up, tear a patch off a robe of useful items, build a golem from its manual (a caster, a lot of gold and weeks of work), or cast a spell into a ring for later.",
+      "Items cast their spells in the story too, with their own charges and save DC, even for heroes with no magic. Find them on the Magic list, or just say it: \"I gaze into the crystal ball\".",
+      "Swords with a will of their own: one that dances by itself, one that guards instead of striking, one that takes lives, one that wakes the whole party, and one with a wish in it.",
+      "A few items are cursed, and you only find out once you're attuned. Remove Curse frees you: a caster's, or the temple's for 300 gp.",
+      "Magic arrows and bolts are spent when they hit, and there are arrows made to slay one kind of creature.",
+      "Items you already had follow the 2024 rules now: the staffs of fire, frost and healing cast more, winged boots fly in a fight, a periapt of health heals, a robe of stars throws its stars, and charges come back for every night that passes."
+    ]
+  },
+  {
     version: "1.32.0",
     title: "The rest of the spellbook",
     items: [

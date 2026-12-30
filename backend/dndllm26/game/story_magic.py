@@ -22,6 +22,8 @@ from dndllm26.game.skills import SKILL_ABILITIES
 from dndllm26.game.spell_effects import LENT
 from dndllm26.game.spells import Spell
 from dndllm26.game.story_spells import EVERY_SPELL, IN_THE_STORY, READY_MAGIC, STORY
+from dndllm26.game.wondrous import Casting, castings
+from dndllm26.game.wondrous import spend as spend_item
 
 AT_WORK = "story_magic"  # on the caster's sheet: what they have going
 CAST_EVENT = "story_cast"
@@ -49,6 +51,8 @@ class Cast:
     price: str = ""  # "level 2 slot, 1 left", "as a ritual"
     lines: list[str] = field(default_factory=list)
     resisted: bool = False
+    item: str = ""  # the magic item that casts it
+    dc: int = 0  # the item's own save DC
 
     @property
     def spell(self) -> Spell:
@@ -210,9 +214,30 @@ def castable(character: Character) -> list[str]:
         for key in magic_known(character)
         if key in STORY or key in READY_MAGIC or key in IN_THE_STORY
     ]
+    ready += [key for key in castings(character, story=True) if key not in ready]
     more = [key for key in _book_rituals(character) if key not in ready]
     found = [key for key in dict.fromkeys([*ready, *more]) if not EVERY_SPELL[key].reaction]
     return sorted(found, key=lambda key: (EVERY_SPELL[key].level, EVERY_SPELL[key].name))
+
+
+def item_for(character: Character, key: str) -> Casting | None:
+    """The item that would cast this just now. One whose charges come back every dawn, or never run
+    out, is used before a spell slot; one that is used up by it, only for want of a slot."""
+    from dndllm26.game.spell_lists import magic_known
+    from dndllm26.game.treasury import identify
+
+    spark = castings(character, story=True).get(key)
+    if spark is None:
+        return None
+    item = identify(spark.item)
+    lasting = not spark.cost or (item is not None and bool(item.regains))
+    if lasting and EVERY_SPELL[key].level or key not in magic_known(character):
+        return spark
+    return None if _own_price(character, key)[0] else spark
+
+
+def _title(item: str) -> str:
+    return item.title().replace(" Of ", " of ").replace(" The ", " the ").replace("'S", "'s")
 
 
 def _slots(character: Character, sheet: dict[str, Any]) -> dict[str, int]:
@@ -225,6 +250,13 @@ def _slots(character: Character, sheet: dict[str, Any]) -> dict[str, int]:
 
 def _price(character: Character, key: str) -> tuple[str, str]:
     """(how a casting would be paid for just now, what to call it); ("", why) if it can't be."""
+    if spark := item_for(character, key):
+        return "item", f"{_title(spark.item)} · {spark.said[0].lower()}{spark.said[1:]}"
+    return _own_price(character, key)
+
+
+def _own_price(character: Character, key: str) -> tuple[str, str]:
+    """The same, from the hero's own magic."""
     from dndllm26.game.catalog import slot_for
     from dndllm26.game.path_magic import freely
     from dndllm26.game.spell_lists import arcana, arcana_left, magic_known
@@ -264,7 +296,16 @@ def _pay(cast: Cast, slot_level: int | None) -> None:
             raise ValidationError(f"{spell.name} can't be cast as a ritual.")
         cast.price = "as a ritual, ten minutes longer"
         return
-    how, label = _price(character, key)
+    spark = None if slot_level else item_for(character, key)
+    if spark is not None:
+        gone = spend_item(character, key, spark)
+        cast.item, cast.dc, cast.slot = spark.item, spark.dc, spell.level + spark.extra
+        left = f", {spark.left - spark.cost} left" if spark.cost and not spark.stored else ""
+        cast.price = f"from the {spark.item}{left}"
+        if gone:
+            cast.lines.append(gone)
+        return
+    how, label = _own_price(character, key)
     if not how:
         raise ConflictError(f"{character.name} can't cast {spell.name}: {label.lower()}.")
     if how == "cantrip":
@@ -396,6 +437,12 @@ def _done_now(session: Session, cast: Cast, dice: RandomSource | None) -> None:
                 friend.conditions_json = json.dumps(still)
                 cast.lines.append(f"{friend.name} is less exhausted.")
         _worth_it(cast)
+    elif key == "remove_curse":
+        from dndllm26.game.attunement import lift_curses
+
+        for friend in cast.on:
+            if freed := lift_curses(friend):
+                cast.lines.append(f"{friend.name} is free of the {' and the '.join(freed)}.")
     elif key == "enhance_ability":
         cast.lines.append(f"{_named(cast.on)}: advantage on {cast.choice.title()} checks.")
     elif key == "pass_without_trace":
@@ -456,7 +503,7 @@ def _resist(cast: Cast, dice: RandomSource | None) -> None:
     """Whoever the spell is aimed at makes their save, a little surer in higher-level company."""
     from dndllm26.game.casting import spell_numbers
 
-    dc = spell_numbers(cast.caster)[1]
+    dc = cast.dc or spell_numbers(cast.caster)[1]
     level = cast.caster.level
     sure = 1 if level < 5 else 3 if level < 11 else 5
     natural = roll_formula("1d20", random_source=dice).total
@@ -509,8 +556,11 @@ def _carry_out(
     """Pay, act, remember. Returns the line for the story."""
     from dndllm26.game.materials import use_up
 
-    used = use_up(_party(session, campaign_id), cast.key, cast.spell.name)
+    from_item = not cast.ritual and not slot_level and item_for(cast.caster, cast.key) is not None
+    used = "" if from_item else use_up(_party(session, campaign_id), cast.key, cast.spell.name)
     _pay(cast, slot_level)
+    if cast.item == "amulet of the planes":
+        _astray(cast, dice)
     if used:
         cast.price = f"{cast.price}, and {used}" if cast.price else used
     if cast.spell.save and cast.key in STORY:
@@ -526,6 +576,23 @@ def _carry_out(
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
     session.flush()
     return line
+
+
+def _astray(cast: Cast, dice: RandomSource | None) -> None:
+    """Amulet of the Planes: an Intelligence (Arcana) check, DC 15, or it chooses for you."""
+    from dndllm26.game.relics import PLANES
+    from dndllm26.game.skills import skill_bonus
+
+    natural = roll_formula("1d20", random_source=dice).total
+    lift = skill_bonus(cast.caster, "Arcana")
+    said = f"Arcana check: {natural} {lift:+d} = {natural + lift} against DC 15."
+    if natural + lift >= 15:
+        cast.lines.append(f"{said} The amulet obeys.")
+        return
+    where = PLANES[roll_formula(f"1d{len(PLANES)}", random_source=dice).total - 1]
+    cast.lines.append(
+        f"{said} The amulet has ideas of its own, and takes the party to {where} instead."
+    )
 
 
 def _who(key: str) -> str:
@@ -624,7 +691,44 @@ def asked_for(party: list[Character], action: str) -> list[tuple[Character, str,
         caster = _who_casts(action[: match.start()], party)
         if caster is not None and named[0] not in {key for _who, key, _rest in found}:
             found.append((caster, named[0], after[named[1] :]))
-    return found[:2]
+    return (found or items_used(party, action))[:2]
+
+
+_USES = (
+    r"\b(?:us(?:e|es|ing)|activat(?:e|es|ing)|invok(?:e|es|ing)|call(?:s|ing)? on|put(?:s|ting)? on|don(?:s|ning)?|"
+    r"gaz(?:e|es|ing) into|look(?:s|ing)? (?:in)?to|look(?:s|ing)? through|peer(?:s|ing)? (?:into|through)|"
+    r"press(?:es|ing)?|strik(?:e|es|ing)|ring(?:s|ing)?|click(?:s|ing)?|consult(?:s|ing)?)\b[^.!?]{0,30}?"
+)
+
+
+def items_used(party: list[Character], action: str) -> list[tuple[Character, str, str]]:
+    """ "I gaze into the crystal ball", "using my helm of teleportation": the item casts its spell. With
+    several to choose from, it has to be named."""
+    from dndllm26.game.treasury import carried, identify
+
+    found = []
+    for bearer in party:
+        ready = castings(bearer, story=True)
+        by_item: dict[str, list[str]] = {}
+        for key, spark in ready.items():
+            by_item.setdefault(spark.item, []).append(key)
+        for name, _count in carried(bearer):
+            item = identify(name)
+            if item is None or item.name not in by_item:
+                continue
+            used = re.search(rf"{_USES}\b{re.escape(name)}\b", action, re.I)
+            if used is None:
+                continue
+            keys = by_item[item.name]
+            named = [
+                key
+                for key in keys
+                if re.search(rf"\b{re.escape(EVERY_SPELL[key].name)}\b", action, re.I)
+            ]
+            if len(keys) > 1 and not named:
+                continue
+            found.append((bearer, (named or keys)[0], action[used.end() :]))
+    return found
 
 
 def _on_whom(party: list[Character], caster: Character, rest: str) -> Character | None:
@@ -770,10 +874,18 @@ def sees_by_magic(session: Session, campaign_id: int) -> set[int]:
     }  # fmt: skip
 
 
-def catch_a_fall(session: Session, campaign_id: int, party: Sequence[Character]) -> str:
+def catch_a_fall(
+    session: Session, campaign_id: int, party: Sequence[Character], who: Character | None = None
+) -> str:  # fmt: skip
     """Feather Fall, cast by itself by whoever can. Returns the line, or ""."""
     from dndllm26.game.spell_lists import magic_known
 
+    from dndllm26.game.treasury import active_items
+
+    if who is not None and any(
+        item.name == "ring of feather falling" for item in active_items(who)
+    ):
+        return f"{who.name}'s ring of feather falling lets them drift down unhurt."
     for caster in party:
         if caster.current_hp <= 0 or "feather_fall" not in magic_known(caster):
             continue
@@ -859,8 +971,9 @@ def magic_menu(character: Character) -> list[dict[str, Any]]:
         menu.append({
             "key": key, "name": spell.name, "level": spell.level,
             "text": IN_THE_STORY.get(key, spell.text), "tags": [tag for tag in tags(key) if tag != "for the story"],
-            "cost": label + (f" · {MATERIALS[key][1]}, {MATERIALS[key][0]:,} gp" if key in MATERIALS else ""),
-            "ready": bool(how) and affords(party, key), "ritual": is_ritual(key),
+            "cost": label
+            + (f" · {MATERIALS[key][1]}, {MATERIALS[key][0]:,} gp" if key in MATERIALS and how != "item" else ""),
+            "ready": bool(how) and (how == "item" or affords(party, key)), "ritual": is_ritual(key),
             "now": at_once(key), "who": _who(key),
             "choices": list(ABILITIES) if key == "enhance_ability" else [],
         })  # fmt: skip

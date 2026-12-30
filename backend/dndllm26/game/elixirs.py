@@ -12,10 +12,10 @@ from typing import Any
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
-from dndllm26.db.models import Character, Turn
+from dndllm26.db.models import Character, Combatant, Turn
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
-from dndllm26.game.treasury import Item, carried, drunk, identify
+from dndllm26.game.treasury import Item, carried, drunk, identify, pack_name
 
 KEY = "elixirs"
 TEMP_HP = "temp_hp"
@@ -143,9 +143,11 @@ def use_item(
     character_id: int,
     name: str,
     *,
+    choice: str = "",
     dice: RandomSource | None = None,
 ) -> str:
-    """Drink a potion or study a magic book between fights. Returns the line for the story."""
+    """Drink a potion, study a magic book, draw a card... between fights. Returns the line for the
+    story."""
     from dndllm26.game.combat import active_encounter
 
     character = session.get(Character, character_id)
@@ -155,10 +157,12 @@ def use_item(
         raise ConflictError("Use it from the fight's own actions.")
     if character.current_hp <= 0:
         raise ConflictError(f"{character.name} is in no state for that.")
-    wanted = " ".join(name.casefold().split())
-    if wanted not in {entry for entry, _count in carried(character)}:
+    wanted = pack_name(character, name)
+    if not wanted:
         raise ValidationError(f"{character.name} isn't carrying that.")
     item = identify(wanted)
+    if item is not None and item.use:
+        return _use_curio(session, campaign_id, character, item, choice, dice)
     if item is None or item.kind not in {"potion", "book"}:
         raise ValidationError("There's nothing to drink or study there.")
     line = (
@@ -180,6 +184,43 @@ def use_item(
     return line
 
 
+def _use_curio(
+    session: Session, campaign_id: int, character: Character, item: Item, choice: str,
+    dice: RandomSource | None,
+) -> str:  # fmt: skip
+    """Cards, beans, patches and golems (curios.py). What comes up may want a fight."""
+    from dndllm26.game.armor import sync_armor_class
+    from dndllm26.game.combat import start_encounter
+    from dndllm26.game.curios import use
+    from dndllm26.game.progression import _require_idle
+
+    _require_idle(session, campaign_id)
+    line, foes = use(session, character, item, choice, dice)
+    session.add(character)
+    session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+    session.flush()
+    sync_armor_class(session, campaign_id, commit=False)
+    session.commit()
+    if foes:
+        encounter = start_encounter(session, campaign_id, foes, picked=True)
+        if "avatar_of_death" in foes:
+            for fighter in session.exec(
+                select(Combatant).where(
+                    Combatant.encounter_id == encounter.id, Combatant.side == "enemy"
+                )
+            ):
+                from dndllm26.game.catalog import proficiency_bonus
+
+                fighter.max_hp = fighter.current_hp = max(1, character.max_hp // 2)
+                sheet = json.loads(fighter.resources_json or "{}")
+                sheet["swings"] = (proficiency_bonus(character.level) + 1) // 2
+                fighter.resources_json = json.dumps(sheet)
+                session.add(fighter)
+        session.commit()
+    session.refresh(character)
+    return line
+
+
 def _drink(character: Character, name: str, item: Item, dice: RandomSource | None) -> str:
     if item.name in HEALING:
         if character.current_hp >= character.max_hp:
@@ -190,13 +231,39 @@ def _drink(character: Character, name: str, item: Item, dice: RandomSource | Non
         )
         character.current_hp += healed
         return f"{character.name} drinks the {name} (+{healed} HP)."
+    if item.name == "potion of poison":
+        return _poisoned(character, dice)
     resources = json.loads(character.resources_json or "{}")
     if item.name in resources.get(KEY, []):
         raise ConflictError(f"The last {name} is still working.")
     take_effect(resources, item)
     character.resources_json = json.dumps(resources)
-    verb = "rubs the oil into their weapon" if name.startswith("oil") else f"drinks the {name}"
-    return f"{character.name} {verb}: {item.note}."
+    return f"{character.name} {taken(name)}: {item.note}."
+
+
+def taken(name: str) -> str:
+    """How a potion or an oil is used: one sort of oil goes on the blade, the others on the skin."""
+    if name == "oil of sharpness":
+        return "rubs the oil into their weapon"
+    return f"covers themselves in the {name}" if name.startswith("oil") else f"drinks the {name}"
+
+
+def _poisoned(character: Character, dice: RandomSource | None) -> str:
+    """4d6 poison, and a Constitution save (DC 13) or poisoned."""
+    from dndllm26.game.magic_items import immune, resisted, save_bonus
+    from dndllm26.game.scores import modifier
+
+    if "poison" in immune(character):
+        return f"{character.name} drinks the poison, and it does nothing at all."
+    hurt = roll_formula("4d6", random_source=dice).total
+    hurt = hurt // 2 if "poison" in resisted(character) else hurt
+    character.current_hp = max(1, character.current_hp - hurt)
+    lift = modifier(character, "constitution") + save_bonus(character)
+    if roll_formula(f"1d20{lift:+d}", random_source=dice).total < 13:
+        states = set(json.loads(character.conditions_json or "[]")) | {"poisoned"}
+        character.conditions_json = json.dumps(sorted(states))
+        return f"{character.name} drinks it. It's poison: {hurt} damage, and it isn't done yet (poisoned)."
+    return f"{character.name} drinks it. It's poison: {hurt} damage."
 
 
 def _study(session: Session, campaign_id: int, character: Character, name: str, item: Item) -> str:

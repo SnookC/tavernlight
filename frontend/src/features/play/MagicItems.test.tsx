@@ -45,6 +45,33 @@ test("a full hand of three offers no fourth", () => {
   expect(screen.getByRole("button", { name: "Attune to cloak of protection" })).toBeDisabled();
 });
 
+test("cards are counted before they're drawn, and a bean is planted at once", async () => {
+  const onUse = vi.fn();
+  const odd = card({ items: {
+    "mysterious deck": { note: "Legendary: draw a card.", rarity: "legendary", kind: "wondrous", use: "Draw a card",
+      choices: [{ key: "1", label: "One card" }, { key: "2", label: "Two cards" }], ask: "Say how many first" },
+    "bag of beans": { note: "Rare: plant one.", rarity: "rare", kind: "wondrous", use: "Plant a bean", charges: 8, most_charges: 8 },
+  } });
+  render(<MagicItems name="Mira" card={odd} inFight={false} onAttune={vi.fn()} onUse={onUse} />);
+  fireEvent.click(screen.getByRole("button", { name: "Draw a card: mysterious deck" }));
+  expect(onUse).not.toHaveBeenCalled();
+  expect(screen.getByText("Say how many first.")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox", { name: "Draw a card: mysterious deck" }), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Yes: Draw a card, mysterious deck" }));
+  expect(onUse).toHaveBeenCalledWith("mysterious deck", "2");
+  const bean = screen.getByRole("button", { name: "Plant a bean: bag of beans" });
+  await waitFor(() => expect(bean).toBeEnabled());
+  fireEvent.click(bean);
+  expect(onUse).toHaveBeenLastCalledWith("bag of beans");
+});
+
+test("a curse is told, and there is no letting go", () => {
+  const bound = card({ items: { "berserker axe": { note: "Rare.", rarity: "rare", kind: "weapon", attuned: true, barred: "", curse: "you go berserk" } } });
+  render(<MagicItems name="Mira" card={bound} inFight={false} onAttune={vi.fn()} onUse={vi.fn()} />);
+  expect(screen.getByText(/Cursed: you go berserk/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /End attunement/ })).toBeNull();
+});
+
 test("potions are drunk at once; six days with a book are asked about first", async () => {
   const onUse = vi.fn();
   render(<MagicItems name="Mira" card={card()} inFight={false} onAttune={vi.fn()} onUse={onUse} />);

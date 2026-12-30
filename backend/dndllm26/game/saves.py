@@ -15,7 +15,7 @@ from collections.abc import Iterable
 from dndllm26.db.models import Character
 from dndllm26.game.folk import born_resistances
 from dndllm26.game.catalog import CLASSES, proficiency_bonus
-from dndllm26.game.magic_items import immune, resisted, save_bonus, wears
+from dndllm26.game.magic_items import immune, mastery, resisted, save_bonus, wears
 from dndllm26.game.scores import modifier
 
 EVASION_CLASSES = frozenset({"Rogue", "Monk"})
@@ -67,11 +67,17 @@ def _fanatical(character: Character) -> bool:
     return subclass_of(character.resources_json) == "zealot" and character.level >= 6
 
 
+def _jesters_luck(character: Character) -> bool:
+    from dndllm26.game.curios import luck_today
+
+    return luck_today(character) == "jester"
+
+
 def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
     trained = "dexterity" in trained_saves(character)
     bonus = modifier(character, "dexterity") + aura + save_bonus(character)
     if trained:
-        bonus += proficiency_bonus(character.level)
+        bonus += proficiency_bonus(character.level) + mastery(character)
     from dndllm26.game.exhaustion import exhaustion_penalty
 
     bonus -= exhaustion_penalty(character)
@@ -79,8 +85,10 @@ def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
         "bonus": bonus,
         "evasion": character.character_class in EVASION_CLASSES
         and character.level >= EVASION_LEVEL,
-        "advantage": character.character_class == "Barbarian"
-        and character.level >= DANGER_SENSE_LEVEL,
+        "advantage": (
+            character.character_class == "Barbarian" and character.level >= DANGER_SENSE_LEVEL
+        )
+        or _jesters_luck(character),
         "reroll": _fanatical(character),
         **(
             {"resist": sorted(resist)}

@@ -72,14 +72,19 @@ LUCK_USED = "luck_used"
 
 
 def luck_left(character: Character | None) -> int:
-    """Luck points a Lucky hero still has today: as many as their proficiency bonus."""
+    """Luck points a Lucky hero still has today: as many as their proficiency bonus, and one more for
+    whoever carries a Luck Blade."""
     from dndllm26.game.catalog import proficiency_bonus
     from dndllm26.game.feats import has_feat
 
-    if character is None or not has_feat(character, "lucky"):
+    from dndllm26.game.magic_items import wears
+
+    if character is None:
         return 0
+    points = proficiency_bonus(character.level) if has_feat(character, "lucky") else 0
+    points += bool(wears(character, "luck"))  # a Luck Blade's one second chance a day
     used = int(json.loads(character.resources_json or "{}").get(LUCK_USED, 0))
-    return max(0, proficiency_bonus(character.level) - used)
+    return max(0, points - used)
 
 
 def spend_inspiration(session: Session, campaign_id: int) -> str:

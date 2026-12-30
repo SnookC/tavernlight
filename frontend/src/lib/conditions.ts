@@ -157,6 +157,16 @@ const EFFECTS: Record<string, string> = {
   shelled: "Antilife Shell: the living can't touch you up close.",
   globe: "Globe of Invulnerability: no caster's blast gets through.",
   mind_blank: "Mind Blank: no psychic damage.",
+  deafened: "Hears nothing.",
+  choking: "Sneezing and choking: it can do nothing else until it saves.",
+  withered: "Withered: disadvantage on saves of Strength and Constitution.",
+  metal_shell: "Metal Shell: weapons do nothing to this armor.",
+  rodlight: "In the light of the rod: +1 defense and +1 to saves.",
+  defending: "The Defender guards: +3 defense, and 3 less to hit and damage.",
+  candlelit: "In the candle's light: advantage on attacks and saves.",
+  berserk: "The cursed axe has woken: once a round they swing at whoever is nearest, friend or foe.",
+  shrunken: "Half the size: weapon hits deal 1d4 less.",
+  sworn: "The oathbow's sworn enemy: the archer's shots have advantage and deal 3d6 more.",
   grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 
@@ -169,6 +179,7 @@ const NAMES: Record<string, string> = {
   legend: "Living Legend", nimbus: "Holy Nimbus", sacred: "Sacred Weapon", shadowed: "Cloaked in darkness", smite_guard: "Smite of Protection", vowed: "Vow of Enmity", wolf_rage: "Wolf's rage", zealous: "Zeal",
   aegis: "Shield of Faith", blurry: "Blurred", corroding: "Burning with acid", good_ward: "Warded against evil", heroic: "Heroism", keen: "Magic weapon",
   jolted: "Shocked", lit: "Lit up", mirrored: "Mirror images", nightmare: "Haunted", phantom: "Haunted", searing: "On fire", sheep: "A sheep", frost_armor: "Armor of Agathys",
+  metal_shell: "Metal shell", rodlight: "Rod's light", defending: "On guard", candlelit: "Candlelit", sworn: "Sworn enemy",
   sluggish: "Slowed", stunned_long: "Stunned", swift: "Swift quiver", unseen: "Invisible", insulated: "Protected from energy", favored: "Divine favor", warded: "Blade ward"
 };
 /** Exhaustion has levels 1 to 6, kept in the hero's resources; old saves count as level 1. */

@@ -136,7 +136,9 @@ def _path_edges(
 ) -> tuple[list[str], list[str]]:  # fmt: skip
     """What paths bring to an attack: an assassin's first strike, a paladin's vow, the pack
     behind a wolf-hearted barbarian (paths.py)."""
-    good, bad = [], []
+    from dndllm26.game.gear_fights import edges_from_gear
+
+    good, bad = edges_from_gear(actor, target)
     if "fended" in mine and _held_by(actor, "fended") == target.id:
         bad.append("Multiattack Defense")
     if "taunted" in mine and _held_by(actor, "taunted") != target.id:

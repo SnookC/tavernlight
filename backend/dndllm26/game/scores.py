@@ -24,11 +24,32 @@ def score(character: Character, ability: str) -> int:
         for raised, amount in item.raises:
             if raised == ability and best < 20:
                 best = min(20, best + amount)
+    lift = GIANT_GRIP if ability == "strength" and _hammer(items) else 0
     for item in items:
         for set_ability, value in item.scores:
             if set_ability == ability:
-                best = max(best, value)
+                best = max(best, min(30, value + (lift if item.kind != "potion" else 0)))
     return best
+
+
+GIANT_GRIP = 4
+
+
+def _hammer(items: list) -> bool:
+    """A Hammer of Thunderbolts, with a giant's belt or ogre's gauntlets to swing it."""
+    return any(item.name == "hammer of thunderbolts" for item in items)
+
+
+def hammer_of_giants(character: Character) -> bool:
+    from dndllm26.game.treasury import active_items
+
+    items = active_items(character)
+    return _hammer(items) and any(
+        ability == "strength"
+        for item in items
+        if item.kind != "potion"
+        for ability, _score in item.scores
+    )
 
 
 def modifier(character: Character, ability: str) -> int:
@@ -45,10 +66,14 @@ def boosted(character: Character) -> dict[str, int]:
 
 
 def settle_hit_points(character: Character) -> bool:
-    """Constitution from magic brings hit points with it, and takes them away when it goes."""
+    """Constitution from magic brings hit points with it, and takes them away when it goes. So does a
+    berserker axe."""
+    from dndllm26.game.treasury import active_items
+
     gained = (
         ability_modifier(score(character, "constitution"))
         - ability_modifier(int(character.constitution))
+        + sum(item.more_hp for item in active_items(character))
     ) * int(character.level)
     resources = json.loads(character.resources_json or "{}")
     before = int(resources.get(HIT_POINTS, 0))

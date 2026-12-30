@@ -243,7 +243,7 @@ export function PlayScreen({
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
   onAttune?: (characterId: number, item: string, on: boolean) => Promise<void>;
-  onUseItem?: (characterId: number, item: string) => Promise<void>;
+  onUseItem?: (characterId: number, item: string, choice?: string) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
   onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
@@ -1034,7 +1034,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onChooseStyle?: (characterId: number, style: string) => Promise<void>;
   onWield?: (characterId: number, item: string) => Promise<void>;
   onAttune?: (characterId: number, item: string, on: boolean) => Promise<void>;
-  onUseItem?: (characterId: number, item: string) => Promise<void>;
+  onUseItem?: (characterId: number, item: string, choice?: string) => Promise<void>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   heroPaths?: Record<string, HeroPath>;
   heroClasses?: Record<string, HeroPath>;
@@ -1148,7 +1148,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 onCopy={(spell) => onCopyScroll(character.id, spell)} />
             )}
             {magic[String(character.id)] && onAttune && onUseItem && <MagicItems name={character.name} card={magic[String(character.id)]!} inFight={Boolean(inFight)}
-              onAttune={(item, on) => onAttune(character.id, item, on)} onUse={(item) => onUseItem(character.id, item)} />}
+              onAttune={(item, on) => onAttune(character.id, item, on)} onUse={(item, choice) => onUseItem(character.id, item, choice)} />}
             <details><summary>Inventory & resources</summary>
               {onWield && <WeaponPicker name={character.name} entries={weaponEntries(character)} untrained={untrained[String(character.id)] ?? []}
                 magic={magicWeapons(magic[String(character.id)])}

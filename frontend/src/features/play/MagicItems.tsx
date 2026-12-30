@@ -11,7 +11,13 @@ export interface MagicItem {
   barred?: string;
   charges?: number;
   most_charges?: number;
-  use?: "drink" | "study" | "";
+  /** "drink" and "study", or the words on the button of a thing used between fights: "Draw a card". */
+  use?: string;
+  /** What to choose from first, and what it costs or risks. */
+  choices?: { key: string; label: string }[];
+  ask?: string;
+  /** Told only to whoever is bound to it. */
+  curse?: string;
 }
 
 export interface MagicCard {
@@ -31,9 +37,10 @@ export function MagicItems({ name, card, inFight, onAttune, onUse }: {
   card: MagicCard;
   inFight: boolean;
   onAttune: (item: string, on: boolean) => void | Promise<void>;
-  onUse: (item: string) => void | Promise<void>;
+  onUse: (item: string, choice?: string) => void | Promise<void>;
 }) {
   const [asking, setAsking] = useState<string | null>(null);
+  const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const items = Object.entries(card.items);
   if (items.length === 0 && card.working.length === 0 && card.temp_hp === 0) return null;
@@ -62,8 +69,10 @@ export function MagicItems({ name, card, inFight, onAttune, onUse }: {
               <small>{item.note}</small>
               {item.most_charges !== undefined && <small>{item.charges} of {item.most_charges} charges left.</small>}
               {item.attuned === false && item.barred && <small className="magic-barred">{item.barred}</small>}
+              {item.curse && <small className="magic-curse">Cursed: {item.curse}. Only Remove Curse frees you.</small>}
+              {item.use && asking === key && item.ask && <small>{item.ask}.</small>}
             </div>
-            {item.attuned === true && (
+            {item.attuned === true && !item.curse && (
               <button type="button" className="secondary" disabled={busy || inFight} title={wait}
                 aria-label={`End attunement to ${key}`} onClick={() => void run(() => onAttune(key, false))}>Let go</button>
             )}
@@ -81,6 +90,26 @@ export function MagicItems({ name, card, inFight, onAttune, onUse }: {
                   onClick={() => void run(() => onUse(key))}>Spend 6 days</button>
               : <button type="button" className="secondary" disabled={busy || inFight} title={wait}
                   aria-label={`Study ${key}`} onClick={() => setAsking(key)}>Study</button>)}
+            {item.use && item.use !== "drink" && item.use !== "study" && (item.choices || item.ask) && asking === key && (
+              <span className="magic-choose">
+                {item.choices && (
+                  <select aria-label={`${item.use}: ${key}`} value={choice} onChange={(event) => setChoice(event.target.value)}>
+                    {item.choices.map((one) => <option key={one.key} value={one.key}>{one.label}</option>)}
+                  </select>
+                )}
+                <button type="button" className="primary" disabled={busy || inFight} aria-label={`Yes: ${item.use}, ${key}`}
+                  onClick={() => void run(() => onUse(key, choice))}>Do it</button>
+                <button type="button" className="secondary" disabled={busy} aria-label={`Leave ${key} alone`} onClick={() => setAsking(null)}>Not now</button>
+              </span>
+            )}
+            {item.use && item.use !== "drink" && item.use !== "study" && !((item.choices || item.ask) && asking === key) && (
+              <button type="button" className="secondary" disabled={busy || inFight} title={wait} aria-label={`${item.use}: ${key}`}
+                onClick={() => {
+                  if (!item.choices && !item.ask) { void run(() => onUse(key)); return; }
+                  setChoice(item.choices?.[0]?.key ?? "");
+                  setAsking(key);
+                }}>{item.use}</button>
+            )}
           </li>
         ))}
       </ul>

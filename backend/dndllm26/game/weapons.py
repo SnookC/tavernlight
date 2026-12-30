@@ -70,9 +70,10 @@ def main_weapon(character: Character) -> tuple[str, str]:
     if holds_blade(character):
         return MIND_BLADE, "1d6"
     pack = json.loads(character.inventory_json or "[]")
+    up = aloft(character)
     for entry in pack:
         parsed = parse_entry(entry)
-        if not parsed:
+        if not parsed or parsed[0].casefold() == up:
             continue
         name = base_name(parsed[0])
         if name in WEAPON_DICE:
@@ -90,11 +91,19 @@ def main_entry(character: Character) -> str:
     """The pack's own name for the weapon in hand ('+1 rapier'), or ''."""
     if holds_blade(character):
         return MIND_BLADE
+    up = aloft(character)
     for entry in json.loads(character.inventory_json or "[]"):
         parsed = parse_entry(entry)
-        if parsed and base_name(parsed[0]) in WEAPON_DICE:
+        if parsed and base_name(parsed[0]) in WEAPON_DICE and parsed[0].casefold() != up:
             return parsed[0]
     return ""
+
+
+def aloft(character: Character) -> str:
+    """The dancing sword that is fighting by itself just now, and so isn't in the hand; or ''."""
+    from dndllm26.game.treasury import aloft_now
+
+    return aloft_now(character)
 
 
 def weapon_in_hand(session: Session, campaign_id: int) -> str:

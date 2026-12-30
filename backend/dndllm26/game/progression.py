@@ -46,6 +46,7 @@ from dndllm26.game.fighting_styles import SECOND_STYLE, assign_companion_styles,
 from dndllm26.game.magic_items import wears
 from dndllm26.game.scores import modifier
 from dndllm26.game.weapons import BLADE
+from dndllm26.game.curios import sunrise
 from dndllm26.game.wondrous import regain_charges
 from dndllm26.game.class_features import settle_grants
 from dndllm26.game.path_choices import PICKS, SWAPS, learn
@@ -131,6 +132,18 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
         sheltered(session, campaign_id)
         or at_home(session, campaign_id)
         or working(session, campaign_id, "tiny_hut", "magnificent_mansion")
+        or _has_a_tower(session, campaign_id)
+    )
+
+
+def _has_a_tower(session: Session, campaign_id: int) -> bool:
+    """An instant fortress, or the garden behind a rod of security: a door to close, anywhere."""
+    from dndllm26.game.treasury import active_items
+
+    return any(
+        item.name in {"instant fortress", "rod of security"}
+        for one in session.exec(select(Character).where(Character.campaign_id == campaign_id))
+        for item in active_items(one)
     )
 
 
@@ -246,9 +259,13 @@ def _feed_party(characters: list[Character]) -> tuple[set[str], list[str]]:
     hungry and what to tell the player."""
     from dndllm26.game.inventory import apply_inventory_changes
 
+    from dndllm26.game.treasury import active_items
+
     hungry: set[str] = set()
     eaten = 0
     for eater in characters:
+        if any(item.name == "ioun stone of sustenance" for item in active_items(eater)):
+            continue
         donor = next(
             (c for c in [eater, *characters] if _rations_in(c)),
             None,
@@ -310,6 +327,10 @@ def _keep_watch(session: Session, campaign_id: int, dice: RandomSource | None) -
 
     if working(session, campaign_id, "alarm"):
         return "The Alarm wakes everyone at once: the party is up and ready."
+    from dndllm26.game.magic_items import wears
+
+    if warned := next((one.name for one in awake if wears(one, "warns")), ""):
+        return f"{warned}'s weapon wakes everyone at once: the party is up and ready."
     watcher = max(awake, key=_perception)
     natural = roll_formula("1d20", random_source=dice).rolls[0]
     if any((one.ancestry or "").casefold() == "elf" for one in awake):  # Trance
@@ -478,6 +499,12 @@ def rest_party(
                 "set_aside",
                 "item_hp",
                 "wand_charges",
+                "stored_spells",
+                "iron_flask",
+                "efreeti",
+                "fated",
+                "retinue",
+                "deck",
                 "prepared",
                 "cantrips",
                 "spellbook",
@@ -639,7 +666,8 @@ def rest_party(
         if worn_off and kind == "short":
             events.append(f"{character.name}: {worn_off}")
         if kind == "long":
-            events.extend(regain_charges(character, dice=dice))
+            events.extend(regain_charges(character, dice=dice, nights=nights))
+            events.extend(sunrise(character))
         events.extend(settle_at_rest(character))
         refresh_choices(character, kind)
         if kind == "long" and (vision := foresee(character)):

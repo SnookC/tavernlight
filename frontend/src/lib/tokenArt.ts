@@ -124,6 +124,7 @@ export const MONSTER_ART: Record<string, TokenArt> = {
   balor: ["daemon-skull", "#ff7a70", "h"],
   pit_fiend: ["diablo-skull", "#ff7a70", "h"],
   lich: ["crowned-skull", "#c39bff", "m"],
+  avatar_of_death: ["grim-reaper", "#e8ecf5", "m"],
   hawk: ["hawk-emblem", "#ffab66", "s"],
   fey_spirit: ["fairy", "#c39bff", "s"],
   draconic_spirit: ["dragon-head", "#f0cf65", "l"],

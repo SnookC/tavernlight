@@ -305,6 +305,11 @@ class WieldRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
 
 
+class UseRequest(BaseModel):
+    item: str = Field(min_length=1, max_length=120)
+    choice: str = Field(default="", max_length=60)
+
+
 class AttuneRequest(BaseModel):
     item: str = Field(min_length=1, max_length=120)
     on: bool = True

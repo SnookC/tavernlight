@@ -15,7 +15,7 @@ from dndllm26.game.catalog import magic_of, normalise_resources, proficiency_bon
 from dndllm26.game.dice import roll_formula
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.feats import has_feat
-from dndllm26.game.magic_items import spell_bonuses
+from dndllm26.game.magic_items import mastery, spell_bonuses
 from dndllm26.game.scores import modifier, score
 from dndllm26.game.spell_effects import (
     Casting,
@@ -51,7 +51,7 @@ def spell_ability(character: Character) -> str:
 def spell_numbers(character: Character) -> tuple[int, int, int]:
     """(spell attack bonus, save DC, ability modifier)."""
     own = modifier(character, spell_ability(character))
-    prowess = proficiency_bonus(character.level) + own
+    prowess = proficiency_bonus(character.level) + mastery(character) + own
     to_hit, dc = spell_bonuses(character)
     return prowess + to_hit, 8 + prowess + dc, own
 
@@ -102,6 +102,7 @@ def standing_casting(
         roll=roll,
     )  # fmt: skip
     c.mod = int(facts.get("mod", c.mod))
+    c.own_dice = str(facts.get("dice") or "")
     return c
 
 

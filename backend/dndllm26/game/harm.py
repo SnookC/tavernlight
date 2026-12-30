@@ -262,7 +262,7 @@ def apply_harm(
         if parsed is None or character is None or character.current_hp <= 0:
             continue
         cause = parsed[2]
-        if _FALL.search(cause) and (caught := catch_a_fall(session, campaign_id, party)):
+        if _FALL.search(cause) and (caught := catch_a_fall(session, campaign_id, party, character)):
             _note(session, campaign_id, caught)
             continue
         amount, detail = _roll(parsed[1], dice)

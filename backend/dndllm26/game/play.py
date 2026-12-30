@@ -618,6 +618,12 @@ def create_pending_roll(
         if protagonist
         else None
     )
+    if protagonist:
+        from dndllm26.game.curios import luck_today
+
+        luck = luck_today(protagonist)
+        helper = helper or ("The Jester" if luck == "jester" else None)
+        hindrance = hindrance or ("The Fool" if luck == "fool" else None)
     if hindrance is None and protagonist:
         from dndllm26.game.armor import stealth_hindrance
 

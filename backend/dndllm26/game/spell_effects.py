@@ -78,6 +78,8 @@ class Casting:
     new_kind: str = ""  # the element a Transmuted Spell has turned to
     sought: bool = False  # a Seeking Spell goes round once
     dealt: int = 0  # the damage that got through
+    item: str = ""  # the magic item it is cast from
+    own_dice: str = ""  # the weapon's own damage, for a sword that fights by itself
 
     def d(self, dice: str, rolled: int | None = None) -> int:
         """The spell's own dice: the player's roll if there was one, or all at their highest."""
@@ -114,6 +116,14 @@ def fits(key: str, foe: Combatant) -> bool:
         return name in _PEOPLE or name in {"skeleton", "wight"} or kind in {"giant", "construct"}
     if only == "caster":
         return name in CASTERS
+    if only == "breathes":
+        return kind not in {"construct", "elemental", "ooze", "plant", "undead"}
+    if only == "water":
+        return name == "water_elemental"
+    if only == "elemental":
+        return kind == "elemental"
+    if only == "outsider":
+        return kind in OUTSIDERS
     return True
 
 
@@ -304,7 +314,8 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
 
 def saves(c: Casting, foe: Combatant, ability: str) -> bool:
     rolled = _foe_save_roll(foe, None, ability)
-    if _off_balance(c, foe):
+    withered = ability in {"strength", "constitution"} and "withered" in conditions_of(foe)
+    if _off_balance(c, foe) or withered:
         rolled = min(rolled, _foe_save_roll(foe, None, ability))
     return rolled >= c.dc or legendary_resistance(foe, c.events)
 
@@ -414,7 +425,7 @@ STATE_LINES = {
     "stiffening to stone", "phantom": "clawing at something that isn't there",
     "nightmare": "face to face with its worst fear", "challenged": "bound to the duel",
     "muddled": "muddled", "silenced": "silenced", "scalded": "scalded", "searing": "on fire",
-    "corroding": "dripping with acid",
+    "corroding": "dripping with acid", "deafened": "deafened", "withered": "withered",
 }  # fmt: skip
 
 
@@ -437,7 +448,7 @@ def _attack(
 
     spell, held, dealt = c.spell, [], 0
     rays = 1 if c.again else ray_count(c.key, c.level, c.extra)
-    dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
+    dice = c.own_dice or spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
     if c.key == "eldritch_blast" and c.mod > 0 and _agonizes(c):
         dice = merge_dice(dice, str(c.mod))  # Agonizing Blast
     struck: set[int] = set()
@@ -483,6 +494,11 @@ def _attack(
                 c.events.append(f"A {_ray_word(c.key)} misses {target.name}.")
             else:
                 c.events.append(f"{c.caster.name}'s {spell.name} misses {target.name}.")
+            continue
+        if not dice:  # iron bands: they only have to reach
+            if take_hold(c, target):
+                held.append(target)
+                _tell_states(c, [target])
             continue
         critical = natural == 20 or helpless_hit(target, melee=melee)
         amount = c.d(dice)
@@ -649,6 +665,7 @@ def give_vigor(item: Combatant, amount: int) -> int:
     return pool
 
 
+DANCES = 4  # attacks a dancing sword makes before it comes back to the hand
 LENT = "lent_hp"  # what Aid or a feast has added to a hero's maximum until a long rest
 
 
@@ -702,6 +719,10 @@ def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
                 _hunters_lore(c, target)
         return [target]
     friends = _friends(c, target)
+    if spell.state == "defending" and "defending" in conditions_of(c.caster):
+        drop_state(c.caster, "defending")
+        c.events.append(f"{c.caster.name} turns the sword back to the attack.")
+        return []
     for friend in friends:
         add_state(friend, spell.state)
         sheet = sheet_of(friend)
@@ -714,6 +735,8 @@ def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
                 "bonus": 1 + steps,
                 "die": f"{1 + steps}d4" if c.key == "elemental_weapon" else "",
             }
+            if c.key in BLADES_OF_FIRE:
+                sheet[KEEN] = {"bonus": 0, "die": BLADES_OF_FIRE[c.key]}
         if spell.state == "mirrored":
             sheet[IMAGES] = 3
         write(friend, sheet)
@@ -751,6 +774,7 @@ def _hunters_lore(c: Casting, foe: Combatant) -> None:
     c.events.append(f"{c.caster.name} reads it like a trail (Hunter's Lore): {foe_notes(foe)}")
 
 
+BLADES_OF_FIRE = {"burning_blade": "1d6", "rod_blade": "2d6"}
 # What a foe's spell can leave on a hero, and Dispel Magic takes away again.
 FROM_A_SPELL = ("charmed", "frightened", "paralyzed", "restrained", "blinded", "deafened", "stunned",
                 "slowed", "sluggish", "cursed", "confused", "silenced", "terrified")  # fmt: skip
@@ -887,14 +911,26 @@ def cast(
         held = _ward(c, target)
     elif spell.does == "word":
         held = _word(c, target, total)
+    elif spell.does == "summon" and spell.power:
+        from dndllm26.game.relics import call
+
+        held = call(c)
     elif spell.does == "summon" and c.character is not None:
         from dndllm26.game.servants import summon
 
         ally = summon(c.session, c.caster, c.character, c.key, spell.level + c.extra)
         c.events.append(f"{c.caster.name} calls, and {ally.name} fights at their side.")
         held = [ally]
+    elif spell.does == "power":
+        from dndllm26.game.relics import unleash
+
+        held = unleash(c, target)
     if c.key == "conjure_celestial" and not c.again:
         _lights_up(c)
+    if spell.power:
+        from dndllm26.game.relics import aftermath
+
+        aftermath(c)
     if c.again:
         for item in c.everyone:
             c.session.add(item)
@@ -959,11 +995,14 @@ def _keep_going(c: Casting, target: Combatant | None, landed: bool | None) -> No
         return
     if c.key == "witch_bolt" and (target is None or target.defeated or landed is False):
         return
+    if spell.power and not spell.again:
+        return
     sheet = sheet_of(c.caster)
     zone = [foe.id for foe in caught(c, target)] if spell.field else []
     sheet.setdefault(STANDING, {})[c.key] = {
         "dc": c.dc, "attack": c.attack, "mod": c.mod, "extra": c.extra, "level": c.level,
         "foes": zone or ([target.id] if target is not None else []),
+        **({"dice": c.own_dice, "left": DANCES - 1} if c.own_dice else {}),
     }  # fmt: skip
     write(c.caster, sheet)
 
@@ -1016,6 +1055,21 @@ def strike_again(
         c.events.append(f"{c.caster.name} moves {c.spell.name} to {target.name}.")
         return
     cast(c, target, landed=landed, natural=natural, total=total)
+    if c.key == "dancing_blade":
+        _dances_on(c)
+
+
+def _dances_on(c: Casting) -> None:
+    """After its fourth attack a dancing sword flies back to the hand."""
+    sheet = sheet_of(c.caster)
+    facts = sheet.get(STANDING, {}).get(c.key)
+    if not facts:
+        return
+    facts["left"] = int(facts.get("left", 1)) - 1
+    write(c.caster, sheet)
+    if facts["left"] <= 0:
+        end_standing(c.caster, c.key)
+        c.events.append(f"The sword has danced enough, and slaps back into {c.caster.name}'s hand.")
 
 
 # Storm of Vengeance, turn by turn: the dice, what they are, and who gets off with half.
@@ -1107,6 +1161,10 @@ def smite_lands(c: Casting, foe: Combatant, *, critical: bool) -> int:
     dice = smite_dice(c.key, foe, extra)
     if not dice:
         return 0
+    if c.key == "drain_life":
+        from dndllm26.game.relics import drinks
+
+        return drinks(c, foe, dice)
     amount = c.roll(dice).total + (c.roll(dice_only(dice)).total if critical else 0)
     through, verdict = temper(key_of(foe), amount, c.spell.types)
     if verdict == "resists" and ignores_resistance(c.caster, c.key, c.spell.types):
@@ -1127,6 +1185,10 @@ def smite_after(c: Casting, foe: Combatant) -> None:
         _splash(c, foe, _more("1d10", "1d10", c.extra), 2, itself=True)
     if c.key == "lightning_arrow":
         _splash(c, foe, _more("2d8", "1d8", c.extra), 2, itself=False)
+    if c.key == "thunderbolt_throw":
+        from dndllm26.game.relics import thunderclap
+
+        thunderclap(c, foe)
     if not spell.state or foe.defeated:
         return
     if c.key == "banishing_smite" and foe.current_hp > 50:

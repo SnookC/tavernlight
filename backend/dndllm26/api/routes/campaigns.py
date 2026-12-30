@@ -33,6 +33,7 @@ from dndllm26.api.schemas import (
     SubclassRequest,
     FeatRequest,
     StyleRequest,
+    UseRequest,
     WieldRequest,
     OrdersRequest,
     GiveRequest,
@@ -972,13 +973,15 @@ def attune_item(
 def use_magic_item(
     campaign_id: int,
     character_id: int,
-    payload: WieldRequest,
+    payload: UseRequest,
     session: Session = Depends(get_session),
 ) -> dict[str, str]:
-    """Drink a potion or study a magic book between fights."""
+    """Drink a potion, study a magic book, draw a card, plant a bean... between fights."""
     from dndllm26.game.elixirs import use_item
 
-    return {"note": use_item(session, campaign_id, character_id, payload.item)}
+    return {
+        "note": use_item(session, campaign_id, character_id, payload.item, choice=payload.choice)
+    }
 
 
 @router.get("/{campaign_id}/revivify")

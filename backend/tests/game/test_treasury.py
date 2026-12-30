@@ -36,15 +36,18 @@ def hero(*pack: str, klass: str = "Fighter", **rest: object) -> Character:
 def test_every_item_is_well_formed() -> None:
     assert len(BY_NAME) >= 120
     for name, item in BY_NAME.items():
-        assert item.rarity in RARITIES, name
+        assert item.rarity in {*RARITIES, "artifact"}, name
         assert item.note and not item.note.endswith("."), name
         assert identify(name) is item
         assert name == name.casefold()
         if item.spells:
             from dndllm26.game.catalog import COMBAT_ACTIONS
+            from dndllm26.game.story_spells import EVERY_SPELL
 
-            assert item.charges > 0, name
-            assert all(spell in COMBAT_ACTIONS for spell, _cost in item.spells), name
+            assert all(
+                spell in COMBAT_ACTIONS or spell in EVERY_SPELL for spell, _cost in item.spells
+            ), name
+            assert item.charges > 0 or not any(cost for _spell, cost in item.spells), name
         assert set(item.resist) | set(item.immune) <= set(ELEMENTS), name
 
 

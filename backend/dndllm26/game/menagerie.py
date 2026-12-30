@@ -1033,6 +1033,12 @@ MENAGERIE: dict[str, Monster] = {
         "Two claws and a sting a turn; the sting carries 4d8 venom and leaves you poisoned.",
         attacks=3, magic_resist=True, sick=True, resists=("cold",), immune=("fire", "poison"), great=True, sting=Sting("4d8", "poison"), lands=(),
     ),
+    "avatar_of_death": Monster(
+        "Avatar of Death", 60, 20, 30, "2d8+3", (3, 3, 3, 3, 3, 3), 12, "undead",
+        r"avatars? of death", "", "avatars of death",
+        "It came for one person and has eyes for nobody else. The scythe never misses.",
+        attacks=3, fearless=True, immune=("necrotic", "poison"), lands=(),
+    ),
     "clay_golem": Monster(
         "Clay Golem", 123, 14, 9, "1d10+5", (5, -1, 4, -4, -1, -5), 14, "construct",
         r"clay golems?", "", "clay golems",

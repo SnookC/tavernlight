@@ -47,8 +47,11 @@ class Spell:
     field: str = ""  # "aura": burns foes in the front lane each turn; "lingers": once more;
     # "hound": bites one of them; "storm": something new each turn
     prick: str = ""  # damage each turn while the state lasts
-    only: str = ""  # who it works on: people, living, beast, armed or caster
+    only: str = (
+        ""  # who it works on: people, living, beast, armed, caster, breathes, water, outsider
+    )
     who: str = "self"  # wards: self, ally or party
+    power: bool = False  # not a spell anyone can learn: what one magic item does
 
 
 def _s(*args, **more) -> Spell:
@@ -584,6 +587,151 @@ SPELLS: dict[str, Spell] = {
                 save=WIS, state="frightened", lasts="save", focus=True, catches=12),
 }  # fmt: skip
 
+
+def _p(
+    name: str, does: str, text: str, dice: str = "", types: tuple[str, ...] = (), **more
+) -> Spell:
+    return Spell(name, 1, "", does, text, dice, types, power=True, **more)
+
+
+# What magic items do that no spell does. They are cast like spells, from the item's charges, and nobody
+# can learn one, write it on a scroll or find it on a list (treasury.py says which item has which).
+POWERS: dict[str, Spell] = {
+    # --- Blasts and bolts ---------------------------------------------------------------------
+    "horn_blast": _p("Horn Blast", "save", "A blast of thunder in front of you. One time in five the horn bursts "
+                     "in your hands for 10d6.", "5d8", THUNDER, save=CON, state="deafened", catches=3, far=False),
+    "lightning_throw": _p("Lightning Javelin", "save", "The javelin turns to lightning in the air, and is back in "
+                          "your hand.", "4d6", SHOCK, save=DEX, catches=2),
+    "force_bead": _p("Bead of Force", "save", "The bead bursts, and whoever fails is shut in a sphere of force for "
+                     "the rest of the fight.", "5d4", FORCE, save=DEX, half=False, state="enclosed", catches=3),
+    "rams_head": _p("Ram's Head", "attack", "A ghostly ram charges.", "2d10", FORCE, state="driven"),
+    "rams_charge": _p("Ram's Charge", "attack", "Three charges at once: a ghostly ram at full tilt.", "6d10",
+                      FORCE, state="driven"),
+    "ball_lightning": _p("Ball Lightning", "save", "A sphere of lightning that goes off beside a foe.", "4d12",
+                         SHOCK, save=DEX),
+    "lightning_spheres": _p("Lightning Spheres", "save", "Four small spheres, one for each foe.", "2d4", SHOCK,
+                            save=DEX, catches=4),
+    "shooting_star": _p("Shooting Star", "save", "A mote of light bursts among the foes.", "5d4", HOLY, save=DEX,
+                        catches=2),
+    "star_shower": _p("Star Shower", "save", "Three motes at once, each on its own patch of ground.", "5d4", HOLY,
+                      save=DEX, catches=6),
+    "staff_lightning": _p("Lightning Strike", "save", "A bolt leaps from the staff.", "9d6", SHOCK, save=DEX,
+                          catches=4),
+    "staff_thunderclap": _p("Thunderclap of the Staff", "save", "Every foe around you staggers.", "2d6", THUNDER,
+                            save=CON, state="deafened", catches=9),
+    "drying_dust": _p("Dust of Dryness", "save", "A pinch on a creature of water dries it out.", "10d6", ROT,
+                      save=CON, only="water", far=False),
+    "bean_blast": _p("Handful of Beans", "save", "The beans go off like fireworks.", "5d4", FORCE, save=DEX,
+                     catches=3),
+    "feather_whip": _p("Floating Whip", "attack", "A whip that fights by itself, and strikes again as a bonus action "
+                       "each turn.", "1d6+5", FORCE, bonus=True, again="bonus", again_dice="1d6+5"),
+    "retributive_strike": _p("Retributive Strike", "power", "Break the staff: every charge left in it goes off at "
+                             "once. Even odds that you're thrown clear, to another plane; if not, you're in the "
+                             "middle of it.", "", FORCE, save=DEX),
+    "wonder": _p("Wand of Wonder", "power", "Nobody knows what it will do until it has done it."),
+    "pure_rebuke": _p("Pure Rebuke", "power", "A burning rift opens under one foe. It falls in and is gone, or "
+                      "takes 4d6 climbing clear. Fiends and the undead save with disadvantage.", "", MIND, save=DEX,
+                      who="enemy"),
+    "ultimate_end": _p("Ultimate End", "power", "A burning rift opens under one foe. It falls in and is gone, or "
+                       "takes 4d6 climbing clear. Celestials save with disadvantage.", "", MIND, save=DEX,
+                       who="enemy"),
+    # --- Holds and frights --------------------------------------------------------------------
+    "iron_bands": _p("Iron Bands", "attack", "A ball of iron opens into bands that hold the foe fast.", "", BLUNT,
+                     state="restrained", lasts="tear", save=STR),
+    "entangling_rope": _p("Rope of Entanglement", "save", "The rope darts out and winds itself around the foe.",
+                          save=DEX, state="restrained", lasts="tear"),
+    "blinding_beam": _p("Beam of Brightness", "save", "A beam of light in the eyes.", save=CON, state="blinded",
+                        lasts="save"),
+    "blinding_flare": _p("Flare of Brightness", "save", "The whole gem flares.", save=CON, state="blinded",
+                         lasts="save", catches=3, far=False),
+    "beast_fear": _p("Fear in Beasts", "save", "Animals run from you in terror.", save=WIS, state="fleeing",
+                     lasts="save", catches=3, only="beast"),
+    "wave_of_terror": _p("Wave of Terror", "save", "Dread rolls out from the mace.", save=WIS, state="fleeing",
+                         lasts="save", catches=6),
+    "haunting_tune": _p("Haunting Tune", "save", "Music that makes the hair stand up.", save=WIS,
+                        state="frightened", lasts="save", catches=6),
+    "rod_of_terror": _p("Terrify", "save", "Everyone in front of you sees something worse than you.", save=WIS,
+                        state="frightened", lasts="save", catches=6),
+    "command_obedience": _p("Command Obedience", "save", "Everyone who fails takes you for their rightful leader, "
+                            "until somebody hurts them.", save=WIS, state="swayed", catches=20),
+    "command_elemental": _p("Elemental Compulsion", "save", "An elemental does as you say, for a turn.", save=WIS,
+                            state="maddened", lasts="turn", only="elemental"),
+    "paralysing_ray": _p("Ray of Paralysis", "save", "A thin blue ray.", save=CON, state="paralyzed",
+                         lasts="save"),
+    "choking_dust": _p("Dust of Sneezing and Choking", "power", "Everyone near who breathes, you too, chokes and "
+                       "sneezes and can do nothing else.", save=CON, state="choking", only="breathes"),
+    "scintillation": _p("Scintillating Colors", "save", "Whoever looks at the robe stands dazed for a turn, and "
+                        "attacks against you have disadvantage.", save=WIS, state="stunned_long", lasts="turn",
+                        catches=6),
+    "flask_trap": _p("Iron Flask", "power", "A creature from another plane is pulled into the flask, and stays "
+                     "there until you let it out.", save=WIS, only="outsider", who="enemy"),
+    # --- With the weapon ----------------------------------------------------------------------
+    "staff_strike": _p("Striking Blow", "smite", "Three charges go into one blow. A miss costs nothing.", "3d6",
+                       FORCE),
+    "withering_blow": _p("Withering Blow", "smite", "The staff withers what it touches. A miss costs nothing.",
+                         "2d10", ROT, save=CON, state="withered"),
+    "thunder_and_lightning": _p("Thunder and Lightning", "smite", "Lightning for 2d6, and thunder that may stun, for "
+                                "your bonus action. A miss costs nothing.", "2d6", SHOCK, save=CON,
+                                state="stunned_long", lasts="turn", bonus=True),
+    "staff_thunder": _p("Thunder", "smite", "The blow cracks like thunder, and may stun. A miss costs nothing.",
+                        "", THUNDER, save=CON, state="stunned_long", lasts="turn"),
+    "staff_bolt": _p("Lightning", "smite", "The blow carries lightning. A miss costs nothing.", "2d6", SHOCK),
+    "thunderbolt_throw": _p("Hurled Thunderbolt", "smite", "The hammer flies, lands with a thunderclap that may stun "
+                            "everyone near, and comes back.", "", THUNDER, save=CON, state="stunned_long",
+                            lasts="turn", catches=4),
+    "drain_life": _p("Drain Life", "smite", "The rod drinks: 4d6 more, and half of it is yours.", "4d6", ROT,
+                     save=CON),
+    "rod_paralysis": _p("Paralyze", "smite", "The blow may leave the foe frozen.", "", ROT, save=CON,
+                        state="paralyzed", lasts="save"),
+    "dancing_blade": _p("Dancing Sword", "attack", "Toss the sword up and it fights by itself: now, and as a bonus "
+                        "action each turn. After its fourth attack it's back in your hand.", "", SLASH, bonus=True,
+                        again="bonus"),
+    "quick_slash": _p("Quick Slash", "attack", "One more attack, as a bonus action, every turn.", "", SLASH, bonus=True,
+                      far=False),
+    # --- On the wearer and the party ----------------------------------------------------------
+    "metal_shell": _p("Metal Shell", "ward", "Weapons can't hurt you for the rest of the fight.",
+                      state="metal_shell"),
+    "burning_blade": _p("Fire Opal Flames", "ward", "Your weapon bursts into flames: 1d6 fire more on every hit.",
+                        state="keen"),
+    "rod_blade": _p("Fiery Blade", "ward", "A blade of fire springs from the rod: 2d6 fire more on every hit.",
+                    state="keen", bonus=True),
+    "protective_light": _p("Protective Aura", "ward", "Planted in the ground, the rod's light gives the party +1 AC "
+                           "and +1 to saves.", state="rodlight", catches=9, who="party"),
+    "vanish": _p("Vanish", "ward", "Nobody sees you until you choose to be seen, even while you fight.",
+                 state="unseen"),
+    "spread_wings": _p("Spread Wings", "ward", "You fly: changing lanes is safe.", state="flying"),
+    "guarding_stance": _p("Guarding Stance", "ward", "The sword's +3 goes to your AC instead of your blows, until "
+                          "you turn it back.", state="defending", bonus=True),
+    "candlelight": _p("Candle of Invocation", "ward", "In the candle's light you have advantage on attacks, checks "
+                      "and saves for the rest of the fight.", state="candlelit"),
+    # --- Creatures that come when they're called ----------------------------------------------
+    "call_air": _p("Air Elemental", "summon", "An air elemental fights for you."),
+    "call_earth": _p("Earth Elemental", "summon", "An earth elemental fights for you."),
+    "call_fire": _p("Fire Elemental", "summon", "A fire elemental fights for you."),
+    "call_water": _p("Water Elemental", "summon", "A water elemental fights for you."),
+    "call_djinni": _p("Djinni", "summon", "The djinni of the ring fights for you while you hold its attention.",
+                      state="summoned", focus=True),
+    "call_efreeti": _p("Efreeti", "summon", "The efreeti of the bottle fights for you, if it's in the mood."),
+    "valhalla": _p("Horn of Valhalla", "summon", "Warriors out of legend answer the horn."),
+    "fuzzy_beast": _p("Bag of Tricks", "summon", "A small fuzzy thing, thrown, lands as a beast that fights for "
+                      "you."),
+    "staff_serpent": _p("Staff of the Python", "summon", "The staff lands as a giant constrictor. If the snake dies, "
+                        "the staff is broken."),
+    "rat_swarm": _p("Swarm of Rats", "summon", "The piper calls, and the rats come."),
+    "flask_release": _p("Let It Out", "summon", "Whoever is in the flask comes out, and does as you say for an "
+                        "hour."),
+    "figurine_griffon": _p("Bronze Griffon", "summon", "The figurine becomes a griffon."),
+    "figurine_lions": _p("Golden Lions", "summon", "The figurines become two lions."),
+    "figurine_goat": _p("Ivory Goat", "summon", "The figurine becomes a giant goat."),
+    "figurine_elephant": _p("Marble Elephant", "summon", "The figurine becomes an elephant."),
+    "figurine_steed": _p("Obsidian Steed", "summon", "The figurine becomes a nightmare."),
+    "figurine_dog": _p("Onyx Dog", "summon", "The figurine becomes a mastiff."),
+    "figurine_owl": _p("Serpentine Owl", "summon", "The figurine becomes a giant owl."),
+    "figurine_fly": _p("Ebony Fly", "ward", "The figurine becomes a fly the size of a horse, with you on its back: "
+                       "changing lanes is safe.", state="flying"),
+}  # fmt: skip
+SPELLS.update(POWERS)
+
 AGAIN_PREFIX = "again_"
 # Struck by hand, or by a floating hand or blade, rather than aimed from afar.
 HAND_SPELLS = frozenset(
@@ -600,6 +748,7 @@ AGAIN_LABELS = {
     "arcane_hand": "Punch with the Arcane Hand", "arcane_sword": "Strike with the Arcane Sword",
     "aura_of_vitality": "Heal with the Aura", "dragons_breath": "Breathe Again",
     "gust_of_wind": "Turn the Wind", "conjure_fey": "Strike with the Fey Spirit",
+    "feather_whip": "Crack the Floating Whip", "dancing_blade": "Send the Dancing Sword",
 }  # fmt: skip
 CANTRIPS = frozenset(key for key, spell in SPELLS.items() if spell.level == 0)
 
@@ -620,12 +769,15 @@ def _target(spell: Spell) -> str:
         return "self"
     if spell.does == "word":
         return spell.who if spell.who != "self" or not spell.save else "enemies"
+    if spell.does == "power":
+        return spell.who if spell.who == "enemy" else "self"
     return "enemy"
 
 
 _KINDS = {
     "attack": "attack", "smite": "attack", "bolt": "auto_damage", "heal": "heal",
     "vigor": "vigor", "ward": "condition", "word": "word", "summon": "word",
+    "power": "word",
 }  # fmt: skip
 
 

@@ -2674,6 +2674,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .magic-list strong { color: var(--rarity, var(--text)); font-size: 13.5px; }
 .magic-list small { color: var(--muted); line-height: 1.35; }
 .magic-list .magic-barred { color: var(--subtle); font-style: italic; }
+.magic-list .magic-curse { color: var(--danger, #e08a7a); }
+.magic-choose { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: flex-end; }
+.magic-choose select { max-width: 14rem; }
 .magic-list button, .magic-list .primary, .magic-list .secondary { flex: none; width: auto; min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
 .ability-grid > div[data-boosted] dd { color: var(--teal); }
 .market-magic { display: block; color: var(--muted); line-height: 1.35; }

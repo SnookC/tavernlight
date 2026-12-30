@@ -14,6 +14,7 @@ from sqlmodel import Session
 from dndllm26.db.models import Character, Combatant, Encounter
 from dndllm26.game.allies import SPIRITS, _join, call_spirit, sheet_of
 from dndllm26.game.casting import spell_numbers
+from dndllm26.game.monsters import MONSTERS
 
 # spell -> (what comes, how many from its own level, how many more for each level above).
 RAISED = {"animate_dead": ("skeleton", 1, 2), "create_undead": ("ghoul", 3, 1)}
@@ -67,11 +68,27 @@ def dismiss(caster: Combatant, key: str, everyone: Sequence[Combatant], events: 
 def bring_servants(
     session: Session, campaign_id: int, encounter: Encounter, fighters: Sequence[Combatant]
 ) -> None:
-    """The steed and the raised dead walk into the fight beside whoever keeps them."""
+    """The steed, the raised dead, a golem or a sworn knight walk into the fight beside whoever keeps
+    them."""
     from dndllm26.game.combat import ENEMIES
+    from dndllm26.game.curios import retinue
     from dndllm26.game.story_magic import at_work
+    from dndllm26.game.upcast import merge_dice
 
     by_hero = {item.character_id: item for item in fighters if item.character_id}
+    for character_id, master in by_hero.items():
+        character = session.get(Character, character_id)
+        for one in retinue(character) if character is not None else []:
+            facts, more = ENEMIES[one["creature"]], MONSTERS[one["creature"]].rider
+            hp, damage = int(facts["hp"]), str(facts["damage"])
+            _join(
+                session, encounter, master, name=one["name"], hp=hp, most=hp, ac=int(facts["ac"]),
+                attack=int(facts["attack"]), damage=merge_dice(damage, more[0]) if more else damage,
+                sheet={
+                    "creature": one["creature"], "swings": int(facts.get("attacks", 1)),
+                    "deals": more[1] if more else "slashing", "serves": one["name"],
+                },
+            )  # fmt: skip
     for entry in at_work(session, campaign_id):
         key, master = entry["key"], by_hero.get(entry["caster"].id)
         if master is None or key not in {STEED, *RAISED}:

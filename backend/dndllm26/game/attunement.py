@@ -14,7 +14,7 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Turn
-from dndllm26.game.treasury import Item, carried, identify, may_attune
+from dndllm26.game.treasury import Item, carried, identify, may_attune, pack_name
 
 MOST = 3
 
@@ -41,13 +41,34 @@ def _wanting(character: Character) -> list[str]:
     return found
 
 
+def _harmless(names: list[str]) -> list[str]:
+    """Nobody is bound to a cursed thing without having said so."""
+    return [name for name in names if (item := identify(name)) is None or not item.curse]
+
+
 def attuned(character: Character) -> list[str]:
     """The items this hero is attuned to and still carries."""
     held = json.loads(character.resources_json or "{}").get(KEY)
     wanting = _wanting(character)
     if held is None:
-        return wanting[: most_items(character)]
+        return _harmless(wanting)[: most_items(character)]
     return [name for name in held if name in wanting][: most_items(character)]
+
+
+def cursed(character: Character) -> list[str]:
+    """The items whose curse has hold of this hero: they can't be let go of without Remove Curse."""
+    return [
+        name for name in attuned(character) if (item := identify(name)) is not None and item.curse
+    ]
+
+
+def lift_curses(character: Character) -> list[str]:
+    """Remove Curse: the hero is free of every cursed thing they are bound to. Returns their names."""
+    bound = cursed(character)
+    if bound:
+        aside = json.loads(character.resources_json or "{}").get(SET_ASIDE, [])
+        _save(character, [one for one in attuned(character) if one not in bound], [*aside, *bound])
+    return bound
 
 
 def _save(character: Character, names: list[str], aside: list[str] | None = None) -> None:
@@ -79,7 +100,9 @@ def settle_at_rest(character: Character) -> list[str]:
     settle(character)
     aside = set(json.loads(character.resources_json or "{}").get(SET_ASIDE, []))
     held = attuned(character)
-    new = [name for name in _wanting(character) if name not in held and name not in aside]
+    new = [
+        name for name in _harmless(_wanting(character)) if name not in held and name not in aside
+    ]
     new = new[: most_items(character) - len(held)]
     if not new:
         return []
@@ -99,8 +122,8 @@ def _bearer(session: Session, campaign_id: int, character_id: int) -> Character:
 
 
 def _held(character: Character, name: str) -> tuple[str, Item | None]:
-    wanted = " ".join(name.casefold().split())
-    if wanted not in {entry for entry, _count in carried(character)}:
+    wanted = pack_name(character, name)
+    if not wanted:
         raise ValidationError(f"{character.name} isn't carrying that.")
     return wanted, identify(wanted)
 
@@ -131,6 +154,8 @@ def attune(session: Session, campaign_id: int, character_id: int, name: str) -> 
         f"{character.name} spends an hour with the {wanted} and attunes to it "
         f"({len(held) + 1} of {limit})."
     )
+    if item.curse:
+        line += f" It is cursed, and only now does it show: {item.curse}."
     return _tell(session, campaign_id, character, line)
 
 
@@ -140,6 +165,11 @@ def end_attunement(session: Session, campaign_id: int, character_id: int, name: 
     held = attuned(character)
     if wanted not in held:
         raise ConflictError(f"{character.name} isn't attuned to that.")
+    if wanted in cursed(character):
+        raise ConflictError(
+            f"The {wanted} won't let go of {character.name}. It takes a Remove Curse: a caster's, or a "
+            "temple's for 300 gp."
+        )
     aside = json.loads(character.resources_json or "{}").get(SET_ASIDE, [])
     _save(character, [other for other in held if other != wanted], [*aside, wanted])
     return _tell(

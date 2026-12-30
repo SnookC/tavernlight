@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dndllm26.db.models import Character
 from dndllm26.game.catalog import SKILL_ABILITIES, ability_modifier, proficiency_bonus
 from dndllm26.game.dice import RandomSource, roll_formula
-from dndllm26.game.magic_items import check_bonus
+from dndllm26.game.magic_items import mastery, check_bonus
 from dndllm26.game.scores import modifier
 
 EXPERTISE_LEVELS = {"Rogue": ((1, 2), (6, 2)), "Bard": ((2, 2), (9, 2))}
@@ -44,7 +44,10 @@ def expertise_skills(character: Character) -> list[str]:
 
     trained = _trained(character)
     own = expertise_from(character.character_class, character.level, trained)
-    extra = json.loads(character.resources_json or "{}").get(EXTRA_EXPERTISE, [])
+    sheet = json.loads(character.resources_json or "{}")
+    extra = [*sheet.get(EXTRA_EXPERTISE, [])]
+    if (sheet.get("fated") or {}).get("throne"):  # the card of the Throne
+        extra.append("Persuasion")
     return [*own, *(name for name in extra if name in trained and name not in own)]
 
 
@@ -82,7 +85,7 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
     ability_name = ability or SKILL_ABILITIES.get(skill, "wisdom")
     bonus = modifier(character, ability_name) + check_bonus(character)
     bonus += _glamour(character, ability_name) + _lore_of_faith(character, skill)
-    proficiency = proficiency_bonus(character.level)
+    proficiency = proficiency_bonus(character.level) + mastery(character)
     trained = {item.casefold(): item for item in _trained(character)}
     from dndllm26.game.bastions.house import drilled_skill
 

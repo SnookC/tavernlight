@@ -34,6 +34,7 @@ IDLE = {
     "sheep": "{foe} crops the grass.",
     "fleeing": "{foe} cowers as far away as it can get.",
     "busy": "{foe} has its hands full and loses its turn.",
+    "choking": "{foe} sneezes and chokes, and can do nothing else.",
     "stunned_long": "{foe} stands stunned and loses its turn.",
     "banished": "",
     "enclosed": "",
@@ -54,6 +55,8 @@ BREAK_LINES = {
     "confused": "{foe}'s head clears.",
     "poisoned": "{foe} throws off the poison.",
     "searing": "{foe} beats out the flames.",
+    "choking": "{foe} gets its breath back.",
+    "stunned_long": "{foe} comes to its senses.",
 }
 # States that take hold of a mind: machines and the mindless dead have none.
 MIND_STATES = frozenset({"maddened", "swayed", "confused", "laughing", "drowsy", "sleeping",
@@ -168,6 +171,8 @@ def blow_bonus(actor: Combatant, roll: Roller = roll_formula) -> int:
 def blow_weakened(actor: Combatant, damage: int, roll: Roller = roll_formula) -> int:
     if "weakened" in conditions_of(actor) and damage > 0:
         return max(0, damage - roll("1d8").total)
+    if "shrunken" in conditions_of(actor) and damage > 0:
+        return max(1, damage - roll("1d4").total)
     return damage
 
 
@@ -186,6 +191,10 @@ def defense(item: Combatant, armor_class: int) -> int:
         armor_class += 2
     if "bonded" in states:
         armor_class += 1
+    if "rodlight" in states:
+        armor_class += 1
+    if "defending" in states:
+        armor_class += 3
     if {"bulwark", "smite_guard"} & states:  # cover doesn't add up
         armor_class += 2
     if "footwork" in states:

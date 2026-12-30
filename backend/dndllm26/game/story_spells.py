@@ -458,7 +458,9 @@ IN_THE_STORY = {
     "silence": "No sound passes in or out of a 20-foot sphere for ten minutes.",
 }
 
-EVERY_SPELL: dict[str, Spell] = {**SPELLS, **STORY}
+EVERY_SPELL: dict[str, Spell] = {
+    **{key: spell for key, spell in SPELLS.items() if not spell.power}, **STORY,
+}  # fmt: skip
 
 
 def rituals() -> frozenset[str]:

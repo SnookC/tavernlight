@@ -127,6 +127,9 @@ def parse_entry(text: str) -> tuple[str, int] | None:
     name = " ".join(text.strip().casefold().split())
     if not name:
         return None
+    if "nine lives" in name:  # a sword's name, not a number of them
+        found = parse_entry(name.replace("nine lives", "ninelives"))
+        return (found[0].replace("ninelives", "nine lives"), found[1]) if found else None
     name = _in_figures(name)
     amount: int | None = None
     trailing = re.search(r"\s*(?:\((\d+)\)|[x×:]\s*(\d+))$", name)  # and "ornate key: 1"

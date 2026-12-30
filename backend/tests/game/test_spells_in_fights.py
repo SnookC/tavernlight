@@ -453,7 +453,7 @@ def test_companions_pick_the_blast_for_a_crowd_and_keep_slots_for_small_fry(engi
 
 def test_every_spell_can_be_cast_without_falling_over(engine, foes_roll) -> None:
     for key, spell in SPELLS.items():
-        if key == "counterspell":  # only ever a reaction
+        if key == "counterspell" or spell.power:  # a reaction; what items do is in test_relics.py
             continue
         klass = {"B": "Bard", "C": "Cleric", "D": "Druid", "P": "Paladin", "R": "Ranger",
                  "S": "Sorcerer", "K": "Warlock", "W": "Wizard"}[spell.classes[-1]]  # fmt: skip

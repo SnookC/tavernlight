@@ -29,6 +29,7 @@ class Hired:
 HIRED = (
     Hired("cure_wounds", "Cure Wounds", 50, "Heals 2d8 + 4 HP."),
     Hired("lesser_restoration", "Lesser Restoration", 200, "Ends blindness, deafness, paralysis or poison."),
+    Hired("remove_curse", "Remove Curse", 300, "Frees you from every cursed item you're bound to."),
     Hired("aid", "Aid", 200, "5 more HP for up to three of the party, until a long rest."),
     Hired("death_ward", "Death Ward", 2000, "The first blow that would drop you leaves you 1 HP."),
     Hired("greater_restoration", "Greater Restoration", 2100,

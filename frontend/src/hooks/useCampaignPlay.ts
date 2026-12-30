@@ -576,7 +576,7 @@ export function useCampaignPlay(
   const copyScroll = useCallback((characterId: number, spell: string) => characterChoice(characterId, "copy-scroll", { spell }), [characterChoice]);
   const chooseStyle = useCallback((characterId: number, style: string) => characterChoice(characterId, "fighting-style", { style }), [characterChoice]);
   const attune = useCallback((characterId: number, item: string, on: boolean) => characterChoice(characterId, "attune", { item, on }), [characterChoice]);
-  const applyItem = useCallback((characterId: number, item: string) => characterChoice(characterId, "use", { item }), [characterChoice]);
+  const applyItem = useCallback((characterId: number, item: string, choice?: string) => characterChoice(characterId, "use", choice ? { item, choice } : { item }), [characterChoice]);
   const wield = useCallback((characterId: number, item: string) => characterChoice(characterId, "wield", { item }), [characterChoice]);
 
   const chooseSubclass = useCallback(async (characterId: number, subclass: string) => {

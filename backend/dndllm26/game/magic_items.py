@@ -37,6 +37,9 @@ def worn_bonuses(character: Character) -> dict[str, int]:
     attack = weapon.plus if weapon else 0
     if any(item.name == "oil of sharpness" for item in drunk(character)):
         attack = max(attack, 3)
+    from dndllm26.game.ammunition import best_shot
+
+    attack += best_shot(character)
     damage = attack
     armor = 0
     bare = not worn_armor(character) and not shield_in_use(character)
@@ -50,8 +53,20 @@ def worn_bonuses(character: Character) -> dict[str, int]:
 
 
 def save_bonus(character: Character) -> int:
-    """What cloaks, rings and lucky stones add to every saving throw."""
-    return sum(item.saves for item in worn_items(character))
+    """What cloaks, rings and lucky stones add to every saving throw, and what the curse of Euryale or
+    three days as the Fool take off."""
+    from dndllm26.game.curios import fated, luck_today
+
+    held = fated(character)
+    curse = (2 if held.get("euryale") else 0) + (
+        5 if held and luck_today(character) == "fool" else 0
+    )
+    return sum(item.saves for item in worn_items(character)) - curse
+
+
+def mastery(character: Character) -> int:
+    """An Ioun Stone of Mastery: 1 more wherever proficiency counts."""
+    return max((item.mastery for item in worn_items(character)), default=0)
 
 
 def check_bonus(character: Character) -> int:
