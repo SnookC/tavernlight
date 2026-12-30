@@ -36,9 +36,12 @@ IDLE = {
     "busy": "{foe} has its hands full and loses its turn.",
     "stunned_long": "{foe} stands stunned and loses its turn.",
     "banished": "",
+    "enclosed": "",
 }
-AWAY = frozenset({"banished"})  # not here at all
-OUT_OF_IT = frozenset({"banished", "sheep", "swayed"})  # no use hitting while others stand
+AWAY = frozenset({"banished", "enclosed"})  # not here at all, or shut in where nothing reaches
+OUT_OF_IT = frozenset(
+    {"banished", "enclosed", "sheep", "swayed"}
+)  # no use hitting while others stand
 FRAGILE = frozenset({"swayed", "sheep", "sleeping", "drowsy", "abjured"})  # a blow ends it
 WORSENS = {"drowsy": "sleeping"}  # what a second failed save brings
 BREAK_LINES = {
@@ -156,6 +159,8 @@ def blow_bonus(actor: Combatant, roll: Roller = roll_formula) -> int:
     """What spells add to a weapon hit's damage."""
     mine = conditions_of(actor)
     more = sum(roll("1d4").total for state in ("favored", "enlarged") if state in mine)
+    if "elementals" in mine:
+        more += roll(str((holds(actor).get("elementals") or {}).get("dice", "2d8"))).total
     bonus, die = keen(actor)
     return more + bonus + (roll(die).total if die else 0)
 
@@ -179,6 +184,8 @@ def defense(item: Combatant, armor_class: int) -> int:
         armor_class += 5
     if "aegis" in states:
         armor_class += 2
+    if "bonded" in states:
+        armor_class += 1
     if {"bulwark", "smite_guard"} & states:  # cover doesn't add up
         armor_class += 2
     if "footwork" in states:
@@ -217,7 +224,9 @@ def ongoing_harm(foe: Combatant, events: list[str], roll: Roller = roll_formula)
         dice = str(facts.get("prick") or "")
         if not dice or state not in conditions_of(foe):
             continue
-        hurt, _verdict = temper(key_of(foe), roll(dice).total, kinds.get(state, ()))
+        hurt, _verdict = temper(
+            key_of(foe), roll(dice).total, tuple(facts.get("types") or kinds.get(state, ()))
+        )
         if hurt <= 0:
             continue
         foe.current_hp = max(0, foe.current_hp - hurt)

@@ -143,6 +143,20 @@ const EFFECTS: Record<string, string> = {
   envenomed: "Poison on the blade: the next hit deals 2d8 more, and the foe must save or be poisoned.",
   coated: "Poison on the blade: the next hit that cuts or stabs does 1d4 more.",
   oiled: "Soaked in oil: the next fire that touches it burns for 5 more.",
+  resisting: "Resistance: the first harm of each round is 1d4 less.",
+  shillelagh: "Shillelagh: the club or staff strikes with your casting ability, and harder.",
+  swift_feet: "Expeditious Retreat: getting away needs no roll.",
+  fogbound: "Fog all around: getting away needs no roll.",
+  summoned: "Called here by a spell: it fights on your side, and is gone when the spell ends.",
+  antivenom: "Protection from Poison: half damage from poison.",
+  bonded: "Warding Bond: +1 defense and half of all damage. The caster takes the same.",
+  hopeful: "Beacon of Hope: healing does all it can, and death saves have advantage.",
+  life_aura: "Aura of Life: half damage from necrotic magic, and up again with 1 HP at the start of a turn.",
+  elementals: "Conjure Minor Elementals: weapon hits deal at least 2d8 more.",
+  enclosed: "Shut in a sphere of force: it can't act, and nothing reaches it.",
+  shelled: "Antilife Shell: the living can't touch you up close.",
+  globe: "Globe of Invulnerability: no caster's blast gets through.",
+  mind_blank: "Mind Blank: no psychic damage.",
   grappled: "Held fast: it has to fight whoever holds it, and if its side breaks it is taken captive."
 };
 

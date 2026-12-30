@@ -108,6 +108,8 @@ def fits(key: str, foe: Combatant) -> bool:
         return name in _PEOPLE
     if only == "living":
         return kind != "undead"
+    if only == "beast":
+        return kind == "beast"
     if only == "armed":
         return name in _PEOPLE or name in {"skeleton", "wight"} or kind in {"giant", "construct"}
     if only == "caster":
@@ -258,6 +260,8 @@ def _friends(c: Casting, target: Combatant | None) -> list[Combatant]:
         return [c.caster, *_shares(c)]
     if c.spell.who == "ally":
         first = target if target is not None and target.side == "party" else c.caster
+        if c.key == "warding_bond" and first is c.caster:  # it takes two
+            first = next((item for item in party if item is not c.caster), c.caster)
         rest = [item for item in party if item is not first]
         return [first, *rest][: _takes_in(c) if c.spell.more else 1]
     ordered = sorted(party, key=lambda item: item is not c.caster)
@@ -352,6 +356,9 @@ def take_hold(c: Casting, foe: Combatant, state: str = "") -> bool:
         facts["prick"] = _more(spell.prick, spell.up if c.key == "acid_arrow" else "", c.extra)
         if c.key == "searing_smite":
             facts["prick"] = _more(spell.prick, spell.up, c.extra)
+    if c.key == "conjure_elemental":
+        facts["prick"] = _more(spell.prick, spell.up, c.extra)
+        facts["types"] = list(types_of(c, foe))
     if (foe.id or 0) in c.acted:
         facts["fresh"] = True
     hold(foe, state, **facts)
@@ -398,7 +405,8 @@ STATE_LINES = {
     "prone": "thrown to the ground", "sleeping": "dazed", "drowsy": "sagging with sleep",
     "paralyzed": "frozen in place", "frightened": "frightened", "fleeing": "running in terror",
     "maddened": "mad-eyed, and turning on friends", "swayed": "listening, weapons lowered",
-    "sheep": "bleating: on four hooves and covered in wool", "banished": "gone from this world", "confused": "confused",
+    "sheep": "bleating: on four hooves and covered in wool", "banished": "gone from this world",
+    "enclosed": "shut in a shimmering sphere", "confused": "confused",
     "sluggish": "slowed to a crawl", "exposed": "outlined in light", "laughing":
     "helpless with laughter", "commanded": "grovelling", "retching": "retching",
     "poisoned": "poisoned", "stunned_long": "stunned", "stunned": "stunned",
@@ -540,6 +548,9 @@ def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list
     from dndllm26.game.path_magic import potent
 
     spell = c.spell
+    if spell.field == "hound":
+        c.events.append(f"An unseen hound takes its place at {c.caster.name}'s side.")
+        return []
     foes = caught(c, target)
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
     if c.key == "toll_the_dead" and foes and foes[0].current_hp < foes[0].max_hp:
@@ -547,6 +558,8 @@ def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list
     damage = 0
     if dice:
         damage = max(1, c.d(dice, total) + _path_bonus(c, foes[0] if foes else None))
+    elif not c.again:
+        c.events.append(f"{c.caster.name} casts {spell.name}.")
     failed: list[Combatant] = []
     hurt: list[tuple[Combatant, int, bool]] = []
     half = spell.half or potent(c)
@@ -561,7 +574,7 @@ def _save_spell(c: Casting, target: Combatant | None, total: int | None) -> list
             continue
         hurt.append((foe, harm(c, foe, dealt) if dealt else 0, made and half))
     _tell_harm(c, hurt)
-    if not spell.state or (c.again and c.key != "eyebite" and c.key != "sunbeam"):
+    if not spell.state or (c.again and c.key not in {"eyebite", "sunbeam", "gust_of_wind"}):
         return failed if not spell.state else []
     held = [foe for foe in failed if not foe.defeated and take_hold(c, foe)]
     _tell_states(c, held)
@@ -580,12 +593,13 @@ def _bolt(c: Casting, target: Combatant | None, total: int | None) -> list[Comba
 
 
 def _heal(c: Casting, target: Combatant | None, total: int | None) -> None:
+    from dndllm26.game.path_magic import highest
     from dndllm26.game.subclasses import heal_bonus, subclass_of
 
     spell = c.spell
     dice = spell_dice(c.key, c.level, c.extra, c.mod, again=c.again)
-    amount = c.d(dice, total)
-    amount += heal_bonus(subclass_of(c.caster.resources_json), c.key, int(spell.level) + c.extra)
+    more = heal_bonus(subclass_of(c.caster.resources_json), c.key, int(spell.level) + c.extra)
+    amount = c.d(dice, total) + more
     pool = amount if c.key == "mass_heal" else None
     if spell.who == "party":
         party = [item for item in c.everyone if item.side == "party" and not item.defeated]
@@ -595,6 +609,8 @@ def _heal(c: Casting, target: Combatant | None, total: int | None) -> None:
         patients = [target if target is not None and target.side == "party" else c.caster]
     for patient in patients:
         give = min(pool, patient.max_hp - patient.current_hp) if pool is not None else amount
+        if pool is None and "hopeful" in conditions_of(patient):
+            give = highest(dice) + more  # Beacon of Hope
         healed = min(patient.max_hp - patient.current_hp, max(0, give))
         if pool is not None:
             pool -= healed
@@ -704,6 +720,17 @@ def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
         if spell.state == "heroic":
             hold(friend, "heroic", amount=max(1, c.mod), label=spell.name)
             give_vigor(friend, max(1, c.mod))
+        if spell.state == "elementals":
+            hold(friend, "elementals", dice=f"{2 + c.extra}d8", label=spell.name, by=c.caster.id)
+        if spell.state == "bonded":
+            hold(friend, "bonded", label=spell.name, by=c.caster.id)
+        if spell.state == "antivenom" and "poisoned" in conditions_of(friend):
+            drop_state(friend, "poisoned")
+            c.events.append(f"The poison leaves {friend.name}.")
+        if spell.state == "shillelagh" and c.character is not None:
+            from dndllm26.game.staff_magic import staff_numbers
+
+            friend.attack_bonus, friend.damage_formula = staff_numbers(c.character)
     c.events.append(
         f"{c.caster.name} casts {spell.name}"
         + ("" if friends == [c.caster] else f" on {_names(friends)}")
@@ -724,6 +751,11 @@ def _hunters_lore(c: Casting, foe: Combatant) -> None:
     c.events.append(f"{c.caster.name} reads it like a trail (Hunter's Lore): {foe_notes(foe)}")
 
 
+# What a foe's spell can leave on a hero, and Dispel Magic takes away again.
+FROM_A_SPELL = ("charmed", "frightened", "paralyzed", "restrained", "blinded", "deafened", "stunned",
+                "slowed", "sluggish", "cursed", "confused", "silenced", "terrified")  # fmt: skip
+
+
 def _word(c: Casting, target: Combatant | None, total: int | None) -> list[Combatant]:
     """Spells with a rule of their own."""
     caster, events = c.caster, c.events
@@ -741,6 +773,23 @@ def _word(c: Casting, target: Combatant | None, total: int | None) -> list[Comba
             if ended
             else f"{patient.name} has nothing for {c.spell.name} to mend."
         )
+    elif c.key == "dispel_magic":
+        patient = target if target is not None and target.side == "party" else caster
+        ended = [state for state in FROM_A_SPELL if state in conditions_of(patient)]
+        for state in ended:
+            drop_state(patient, state)
+        events.append(
+            f"{caster.name} breaks the magic on {patient.name}: no longer {_listed(ended)}."
+            if ended
+            else f"There is no foe's magic on {patient.name} to break."
+        )
+    elif c.key == "spare_the_dying":
+        patient = target if target is not None and target.side == "party" else caster
+        if patient.current_hp > 0:
+            events.append(f"{patient.name} isn't dying.")
+        else:
+            patient.death_successes, patient.death_failures = 3, 0
+            events.append(f"{caster.name} touches {patient.name}, who is stable now.")
     elif c.key == "power_word_heal":
         patient = target if target is not None and target.side == "party" else caster
         patient.current_hp = patient.max_hp
@@ -838,6 +887,14 @@ def cast(
         held = _ward(c, target)
     elif spell.does == "word":
         held = _word(c, target, total)
+    elif spell.does == "summon" and c.character is not None:
+        from dndllm26.game.servants import summon
+
+        ally = summon(c.session, c.caster, c.character, c.key, spell.level + c.extra)
+        c.events.append(f"{c.caster.name} calls, and {ally.name} fights at their side.")
+        held = [ally]
+    if c.key == "conjure_celestial" and not c.again:
+        _lights_up(c)
     if c.again:
         for item in c.everyone:
             c.session.add(item)
@@ -852,6 +909,19 @@ def cast(
     after_cast(c, target)
     for item in c.everyone:
         c.session.add(item)
+
+
+def _lights_up(c: Casting) -> None:
+    """Conjure Celestial's healing light finds the friend who needs it most."""
+    party = [item for item in c.everyone if item.side == "party" and not item.defeated]
+    patient = min(party, key=lambda item: item.current_hp / max(1, item.max_hp), default=None)
+    if patient is None or patient.current_hp >= patient.max_hp:
+        return
+    dice = _more("4d12", "1d12", c.extra)
+    healed = min(patient.max_hp - patient.current_hp, c.roll(dice).total + max(0, c.mod))
+    patient.current_hp += healed
+    patient.death_successes = patient.death_failures = 0
+    c.events.append(f"The light gives {patient.name} {healed} HP back.")
 
 
 def drop_ward(caster: Combatant, spell: Spell | None) -> None:
@@ -948,6 +1018,30 @@ def strike_again(
     cast(c, target, landed=landed, natural=natural, total=total)
 
 
+# Storm of Vengeance, turn by turn: the dice, what they are, and who gets off with half.
+STORM = (("4d6", "acid", ""), ("10d6", "lightning", "dexterity"), ("2d6", "bludgeoning", ""),
+         ("1d6", "cold", ""))  # fmt: skip
+
+
+def _storm(c: Casting, foe: Combatant) -> bool:
+    """What the storm brings this turn. True if the foe falls."""
+    sheet = sheet_of(foe)
+    turn = int(sheet.get("in_the_storm", 0))
+    write(foe, {**sheet, "in_the_storm": turn + 1})
+    dice, kind, save = STORM[min(turn, len(STORM) - 1)]
+    amount = c.roll(dice).total
+    if save and saves(c, foe, save):
+        amount //= 2
+    through, _verdict = temper(key_of(foe), amount, (kind,))
+    strike(foe, through)
+    what = {"acid": "Acid rain burns", "lightning": "Lightning strikes",
+            "bludgeoning": "Hail batters", "cold": "Freezing wind bites"}[kind]  # fmt: skip
+    c.events.append(
+        f"{what} {foe.name} for {through}." + (f" {foe.name} falls." if foe.defeated else "")
+    )
+    return bool(foe.defeated)
+
+
 def field_harm(make: Callable[..., Casting], foe: Combatant, everyone: list[Combatant]) -> bool:
     """At a foe's turn: guardian spirits, clouds and walls of fire. True if it falls.
 
@@ -962,10 +1056,22 @@ def field_harm(make: Callable[..., Casting], foe: Combatant, everyone: list[Comb
             zone = facts.get("foes", [])
             if where == "aura" and foe.lane != "front":
                 continue
+            if where == "hound" and foe is not next(
+                (one for one in standing_foes(everyone) if one.lane == "front"), None
+            ):
+                continue
             if where == "lingers" and foe.id not in zone:
                 continue
             c = make(caster, key, facts)
             spell = c.spell
+            if where == "storm":
+                if _storm(c, foe):
+                    return True
+                continue
+            if not spell.dice:  # ice and heaving ground: it's only the fall
+                if spell.save and not saves(c, foe, spell.save) and take_hold(c, foe):
+                    c.events.append(f"{foe.name} loses its footing again ({spell.name}).")
+                continue
             damage = max(1, c.roll(spell_dice(key, c.level, c.extra, c.mod)).total)
             made = bool(spell.save) and saves(c, foe, spell.save)
             dealt = 0 if made and not spell.half else damage // 2 if made else damage
@@ -985,6 +1091,8 @@ def field_harm(make: Callable[..., Casting], foe: Combatant, everyone: list[Comb
 def smite_dice(key: str, foe: Combatant, extra: int) -> str:
     """The dice a smite adds to the weapon's own (none for those that only leave a state)."""
     dice = _more(SPELLS[key].dice, SPELLS[key].up, extra) if SPELLS[key].dice else ""
+    if key == "true_strike":  # extra is the caster's cantrip step here
+        return f"{extra}d6" if extra else ""
     if key == "divine_smite" and kind_of(key_of(foe)) in {"undead", "fiend"}:
         dice = merge_dice(dice, "1d8")
     return dice
@@ -995,7 +1103,8 @@ def smite_lands(c: Casting, foe: Combatant, *, critical: bool) -> int:
     What it leaves behind is laid by smite_after, once the blow itself is counted."""
     from dndllm26.game.combat import ignores_resistance
 
-    dice = smite_dice(c.key, foe, c.extra)
+    extra = cantrip_steps(c.level) - 1 if c.key == "true_strike" else c.extra
+    dice = smite_dice(c.key, foe, extra)
     if not dice:
         return 0
     amount = c.roll(dice).total + (c.roll(dice_only(dice)).total if critical else 0)

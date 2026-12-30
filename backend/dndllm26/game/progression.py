@@ -130,7 +130,7 @@ def _safe_to_rest(session: Session, campaign_id: int) -> bool:
     return (
         sheltered(session, campaign_id)
         or at_home(session, campaign_id)
-        or working(session, campaign_id, "tiny_hut")
+        or working(session, campaign_id, "tiny_hut", "magnificent_mansion")
     )
 
 

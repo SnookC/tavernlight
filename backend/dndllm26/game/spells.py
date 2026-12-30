@@ -44,9 +44,10 @@ class Spell:
     mod: bool = False  # add the caster's ability modifier
     again: str = ""  # "action" or "bonus": it strikes again on later turns
     again_dice: str = ""
-    field: str = ""  # "aura": burns foes in the front lane each turn; "lingers": once more
+    field: str = ""  # "aura": burns foes in the front lane each turn; "lingers": once more;
+    # "hound": bites one of them; "storm": something new each turn
     prick: str = ""  # damage each turn while the state lasts
-    only: str = ""  # who it works on: people, living, armed or caster
+    only: str = ""  # who it works on: people, living, beast, armed or caster
     who: str = "self"  # wards: self, ally or party
 
 
@@ -102,6 +103,13 @@ SPELLS: dict[str, Spell] = {
                           state="hindered", lasts="turn"),
     "word_of_radiance": _s("Word of Radiance", 0, "C", "save", "Holy light burns the foes beside "
                            "you.", "1d6", HOLY, save=CON, half=False, catches=2, far=False),
+    "resistance": _s("Resistance", 0, "CD", "ward", "A touch that takes 1d4 off the harm they take, once "
+                     "each turn.", state="resisting", focus=True, who="ally"),
+    "shillelagh": _s("Shillelagh", 0, "D", "ward", "Your club or staff strikes with your Wisdom, for d8, and "
+                     "harder at levels 5, 11 and 17.", state="shillelagh", bonus=True),
+    "spare_the_dying": _s("Spare the Dying", 0, "CD", "word", "A dying friend is stable at once.", who="ally"),
+    "true_strike": _s("True Strike", 0, "BSKW", "smite", "One weapon attack with your spellcasting ability in "
+                      "place of Strength or Dexterity, and radiant damage on top from level 5.", "", HOLY),
     # --- 1st level ----------------------------------------------------------------------------
     "armor_of_agathys": _s("Armor of Agathys", 1, "K", "vigor", "Frost gives you 5 temporary HP "
                            "for each slot level, and as much cold damage to whoever hits you up "
@@ -120,7 +128,7 @@ SPELLS: dict[str, Spell] = {
     "color_spray": _s("Color Spray", 1, "BSW", "save", "Dazzling colours blind the foes near you "
                       "for a turn.", save=CON, state="blinded", lasts="turn", catches=2,
                       far=False),
-    "command": _s("Command", 1, "BCKP", "save", "One word: Grovel. The foe drops prone and loses "
+    "command": _s("Command", 1, "BCP", "save", "One word: Grovel. The foe drops prone and loses "
                   "its turn.", save=WIS, state="commanded", lasts="turn", more=1),
     "compelled_duel": _s("Compelled Duel", 1, "P", "save", "The foe must fight you: it has "
                          "disadvantage against anyone else.", save=WIS, state="challenged",
@@ -201,6 +209,10 @@ SPELLS: dict[str, Spell] = {
     "wrathful_smite": _s("Wrathful Smite", 1, "P", "smite", "A weapon attack that can fill the "
                          "foe with dread.", "1d6", ROT, save=WIS, state="frightened",
                          lasts="save", up="1d6"),
+    "expeditious_retreat": _s("Expeditious Retreat", 1, "SKW", "ward", "You run like the wind: no foe keeps you "
+                              "from getting away.", state="swift_feet", focus=True, bonus=True),
+    "fog_cloud": _s("Fog Cloud", 1, "DRSW", "ward", "Thick fog hides the party: getting away needs no roll.",
+                    state="fogbound", focus=True, catches=9, who="party"),
     # --- 2nd level ----------------------------------------------------------------------------
     "acid_arrow": _s("Acid Arrow", 2, "W", "attack", "Acid that keeps eating: 2d4 more a turn "
                      "later, and half even on a miss.", "4d4", ACID, state="corroding",
@@ -275,6 +287,19 @@ SPELLS: dict[str, Spell] = {
                      "until it's hurt.", save=WIS, state="swayed", focus=True),
     "web": _s("Web", 2, "SW", "save", "Sticky strands hold up to four foes until they tear "
               "free.", save=DEX, state="restrained", lasts="tear", focus=True, catches=4),
+    "darkness": _s("Darkness", 2, "SKW", "ward", "Magical darkness. You see in it with Devil's Sight and they "
+                   "don't: advantage for you, disadvantage for them.", state="unseen", focus=True),
+    "dragons_breath": _s("Dragon's Breath", 2, "SW", "save", "Breathe out acid, cold, fire, lightning or poison, and "
+                         "again each turn.", "3d6", ("acid", "cold", "fire", "lightning", "poison"), choose=True,
+                         save=DEX, catches=2, focus=True, again="action", again_dice="3d6", up="1d6", far=False),
+    "find_steed": _s("Find Steed", 2, "P", "summon", "A loyal spirit steed fights at your side until it falls.",
+                     state="summoned", up="1d8"),
+    "gust_of_wind": _s("Gust of Wind", 2, "DRSW", "save", "A roaring wind hurls foes back; turn it on others as a "
+                       "bonus action.", save=STR, state="driven", catches=3, focus=True, again="bonus"),
+    "protection_from_poison": _s("Protection from Poison", 2, "CDPR", "ward", "Ends poison on a friend, who then "
+                                 "takes half damage from it.", state="antivenom", who="ally"),
+    "warding_bond": _s("Warding Bond", 2, "CP", "ward", "A friend has +1 AC and takes half of all damage. You take "
+                       "the same as they do.", state="bonded", who="ally"),
     # --- 3rd level ----------------------------------------------------------------------------
     "aura_of_vitality": _s("Aura of Vitality", 3, "CDP", "heal", "Heal 2d6 now, and again as a "
                            "bonus action each turn.", "2d6", focus=True, again="bonus",
@@ -334,6 +359,14 @@ SPELLS: dict[str, Spell] = {
     "vampiric_touch": _s("Vampiric Touch", 3, "SKW", "attack", "Steal life: you heal half of what "
                          "it takes. Touch again each turn.", "3d6", ROT, focus=True,
                          again="action", again_dice="3d6", up="1d6", far=False),
+    "beacon_of_hope": _s("Beacon of Hope", 3, "C", "ward", "Healing does all it can for the whole party, and nobody "
+                         "gives up: advantage on death saves.", state="hopeful", focus=True, catches=9, who="party"),
+    "dispel_magic": _s("Dispel Magic", 3, "BCDPRSKW", "word", "Ends what a foe's magic has laid on a friend.",
+                       who="ally"),
+    "sleet_storm": _s("Sleet Storm", 3, "DSW", "save", "Ice underfoot: up to four foes fall, and may fall again on "
+                      "their next turn.", save=DEX, state="prone", catches=4, focus=True, field="lingers"),
+    "wind_wall": _s("Wind Wall", 3, "DR", "save", "A wall of howling wind.", "4d8", BLUNT, save=STR, catches=3,
+                    focus=True),
     # --- 4th level ----------------------------------------------------------------------------
     "banishment": _s("Banishment", 4, "CPSKW", "save", "The foe is gone while you hold the "
                      "spell; fiends and their like never come back.", save=CHA, state="banished",
@@ -352,7 +385,7 @@ SPELLS: dict[str, Spell] = {
                                   "5d8", FORCE, save=WIS, focus=True, field="aura", up="1d8"),
     "death_ward": _s("Death Ward", 4, "CP", "ward", "The first blow that would drop them leaves "
                      "them on 1 HP.", state="death_ward", who="ally"),
-    "fire_shield": _s("Fire Shield", 4, "DSW", "ward", "Half damage from fire and cold, and 2d8 "
+    "fire_shield": _s("Fire Shield", 4, "DSW", "ward", "Half damage from cold, and 2d8 "
                       "fire to whoever hits you up close.", state="fire_shield"),
     "greater_invisibility": _s("Greater Invisibility", 4, "BSW", "ward", "Unseen, even while they "
                                "fight.", state="unseen", focus=True, who="ally"),
@@ -377,6 +410,24 @@ SPELLS: dict[str, Spell] = {
     "wall_of_fire": _s("Wall of Fire", 4, "DSW", "save", "A curtain of flame, still burning on "
                        "their next turn.", "5d8", FIRE, save=DEX, focus=True, field="lingers",
                        catches=4, up="1d8"),
+    "aura_of_life": _s("Aura of Life", 4, "CP", "ward", "Half damage from necrotic magic, and a friend who is down "
+                       "gets up with 1 HP when their turn comes.", state="life_aura", focus=True, catches=9,
+                       who="party"),
+    "charm_monster": _s("Charm Monster", 4, "BDSKW", "save", "The foe takes you for a friend, until somebody hurts "
+                        "it.", save=WIS, state="swayed", more=1, only="living"),
+    "compulsion": _s("Compulsion", 4, "B", "save", "Up to four foes walk away, whether they like it or not.",
+                     save=WIS, state="driven", focus=True, catches=4),
+    "conjure_minor_elementals": _s("Conjure Minor Elementals", 4, "DW", "ward", "Spirits flit about you: each of your "
+                                   "weapon hits deals 2d8 more, and 1d8 more for each slot level above 4th.",
+                                   state="elementals", focus=True, up="1d8"),
+    "dominate_beast": _s("Dominate Beast", 4, "DRS", "save", "The beast fights for you until it shakes you off.",
+                         save=WIS, state="maddened", focus=True, only="beast"),
+    "faithful_hound": _s("Faithful Hound", 4, "W", "save", "An unseen hound bites a foe in the front lane every turn.",
+                         "4d8", FORCE, save=DEX, half=False, field="hound"),
+    "giant_insect": _s("Giant Insect", 4, "D", "summon", "A giant spider, wasp or centipede fights for you while you "
+                       "hold the spell.", state="summoned", focus=True, up="1d4"),
+    "resilient_sphere": _s("Resilient Sphere", 4, "W", "save", "The foe is shut in a shimmering sphere: nothing gets "
+                           "in or out.", save=DEX, state="enclosed", focus=True),
     # --- 5th level ----------------------------------------------------------------------------
     "arcane_hand": _s("Arcane Hand", 5, "SW", "attack", "A great hand of force that punches, and "
                       "again as a bonus action each turn.", "5d8", FORCE, focus=True,
@@ -414,6 +465,20 @@ SPELLS: dict[str, Spell] = {
     "synaptic_static": _s("Synaptic Static", 5, "BSKW", "save", "Psychic noise: foes who fail "
                           "take 1d6 off their attacks.", "8d6", MIND, save=INT, state="muddled",
                           lasts="save", catches=4),
+    "animate_objects": _s("Animate Objects", 5, "BSW", "summon", "Chairs, pots and chains spring up and fight for "
+                          "you while you hold the spell.", state="summoned", focus=True, up="1d4"),
+    "antilife_shell": _s("Antilife Shell", 5, "D", "ward", "The living can't reach you: only bows, spells, the undead "
+                         "and machines can.", state="shelled", focus=True),
+    "conjure_elemental": _s("Conjure Elemental", 5, "DW", "save", "A spirit of air, earth, fire or water seizes a foe: "
+                            "4d8 more each turn until it breaks free.", "8d8",
+                            ("cold", "fire", "lightning", "thunder"), choose=True, save=DEX, half=False,
+                            state="restrained", lasts="save", prick="4d8", focus=True, up="1d8"),
+    "dispel_evil_and_good": _s("Dispel Evil and Good", 5, "CP", "ward", "Fiends, fey, the undead and their like have "
+                               "disadvantage against you.", state="good_ward", focus=True),
+    "mislead": _s("Mislead", 5, "BKW", "ward", "A double of you stands there while you're unseen, until you attack or "
+                  "cast.", state="invisible", focus=True),
+    "summon_dragon": _s("Summon Dragon", 5, "W", "summon", "A dragon spirit fights for you while you hold the spell.",
+                        state="summoned", focus=True, up="1d4"),
     # --- 6th level ----------------------------------------------------------------------------
     "blade_barrier": _s("Blade Barrier", 6, "C", "save", "A wall of whirling blades.", "6d10",
                         FORCE, save=DEX, focus=True, field="lingers", catches=4),
@@ -437,13 +502,20 @@ SPELLS: dict[str, Spell] = {
     "irresistible_dance": _s("Irresistible Dance", 6, "BW", "save", "The foe dances: its attacks "
                              "suffer and yours don't.", save=WIS, state="dancing", lasts="save",
                              focus=True),
-    "mass_suggestion": _s("Mass Suggestion", 6, "BSKW", "save", "Up to twelve foes stop fighting "
+    "mass_suggestion": _s("Mass Suggestion", 6, "BSW", "save", "Up to twelve foes stop fighting "
                           "until they're hurt.", save=WIS, state="swayed", catches=12),
     "sunbeam": _s("Sunbeam", 6, "CDSW", "save", "A blinding beam, and another each turn.", "6d8",
                   HOLY, save=CON, state="blinded", lasts="turn", catches=2, focus=True,
                   again="action", again_dice="6d8"),
     "wall_of_thorns": _s("Wall of Thorns", 6, "D", "save", "A wall of tangled thorns.", "7d8",
                          PIERCE, save=DEX, focus=True, field="lingers", catches=4, up="1d8"),
+    "conjure_fey": _s("Conjure Fey", 6, "D", "attack", "A spirit of the Feywild strikes and terrifies, and again as a "
+                      "bonus action each turn.", "3d12", MIND, mod=True, state="frightened", lasts="turn",
+                      focus=True, again="bonus", again_dice="3d12", up="1d12"),
+    "globe_of_invulnerability": _s("Globe of Invulnerability", 6, "SW", "ward", "No foe's spell of 5th level or lower "
+                                   "touches the party.", state="globe", focus=True, catches=9, who="party"),
+    "wall_of_ice": _s("Wall of Ice", 6, "W", "save", "A wall of ice bursts from the ground.", "10d6", COLD, save=DEX,
+                      catches=4, focus=True, up="2d6"),
     # --- 7th level ----------------------------------------------------------------------------
     "arcane_sword": _s("Arcane Sword", 7, "BW", "attack", "A sword of force that fights beside "
                        "you.", "4d12", FORCE, mod=True, focus=True, again="bonus",
@@ -461,6 +533,11 @@ SPELLS: dict[str, Spell] = {
                           ANY_ELEMENT, choose=True, save=DEX, catches=6),
     "regenerate": _s("Regenerate", 7, "BCD", "heal", "Even lost limbs grow back.", "4d8+15",
                      who="ally"),
+    "conjure_celestial": _s("Conjure Celestial", 7, "C", "save", "A pillar of light: it burns foes in the front lane "
+                            "every turn, and heals the friend who needs it most for 4d12 as it comes.", "6d12", HOLY,
+                            save=DEX, focus=True, field="aura", catches=4, up="1d12"),
+    "reverse_gravity": _s("Reverse Gravity", 7, "DSW", "save", "Up to six foes fall into the sky, and then come down.",
+                          "10d6", BLUNT, save=DEX, half=False, state="prone", catches=6, focus=True),
     # --- 8th level ----------------------------------------------------------------------------
     "befuddlement": _s("Befuddlement", 8, "BDKW", "save", "The foe's mind comes apart.", "10d12",
                        MIND, save=INT, state="silenced"),
@@ -475,6 +552,12 @@ SPELLS: dict[str, Spell] = {
                           "stunned until it saves.", save=CON, who="enemy"),
     "sunburst": _s("Sunburst", 8, "CDSW", "save", "Sunlight that blinds.", "12d6", HOLY, save=CON,
                    state="blinded", lasts="save", catches=12),
+    "dominate_monster": _s("Dominate Monster", 8, "BSKW", "save", "Any foe fights for you until it shakes you off.",
+                           save=WIS, state="maddened", focus=True),
+    "earthquake": _s("Earthquake", 8, "CDS", "save", "The ground heaves: foes fall, and may fall again on their next "
+                     "turn.", save=DEX, state="prone", catches=20, focus=True, field="lingers"),
+    "mind_blank": _s("Mind Blank", 8, "BW", "ward", "Nobody reads or hurts this mind: no psychic damage.",
+                     state="mind_blank", who="ally"),
     # --- 9th level ----------------------------------------------------------------------------
     "foresight": _s("Foresight", 9, "BDKW", "ward", "They can't be surprised: advantage on "
                     "everything, and attacks against them have disadvantage.", state="foresight",
@@ -490,15 +573,24 @@ SPELLS: dict[str, Spell] = {
     "psychic_scream": _s("Psychic Scream", 9, "BSKW", "save", "Minds shatter: foes who fail are "
                          "stunned until they save.", "14d6", MIND, save=INT, state="stunned_long",
                          lasts="save", catches=10),
+    "prismatic_wall": _s("Prismatic Wall", 9, "BW", "save", "A wall of every colour: whoever looks at it may go "
+                         "blind.", save=CON, state="blinded", lasts="save", catches=8),
+    "storm_of_vengeance": _s("Storm of Vengeance", 9, "D", "save", "Thunder now; then acid rain, lightning, hail and "
+                             "freezing wind, turn after turn.", "2d6", THUNDER, save=CON, half=False, catches=20,
+                             focus=True, field="storm"),
+    "true_polymorph": _s("True Polymorph", 9, "BKW", "save", "The foe is a sheep, or a teapot, until something hurts "
+                         "it.", save=WIS, state="sheep", focus=True),
     "weird": _s("Weird", 9, "KW", "save", "Everyone's worst fear at once.", "10d10", MIND,
                 save=WIS, state="frightened", lasts="save", focus=True, catches=12),
 }  # fmt: skip
 
 AGAIN_PREFIX = "again_"
 # Struck by hand, or by a floating hand or blade, rather than aimed from afar.
-HAND_SPELLS = frozenset({"spiritual_weapon", "arcane_hand", "arcane_sword", "flame_blade"})
+HAND_SPELLS = frozenset(
+    {"conjure_fey", "spiritual_weapon", "arcane_hand", "arcane_sword", "flame_blade"}
+)
 # Wards that last eight hours: they outlive a fight and go with a long rest.
-LASTING_STATES = frozenset({"mage_armor", "death_ward"})
+LASTING_STATES = frozenset({"mage_armor", "death_ward", "mind_blank"})
 MARKS = frozenset({"hex", "hunters_mark"})  # they move to a new foe when the marked one falls
 AGAIN_LABELS = {
     "hex": "Move Hex", "hunters_mark": "Move Hunter's Mark", "flaming_sphere": "Roll the Sphere",
@@ -506,7 +598,8 @@ AGAIN_LABELS = {
     "spiritual_weapon": "Strike with the Spiritual Weapon", "witch_bolt": "Witch Bolt Burns On",
     "heat_metal": "Heat the Metal Again", "flame_blade": "Strike with the Flame Blade",
     "arcane_hand": "Punch with the Arcane Hand", "arcane_sword": "Strike with the Arcane Sword",
-    "aura_of_vitality": "Heal with the Aura",
+    "aura_of_vitality": "Heal with the Aura", "dragons_breath": "Breathe Again",
+    "gust_of_wind": "Turn the Wind", "conjure_fey": "Strike with the Fey Spirit",
 }  # fmt: skip
 CANTRIPS = frozenset(key for key, spell in SPELLS.items() if spell.level == 0)
 
@@ -523,6 +616,8 @@ def on_list(key: str, character_class: str) -> bool:
 def _target(spell: Spell) -> str:
     if spell.does == "heal" or spell.does == "vigor" or spell.does == "ward":
         return spell.who
+    if spell.does == "summon":
+        return "self"
     if spell.does == "word":
         return spell.who if spell.who != "self" or not spell.save else "enemies"
     return "enemy"
@@ -530,7 +625,7 @@ def _target(spell: Spell) -> str:
 
 _KINDS = {
     "attack": "attack", "smite": "attack", "bolt": "auto_damage", "heal": "heal",
-    "vigor": "vigor", "ward": "condition", "word": "word",
+    "vigor": "vigor", "ward": "condition", "word": "word", "summon": "word",
 }  # fmt: skip
 
 

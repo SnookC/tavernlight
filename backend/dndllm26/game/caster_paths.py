@@ -276,9 +276,20 @@ def halves_weapons(item: Combatant) -> bool:
     """Avatar of Battle, Full of Stars: weapons, claws and fangs do half."""
     sheet = sheet_of(item)
     path, level = sheet.get("subclass"), int(sheet.get(LEVEL, 1))
+    if "stoneskin" in conditions_of(item):
+        return True
     if path == "war":
         return level >= 17
     return path == "stars" and level >= 14 and bool(set(STARS) & conditions_of(item))
+
+
+# What each protective spell halves.
+WARDED_FROM = {
+    "insulated": frozenset({"acid", "cold", "fire", "lightning", "thunder"}),
+    "fire_shield": frozenset({"cold"}),
+    "life_aura": frozenset({"necrotic"}),
+    "antivenom": frozenset({"poison"}),
+}
 
 
 def shrugs_off(item: Combatant, element: str) -> bool:
@@ -288,6 +299,7 @@ def shrugs_off(item: Combatant, element: str) -> bool:
         element in sheet.get("path_resist", ())
         or ("seastorm" in states and int(sheet.get(LEVEL, 1)) >= 10 and element in STORM)
         or ("bulwark" in states and element == sheet.get("shelter"))
+        or any(state in states and element in kinds for state, kinds in WARDED_FROM.items())
     )
 
 

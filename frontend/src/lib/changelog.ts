@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.32.0",
+    title: "The rest of the spellbook",
+    items: [
+      "The rest of the 2024 spellbook: 93 spells that were missing. Among them are True Strike, Shillelagh, Dragon's Breath, Dispel Magic, Animate Dead, Conjure Elemental, Summon Dragon, Earthquake, Storm of Vengeance and Raise Dead.",
+      "Summoned creatures fight on your side for as long as you hold the spell. A steed or the dead you raise beforehand join every fight until they fall.",
+      "A cleric, a bard, a paladin or a druid of high enough level can call a dead friend back: Raise Dead, Reincarnate, Resurrection and True Resurrection.",
+      "Spells that use up something costly now do: a diamond, ruby dust, incense. The Magic window shows the price.",
+      "Stoneskin, Protection from Energy and Fire Shield didn't protect anybody in a fight. Now they halve damage as they should.",
+      "Asking what you'd get for your money no longer takes the money. \"5,000 is a lot for candles. What do I get for it?\" is only a question.",
+      "\"I only asked, give me back my gold\" gives it back. It used to put a second purse into the same plan.",
+      "The fight log says which spell was cast when the spell does no damage."
+    ]
+  },
+  {
     version: "1.31.0",
     title: "Everything in the shop",
     items: [

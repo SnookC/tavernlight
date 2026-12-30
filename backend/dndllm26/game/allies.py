@@ -99,6 +99,7 @@ class Spirit:
     damage: Callable[[int], str]
     kind: str  # what its blows deal
     shoots: bool = False  # it strikes the back lane too, from there
+    swings: int = 0  # attacks a turn; 0 for half the slot's level, as most spirits have
 
 
 SPIRITS: dict[str, Spirit] = {
@@ -112,19 +113,27 @@ SPIRITS: dict[str, Spirit] = {
     # An Illusionist's phantom has half the usual hit points.
     "phantom_beast": Spirit("Phantom Beast", 3, lambda slot: (30 + 10 * (slot - 3)) // 2,
                             lambda slot: 12 + slot, lambda slot: f"2d6+{3 + slot}", "psychic"),
+    "steed": Spirit("Otherworldly Steed", 2, lambda slot: 5 + 10 * slot, lambda slot: 10 + slot,
+                    lambda slot: f"1d8+{slot}", "radiant", swings=1),
+    "insect": Spirit("Giant Insect", 4, lambda slot: 30 + 10 * (slot - 4), lambda slot: 11 + slot,
+                     lambda slot: f"1d6+1d4+{3 + slot}", "piercing"),
+    # One swarm for all the objects: servants.py gives it as many blows as there are of them.
+    "objects": Spirit("Swarm of Objects", 5, lambda slot: 10, lambda slot: 15,
+                      lambda slot: f"{1 + max(0, slot - 5)}d4+3", "force"),
 }  # fmt: skip
 
 
 def call_spirit(
     session: Session, encounter: Encounter, character: Character, caller: Combatant, kind: str,
+    slot: int = 0,
 ) -> Combatant:  # fmt: skip
     spirit = SPIRITS[kind]
-    slot = spirit.slot
+    slot = max(slot, spirit.slot)
     ally = _join(
         session, encounter, caller, name=spirit.name, hp=spirit.hp(slot), most=spirit.hp(slot),
         ac=spirit.ac(slot), attack=spell_numbers(character)[0], damage=spirit.damage(slot),
         sheet={
-            "creature": kind, "swings": slot // 2, "deals": spirit.kind,
+            "creature": kind, "swings": spirit.swings or slot // 2, "deals": spirit.kind,
             **({"gear": {"shoots": True}} if spirit.shoots else {}),
         },
     )  # fmt: skip

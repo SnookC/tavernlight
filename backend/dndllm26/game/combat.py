@@ -98,6 +98,10 @@ from dndllm26.game.subclasses import (
     subclass_of,
 )
 from dndllm26.game.allies import bring_beast, is_creature, keep_beasts
+from dndllm26.game.guards import globed, new_round, out_of_reach, spared
+from dndllm26.game.materials import MATERIALS, use_up
+from dndllm26.game.servants import bring_servants, count_servants, dismiss
+from dndllm26.game.staff_magic import staff_numbers, staff_ready, true_strike_edge
 from dndllm26.game.ancestry import relentless_endurance, save_advantage
 from dndllm26.game.path_acts import (
     act as path_act,
@@ -1522,6 +1526,7 @@ def start_encounter(
         master = session.get(Character, item.character_id) if item.character_id else None
         if master is not None:
             bring_beast(session, encounter, master, item)
+    bring_servants(session, campaign_id, encounter, _combatants(session, encounter.id))
     off_guard = _party_snuck_up(session, campaign_id)
     if off_guard:
         session.flush()
@@ -2038,8 +2043,10 @@ def prepare_combat_action(
     )
     if paid and action_id not in arcana(character):
         resources[SLOT_SPENT] = True
-    if smite_of(action_id):
+    if smite_of(action_id) and SPELLS[action_id].level:
         resources["bonus_used"] = True
+    if paid and action_id in MATERIALS:
+        use_up([character], action_id, SPELLS[action_id].name)
     character.resources_json = json.dumps(resources)
     actor.resources_json = character.resources_json
     session.add(character)
@@ -2122,6 +2129,8 @@ def prepare_combat_action(
     elif action_id in VEX_ATTACKS and "steady" in _conditions(actor):
         _remove_condition(actor, "steady")
         session.add(actor)
+    if action_id == "death_save" and "hopeful" in _conditions(actor):
+        context["helped_by"] = "Beacon of Hope"
     if action_id == "death_save" and "durable" in feats_of(character.resources_json):
         context["helped_by"] = "Durable"
     survivor = subclass_of(character.resources_json) == "champion" and character.level >= 18
@@ -2162,7 +2171,12 @@ def prepare_combat_action(
         if definition.get("spell") and not smite_of(action_id)
         else move_dice(action_id, character, actor, _combatants(session, encounter_id)) or "1d20"
         if definition.get("kind") == "path"
-        else _action_roll_formula(actor, definition),
+        else _action_roll_formula(
+            actor,
+            {**definition, "edge": true_strike_edge(character)}
+            if action_id == "true_strike"
+            else definition,
+        ),
         ability=stunt.ability.title() if stunt else "Combat",
         skill=stunt.skill if stunt else action_id.replace("_", " ").title(),
         dc=(
@@ -2170,6 +2184,8 @@ def prepare_combat_action(
             if stunt
             else _effective_defense(target)
             if target and definition.get("kind") == "attack"
+            else 1
+            if action_id == "flee" and {"swift_feet", "fogbound"} & set(_conditions(actor))
             else 10
             if definition.get("kind") in {"check", "death_save"}
             else HIDE_DC
@@ -2644,6 +2660,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 damage_total = roll_formula(damage_formula).total
                 if critical:
                     damage_total += roll_formula(dice_only(damage_formula)).total
+            if smite == "true_strike" and fighter is not None:
+                damage_total = max(1, damage_total + true_strike_edge(fighter))
             if critical:
                 events.append("Critical hit!")
             if "surging" in _conditions(actor):
@@ -2732,7 +2750,7 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         session.add(target)
         _remove_condition(target, "lit")
         drop_ward(actor, None)
-        if weapon_id == "weapon_attack":
+        if weapon_id == "weapon_attack" and smite != "true_strike":
             for _swing in range(
                 _more_swings(session, actor)
                 + ("hasted" in _conditions(actor))
@@ -3405,6 +3423,8 @@ def _run_automatic_turns(
                 evens_out(scene, target, good)
                 if dodge := spoils(scene, actor, target):
                     bad.append(dodge)
+            if actor.side == "enemy" and out_of_reach(actor, target, melee, events):
+                continue
             if actor.side == "enemy" and slips_the_eye(session, actor, target, events):
                 continue
             bonus = _swing_bonus(actor) + hold_on(actor, target) + lingering_penalty(actor)
@@ -3524,6 +3544,7 @@ def _run_automatic_turns(
                     )  # fmt: skip
                 if target.side == "party" and actor.side == "enemy":
                     damage = softened(scene, actor, target, damage, melee=melee)
+                    damage = spared(target, damage, combatants, events)
                     if damage > 0 and (
                         guard := protector(
                             target, combatants, _sheet_of(session), "interception", dodged
@@ -3678,6 +3699,7 @@ def _run_automatic_turns(
         ]
     )
     wipe_turn(combatants)
+    new_round(combatants, events)
     hero_turn(scene, protagonist)
     for item in combatants:
         new_turn(item)
@@ -3877,7 +3899,8 @@ def _action_roll_formula(actor: Combatant, definition: dict[str, object]) -> str
     if kind in {"auto_damage", "area_damage"}:
         return str(definition["damage"])
     if kind == "attack":
-        return f"1d20{_swing_bonus(actor) + lingering_penalty(actor) + keen(actor)[0]:+d}"
+        edge = int(str(definition.get("edge") or 0))
+        return f"1d20{_swing_bonus(actor) + lingering_penalty(actor) + keen(actor)[0] + edge:+d}"
     return "1d20"
 
 
@@ -4433,6 +4456,8 @@ def refresh_hero_damage(session: Session, encounter_id: int | None) -> None:
             continue
         current = hero_fight_damage(character)
         aim = hero_fight_attack(character)
+        if "shillelagh" in _conditions(item) and staff_ready(character):
+            aim, current = staff_numbers(character)
         if item.damage_formula != current or item.attack_bonus != aim:
             item.damage_formula, item.attack_bonus = current, aim
             session.add(item)
@@ -5162,6 +5187,7 @@ def _end_concentration(
                     _remove_condition(item, state)
     if held.get("spell"):
         end_standing(caster, str(held["spell"]))
+        dismiss(caster, str(held["spell"]), everyone, events)
     resources = _resources_of(caster)
     resources.pop("concentrating", None)
     caster.resources_json = json.dumps(resources)
@@ -5375,6 +5401,8 @@ def _save_total(bonus: int, twice: bool, dice: RandomSource | None) -> int:
 
 def _shrugs_off(target: Combatant, element: str) -> bool:
     """True when the hero's magic makes them immune to this."""
+    if element == "psychic" and "mind_blank" in _conditions(target):
+        return True
     return element in ((_resources_of(target).get("dex_save") or {}).get("immune") or [])
 
 
@@ -5856,9 +5884,16 @@ def dragon_breath(
         elif taken and enemy_key(actor) in CASTERS and spell_proof(item):
             taken //= 2
             note += " (Spell Resistance)"
-        if element and element in (profiles[item.id or index].get("immune") or []):
+        if element and (
+            element in (profiles[item.id or index].get("immune") or [])
+            or _shrugs_off(item, element)
+        ):
             taken = 0
             note = f" (immune to {element})"
+        if globed(actor, item):
+            taken = 0
+            note = " (the globe keeps it out)"
+        taken = spared(item, taken, party, events)
         through = ward_absorb(item, taken, [])
         if through < taken:
             note += f" ({taken - through} soaked up)"
@@ -6101,6 +6136,7 @@ def _effective_defense(combatant: Combatant) -> int:
 
 def _clear_encounter_conditions(session: Session, encounter: Encounter) -> None:
     keep_beasts(session, _combatants(session, encounter.id))
+    count_servants(session, _combatants(session, encounter.id))
     for combatant in _combatants(session, encounter.id):
         held = _resources_of(combatant)
         passing = {"poisoned"} if held.get("sick_of") else set()

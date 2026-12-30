@@ -146,6 +146,10 @@ def _smite_ready(character: Character, key: str) -> bool:
     """Smites ride on a melee blow; a ranger's thorns and lightning on an arrow."""
     from dndllm26.game.weapons import is_ranged
 
+    if key == "true_strike":  # with whatever is in hand, but not with bare fists
+        from dndllm26.game.weapons import main_weapon
+
+        return bool(main_weapon(character)[0])
     if key in {"hail_of_thorns", "lightning_arrow"}:
         return is_ranged(character)
     return key == "ensnaring_strike" or not is_ranged(character)
@@ -159,10 +163,35 @@ def _worth_offering(
     party = [item for item in combatants if item.side == "party" and not item.defeated]
     if spell.reaction:
         return False
+    from dndllm26.game.materials import affords
+
+    if not affords([character], key):  # Stoneskin without diamond dust
+        return False
     if spell.does == "smite":
         return _smite_ready(character, key)
     if key == "lesser_restoration":
         return _afflicted(party)
+    if key == "dispel_magic":
+        from dndllm26.game.spell_effects import FROM_A_SPELL
+
+        return any(set(FROM_A_SPELL) & conditions_of(item) for item in party)
+    if key == "spare_the_dying":
+        return any(item.current_hp <= 0 and item.death_successes < 3 for item in party)
+    if key == "shillelagh":
+        from dndllm26.game.staff_magic import staff_ready
+
+        return staff_ready(character) and "shillelagh" not in conditions_of(hero)
+    if key == "darkness":  # without Devil's Sight nobody gains by it in a fight
+        from dndllm26.game.path_choices import picked
+
+        return picked(character, "devils_sight") and "unseen" not in conditions_of(hero)
+    if key == "warding_bond":
+        return any(item is not hero and "bonded" not in conditions_of(item) for item in party)
+    if spell.does == "summon":
+        from dndllm26.game.allies import sheet_of as facts_of
+
+        return not any(facts_of(item).get("called_by") == key
+                       or facts_of(item).get("servant") == key for item in party)  # fmt: skip
     if spell.does == "heal":
         patients = party if spell.who in {"ally", "party"} else [hero]
         return any(item.current_hp < item.max_hp for item in patients)
@@ -220,7 +249,7 @@ def spell_options(
             continue
         if beast and (spell.does == "smite" or not can_cast(character, key)):
             continue
-        bonus = spell.bonus or spell.does == "smite" or "quickened" in states
+        bonus = spell.bonus or (spell.does == "smite" and spell.level > 0) or "quickened" in states
         if bonus and bonus_spent:
             continue
         only = [foe.id or 0 for foe in standing_foes(combatants) if fits(key, foe)]
@@ -272,7 +301,8 @@ def _button(
     entry = COMBAT_ACTIONS[action]
     target = str(entry["target"])
     if spell.does == "smite":
-        text += " · with your weapon attack, and it takes your bonus action too"
+        if spell.level:
+            text += " · with your weapon attack, and it takes your bonus action too"
     elif bonus:
         text += " · Bonus action: you still get your action"
     return {

@@ -29,7 +29,7 @@ SCENE_MOVES = 4  # how many of the player's moves a spell of a few minutes lasts
 BERRIES = "goodberry"
 ABILITIES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 CHARMS = frozenset({"charm_person", "friends"})
-LIGHTS = frozenset({"light", "daylight", "dancing_lights"})
+LIGHTS = frozenset({"light", "daylight", "dancing_lights", "continual_flame"})
 CLIMBERS = {
     "spider_climb": r"climb|scal(?:e|ing)|wall|ceiling", "jump": r"jump|leap|vault",
     "fly": r"climb|jump|leap|cross|scal(?:e|ing)", "levitate": r"climb|scal(?:e|ing)",
@@ -101,6 +101,8 @@ def _over(entry: dict[str, Any], caster: Character, now: dict[str, Any]) -> bool
         return True
     same_hour = (entry["day"], entry["time"]) == (now["day"], now["time"])
     span = entry["ends"]
+    if span == "ever":
+        return False
     if span == "scene":
         return (
             not same_hour or entry["place"] != now["place"]
@@ -130,7 +132,12 @@ def _is_on(entry: dict[str, Any], character: Character) -> bool:
 def described(session: Session, campaign_id: int) -> list[dict[str, str]]:
     """What the player and the GM are told is still going."""
     names = {one.id: one.name for one in _party(session, campaign_id)}
-    ends = {"scene": "for a few minutes", "hour": "for up to an hour", "day": "until a long rest"}
+    ends = {
+        "scene": "for a few minutes",
+        "hour": "for up to an hour",
+        "day": "until a long rest",
+        "ever": "until somebody dispels it",
+    }
     found = []
     for entry in at_work(session, campaign_id):
         on = [names[i] for i in entry["on"] if i in names and i != entry["caster"].id]
@@ -395,6 +402,22 @@ def _done_now(session: Session, cast: Cast, dice: RandomSource | None) -> None:
         cast.lines.append("The whole party has 10 more on Stealth checks, and leaves no tracks.")
     elif key in LIGHTS:
         cast.lines.append("The party has light to see by.")
+    elif key == "magnificent_mansion":
+        cast.lines.append("The door stands open for a day. A long rest inside is safe.")
+    elif key in {"animate_dead", "create_undead", "find_steed"}:
+        from dndllm26.game.servants import raised_by
+
+        many = raised_by(key, cast.slot, cast.spell.level)
+        cast.lines.append(
+            "A loyal steed steps out of the air, and stays until it falls."
+            if key == "find_steed"
+            else f"{many} {'skeleton' if key == 'animate_dead' else 'ghoul'}{'s' if many > 1 else ''} "
+            f"rise{'s' if many == 1 else ''} to serve until the next long rest, and fight in every fight."
+        )
+    elif key in {"raise_dead", "reincarnate", "resurrection", "true_resurrection"}:
+        from dndllm26.game.raising import call_back
+
+        cast.lines.append(call_back(session, cast.caster, key, cast.spell.name, dice))
     elif key == "tiny_hut":
         cast.lines.append("A long rest inside it is safe.")
     elif key == "alarm":
@@ -447,9 +470,24 @@ def _resist(cast: Cast, dice: RandomSource | None) -> None:
 def _keep(session: Session, campaign_id: int, cast: Cast) -> None:
     """Write down what lasts, letting go of whatever the caster was concentrating on."""
     span = getattr(cast.spell, "span", "") or ("hour" if cast.key in IN_THE_STORY else "")
+    if cast.key in {"dispel_magic", "true_polymorph"}:
+        span = ""  # done, and nothing to keep up
     now = _now(session, campaign_id)
+    from dndllm26.game.servants import RAISED, STEED, raised_by
+
+    serving: dict[str, Any] = {}
+    if cast.key in {STEED, *RAISED}:
+        span = "ever" if cast.key == STEED else "day"
+        already = sum(
+            int(one.get("count", 0)) for one in _sheet(cast.caster).get(AT_WORK, [])
+            if one["key"] == cast.key and cast.key != STEED and not _over(one, cast.caster, now)
+        )  # fmt: skip
+        serving = {
+            "slot": cast.slot, "count": already + raised_by(cast.key, cast.slot, cast.spell.level)
+        }  # fmt: skip
     entry = {
         "key": cast.key, "on": [one.id for one in cast.on], "ends": span, **now,
+        **serving,
         **({"focus": True} if cast.spell.focus else {}),
         **({"choice": cast.choice} if cast.choice else {}),
     }  # fmt: skip
@@ -469,7 +507,12 @@ def _carry_out(
     dice: RandomSource | None,
 ) -> str:  # fmt: skip
     """Pay, act, remember. Returns the line for the story."""
+    from dndllm26.game.materials import use_up
+
+    used = use_up(_party(session, campaign_id), cast.key, cast.spell.name)
     _pay(cast, slot_level)
+    if used:
+        cast.price = f"{cast.price}, and {used}" if cast.price else used
     if cast.spell.save and cast.key in STORY:
         _resist(cast, dice)
     _done_now(session, cast, dice)
@@ -802,8 +845,13 @@ def eaten_at_rest(character: Character) -> None:
 
 def magic_menu(character: Character) -> list[dict[str, Any]]:
     """The hero's spells for the story, with what each would cost right now."""
+    from sqlalchemy.orm import object_session
+
+    from dndllm26.game.materials import MATERIALS, affords
     from dndllm26.game.spell_lists import tags
 
+    session = object_session(character)
+    party = _party(session, character.campaign_id) if session else [character]  # type: ignore[arg-type]
     menu = []
     for key in castable(character):
         spell = EVERY_SPELL[key]
@@ -811,7 +859,8 @@ def magic_menu(character: Character) -> list[dict[str, Any]]:
         menu.append({
             "key": key, "name": spell.name, "level": spell.level,
             "text": IN_THE_STORY.get(key, spell.text), "tags": [tag for tag in tags(key) if tag != "for the story"],
-            "cost": label, "ready": bool(how), "ritual": is_ritual(key),
+            "cost": label + (f" · {MATERIALS[key][1]}, {MATERIALS[key][0]:,} gp" if key in MATERIALS else ""),
+            "ready": bool(how) and affords(party, key), "ritual": is_ritual(key),
             "now": at_once(key), "who": _who(key),
             "choices": list(ABILITIES) if key == "enhance_ability" else [],
         })  # fmt: skip

@@ -352,7 +352,7 @@ _MONEY_WORD = (
     r"(?:gold|silver|coppers?|platinum|coins?|money|purse|pouch|payment|price|fee|toll|gp|sp|cp|pp)"
 )
 _GOES = (
-    r"(?:pay|paid|hand|give|gave|count|slid|toss|spen[dt]|cost|buy|bought|purchas|brib|donat|los[et]|steal|"
+    r"(?:pay|paid|hand|give|gave|count|slid|toss|spen[dt]|cost|buy|bought|purchas|brib|donat(?!ion)|los[et]|steal|"
     r"stole|snatch|rob|gone|missing|take|took|pocket|accept|collect|grab|empt|lighter|drop|throw|threw|"
     r"part with|exchange|weigh|relieve|cut)\w*"
 )
@@ -361,10 +361,20 @@ _MONEY_GOES = re.compile(
 )
 
 
+_YOU_PAY = re.compile(
+    r"\byou (?:\w+ly |then |also )?(?:hand|pay|count|give|slide|toss|drop|pass|part with|spend|place|put|press|offer|lose)\b",
+    re.I,
+)
+
+
 def money_left(said: str, text: str) -> bool:
     """Whether the move or the scene has the hero's money going anywhere. "You hired me, for 140
     gold!" names a sum and pays nothing."""
-    return bool(_I_PAY.search(_quiet(said)) or _MONEY_GOES.search(_quiet(text)))
+    asked, told = _quiet(said), _quiet(text)
+    if said.rstrip(" \"”’'").endswith("?") and not _I_PAY.search(asked):
+        # "5,000 is a lot for candles. What do I get for it?": a question doesn't open the purse.
+        return bool(_YOU_PAY.search(told) or _TAKEN.search(text))
+    return bool(_I_PAY.search(asked) or _MONEY_GOES.search(told))
 
 
 _TO_THE_HERO = re.compile(
@@ -408,7 +418,7 @@ def right_way_round(
 
 
 _HANDS_YOU = re.compile(
-    r"\b(?:hands|gives|pays|counts|presses|tosses|slides|passes|pushes|drops|handing|giving|paying|counting|pressing|"
+    r"\b(?:hands|gives|pays|counts|returns|presses|tosses|slides|passes|pushes|drops|handing|giving|returning|paying|counting|pressing|"
     r"tossing|sliding|passing|pushing|dropping)\b(?P<rest>[^.!?;]*)", re.I,
 )  # fmt: skip
 _A_SUM = re.compile(

@@ -114,8 +114,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Spells",
     points: [
-      "Outside a fight, the Magic button (beside Journal) lists the spells your party can cast there: Knock, Detect Magic, Speak with Animals, Fly and about a hundred more. Some happen at once, like Aid or Goodberry. The rest go into your next move, for you to say what they're for. Typing \"I cast Knock on the gate\" works too.",
+      "Outside a fight, the Magic button (beside Journal) lists the spells your party can cast there: Knock, Detect Magic, Speak with Animals, Fly and well over a hundred more. Some happen at once, like Aid or Goodberry. The rest go into your next move, for you to say what they're for. Typing \"I cast Knock on the gate\" works too.",
       "The GM is told exactly what each spell does, and any save is rolled in the open. A ritual takes no spell slot, only ten minutes. Lasting spells show in the Magic window until their time is up, and a caster can hold one concentration spell at a time.",
+      "Some spells use up something costly, such as a diamond for Raise Dead or ruby dust for Continual Flame. The Magic window shows the price, and it comes out of the party's purse. Steeds, skeletons and ghouls that you call up beforehand walk into each fight with you until they fall or their magic ends.",
       "Magic helps by itself where the rules say so: Guidance adds 1d4 to a check, Enhance Ability gives advantage, Pass without Trace adds 10 to Stealth, a charm wins people over, and Feather Fall catches whoever falls.",
       "There are about 275 spells. A caster has a set number ready, and the Party sheet's Spells list shows them. Tick another and it takes an open place, or pushes out one the game had filled in for you.",
       "Clerics, druids and wizards choose afresh after each long rest. Paladins and rangers swap one spell then. Bards, sorcerers and warlocks swap one with each new level.",

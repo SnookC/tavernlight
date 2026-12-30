@@ -81,7 +81,7 @@ def test_story_spells_are_learned_like_the_rest_but_stay_out_of_fights(engine) -
     for key, spell in STORY.items():
         assert spell.name and len(spell.text) > 30 and spell.classes, key
         assert set(spell.classes) <= set("BCDPRSKW") and 0 <= spell.level <= 9
-        assert spell.span in {"", "scene", "hour", "day"}
+        assert spell.span in {"", "scene", "hour", "day", "ever"}
         assert not spell.focus or spell.span or key == "guidance", key
     assert class_list("Wizard").index("fire_bolt") < class_list("Wizard").index("knock")
     with Session(engine) as session:
@@ -259,8 +259,10 @@ def test_aid_and_a_feast_lend_hit_points_until_a_long_rest(engine) -> None:
         cid, cleric = _party(
             session, ("Ash", "Cleric", 11, ["heroes_feast", "aid"]), place="Town inn"
         )
+        cleric.inventory_json = '["1500 gp"]'
         cast_now(session, cid, cleric.id, "aid", slot_level=3)
         cast_now(session, cid, cleric.id, "heroes_feast", dice=Rolls(6, 7))
+        assert cleric.inventory_json == '["500 gp"]'  # the bowl is used up
         assert (cleric.max_hp, cleric.current_hp) == (20 + 10 + 13, 43)
         advance_clock(session, cid, "night")
         rest_party(session, cid, "long", 0)

@@ -131,7 +131,9 @@ def trade_in_words(
     from dndllm26.game.traders import _MOVED_ON
 
     said = action.replace("’", "'")
-    if _ASKS_PRICE.search(said):
+    from dndllm26.game.no_thanks import holds_back
+
+    if _ASKS_PRICE.search(said) or holds_back(said):
         return Traded((), "")
     buying, selling = _clauses(said, _BUYS), _clauses(said, _SELLS)
     if not buying and not selling:

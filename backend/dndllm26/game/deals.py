@@ -69,8 +69,14 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     said = re.sub(r"[\"“”]", " ", said)
     lines: list[str] = []
     spent: list[int] = []
+    from dndllm26.game.no_thanks import holds_back, turns_down
+
+    if holds_back(said):
+        return ""
     for clause in _NEXT_DEAL.split(said):
         if not clause or clause.rstrip().endswith("?") or _UNSURE.search(clause):
+            continue
+        if turns_down(clause):
             continue
         try:
             line = (
@@ -236,6 +242,10 @@ def into_ventures(
     from dndllm26.game.coins import _coin
     from dndllm26.game.ventures import stake
 
+    from dndllm26.game.no_thanks import holds_back
+
+    if holds_back(said):
+        return [item for item in lost if _coin(item) is None]
     if not re.search(r"\b(?:venture|plan|share|invest\w*|stake|scheme|voyage|caravan|cargo|profits?|"
                      r"partners?|back(?:ing)? you)\b", said, re.I):  # fmt: skip
         return lost

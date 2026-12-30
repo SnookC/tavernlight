@@ -32,6 +32,19 @@ NO_LINE = (
 )
 
 
+_HOLDS_BACK = re.compile(
+    r"\bgive (?:me|us|it)\b[^.!?]{0,30}\bback\b|\b(?:get|want|have|need) (?:my|our|the) (?:\w+ )?(?:gold|money|coins?|\d[\d,]*(?: \w+)?) back\b|"
+    r"\b(?:only|just) (?:asked|asking|looking|curious|wondering)\b|\b(?:haven't|have not|didn't|did not|never) (?:said|say|agreed?|decided?)\b|"
+    r"\bsleep on it\b|\bthink (?:it over|about it|it through)\b|\bnot (?:yet|just yet)\b|\bno deal\b|\bchanged? my mind\b|\brefund\b|"
+    r"\bbefore i (?:decide|pay|buy|sign|say yes|agree)\b", re.I,
+)  # fmt: skip
+
+
+def holds_back(said: str) -> bool:
+    """ "I only asked! Give me back my gold, I want to sleep on it": nothing is bought with that."""
+    return bool(_HOLDS_BACK.search(said.replace("’", "'")))
+
+
 def turns_down(said: str) -> bool:
     said = said.replace("’", "'")
     return any(

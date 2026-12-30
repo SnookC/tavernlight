@@ -16,7 +16,8 @@ WIS, CHA, INT = "wisdom", "charisma", "intelligence"
 @dataclass(frozen=True)
 class StorySpell(Spell):
     ritual: bool = False  # can be cast without a slot, ten minutes slower
-    span: str = ""  # how long it lasts: "scene" (minutes), "hour", "day" (to the next long rest)
+    # how long it lasts: "scene" (minutes), "hour", "day" (to the next long rest), "ever"
+    span: str = ""
     now: bool = False  # the game does it at once, with no scene from the GM
 
 
@@ -278,18 +279,182 @@ STORY: dict[str, StorySpell] = {
                           "bends to you, a step at a time.", focus=True, span="day"),
     "glibness": _s("Glibness", 8, "BK", "For an hour no Charisma check of yours rolls under 15, and "
                    "magic says you speak the truth.", span="hour", now=True),
-    "gate": _s("Gate", 9, "CDSKW", "A portal to a place on another plane, or one that draws a "
+    "gate": _s("Gate", 9, "CSKW", "A portal to a place on another plane, or one that draws a "
                "creature you name through to you.", focus=True, span="scene"),
     "wish": _s("Wish", 9, "SW", "Any spell of level 8 or lower at once, or a wish in your own "
                "words. Reach too far and it may twist, or never answer you again."),
+    # --- The rest of the 2024 book ------------------------------------------------------------
+    "illusory_script": _s("Illusory Script", 1, "BKW", 
+        "Writing that only the readers you choose can read; to anyone else it says something "
+        "harmless. Ten days.", ritual=True),
+    "arcanists_magic_aura": _s("Arcanist's Magic Aura", 2, "W", 
+        "For a day an object or a willing creature seems magical when it isn't, or not magical "
+        "when it is, or of another kind altogether.", span="day"),
+    "continual_flame": _s("Continual Flame", 2, "CDW", 
+        "A flame without heat on an object you touch. It lights the way until somebody dispels "
+        "it.", span="ever", now=True),
+    "enthrall": _s("Enthrall", 2, "BK", 
+        "You talk so well that listeners who fail a Wisdom save notice little else: 10 less on "
+        "Perception.", focus=True, span="scene", save="wisdom"),
+    "magic_mouth": _s("Magic Mouth", 2, "BW", 
+        "An object speaks a message of up to 25 words when what you named happens near it.", ritual=True),
+    "animate_dead": _s("Animate Dead", 3, "CW", 
+        "A skeleton rises from a pile of bones and serves you until your next long rest: it "
+        "fights beside you. Two more for each slot level above 3rd.", span="day", now=True, up="1d1"),
+    "glyph_of_warding": _s("Glyph of Warding", 3, "BCW", 
+        "A hidden glyph on a door, a lid or a floor bursts for 5d8, or lets loose a stored "
+        "spell, when somebody sets it off. It takes an hour to draw."),
+    "magic_circle": _s("Magic Circle", 3, "CPKW", 
+        "A ring of silver and salt that one kind of being, such as fiends or the undead, can't "
+        "cross for an hour.", span="hour"),
+    "meld_into_stone": _s("Meld into Stone", 3, "CDR", 
+        "You step into a stone big enough to hold you, and stay there unseen for up to eight "
+        "hours.", ritual=True, span="hour"),
+    "nondetection": _s("Nondetection", 3, "BRW", 
+        "For eight hours no divination finds a friend, a thing or a place, and no scrying sees "
+        "it.", span="day", who="ally"),
+    "plant_growth": _s("Plant Growth", 3, "BDR", 
+        "Plants for 100 feet around grow so thick that everyone else crawls; or eight hours of "
+        "work make the land for half a mile bear double for a year."),
+    "private_sanctum": _s("Private Sanctum", 4, "W", 
+        "For a day no sound, sight or magic gets into or out of a place you ward, as you "
+        "choose.", span="day"),
+    "secret_chest": _s("Secret Chest", 4, "W", 
+        "A chest worth 5,000 gp and all that's in it waits on the Ethereal Plane until you call "
+        "it back with its tiny copy."),
+    "awaken": _s("Awaken", 5, "BD", 
+        "After eight hours a beast or a plant can think and speak. It's your friend for a "
+        "month, and then judges you by how you treated it."),
+    "creation": _s("Creation", 5, "SW", 
+        "You pull an object of no more than 5 feet out of shadow. Cloth or wood lasts a day, "
+        "stone or crystal 12 hours, gold an hour, gems ten minutes.", span="day"),
+    "hallow": _s("Hallow", 5, "C", 
+        "A day of prayer makes a place holy, or unholy: fiends, fey, the undead and their like "
+        "can't enter it, and it can carry a second blessing."),
+    "modify_memory": _s("Modify Memory", 5, "BW", 
+        "Somebody who fails a Wisdom save forgets, or remembers otherwise, up to ten minutes of "
+        "the last day.", focus=True, span="scene", save="wisdom"),
+    "planar_binding": _s("Planar Binding", 5, "BCDKW", 
+        "A celestial, an elemental, a fey or a fiend that fails a Charisma save serves you for "
+        "a day. It takes an hour, so it has to be held in place.", save="charisma"),
+    "reincarnate": _s("Reincarnate", 5, "D", 
+        "A friend dead for no more than ten days lives again in a new body, of whatever folk "
+        "the magic picks.", now=True),
+    "raise_dead": _s("Raise Dead", 5, "BCP", 
+        "A friend dead for no more than ten days lives again with 1 HP, and is weak for four "
+        "days.", now=True),
+    "seeming": _s("Seeming", 5, "BSW", 
+        "For eight hours your whole party looks like somebody else: faces, clothes, armour.", span="day", who="party"),
+    "tree_stride": _s("Tree Stride", 5, "DR", 
+        "For a minute you walk into one tree and out of another of its kind within 500 feet.", focus=True, span="scene"),
+    "wall_of_force": _s("Wall of Force", 5, "W", 
+        "An unseen wall that nothing gets through, for ten minutes: across a passage, over a "
+        "door, or a dome over your heads.", focus=True, span="scene"),
+    "wall_of_stone": _s("Wall of Stone", 5, "DSW", 
+        "A wall or a bridge of solid stone grows where you point. Hold it for ten minutes and "
+        "it stays for good.", focus=True, span="scene"),
+    "contingency": _s("Contingency", 6, "W", 
+        "A spell of 5th level or lower is laid on yourself, to go off by itself when what you "
+        "name happens, within ten days.", span="day"),
+    "create_undead": _s("Create Undead", 6, "CKW", 
+        "At night three ghouls rise from as many bodies and serve you until your next long "
+        "rest: they fight beside you. One more for each slot level above 6th.", span="day", now=True, up="1d1"),
+    "forbiddance": _s("Forbiddance", 6, "C", 
+        "For a day nobody teleports into a place you ward, and the kinds of being you name burn "
+        "there.", ritual=True, span="day"),
+    "guards_and_wards": _s("Guards and Wards", 6, "BW", 
+        "A whole building is warded for a day: fog in the halls, locked doors, webs on the "
+        "stairs, and lights that dance.", span="day"),
+    "instant_summons": _s("Instant Summons", 6, "W", 
+        "A thing you marked beforehand is in your hand when you crush a sapphire, wherever it "
+        "was.", ritual=True),
+    "magic_jar": _s("Magic Jar", 6, "W", 
+        "Your soul waits in a gem and takes over the body of somebody who fails a Charisma "
+        "save.", span="hour", save="charisma"),
+    "move_earth": _s("Move Earth", 6, "DSW", 
+        "For two hours the soil obeys: you raise hills, dig ditches or bring down banks, a "
+        "piece every ten minutes.", focus=True, span="hour"),
+    "planar_ally": _s("Planar Ally", 6, "C", 
+        "Your god sends a celestial, an elemental or a fiend. It names its price for the help "
+        "you ask for."),
+    "programmed_illusion": _s("Programmed Illusion", 6, "BW", 
+        "A scene of up to five minutes, with sound, that plays by itself whenever what you name "
+        "happens."),
+    "forcecage": _s("Forcecage", 7, "BKW", 
+        "A cage or a box of force holds whoever is inside for an hour. Nothing gets out, unless "
+        "it teleports and makes a Charisma save.", focus=True, span="hour"),
+    "magnificent_mansion": _s("Magnificent Mansion", 7, "BW", 
+        "A door opens on a mansion of your own with a hundred servants and a feast laid out, "
+        "for a day. A long rest there is safe.", span="day", now=True),
+    "mirage_arcane": _s("Mirage Arcane", 7, "BDW", 
+        "For ten days the land for a mile looks, sounds and even feels like another kind of "
+        "place.", span="day"),
+    "project_image": _s("Project Image", 7, "BW", 
+        "A double of you stands anywhere you have seen within 500 miles. You see, hear and "
+        "speak through it.", focus=True, span="day"),
+    "resurrection": _s("Resurrection", 7, "BC", 
+        "A friend dead for no more than a century lives again and whole, and is weak for four "
+        "days.", now=True),
+    "sequester": _s("Sequester", 7, "W", 
+        "A thing or a willing creature is hidden from every eye and every spell, and doesn't "
+        "age, until what you name happens."),
+    "simulacrum": _s("Simulacrum", 7, "W", 
+        "Twelve hours' work with snow and ruby dust make a copy of a creature. It has half the "
+        "hit points, obeys you, and never heals by resting."),
+    "symbol": _s("Symbol", 7, "BCDW", 
+        "A deadly rune: whoever sets it off brings death, fear, sleep, pain, madness or despair "
+        "on everyone near."),
+    "animal_shapes": _s("Animal Shapes", 8, "D", 
+        "For a day your whole party goes about as beasts, and may change into others.", span="day", who="party"),
+    "antimagic_field": _s("Antimagic Field", 8, "CW", 
+        "For an hour no magic works within 10 feet of you: no spells, no potions, no enchanted "
+        "steel.", focus=True, span="hour"),
+    "antipathy_sympathy": _s("Antipathy/Sympathy", 8, "BDW", 
+        "For ten days a kind of creature can't bear to come near a thing or a place, or can't "
+        "bear to leave it.", span="day"),
+    "clone": _s("Clone", 8, "W", 
+        "A body of your own grows in a vessel for 120 days. If you die, your soul wakes up in "
+        "it."),
+    "demiplane": _s("Demiplane", 8, "SKW", 
+        "A door in a wall opens on a bare stone room that belongs to you alone, for an hour.", span="hour"),
+    "tsunami": _s("Tsunami", 8, "D", 
+        "A wall of water 300 feet high rolls on for six rounds and takes along whatever stands "
+        "in its way.", focus=True, span="scene", save="strength"),
+    "astral_projection": _s("Astral Projection", 9, "CKW", 
+        "You and up to eight friends travel the Astral Plane while your bodies sleep. A silver "
+        "cord leads home.", who="party"),
+    "imprisonment": _s("Imprisonment", 9, "KW", 
+        "Somebody who fails a Wisdom save is locked away for good: under the earth, in chains, "
+        "in a gem, asleep. You name what would set them free.", save="wisdom"),
+    "shapechange": _s("Shapechange", 9, "DW", 
+        "For an hour you are any creature you have seen, as strong as your own level, and may "
+        "change again each turn.", focus=True, span="hour"),
+    "time_stop": _s("Time Stop", 9, "SW", 
+        "Time stands still for everyone but you, for 1d4 + 1 turns, or until you touch somebody "
+        "else.", dice="1d4+1"),
+    "true_resurrection": _s("True Resurrection", 9, "CD", 
+        "A friend dead for no more than two centuries lives again, whole and well, even with no "
+        "body left.", now=True),
 }  # fmt: skip
 
 # Fighting spells that do their work just as well before one starts. The game casts these at once.
-READY_MAGIC = ("mage_armor", "false_life", "death_ward", "aid", "lesser_restoration")
+READY_MAGIC = ("mage_armor", "false_life", "death_ward", "aid", "lesser_restoration", "find_steed")
 # Fighting spells the GM narrates in the story: what they do there.
 IN_THE_STORY = {
     "invisibility": "They vanish from sight for an hour, or until they attack or cast a spell.",
     "misty_step": "They step through silver mist to a spot in sight within 30 feet.",
+    "find_steed": "A loyal spirit steed carries you, and fights beside you, until it falls. Cast it again to have it back.",
+    "fog_cloud": "Thick fog fills a 20-foot sphere for up to an hour: nobody sees in, out or through it.",
+    "darkness": "Magical darkness fills a 15-foot sphere for ten minutes. Not even darkvision sees through it.",
+    "expeditious_retreat": "They run twice as fast for ten minutes.",
+    "dispel_magic": "Ends the spells of 3rd level or lower on one creature, thing or place. A stronger one ends on a "
+    "check of the caster's ability against 10 plus its level.",
+    "gust_of_wind": "A strong wind blows from them in a line 60 feet long for a minute: it scatters gas, puts out torches "
+    "and pushes people back.",
+    "mislead": "They vanish, and a double takes their place for an hour. It goes and talks as they like.",
+    "earthquake": "The ground shakes for a minute in a circle 200 feet across: cracks open and buildings come down.",
+    "reverse_gravity": "Everything in a circle 100 feet across falls upward for a minute.",
+    "true_polymorph": "A creature becomes another creature or a thing, or a thing a creature. Held for an hour, it lasts.",
     "silence": "No sound passes in or out of a 20-foot sphere for ten minutes.",
 }
 

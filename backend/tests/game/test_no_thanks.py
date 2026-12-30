@@ -51,3 +51,36 @@ def test_the_gm_is_told_and_the_quest_goes(engine) -> None:
         left = [one.title for one in session.exec(select(Quest).where(Quest.campaign_id == cid))]
         assert "Old Business" in left and "Guard the Bank" not in left
         assert any("leave it be" in one.content for one in session.exec(select(Turn)))
+
+
+ALDOUS = (
+    "Brother Aldous greets you with a warm smile. “With 5,000 gold pieces, you can secure the contract.”\n\nHe hands "
+    "you a ledger. It shows a steady income from temple donations, with a projected profit of 500 gold pieces per week."
+)
+
+
+def test_a_question_doesnt_open_the_purse(engine) -> None:
+    from dndllm26.game.coins import money_left
+
+    said = (
+        "I visit Brother Aldous. 5,000 gold is a lot for candles. What do I get for it, and when?"
+    )
+    assert not money_left(said, ALDOUS)
+    assert money_left(said, "You count out 5,000 gold pieces.")
+    assert money_left("I pay him 5,000 gold. When do I get it back?", "He nods.")
+
+
+def test_give_it_back_is_no_deal(engine) -> None:
+    from dndllm26.game.deals import close_in_words
+    from dndllm26.game.no_thanks import holds_back
+    from dndllm26.game.ventures import ventures_view
+
+    with Session(engine) as session:
+        cid, hero = _rich(session, "20000 gp")
+        offer = ventures_view(session, cid)["offers"][0]
+        first = offer["who"]
+        back = f'"{first}, please give me back my 100 gold. I want to sleep on it."'
+        assert holds_back(back) and close_in_words(session, cid, back) == ""
+        assert "20000 gp" in hero.inventory_json
+        assert not holds_back("I give the boy his hat back and buy a rope.")
+        assert close_in_words(session, cid, f"I put 100 gold into {first}'s plan.") != ""
