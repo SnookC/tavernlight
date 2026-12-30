@@ -105,10 +105,19 @@ def reason(deal: Bargain) -> str:
     return f"Paying {price_text(deal.wanted)} instead of {price_text(deal.stands)}."
 
 
+# "I'll take you there for 500." "You get it when I've seen it, and not before."
+_PAYS_LATER = re.compile(
+    r"\b(?:i(?:'ll)?(?: will)? pay|you(?:'ll| will)? (?:get|be paid|have)|money|gold|the rest)\b[^.!?]{0,40}\b(?:when|after|once|as soon as|"
+    r"only if|not before)\b[^.!?]{0,40}\b(?:i|i've|we|we've|it|it's|you|you've|there|done|see|seen)\b", re.I,
+)  # fmt: skip
+
+
 def bargain_line(action: str, context: CampaignContext, *, won: bool) -> str:
     """For the GM, when the dice have spoken."""
     from dndllm26.game.market import price_text
 
+    if won and _PAYS_LATER.search(action.replace("’", "'")):
+        return "They agree to be paid afterwards, as the hero said: no coin changes hands in this scene."
     deal = bargain(action, context, rolled=True)
     if deal is None:
         return ""

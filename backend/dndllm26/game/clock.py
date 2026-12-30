@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 
 from sqlmodel import Session, select
 
@@ -57,6 +58,12 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
 
         week_passes(session, campaign_id, before, day)
         collect_debts(session, campaign_id, day)
+        from dndllm26.game.owing import come_for_it
+
+        come_for_it(session, campaign_id, day)
+        from dndllm26.game.progression import drop_errands
+
+        drop_errands(session, campaign_id)
 
 
 def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
@@ -153,6 +160,19 @@ def day_wears_on(session: Session, campaign_id: int) -> str:
     later = TIMES[TIMES.index(now) + 1]
     _set(session, campaign_id, day, later)
     return later
+
+
+def set_since(session: Session, campaign_id: int, when: datetime) -> bool:
+    """Whether the clock has moved since then: a move that ends in bed has set it already, and "not
+    tonight" says nothing about the morning after."""
+    return (
+        session.exec(
+            select(GameEvent.id).where(
+                GameEvent.campaign_id == campaign_id, GameEvent.event_type == "clock",
+                GameEvent.created_at >= when,
+            )
+        ).first() is not None
+    )  # fmt: skip
 
 
 def sleep_until_morning(session: Session, campaign_id: int) -> None:

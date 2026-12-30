@@ -361,9 +361,39 @@ def _is_treasure(item: str, finds: Sequence[str]) -> bool:
     return bool(words & set(re.findall(r"[a-z]{4,}", name)))
 
 
-def settle(
-    session: Session, campaign_id: int, said: str, gained: Sequence[str], *, failed: bool
+_YOU_TAKE = re.compile(
+    r"\byou (?:\w+ ){0,3}?(?:gather|take|grab|pocket|scoop|collect|stuff|pack|slip|secure|haul|carry|load|stow|fill)\w*\b"
+    r"[^.!?]{0,60}\b(?:treasures?|everything|it all|all of it|contents|wealth|riches|loot|hoard|gold and)\b", re.I,
+)  # fmt: skip
+
+
+def _taken_by_the_scene(
+    session: Session, campaign_id: int, gained: list[str], told: str
 ) -> list[str]:
+    """The story puts treasure in the pack by itself, after a fight, say: then it's the treasure that
+    lies here, and not a second one. Returns what else the scene gives. No commit."""
+    here = open_find(session, campaign_id)
+    coins = {coin for item in here if (coin := _coin(item))}
+
+    def from_here(item: str) -> bool:
+        coin = _coin(item)
+        return (coin[1] is None or coin in coins) if coin else _is_treasure(item, here)
+
+    given = [item for item in gained if from_here(item)] if here else []
+    if not given:
+        return gained
+    chosen = list(here) if _YOU_TAKE.search(told) else _meant(" and ".join(given), here)
+    if any(_coin(item) for item in given):
+        chosen += [item for item in here if _coin(item) and item not in chosen]
+    if chosen:
+        take(session, campaign_id, chosen, in_words=True)
+        session.flush()
+    return [item for item in gained if item not in given]
+
+
+def settle(
+    session: Session, campaign_id: int, said: str, gained: Sequence[str], *, failed: bool, told: str = "",
+) -> list[str]:  # fmt: skip
     """After a scene: a chest that was opened is written down, and what the scene says of its gold
     again isn't counted twice. Returns what the scene still gives. No commit."""
     from dndllm26.game.campaigns import add_event
@@ -381,6 +411,8 @@ def settle(
         session.add(taken)
         kept = [item for item in kept if not _is_treasure(item, facts["items"])]
     inside = ahead(session, campaign_id)
+    if not failed and not inside:
+        kept = _taken_by_the_scene(session, campaign_id, kept, told)
     if failed or not inside:
         return kept
     add_event(session, campaign_id, FOUND, {

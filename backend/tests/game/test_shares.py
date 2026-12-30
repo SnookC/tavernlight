@@ -61,6 +61,21 @@ def test_a_share_is_bought_and_brings_what_was_said(engine) -> None:
         assert "A Second Share in the Silver Vein" in again and len(owned(session, cid)) == 2
 
 
+def test_the_seller_sends_the_money(engine) -> None:
+    from dndllm26.db.models import NpcMemory
+    from dndllm26.game.shares import who_sells
+
+    with Session(engine) as session:
+        cid, _hero = _rich(session)
+        for name in ("Elara Voss", "Hadrak Goldvein"):
+            session.add(NpcMemory(campaign_id=cid, name=name))
+        session.commit()
+        assert (
+            who_sells(session, cid, f"{PAYS} {SIGNED} Elara Voss is waiting outside.")
+            == "Hadrak Goldvein"
+        )
+
+
 def test_nobody_promises_more_than_money_earns(engine) -> None:
     with Session(engine) as session:
         cid, _hero = _rich(session)

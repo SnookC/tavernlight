@@ -272,6 +272,7 @@ def come_home(
     """A new day: settle the ventures that are due. No commit."""
     from dndllm26.game.campaigns import add_event
     from dndllm26.game.inventory import apply_inventory_changes
+    from dndllm26.game.owing import goods_come_in
 
     hero = _hero(session, campaign_id)
     news = []
@@ -282,6 +283,8 @@ def come_home(
         roll = roll_formula("1d20", random_source=dice).total
         gold = int(one["stake"]) * _worth(venture.risk, roll) // 100
         add_event(session, campaign_id, SETTLED, {"staked": one["id"], "roll": roll, "gold": gold})
+        made = gold
+        gold, taken = goods_come_in(session, campaign_id, venture.title, gold)
         if gold:
             hero.inventory_json = json.dumps(
                 apply_inventory_changes(
@@ -290,9 +293,9 @@ def come_home(
                 ensure_ascii=False,
             )
             session.add(hero)
-        news.append(_news(venture, int(one["stake"]), gold, roll))
+        news.append(_news(venture, int(one["stake"]), made, roll) + taken)
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=news[-1]))
-        if gold and one["key"].startswith("cargo:"):
+        if made and one["key"].startswith("cargo:"):
             from dndllm26.game.holdings import wish_come_true
 
             wish_come_true(session, campaign_id, venture.title,

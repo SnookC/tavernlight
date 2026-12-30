@@ -442,6 +442,16 @@ def test_when_ideas_run_out_the_hero_s_errands_come_first() -> None:
     assert fresh_choices([], [ideas[0]], scene=rain, errands=ideas)[0] == ideas[1]
 
 
+def test_the_same_idea_doesnt_come_back_every_time() -> None:
+    from dndllm26.game.text import fresh_choices
+
+    ideas = ["Investigate the boulder.", "Investigate the wreck.", "See what is wrong at the mill."]
+    recent = ["See what is wrong at the mill.", "Investigate the wreck.", "Ask around for rumours nearby.",
+              "Look for another way forward.", "Follow a hunch.", "Investigate the boulder."]  # fmt: skip
+    again = fresh_choices([], recent, scene="The rain drums on the stalls.", errands=ideas)
+    assert again[0] != "Investigate the boulder."
+
+
 def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
     from dataclasses import replace
 

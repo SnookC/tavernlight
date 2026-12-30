@@ -51,6 +51,7 @@ from dndllm26.api.schemas import (
     OfferRequest,
     HoldingRequest,
     LetterRequest,
+    PayBackRequest,
     StakeRequest,
     TakeRequest,
     AskRequest,
@@ -446,6 +447,16 @@ def write_back(
     from dndllm26.game.proposals import answer_letter
 
     return {"note": answer_letter(session, campaign_id, payload.name, payload.answer)}
+
+
+@router.post("/{campaign_id}/debts/pay")
+def pay_a_debt(
+    campaign_id: int, payload: PayBackRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Pay back somebody the hero owes, before the day."""
+    from dndllm26.game.owing import pay_back
+
+    return {"note": pay_back(session, campaign_id, payload.debt)}
 
 
 @router.post("/{campaign_id}/offers/accept")

@@ -661,6 +661,11 @@ export function useCampaignPlay(
       await refreshDetail(campaignId);
       return note;
     },
+    payBack: async (debt: number) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/debts/pay`, { debt });
+      await refreshDetail(campaignId);
+      return note;
+    },
     writeBack: async (name: string, answer: string) => {
       const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/letters`, { name, answer });
       await refreshDetail(campaignId);

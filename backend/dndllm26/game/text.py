@@ -410,10 +410,29 @@ def _led_quote(led: re.Match[str]) -> str:
     return str(led.groupdict().get("quote") or led.groupdict().get("any") or "")
 
 
+# "I'll see what I can do. But for now, eat and stay dry.", after what the miners ask, and nobody says it.
+_A_PROMISE = re.compile(
+    r"^[\"“](?:I['’]ll|I will|I can|Let me|Don['’]t worry|Leave (?:it|that) to me|Of course|Very well)\b",
+    re.I,
+)
+
+
+def _promised_for_the_hero(paragraphs: list[str], action: str) -> bool:
+    last = paragraphs[-1].strip()
+    return bool(
+        len(paragraphs) > 2 and _BARE_QUOTE.match(last) and _A_PROMISE.match(last)
+        and re.search(r"\byou(?:'ll|r)?\b|\b(?:we need|help|please)\b", " ".join(re.findall(_QUOTE, paragraphs[-2])), re.I)
+        and not _spoken_by_player(last, action)
+    )  # fmt: skip
+
+
 def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
     paragraphs = [one for one in text.split("\n") if one.strip()]
+    if paragraphs and _promised_for_the_hero(paragraphs, action):
+        paragraphs = paragraphs[:-1]
+        text = "\n\n".join(paragraphs)
     for number, one in enumerate(paragraphs[1:], start=1):
         before = paragraphs[number - 1]
         if not re.search(_QUOTE, before):
@@ -1004,7 +1023,11 @@ def fresh_choices(
         *fresh,
         *(spare for spare in general if not any(is_similar_choice(spare, old) for old in recent)),
     ]
-    for spare in [*unused, *spares]:
+    # When everything has been offered lately: what was offered longest ago, not the first on the list.
+    again_now = sorted(
+        spares, key=lambda one: max((at for at, old in enumerate(recent) if is_similar_choice(one, old)), default=-1)
+    ) if recent else spares  # fmt: skip
+    for spare in [*unused, *again_now]:
         if len(kept) >= minimum:
             break
         if not any(is_similar_choice(spare, other) for other in kept):

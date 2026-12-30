@@ -195,6 +195,29 @@ def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dic
     return list(offers.values())
 
 
+_A_NAME = re.compile(
+    r"\b(?!(?:The|You|Your|As|In|At|And|But|She|He|Back|With|When|After|Old)\b)[A-Z][a-z'’-]+ [A-Z][a-z-]+\b"
+)
+
+
+def _who_offers(text: str, known: list[str], hero: str) -> str:
+    """Whoever was named last before "I'd offer you 20,000 for them": Zephyr Stonecut the jeweler,
+    and not Elara, who was in the scene before."""
+    offer = next(
+        (one for one in re.finditer(r"[\"“][^\"“”]*[\"”]", text)
+         if _WILL_PAY.search(one[0]) and _price(one[0]) and not sold_to_the_hero(one[0])), None,
+    )  # fmt: skip
+    if offer is None:
+        return ""
+    before = re.sub(r"[\"“][^\"“”]*[\"”]", lambda said: " " * len(said[0]), text[: offer.start()])
+    seen = {
+        found.start(): found[0] for found in _A_NAME.finditer(before)
+        if not is_a_place(found[0]) and found[0].casefold() != hero.casefold()
+    }  # fmt: skip
+    seen |= {at: name for name in known if name and (at := before.rfind(name)) >= 0}
+    return seen[max(seen)] if len(seen) > 1 else ""
+
+
 def _buyer(text: str, known: list[str]) -> str:
     at = {name: text.find(name) for name in known if name and name in text}
     if at:
@@ -295,7 +318,8 @@ def note_offers(
     found = find_offers(text, action, pack, hero.level)
     if not found:
         return
-    who = _buyer(text, [name for name in people if name.casefold() != hero.name.casefold()])
+    others = [name for name in people if name.casefold() != hero.name.casefold()]
+    who = _who_offers(text, others, hero.name) or _buyer(text, others)
     new = {name for one in found for name, _count in one["goods"]}
     kept = [
         one

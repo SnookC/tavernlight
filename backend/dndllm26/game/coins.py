@@ -204,8 +204,12 @@ def count_coins(
                 )
             else:
                 counted = f"{purse_for(level, dice, chest=chest)} gp"
-            shares = _shares(said)
             total = int(counted.split()[0])
+            if amount and worth * 10 <= total * COIN_VALUES[counted.split()[1]]:
+                kept.append(item)  # "10 sp" on the list is no treasure, whatever lies beside it
+                counted = ""
+                continue
+            shares = _shares(said)
             if shares > 1 and total >= shares:
                 mine = f"{total // shares} {counted.split()[1]}"
                 kept.append(mine)

@@ -170,3 +170,59 @@ def test_a_lid_that_stays_shut_shows_nothing() -> None:
     assert "exactly" in find_line(move, "80 gp", "")
     assert find_line(move, "80 gp", "", failed=True) == ""
     assert find_line("I walk on.", "80 gp", "") == ""
+
+
+def test_what_the_story_pockets_by_itself_is_what_lies_here(engine) -> None:
+    """A bandit fell, and "you gather the treasure": sixty-six thousand came from nowhere, and the
+    seventy-four in the chest were still there."""
+    with Session(engine) as session:
+        cid, hero = _in_the_chamber(session)
+        _scene(session, cid, "I open the chest.", OPENED)
+        inside = open_find(session, cid)
+        told = "The bandit falls. You gather the treasure and slip the lid back into place, with your newfound wealth."
+        _scene(
+            session, cid, "I look around for more bandits.", told, items_gained=("gold", "10 sp")
+        )
+        pack = _pack(session, hero)
+        assert f"{_coin(inside[0])[1] + 10} gp" in pack and "10 sp" in pack
+        assert all(item in pack for item in inside[1:]) and open_find(session, cid) == []
+
+
+def test_somebody_elses_coins_are_not_the_chests(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_the_chamber(session)
+        _scene(session, cid, "I open the chest.", OPENED)
+        inside = open_find(session, cid)
+        told = "Ral pays you the 25 gold pieces he owed you."
+        _scene(session, cid, "I ask Ral for the money he owes me.", told, items_gained=("25 gp",))
+        assert "35 gp" in _pack(session, hero) and open_find(session, cid) == inside
+
+
+def test_a_disarmed_trap_stays_disarmed() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import _made_safe
+    from dndllm26.game.schemas import RollDecisionOutput
+    from dndllm26.game.types import TurnSnapshot
+
+    said = "With my thieves' tools I block the pressure plate and cut the tripwire, slowly."
+    won = "Dexterity (Sleight of Hand): 1d20+11 -> [9] +11 = 20 vs DC 15: success"
+    lid = "The coast is clear. I open the chests one after the other and look at everything inside."
+    check = RollDecisionOutput(
+        requires_roll=True, ability="Dexterity", skill="Sleight of Hand", dc=15
+    )
+
+    def after(*turns: tuple[str, str]) -> SimpleNamespace:
+        return SimpleNamespace(turns=tuple(TurnSnapshot(who, what) for who, what in turns))
+
+    safe = after(
+        ("Player", said),
+        ("Roll", won),
+        ("DM", "The wire falls."),
+        ("Player", "I eat an apple."),
+        ("DM", "A gull."),
+    )
+    assert _made_safe(check, lid, safe)  # type: ignore[arg-type]
+    assert not _made_safe(check, "I pick the lock of the harbor office.", safe)  # type: ignore[arg-type]
+    lost = after(("Player", said), ("Roll", won.replace("success", "failure")), ("DM", "Click."))
+    assert not _made_safe(check, lid, lost) and not _made_safe(check, lid, after(("Player", lid)))  # type: ignore[arg-type]

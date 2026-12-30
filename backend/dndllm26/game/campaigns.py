@@ -387,6 +387,7 @@ def build_campaign_context(
             stalled=_stalled(session, campaign_id),
             trade_talk=_trade_talk(session, campaign_id),
             talk_worth=_talk_worth(session, campaign_id),
+            credit=_credit(session, campaign_id),
             troubled=_troubled(session, campaign_id),
             rich_talk=_rich_talk(session, campaign_id),
             the_rich=_the_rich(session, campaign_id),
@@ -1053,24 +1054,30 @@ def _the_rich(session: Session, campaign_id: int) -> str:
 def _rich_talk(session: Session, campaign_id: int) -> str:
     from dndllm26.game.fortunes import talk_of_the_town
     from dndllm26.game.holdings import for_the_gm as businesses
+    from dndllm26.game.owing import for_the_gm as debts
     from dndllm26.game.proposals import for_the_gm as letters
 
-    told = (one(session, campaign_id) for one in (businesses, talk_of_the_town, letters))
+    told = (one(session, campaign_id) for one in (businesses, talk_of_the_town, letters, debts))
     return " ".join(line for line in told if line)
 
 
 def _fortune(session: Session, campaign_id: int) -> dict[str, object]:
     from dndllm26.game.fortunes import ladder_view
     from dndllm26.game.holdings import holdings_view
+    from dndllm26.game.holdings import _hero
+    from dndllm26.game.market import purse_copper
+    from dndllm26.game.owing import debts_view
     from dndllm26.game.proposals import letter_view, owed
     from dndllm26.game.ventures import ventures_view
 
+    hero = _hero(session, campaign_id)
     return {
         **ladder_view(session, campaign_id),
         "ventures": ventures_view(session, campaign_id),
         "holdings": holdings_view(session, campaign_id),
         "letter": letter_view(session, campaign_id),
         "debt": owed(session, campaign_id),
+        "debts": debts_view(session, campaign_id, purse_copper(hero) // 100 if hero else 0),
     }
 
 
@@ -1078,6 +1085,14 @@ def _trade_talk(session: Session, campaign_id: int) -> str:
     from dndllm26.game.trade_goods import talk_of_the_market
 
     return talk_of_the_market(session, campaign_id)
+
+
+def _credit(session: Session, campaign_id: int) -> int:
+    from dndllm26.game.holdings import _hero
+    from dndllm26.game.owing import room_for_more
+
+    hero = _hero(session, campaign_id)
+    return room_for_more(session, campaign_id, hero.level) if hero else 0
 
 
 def _talk_worth(session: Session, campaign_id: int) -> int:

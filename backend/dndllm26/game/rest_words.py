@@ -7,11 +7,11 @@ import re
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
-from dndllm26.db.models import Character
+from dndllm26.db.models import Character, WorldState
 from dndllm26.game.dice import RandomSource
 
 _LONG = re.compile(
-    r"\b(?:go(?:ing)? (?:back )?to (?:sleep|bed)|(?<!to )sleep(?:ing)?|get (?:some|a good night's) (?:sleep|rest)|"
+    r"\b(?:(?:go|going|head|walk|ride|return|retire|trudge|stagger|hurry|come|off) (?:[\w']+ ){0,5}?to (?:sleep|bed)|(?<!to )sleep(?:ing)?|get (?:some|a good night's) (?:sleep|rest)|"
     r"turn in|call it a (?:night|day)|(?:make|set up|pitch) (?:a |our |my )?camp|camp (?:here|out|for the night)|"
     r"(?:take|have|do|finish) a (?:long|full|good night's) (?:rest|sleep)|long rest|bed down|lie down to sleep|"
     r"rest (?:for|through|until|till) (?:the )?(?:night|morning|dawn|tomorrow|next day)|"
@@ -29,7 +29,8 @@ _NOT_MINE = re.compile(
     r"\b(?:if|unless|pretend\w*|cast\w*|spell|scroll|don't|"
     r"do not|can't|cannot|won't|never|ask|asks|tell|says?(?! good ?(?:night|bye)| farewell| thank)|where|dream|look(?:ing)? for|search|find a place|"
     r"somewhere|(?:he|she|they|guards?|everyone|everybody|baby|child|them|him|her) \w* ?(?:goes|go|falls?|is|are)? ?"
-    r"(?:to )?(?:sleep|bed|asleep))\b|\bput\b.*\bto (?:sleep|bed)\b|\b(?:the|with|among) sleep", re.I,
+    r"(?:to )?(?:sleep|bed|asleep))\b|\b(?:he|she|they|guards?|everyone|everybody|baby|child(?:ren)?|men|people|others) "
+    r"(?:go|goes|head|heads|walk|walks|come|comes|went) (?:[\w']+ ){0,4}?to (?:sleep|bed)\b|\bput\b.*\bto (?:sleep|bed)\b|\b(?:the|with|among) sleep", re.I,
 )  # fmt: skip
 
 
@@ -52,10 +53,18 @@ _A_DAY_LATER = re.compile(
 )
 
 
+_LATE = frozenset({"afternoon", "evening", "night"})
 _AND_NEXT_DAY = re.compile(
     r",? (?:and|then|and then) (?:early )?(?:in the morning|(?:on )?(?:the )?(?:next|following) (?:morning|day))"
     r"(?= (?:i|we)\b(?!['’]| will\b| would\b| can\b))", re.I,
 )  # fmt: skip
+
+
+# "I look for the tower. In the morning I ...", said in the evening: a night lies between.
+_THEN_MORNING = re.compile(
+    r"[.!?][\"”]?\s+(?:then )?(?:early )?in the morning,? (?:i|we)\b(?!['’]| will\b| would\b| can\b)",
+    re.I,
+)
 
 
 def rest_asked(action: str) -> str:
@@ -104,7 +113,6 @@ _HOMEWARD = re.compile(
 
 def _go_home(session: Session, campaign_id: int, action: str) -> None:
     """ "I go home and sleep", in town: the bed is the hero's own, and not one at an inn."""
-    from dndllm26.db.models import WorldState
     from dndllm26.game.bastions.house import at_home, read
     from dndllm26.game.progression import in_the_wild, settled
 
@@ -132,7 +140,7 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Take the rest the move asks for. Returns what the GM should know of it. No commit."""
     from dndllm26.game.clock import _set, current_time
     from dndllm26.game.combat import active_encounter
-    from dndllm26.game.market import purse_copper, rent_room, room_price
+    from dndllm26.game.market import own_inn, purse_copper, rent_room, room_price
     from dndllm26.game.progression import (
         _rested_this_morning,
         _safe_to_rest,
@@ -144,6 +152,8 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
     said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
     a_day_later = _A_DAY_LATER.search(action) or _AND_NEXT_DAY.search(said)
     next_day = not kind and (_NEXT_DAY.search(action) or a_day_later) is not None
+    if not kind and _THEN_MORNING.search(action) and current_time(session, campaign_id)[1] in _LATE:
+        kind = "long"
     if next_day and (current_time(session, campaign_id)[1] in {"evening", "night"} or a_day_later):
         kind = "long"  # "In the morning I tell her": then there has been a night
     if not kind or active_encounter(session, campaign_id) is not None:
@@ -170,6 +180,13 @@ def rest_in_words(session: Session, campaign_id: int, action: str) -> str:
         and purse_copper(hero) >= (price := room_price(session, campaign_id))
     ):
         rent_room(session, campaign_id, hero, price)
+        if bed := own_inn(session, campaign_id):  # "I go to my inn and sleep", said at the harbor
+            state = session.exec(
+                select(WorldState).where(WorldState.campaign_id == campaign_id)
+            ).first()
+            if state is not None:
+                state.current_location = bed
+                session.add(state)
         session.flush()
     try:
         events = rest_party(

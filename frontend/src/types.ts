@@ -737,9 +737,13 @@ export type Fortune = {
   };
   holdings?: Holdings;
   letter?: RichLetter | null;
-  /** Owed to the moneylenders. */
+  /** Everything the hero owes. */
   debt?: number;
+  debts?: Debt[];
 };
+
+/** Somebody who has the hero's word, and wants their money or their goods by a certain day. */
+export type Debt = { id: number; who: string; back: number; what: string; due: number; late: boolean; can: boolean };
 
 /** Somebody with a plan, and no money. */
 export type Venture = { key: string; title: string; who: string; role: string; pitch: string; risk: string; weeks: number };

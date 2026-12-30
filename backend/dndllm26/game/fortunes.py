@@ -53,7 +53,9 @@ LADDER = (
 def fortune(session: Session, campaign_id: int) -> int:
     """Everything the party owns that is money or as good as money, in gold."""
     from dndllm26.game.bastions.house import read, worth
+    from dndllm26.game.gems import gem_worth
     from dndllm26.game.holdings import worth_of_holdings
+    from dndllm26.game.inventory import parse_entry
     from dndllm26.game.market import purse_copper
     from dndllm26.game.proposals import owed
     from dndllm26.game.trade_goods import worth_of
@@ -62,6 +64,9 @@ def fortune(session: Session, campaign_id: int) -> int:
     party = session.exec(select(Character).where(Character.campaign_id == campaign_id)).all()
     packs = [str(entry) for member in party for entry in json.loads(member.inventory_json or "[]")]
     purse = (sum(purse_copper(member) for member in party) + worth_of(packs)) // 100
+    level = max((member.level for member in party), default=1)
+    for name, amount in filter(None, map(parse_entry, packs)):
+        purse += gem_worth(name, level) * amount
     staked = sum(int(one["stake"]) for one in at_work(session, campaign_id))
     business = worth_of_holdings(session, campaign_id) - owed(session, campaign_id)
     return max(0, purse + worth(read(session, campaign_id)) + staked + business)

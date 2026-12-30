@@ -121,3 +121,10 @@ def test_a_quest_nobody_speaks_of_stops_being_suggested(engine) -> None:
             "Investigate the boulder" not in again.quiet_quests
             and "Investigate the boulder." in _errands(replace(again))
         )
+
+
+def test_a_price_to_be_paid_afterwards_is_paid_afterwards() -> None:
+    from dndllm26.game.bargaining import bargain_line
+
+    said = '"Five hundred? You get it when I have seen the cache, Ral, and not before."'
+    assert "no coin changes hands" in bargain_line(said, None, won=True)  # type: ignore[arg-type]

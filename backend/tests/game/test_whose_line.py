@@ -526,3 +526,19 @@ def test_the_hero_may_be_heard_and_others_may_take_it_up() -> None:
     )
     assert without_parrots(taken_up, WIDOW) == taken_up
     assert without_parrots(heard, "I look around.") == heard
+
+
+def test_nobody_promises_for_the_hero() -> None:
+    told = (
+        "The miners stand at the gate with their arms crossed.\n\n"
+        "“Water’s pouring in from the east gallery,” says Grimbark. “We need pumps, and the captain is away.”\n\n"
+        "“I’ll see what I can do. But for now, eat and stay dry.”"
+    )
+    move = "I ride to the mine with a cart of bread and ask them what is wrong."
+    left = stop_where_the_hero_speaks(told, move)
+    assert left.endswith("the captain is away.”")
+    hers = told.replace(
+        "“I’ll see what I can do. But for now, eat and stay dry.”",
+        "“I’ll go,” says Elan, and coughs.",
+    )
+    assert stop_where_the_hero_speaks(hers, move) == hers

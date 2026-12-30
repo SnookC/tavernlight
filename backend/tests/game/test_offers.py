@@ -376,3 +376,15 @@ def test_a_rare_scroll_isnt_the_price_of_a_coat() -> None:
         "scroll of synaptic static 1,500 gp" in told and "boot" not in told and "rapier" not in told
     )
     assert fair_offers("I read the scroll of synaptic static.", context) == ""
+
+
+def test_the_one_who_names_the_price_is_the_buyer() -> None:
+    from dndllm26.game.offers import _who_offers
+
+    told = (
+        "Elara Voss’s eyes widen as you mention the bank. “Cora, I knew you’d see it.” You spend the morning at the "
+        "Grand Bazaar, seeking out a jeweler known for his fair dealings, Zephyr Stonecut. “These gemstones are "
+        "exquisite,” he says. “I’d offer you 20,000 gold pieces for them.” Back at Elara’s shop, the letters wait."
+    )
+    assert _who_offers(told, ["Elara Voss"], "Cora Thistledown") == "Zephyr Stonecut"
+    assert _who_offers("“I’ll give you 40 gold for it,” says Elara.", ["Elara"], "Cora") == ""

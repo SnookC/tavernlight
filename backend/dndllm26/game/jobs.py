@@ -185,11 +185,31 @@ def names_in(who: str) -> list[str]:
     return [one for one in who.split() if one.casefold() not in _NOT_A_NAME and len(one) > 2]
 
 
+_BEFORE_A_NAME = set(
+    "mr mrs ms miss but and ask tell then is find see meet visit pay call give thank thanks dear hello hey hi yes no "
+    "deal with from for to by if when while as so well now good all right okay".split()
+)
+
+
+def is_called(who: str, text: str) -> bool:
+    """Whether somebody is named in a text. "Elara Voss" isn't Edric Voss: a surname counts by itself,
+    after "Mr.", or after its own first name."""
+    parts = names_in(who)
+    for part in parts:
+        for found in re.finditer(rf"\b{re.escape(part)}\b", text, re.I):
+            before = re.search(r"([A-Z][\w'’-]+)\.? $", text[: found.start()])
+            if part == parts[0] or before is None or before[1] in who.split():
+                return True
+            if before[1].casefold() in _NOT_A_NAME | _BEFORE_A_NAME:
+                return True
+    return False
+
+
 def meant(said: str, offers: Sequence[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
     """The offers whose client is named."""
     return [
         one for one in offers
-        if any(re.search(rf"\b{re.escape(name)}\b", said) for name in names_in(one[0]))
+        if is_called(one[0], said)
     ]  # fmt: skip
 
 

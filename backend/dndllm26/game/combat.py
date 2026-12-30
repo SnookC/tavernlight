@@ -449,11 +449,19 @@ _NOT_YET_RE = re.compile(
     r"(?:\b(?:not|never|don't|won't|can't|cannot|didn't|rather than|than|instead of|avoid\w*|without|refuse|"
     r"how|whether|would|might|afraid|scared|(?:if|until|before|when|while|in case) (?:\w+ ){1,3}|"
     r"what happens?|happened)\b(?:(?!\bI\b)[^.!?;:,]){0,24}|"
+    # "now the trap has nothing left to shoot"
+    r"\b(?:nothing|anything|something|nobody|no one|somebody|someone|enough|too \w+)(?:\s+\w+){0,3}\s+to\s+|"
     r"\b(?:they|he|she|it|who|that|people|guards?|men|wolves|others|the|any|this|that|his|her|their|"
     r"its|your|last|first|next|(?<!start )(?<!pick )(?<!begin )(?<!want )a)\s+)$",
     re.IGNORECASE,
 )
 _ACCEPTS_RE = re.compile(r"\baccept", re.IGNORECASE)
+
+
+_AT_THEM = re.compile(
+    r"\b(?:him|her|them|it|they|you|both|all of|every(?:one|body)|whoever|the (?:first|nearest|biggest|leader|other)\w*)\b|"
+    r"\bI (?:\w+ly )?(?:attack|strike|fight|charge)\b(?=\s*(?:[.!,;]|$|with|first|at once|now|again|back))", re.I,
+)  # fmt: skip
 
 
 def _means_to_fight(action: str) -> bool:
@@ -870,6 +878,9 @@ def assess_combat(
             duel=True,
         )
 
+    if committed and not (target or valid_model_keys or _monster_target(combined_text)[0]
+                          or _AT_THEM.search(action)):  # fmt: skip
+        return CombatAssessment(starts=False)  # nobody named, nobody there: that's no fight
     named_monster = _monster_target(trigger_text)[0]
     if named_monster and len(valid_model_keys) == 1:
         # The foe the player names is the foe they fight. For ordinary people the referee may

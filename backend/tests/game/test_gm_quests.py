@@ -339,3 +339,23 @@ def test_a_hunt_that_began_a_move_ago_ends_with_the_chest(engine) -> None:
         _turn(session, cid, "dig", "You lift the lid. The chest is filled with gold coins and jewels.",
               items_gained=("gold coins", "jewels"))  # fmt: skip
         assert ("Find the buried treasure", "complete") in _quests(session, cid)
+
+
+def test_an_old_errand_goes_with_the_new_day(engine) -> None:
+    from dndllm26.db.models import Quest
+    from dndllm26.game.clock import _set
+    from tests.game.test_crafting import _hero
+
+    with Session(engine) as session:
+        cid, _ = _hero(session)
+        for title in ("Discuss security measures", "Investigate the wreck", "Buy a Ship"):
+            session.add(Quest(campaign_id=cid, title=title, objective="", status="active"))
+        session.commit()
+        _set(session, cid, 9, "morning")
+        left = {
+            one.title for one in session.exec(select(Quest).where(Quest.campaign_id == cid)).all()
+        }
+        assert (
+            "Discuss security measures" not in left
+            and {"Investigate the wreck", "Buy a Ship"} <= left
+        )

@@ -292,6 +292,12 @@ class HoldingRequest(BaseModel):
     name: str = Field(default="", max_length=60)
 
 
+class PayBackRequest(BaseModel):
+    """Whom to pay before they come for it: the number of the line on the books."""
+
+    debt: int
+
+
 class LetterRequest(BaseModel):
     name: str = Field(max_length=60)
     answer: str = Field(max_length=20)

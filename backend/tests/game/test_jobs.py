@@ -483,6 +483,25 @@ def test_a_chore_is_over_when_it_is_done() -> None:
     assert _chore_done(world, move, '"You finish your tasks first," says Elara of the inn.') == ""
 
 
+def test_a_place_that_was_looked_into_is_done() -> None:
+    from dndllm26.game.types import WorldSnapshot
+    from dndllm26.game.world import _chore_done
+
+    quests = (
+        "Investigate the wreck: See what lies there.",
+        "Investigate the boulder: Look at the scratches.",
+    )
+    world = WorldSnapshot("Wrecked ship", "", "", (), active_quests=quests)
+    move = "I walk around the hull slowly and look for anything the others have missed."
+    found = "You pull the lever and the hull groans, revealing a compartment. Inside you find chests full of coins."
+    assert _chore_done(world, move, found) == quests[0]
+    assert _chore_done(world, move, "The hull is wet and the gulls laugh.") == ""
+    assert (
+        _chore_done(world, "I go for a walk.", "You discover that the boulder has a door in it.")
+        == quests[1]
+    )
+
+
 def test_a_quest_has_a_name() -> None:
     from dndllm26.game.world import _real_quest
 
@@ -874,3 +893,21 @@ def test_an_open_chest_ends_a_treasure_hunt_and_nothing_else() -> None:
     told = "The trap clicks. The chest opens, revealing a gleaming pile of gold coins."
     assert _chore_done(world, move, told) == hunt
     assert _chore_done(world, move, "The chest is empty but for a dead crab.") == ""
+
+
+@pytest.mark.parametrize(
+    ("who", "text", "yes"),
+    [
+        ("Edric Voss", "Elara Voss’s eyes widen as you mention the bank.", False),
+        ("Edric Voss", "Mr. Voss has a crooked tower. Voss coughs.", True),
+        ("Edric Voss", "Edric looks up.", True),
+        ("Edric Voss", "Edric Voss looks up.", True),
+        ("Edric Voss", "Deal, Mr. Stonecut. Twenty thousand for the gemstones.", False),
+        ("Elara Voss", "i ask voss about the bank", True),
+        ("Elara Voss", "Find Voss for me.", True),
+    ],
+)
+def test_two_people_called_voss(who: str, text: str, yes: bool) -> None:
+    from dndllm26.game.jobs import is_called
+
+    assert is_called(who, text) is yes

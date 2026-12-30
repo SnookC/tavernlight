@@ -329,6 +329,8 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
 
     moves = ["Get somewhere safe and rest."] if hurt else []
     last = []
+    if current.find_here:
+        moves.append("Take everything that lies here.")
     for job in current.jobs:
         found = re.match(r"(?P<title>.+?): (?P<who>[^,:]+),.*? Where: (?P<spot>[^.]+)\.", job)
         if found and same_place(found["spot"], current.current_location):
@@ -527,12 +529,32 @@ _LAID_BARE = re.compile(
 )  # fmt: skip
 
 
+_LOOKS_INTO = re.compile(
+    r"^(?:investigate|explore|search|examine|inspect|look into|check(?: out)?) (?:the |a |an |his |her |their )?(?P<what>.+)$",
+    re.I,
+)
+_FINDS_OUT = re.compile(
+    r"\byou (?:\w+ly )?(?:discover|uncover|realize|piece together|find (?:that|out|the source|the cause))\b|"
+    r"\breveal(?:s|ed|ing)\b", re.I,
+)  # fmt: skip
+
+
+def _looked_into(quest: str, told: str) -> bool:
+    """ "Investigate the wreck", and here the hero is, with the hull open in front of them."""
+    looks = _LOOKS_INTO.match(quest.partition(":")[0].strip(" ."))
+    words = re.findall(r"[a-z]{4,}", looks["what"].casefold()) if looks else []
+    return bool(words) and all(
+        re.search(rf"\b{word.rstrip('s')}", told.casefold()) for word in words
+    )
+
+
 def _chore_done(current: WorldSnapshot, action: str, dm_text: str) -> str:
     """ "Clean Up", when the scene says that the sweeping is finished: a small quest that nobody
     pays for and nobody is behind. Returns its line, or ''."""
     scene = re.sub(r"[\"“][^\"”]*[\"”]", " ", dm_text)
     finished, laid_bare = _FINISHED.search(scene), _LAID_BARE.search(scene)
-    if not finished and not laid_bare:
+    found_out = _FINDS_OUT.search(scene)
+    if not (finished or laid_bare or found_out):
         return ""
     paid = " ".join(current.jobs)
     riddles = {one.title for one in current.mysteries if one.clues}
@@ -543,7 +565,9 @@ def _chore_done(current: WorldSnapshot, action: str, dm_text: str) -> str:
         title, _colon, objective = quest.partition(":")
         if title in riddles or title in paid or title == "Answer the opening call":
             continue
-        if not finished and not _A_TREASURE.search(objective or title):
+        if _looked_into(quest, f"{action} {scene} {current.current_location}"):
+            return quest
+        if not finished and not (laid_bare and _A_TREASURE.search(objective or title)):
             continue  # an open chest ends a treasure hunt, and nothing else
         if len(_place_words(objective or title) & told) >= 2:
             return quest

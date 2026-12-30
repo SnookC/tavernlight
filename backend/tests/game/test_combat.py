@@ -448,3 +448,23 @@ def test_a_foe_that_was_crept_up_on_hasnt_noticed() -> None:
     assert not comes_unseen(
         turns("Player|I creep.", "Roll|Dexterity (Stealth): 3 vs DC 15: failure", "DM|Snap.")
     )
+
+
+@pytest.mark.parametrize(
+    ("action", "starts"),
+    [
+        (
+            "A dart, and now the trap has nothing left to shoot. I lift the lid of the first chest.",
+            False,
+        ),
+        ("I have no one to fight today, so I kick the barrel and go home.", False),
+        ("I shoot an apple off the fence.", False),
+        ("I attack!", True),
+        ("I shoot him before he can run.", True),
+        ("I stab the bandit.", True),
+    ],
+)
+def test_no_fight_without_a_foe(action: str, starts: bool) -> None:
+    """An "Opponent" stepped out of nowhere because a trap had nothing left to shoot."""
+    told = "The chest holds gold pieces and gemstones, and shimmers in the dim light."
+    assert assess_combat(action, told).starts is starts

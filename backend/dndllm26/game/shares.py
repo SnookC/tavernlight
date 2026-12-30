@@ -98,7 +98,12 @@ def title_for(thing: str, have: list[str]) -> str:
 
 def who_sells(session: Session, campaign_id: int, text: str) -> str:
     """Whoever of the people the hero knows is in this scene, by full name."""
-    for name in session.exec(select(NpcMemory.name).where(NpcMemory.campaign_id == campaign_id)):
-        if " " in name and name.casefold() in text.casefold():
-            return name
-    return ""
+    low = text.casefold()
+    known = session.exec(select(NpcMemory.name).where(NpcMemory.campaign_id == campaign_id)).all()
+    # "Mr. Goldvein" in the hero's own words is Hadrak Goldvein.
+    found = [
+        (at, name) for name in known if " " in name
+        and (at := min((spot for part in (name, name.split()[-1])
+                        if len(part) > 3 and (spot := low.find(part.casefold())) >= 0), default=-1)) >= 0
+    ]  # fmt: skip
+    return min(found)[1] if found else ""

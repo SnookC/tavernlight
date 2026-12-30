@@ -47,7 +47,13 @@ from dndllm26.game.coins import (
     without_promises,
 )
 from dndllm26.game.dice import RandomSource
-from dndllm26.game.clock import advance_clock, current_time, day_wears_on, time_in_words
+from dndllm26.game.clock import (
+    advance_clock,
+    current_time,
+    day_wears_on,
+    set_since,
+    time_in_words,
+)
 from dndllm26.game.recruits import apply_recruits
 from dndllm26.game.paying import not_taken
 from dndllm26.game.inspiration import award_inspiration, spend_inspiration
@@ -1039,10 +1045,15 @@ def _apply_inventory(
 
         lost = into_ventures(session, campaign_id, world_update.said, dm_text, list(lost))
         from dndllm26.game.jobs import after_advances
+        from dndllm26.game.owing import on_credit, paid_in_a_move
 
         gained = after_advances(
             session, campaign_id, gained, dm_text, done=bool(world_update.quest_completed)
         )
+        gained = on_credit(
+            session, campaign_id, hero.level, gained, lost, world_update.said, dm_text
+        )
+        paid_in_a_move(session, campaign_id, lost, world_update.said, dm_text)
         named = " ".join(lost).casefold()
         lost = [*lost, *(item for item in _sold_in_story(session, campaign_id, gained, dm_text, pack)
                          if _plain_name(item) not in named)]  # fmt: skip
@@ -1354,14 +1365,10 @@ def _track_quests(
             )
             add_event(session, campaign_id, "quest_failed", {"title": lost.title})
             active = [quest for quest in active if quest.id != lost.id]
+    from dndllm26.game.progression import NO_END
+
     title = world_update.quest_started.strip()
-    if re.match(
-        r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest|sleep|sell|buy|"
-        r"purchase|trade|invest|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan|"
-        r"discuss|talk (?:about|over)|consult|advise|give advice)\b",
-        title,
-        re.I,
-    ):
+    if NO_END.match(title):
         title = ""  # that's life, and has no end to reach
     from dndllm26.game.no_thanks import lets_it_lie, turns_down
 
@@ -1563,7 +1570,7 @@ def persist_narrative(
         world_update,
         items_gained=tuple(settle(
             session, request.campaign_id, world_update.said, world_update.items_gained,
-            failed="fail" in str(outcome or ""),
+            failed="fail" in str(outcome or ""), told=dm_text,
         )),
     )  # fmt: skip
     _apply_inventory(session, request.campaign_id, world_update, dm_text)
@@ -1617,7 +1624,10 @@ def persist_narrative(
     apply_harm(session, request.campaign_id, world_update)
     apply_recruits(session, request.campaign_id, world_update)
     was = current_time(session, request.campaign_id)
-    if when := time_in_words(world_update.said) or world_update.time_of_day:
+    when = time_in_words(world_update.said) or world_update.time_of_day
+    if set_since(session, request.campaign_id, request.created_at):
+        when = world_update.time_of_day  # they have slept since: the scene knows the hour better
+    if when:
         advance_clock(session, request.campaign_id, when)
     if current_time(session, request.campaign_id) == was:
         day_wears_on(session, request.campaign_id)

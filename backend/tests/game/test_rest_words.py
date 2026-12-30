@@ -29,6 +29,11 @@ class Die:
     [
         ("I find a clean inn for the night and sleep.", "long"),
         ("I go to bed.", "long"),
+        ("I go home to sleep.", "long"),
+        ("I head home to bed.", "long"),
+        ("I walk back to my room to sleep.", "long"),
+        ("I go to the priest and ask him to sleep outside.", ""),
+        ("The guards go home to bed.", ""),
         ("I take a long rest.", "long"),
         ("We make camp for the night.", "long"),
         ("I set up camp here and sleep until dawn", "long"),
@@ -263,3 +268,37 @@ def test_home_is_where_the_bed_is(engine, place, move, home) -> None:
         assert ("takes a room at the inn" in _notes(session, cid)) is (
             not home and place == "Grand Bazaar"
         )
+
+
+def test_not_tonight_says_nothing_of_the_morning_after(engine) -> None:
+    from dndllm26.game.holdings import take_over
+    from dndllm26.game.play import persist_narrative
+    from dndllm26.game.types import WorldUpdate
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _hero(session, cid, "Harbor")
+        take_over(session, cid, "inn")
+        session.commit()
+        move = "Tomorrow, not tonight. I go to my inn and sleep."
+        ready = prepare_action(session, campaign_id=cid, idempotency_key=move, action=move)
+        here = ready.context.world.current_location
+        assert here == "The Second-Best Inn"
+        update = WorldUpdate(location=here, objective="", summary="", choices=("Go.",), said=move)
+        persist_narrative(
+            session, request_id=ready.request_id, world_update=update, dm_text="The sun rises."
+        )
+        assert current_time(session, cid)[1] == "morning"
+
+
+@pytest.mark.parametrize(("time", "slept"), [("evening", True), ("morning", False)])
+def test_in_the_morning_comes_after_a_night(engine, time: str, slept: bool) -> None:
+    from dndllm26.game.clock import _set
+
+    with Session(engine) as session:
+        cid = _ready(session)
+        _hero(session, cid, "The Stonehill Inn")
+        _set(session, cid, 5, time)
+        session.commit()
+        _move(session, cid, "I finish my ale. In the morning I look for the crooked tower.")
+        assert current_time(session, cid) == ((6, "morning") if slept else (5, "morning"))

@@ -957,6 +957,31 @@ def award_milestone(session: Session, campaign: Campaign, reason: str) -> None:
     )
 
 
+# "Discuss security measures": that's life, and has no end to reach.
+NO_END = re.compile(
+    r"(?:manage|run|maintain|operate|continue|keep|enjoy|celebrate|rest|sleep|sell|buy|"
+    r"purchase|trade|invest|return to|go (?:to|back)|visit|travel|prepare|wait|decide|plan|"
+    r"discuss|talk (?:about|over)|consult|advise|give advice)\b", re.I,
+)  # fmt: skip
+
+
+_ONLY_TALK = re.compile(r"(?:discuss|talk (?:about|over)|consult|advise|give advice)\b", re.I)
+
+
+def drop_errands(session: Session, campaign_id: int) -> None:
+    """Quests an older version took down that never end. They go quietly, with the new day. No commit."""
+    from dndllm26.game.adventure_store import is_story_quest
+    from dndllm26.game.jobs import open_jobs
+
+    jobs = {one["title"] for one in open_jobs(session, campaign_id)}
+    for quest in session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all():
+        if (_ONLY_TALK.match(quest.title) and quest.title not in jobs
+                and not is_story_quest(session, campaign_id, quest.title)):  # fmt: skip
+            session.delete(quest)
+
+
 def finish_quest(session: Session, campaign: Campaign, quest: Quest, told: str = "") -> None:
     """Mark a quest complete and award its milestone once. Does not commit. `told` is the scene it
     ended in: a job is paid by the person it was for, if they are there."""

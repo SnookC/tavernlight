@@ -194,9 +194,10 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Money and business",
     points: [
-      "In town the Journal has a Business part. People with a plan and no gold look for a stake; it comes back in some weeks, and a d20 says with how much. Four at a time is the most.",
+      "In town the Journal has a Business part. People with a plan and no gold look for a stake; it comes back in some weeks, and a d20 says with how much. Two at a time is the most, and cargo on your own boats beside them.",
       "Stalls, mills, ships and mines are for sale too. A business sends you about a twentieth of its price every week, and now and then trouble that you can pay for or see to yourself.",
       "You can also buy in the story: \"Twelve thousand, and the theater is mine\". Pay, let them say it's yours, and it goes on the books. The same goes for a share in somebody else's mine.",
+      "You can have money on your word: \"Lend me 300 gold for a week\", or \"Half the price now, and you get first pick\". It goes on the books under Fortune, with a day. Pay it back there or in the story, or bring them the goods. On the day, they come for it.",
       "Shops for magic have real magic on the shelf, other things every week. What a dealer lays on the counter is yours when you've paid for it.",
       "Treasure you find is counted by the game, by your level. Open the chest, and a card shows what lies there: take what you like, or say \"I take it all\".",
       "The Journal says how rich you are, who is richer, and who writes to you about it."

@@ -19,22 +19,24 @@ export function stakes(purse: number, most: number): number[] {
 }
 
 /** Where the hero stands among the rich, and money put to work in somebody's plan. */
-export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
+export function FortunePanel({ fortune, purse, disabled = false, onStake, onPayBack }: {
   fortune: Fortune;
   /** Gold in the hero's own purse. */
   purse: number;
   disabled?: boolean;
   onStake: (venture: string, gold: number) => Promise<string>;
+  onPayBack?: (debt: number) => Promise<string>;
 }) {
   const [sums, setSums] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const { ventures } = fortune;
-  const put = async (key: string, sum: number) => {
+  const put = (key: string, sum: number) => act(() => onStake(key, sum));
+  const act = async (what: () => Promise<string>) => {
     setBusy(true);
     setError("");
-    try { setNote(await onStake(key, sum)); } catch (reason: unknown) { setNote(""); setError(String((reason as Error)?.message ?? reason)); }
+    try { setNote(await what()); } catch (reason: unknown) { setNote(""); setError(String((reason as Error)?.message ?? reason)); }
     setBusy(false);
   };
   const rung = (one: RichPerson) => <li key={one.name}><span>{one.name.charAt(0).toUpperCase() + one.name.slice(1)}<small>{one.who}</small></span><b>{gold(one.worth)}</b></li>;
@@ -63,7 +65,15 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
         <li className="you"><span>You<small>{fortune.rank === 1 ? "The richest in history" : `Number ${fortune.rank} on the list`}</small></span><b>{gold(fortune.worth)}</b></li>
         {fortune.below.map(rung)}
       </ol>
-      <p className="panel-help">Coin, trade goods, businesses, what lies in your bastion and money at work all count.{fortune.debt ? ` You owe ${gold(fortune.debt)}, and that's taken off.` : ""}</p>
+      <p className="panel-help">Coin, gems, trade goods, businesses, what lies in your bastion and money at work all count.{fortune.debt ? ` You owe ${gold(fortune.debt)}, and that's taken off.` : ""}</p>
+      {fortune.debts && fortune.debts.length > 0 && <ul className="job-list" aria-label="What you owe">
+        {fortune.debts.map((one) => <li key={one.id} className={one.late ? "taken late" : "taken"}>
+          <strong>You owe {one.who} {gold(one.back)}</strong>
+          <small>{one.what ? `Paid up front for ${one.what}: that will do as well. ` : ""}{one.late ? "You're late. " : ""}They come for it on day {one.due}.</small>
+          {onPayBack && <button type="button" className="secondary" disabled={disabled || busy || !one.can} aria-label={`Pay ${one.who} back`}
+            onClick={() => void act(() => onPayBack(one.id))}>Pay it back</button>}
+        </li>)}
+      </ul>}
       {ventures.running.length > 0 && <ul className="job-list" aria-label="Money at work">
         {ventures.running.map((one) => <li key={one.title} className="taken"><strong>{one.title}</strong>
           <small>{gold(one.stake)} with {one.who}. News around day {one.due}.</small></li>)}
@@ -80,7 +90,7 @@ export function FortunePanel({ fortune, purse, disabled = false, onStake }: {
           {ventures.cargo.map((one) => plan(one, one.most, "Load it"))}
         </ul>
       </>}
-      {ventures.full && <p className="panel-help">Two ventures at a time. Others will come up when one is back.</p>}
+      {ventures.full && <p className="panel-help">Two of other people's ventures at a time. Others will come up when one is back.</p>}
       <p className="market-note" role="status">{note}</p>
       {error && <p className="error-text" role="alert">{error}</p>}
     </section>

@@ -358,9 +358,11 @@ def tip(session: Session, campaign_id: int) -> str:
 
 
 def owed(session: Session, campaign_id: int) -> int:
-    """What the moneylenders are owed."""
+    """What the moneylenders are owed, and everybody else who has the hero's word."""
+    from dndllm26.game.owing import owed_on_word
+
     debts = _debts(session, campaign_id)
-    return sum(int(one["back"]) for one in debts)
+    return sum(int(one["back"]) for one in debts) + owed_on_word(session, campaign_id)
 
 
 def _debts(session: Session, campaign_id: int) -> list[dict[str, Any]]:

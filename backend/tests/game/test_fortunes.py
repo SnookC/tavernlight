@@ -302,3 +302,13 @@ def test_a_captain_at_sea_isnt_in_town(engine) -> None:
             "Captain Roz Tarn is away with the hero's cargo, Silk in Your Hold, until about day"
             in told
         )
+
+
+def test_gems_are_as_good_as_money(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _rich(session, "100 gp", level=20)
+        before = fortune(session, cid)
+        hero.inventory_json = json.dumps(["100 gp", "diamond (2)", "a letter"])
+        session.add(hero)
+        session.commit()
+        assert fortune(session, cid) == before + 10_000

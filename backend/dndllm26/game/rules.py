@@ -222,6 +222,45 @@ def _momentum(decision: RollDecisionOutput, context: CampaignContext) -> bool:
     return same_ability and same_skill
 
 
+_TRAPS = re.compile(
+    r"\b(?:traps?|trip ?wires?|pressure plates?|darts?|mechanisms?|snares?|needles?|explosive\w*)\b",
+    re.I,
+)
+_MADE_SAFE = re.compile(
+    r"\b(?:disarm\w*|disabl\w*|jam\w*|block\w*|cut\w*|snip\w*|wedg\w*|unhook\w*|defus\w*|spring|set (?:it|them) off|prop\w*)\b",
+    re.I,
+)
+
+
+def _made_safe(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """The hero has disarmed the traps here and only opens the chest now: they stay disarmed."""
+    from dndllm26.game.finds import opens
+
+    if (decision.skill or "").casefold() not in {
+        "sleight of hand",
+        "investigation",
+        "perception",
+        "",
+    }:
+        return False
+    if (decision.ability or "").casefold() not in {
+        "dexterity",
+        "intelligence",
+        "wisdom",
+    } or not opens(action):
+        return False
+    turns = context.turns[-12:]
+    for at, turn in enumerate(turns):
+        if turn.speaker != "Player" or not (
+            _TRAPS.search(turn.content) and _MADE_SAFE.search(turn.content)
+        ):
+            continue
+        rolls = [one.content for one in turns[at + 1 :] if one.speaker == "Roll"]
+        if rolls and ": success" in rolls[0] and not any(": failure" in one for one in rolls):
+            return True
+    return False
+
+
 def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> bool:
     """A spell that's ready simply works: no Arcana check to cast it."""
     return bool(context.world.just_cast) and (decision.skill or "").casefold() in {
@@ -253,7 +292,7 @@ def _not_asked(context: CampaignContext, *, blows: bool = True) -> tuple[str, ..
 
 _WANTS_SOMETHING = re.compile(
     r"\b(?:convinc\w*|persuad\w*|haggl\w*|bargain\w*|discount|cheaper|better|lower|less|deal|let me|"
-    r"lie|lies|lying|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|beg|plead|flirt\w*|charm|"
+    r"(?:lies?|lying)(?! (?:there|here|down|on|in|at|under|behind|beside|around|still|awake|open))|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|beg|plead|flirt\w*|charm|"
     r"give me|lend|loan|free|favou?r|join|come with|help|secret|truth|trust|spare|promise|offer|"
     r"together|(?:if|whether) (?:i|we) (?:can|may|could|might)|talk (?:him|her|them|my way))\b", re.I,
 )  # fmt: skip
@@ -472,6 +511,8 @@ async def decide_roll(
     else:
         normalised = normalised.model_copy(update={"claims_too_much": False})
     if normalised.requires_roll and _momentum(normalised, context):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _made_safe(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

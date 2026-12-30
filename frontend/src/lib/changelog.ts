@@ -3,6 +3,26 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.35.0",
+    title: "On Your Word",
+    items: [
+      "Money on your word. \"Lend me 300 gold for a week\", or \"Half the price now, and you get first pick when the silk is here\": you get the coins, and it goes on the books with a name and a day beside it.",
+      "What you owe is in the Journal under Fortune, with a button to pay it back early. Paying in the story works too, and so does bringing them the goods. When your own load of silk comes in, whoever paid for it up front takes theirs first.",
+      "On the day, they come for it. If the purse is too small, the rest grows by a tenth, they like you less, and before long you meet somebody who collects debts for a living. There are five of those, and one brings a folding chair.",
+      "Your word is worth more as you level: about 20 gp at the start, 25,000 at the end. Nobody lends twice before they've seen the first money back, and begging brings no more than news does.",
+      "Fixed: a fight could start with an \"Opponent\" who wasn't there, because a trap had \"nothing left to shoot\".",
+      "Fixed: after a fight beside an open chest the story could pocket \"the treasure\", and you got another sum while the chest stayed full.",
+      "Fixed: ten silver coins on a fallen bandit could be counted as a hoard.",
+      "Traps you've disarmed stay disarmed. Opening the chest afterwards takes no roll.",
+      "Go to sleep in your own inn and you wake up in your own inn, in the morning. \"I go home to sleep\" is a night's rest now, and \"not tonight\" no longer makes it evening.",
+      "\"Investigate the wreck\" is done when you've looked into the wreck. Suggestions no longer send you there every other move either: the one you haven't seen for longest comes first.",
+      "Gems and jewels count towards your fortune.",
+      "The one who names a price for your things is the one who buys them, also when you've only just met. And two people called Voss are two people: a yes to one is no longer a job with the other.",
+      "\"You get it when I've seen it, and not before\" now means that nothing is paid yet, if the dice agree.",
+      "When somebody has a story to tell, the GM is told to tell it: who did what, and where. \"He begins to share the tale\" is no tale."
+    ]
+  },
+  {
     version: "1.34.0",
     title: "Every feat in the book",
     items: [
@@ -17,7 +37,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Shops for magic sell real magic. The GM knows what's on the shelf this week, what each thing does and what it costs, so nobody sells you an amulet that does nothing for every coin you have. If you bought an \"amulet of protection\" or a \"cloak of shadows\" in an older version, it works from today.",
       "Something laid on the counter with a price on it isn't in your pack until you've paid.",
       "A share in somebody else's business counts now. Buy one in the story (\"One share in the Silver Vein, please, and I want it in writing\") and it's on your books and pays you every week what they said it would. Shares you bought in the last few days of the game are found again.",
-      "Fixed: money you put into somebody's plan could come back into your purse on top of what you had. And when you have four ventures running, whoever wants a fifth says so and hands your gold back.",
+      "Fixed: money you put into somebody's plan could come back into your purse on top of what you had. And when you're in two people's plans already, whoever has a third says so and hands your gold back.",
       "Fixed: mentioning your own theater while you were buying something else could get you a second theater.",
       "Asking what something costs, what's in the case or what's the matter no longer takes a Persuasion check. Haggling still does.",
       "Fixed: the first sentence of a scene could be cut when a shop had a word like \"Moonlit\" in its name, and then nobody knew who was speaking.",

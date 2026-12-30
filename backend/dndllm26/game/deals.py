@@ -42,8 +42,10 @@ _TITLES = {"old", "captain", "professor", "brother", "sister", "mother", "father
 def _named(said: str, who: str, title: str) -> bool:
     """Whether somebody or their business is meant: by a name of theirs, or by most of its title."""
     words = set(re.findall(r"[a-z]{3,}", said.casefold().replace("'s", "")))
+    from dndllm26.game.jobs import is_called
+
     names = {one for one in re.findall(r"[a-z]{3,}", who.casefold()) if one not in _TITLES}
-    if names & words:
+    if names & words and is_called(who, said):
         return True
     if ":" in title:  # "Wanted: Red Annis"
         whom = set(re.findall(r"[a-z]{3,}", title.casefold().rpartition(":")[2]))
@@ -220,7 +222,7 @@ def _which_job(offers: Sequence[Mapping[str, Any]], move: str) -> str:
 
 
 def _job(session: Session, campaign_id: int, said: str, move: str) -> str:
-    from dndllm26.game.jobs import earlier, jobs_view, names_in, take_job
+    from dndllm26.game.jobs import earlier, is_called, jobs_view, take_job
 
     offers = jobs_view(session, campaign_id)["offers"]
     late = earlier(session, campaign_id)
@@ -235,7 +237,7 @@ def _job(session: Session, campaign_id: int, said: str, move: str) -> str:
     told = _last_scene(session, campaign_id)
     if plain and "?" not in told[-240:]:
         return ""
-    wanted = [one for one in offers if any(name in told for name in names_in(one["who"]))]
+    wanted = [one for one in offers if is_called(one["who"], told)]
     if len(wanted) != 1:
         return ""
     return str(take_job(session, campaign_id, wanted[0]["key"], in_a_move=True)["note"])

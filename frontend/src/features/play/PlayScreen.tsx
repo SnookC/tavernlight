@@ -229,7 +229,7 @@ export function PlayScreen({
   onPutIn?: (venture: string, gold: number) => Promise<string>;
   /** Businesses of the hero's own, and letters from the rich. */
   bench?: BenchApi;
-  riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string> };
+  riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
@@ -377,7 +377,7 @@ export function PlayScreen({
           {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
-          {onPutIn && detail.fortune && <FortunePanel fortune={detail.fortune} onStake={onPutIn}
+          {onPutIn && detail.fortune && <FortunePanel fortune={detail.fortune} onStake={onPutIn} onPayBack={riches?.payBack}
             purse={goldIn(detail.characters.find((character) => character.role === "protagonist")?.inventory_json)}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {riches && detail.fortune?.holdings && <BusinessPanel holdings={detail.fortune.holdings} onAct={riches.business}
