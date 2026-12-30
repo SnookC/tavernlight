@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from dndllm26.core.errors import AppError
+from dndllm26.core.errors import AppError, ConflictError, ValidationError
 from dndllm26.db.models import Turn
 from dndllm26.game.paying import _sums
 
@@ -69,6 +69,7 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     said = re.sub(r"[\"“”]", " ", said)
     lines: list[str] = []
     spent: list[int] = []
+    refused: list[tuple[int, str]] = []
     from dndllm26.game.no_thanks import holds_back, turns_down
 
     if holds_back(said):
@@ -80,7 +81,7 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             continue
         try:
             line = (
-                _venture(session, campaign_id, clause, spent, said)
+                _venture(session, campaign_id, clause, spent, said, refused)
                 or _business(session, campaign_id, clause, spent, said)
                 or _job(session, campaign_id, clause, clause)
             )
@@ -96,20 +97,38 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             pass
     if spent:
         _paid(session, campaign_id, *spent)
+    turned_away = _turned_away(session, campaign_id, refused)
     if not lines:
-        return ""
+        return turned_away
     several = len(lines) > 1
     return (
         f"The move closes {'these deals' if several else 'a deal'}, and the game has written "
         f"{'them' if several else 'it'} down: {' '.join(lines)} Tell of {'each' if several else 'it'} in "
         "passing, with the same names and sums, and let whoever it was made with say one true and useful "
         "thing about it. It is done: start no quest for it."
+    ) + (f" {turned_away}" if turned_away else "")
+
+
+def _turned_away(session: Session, campaign_id: int, refused: Sequence[tuple[int, str]]) -> str:
+    """Money for a venture that can't be taken: the player is told why, the GM lets whoever it was for
+    say so, and no coin moves in the scene that follows, one way or the other."""
+    if not refused:
+        return ""
+    why = " ".join(dict.fromkeys(reason for _gold, reason in refused))
+    session.add(Turn(campaign_id=campaign_id, speaker="System",
+                     content=f"{why} No gold has changed hands."))  # fmt: skip
+    _paid(session, campaign_id, *(gold for gold, _reason in refused))
+    return (
+        f"The hero offers money that can't be taken today: {why} Whoever it was meant for says so kindly, "
+        "leaves the coins with the hero, and says when to come back. No coin changes hands, and nothing is "
+        "agreed."
     )
 
 
 def _venture(
-    session: Session, campaign_id: int, said: str, spent: list[int], move: str = ""
-) -> str:
+    session: Session, campaign_id: int, said: str, spent: list[int], move: str = "",
+    refused: list[tuple[int, str]] | None = None,
+) -> str:  # fmt: skip
     from dndllm26.game.ventures import stake, ventures_view
 
     sums = _sums(said)
@@ -133,7 +152,13 @@ def _venture(
         chosen = chosen if len(chosen) == 1 else []
     for one in chosen:
         gold = max(sums) // 100
-        line = stake(session, campaign_id, one["key"], gold, in_a_move=True)
+        try:
+            line = stake(session, campaign_id, one["key"], gold, in_a_move=True)
+        except (ConflictError, ValidationError) as no:
+            if refused is None or "doesn't have" in str(no):
+                raise  # an empty purse has a line of its own (paying.short_of_money)
+            refused.append((gold, str(no)))
+            return ""
         spent.append(gold)
         return line
     return ""
@@ -276,3 +301,19 @@ def _paid(session: Session, campaign_id: int, *gold: int) -> None:
     add_event(session, campaign_id, SETTLED, {
         "goods": [], "sums": [], "spent": sums, "told": False, "in_words": False,
     })  # fmt: skip
+
+
+def money_out_line(action: str, ventures: Sequence[tuple[str, str, int, int]]) -> str:
+    """For the GM, when the hero asks how their money is doing: what is out, and until when. Nobody
+    knows how a venture ends before it does, so no profit is told of."""
+    meant = [one for one in ventures if _named(action.replace("’", "'"), one[0], one[1])]
+    if not meant:
+        return ""
+    out = "; ".join(
+        f"{title}, with {who}: {gold:,} gp put in, nothing paid out yet, and back around day {due}"
+        for who, title, gold, due in meant
+    )
+    return (
+        f"The hero's money in this: {out}. Tell how the work is going, but no profit, no loss and no sum "
+        "besides: nobody knows yet, and no coin comes back today."
+    )

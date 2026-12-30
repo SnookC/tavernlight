@@ -273,6 +273,12 @@ class OfferRequest(BaseModel):
     item: str = Field(min_length=1, max_length=400)
 
 
+class TakeRequest(BaseModel):
+    """Which of the treasure to take; all of it when nothing is named."""
+
+    items: list[str] | None = Field(default=None, max_length=40)
+
+
 class StakeRequest(BaseModel):
     venture: str = Field(max_length=40)
     gold: int = Field(ge=1, le=1_000_000)
@@ -577,6 +583,8 @@ class CampaignDetailOut(BaseModel):
     bastion: dict[str, object] | None = None
     jobs: dict[str, object] = {}
     offers: list[dict[str, object]] = []
+    feats: dict[str, Any] = {}
+    find: dict[str, Any] | None = None
     mysteries: list[dict[str, object]] = []
     fortune: dict[str, object] = {}
     rations: int = 0

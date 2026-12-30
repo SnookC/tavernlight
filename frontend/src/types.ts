@@ -142,6 +142,7 @@ export type CampaignDetail = {
   jobs?: JobsView;
   /** What people here have offered for things in the pack. */
   offers?: Offer[];
+  find?: Find | null;
   fortune?: Fortune;
   /** Quests with something to find out: the clues so far, and the truth once it's over. */
   mysteries?: QuestMystery[];
@@ -180,6 +181,7 @@ export type CampaignDetail = {
   classes?: Record<string, HeroPath>;
   /** What each hero was born with. */
   folk?: Record<string, HeroPath>;
+  feats?: Record<string, HeroPath>;
   spellcasting?: Record<string, SpellCard>;
   notes?: string;
 };
@@ -695,6 +697,9 @@ export type SpellCard = {
   scrolls: { key: string; name: string; price: number }[];
   options: { key: string; name: string; level: number; text: string; tags: string[] }[];
 };
+
+/** Treasure found here and not taken yet. */
+export interface Find { items: { item: string; name: string; note: string }[] }
 
 export type Offer = { item: string; who: string; price: string; count: number; haggled: boolean };
 

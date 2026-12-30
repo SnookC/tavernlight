@@ -249,7 +249,8 @@ def _cant_matter(
 
 
 _HERO_PAYS = re.compile(
-    r"\b(?:i|and|then) (?:\w+ )?(?:pay|give|hand|buy|offer|bet|donate|tip|bribe|lend|count out)\b",
+    r"\b(?:i|and|then) (?:\w+ )?(?:pay|give|hand|buy|offer|bet|donate|tip|bribe|lend|put|invest|stake|"
+    r"count (?:it |them |the \w+ )?out)\b",
     re.I,
 )
 _HERO_IS_PAID = re.compile(

@@ -5,6 +5,7 @@ so it imports nothing from the game.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 
@@ -40,6 +41,22 @@ def _points(count: int) -> tuple[tuple[str, int], ...]:
 
 
 MOVES: dict[str, Move] = {
+    # --- Feats --------------------------------------------------------------------------------
+    "battle_medic": _m("healer", 1, "Battle Medic", "With a healer's kit: a friend spends a hit die "
+                       "and recovers it plus your proficiency bonus", "ally", "action"),
+    "ill_luck": _m("lucky", 1, "Ill Luck", "A foe's next attack on you before your next turn has "
+                   "disadvantage", pace="free"),
+    "telekinetic_shove": _m("telekinetic", 1, "Telekinetic Shove", "Your mind shoves a foe to the "
+                            "other lane, unless it makes a Strength save", "enemy"),
+    "blink_steps": _m("boon_dimensional_travel", 1, "Blink Steps", "Right after your attack or "
+                      "spell this turn you'll be in the other lane, with no parting swing",
+                      pace="free"),
+    "escape_artist": _m("boon_speed", 1, "Escape Artist", "Out of any grip and back from the front "
+                        "line, with no parting swing"),
+    "recover_vitality": _m("boon_recovery", 1, "Recover Vitality", "Heal yourself with your d10s",
+                           cost=(("vitality", 1),)),
+    "merge_with_shadows": _m("boon_night_spirit", 1, "Merge with Shadows", "Invisible, until you "
+                             "attack or cast"),
     # --- Folk ---------------------------------------------------------------------------------
     "fires_burn": _m("Goliath", 1, "Fire's Burn", "A weapon attack; a hit deals 1d10 fire more",
                      "enemy", "strike"),
@@ -400,9 +417,12 @@ def move_actions() -> dict[str, dict[str, object]]:
     }
 
 
-def moves_of(path: str | None, level: int, klass: str = "", folk: str = "") -> list[str]:
-    """What a path teaches by this level, and what the class or folk does the same way."""
+def moves_of(
+    path: str | None, level: int, klass: str = "", folk: str = "", feats: Iterable[str] = ()
+) -> list[str]:  # fmt: skip
+    """What a path teaches by this level, and what the class, the folk and feats do the same way."""
+    owners = {path, klass, folk or None, *feats}
     return [
         key for key, move in MOVES.items()
-        if level >= move.level and {path, klass, folk or None} & {move.path, *move.also}
+        if level >= move.level and owners & {move.path, *move.also}
     ]  # fmt: skip

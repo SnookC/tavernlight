@@ -283,6 +283,11 @@ _SMALL_FAVOUR = re.compile(
 )  # fmt: skip
 
 
+_A_QUESTION = re.compile(
+    r"\b(?:what|who|whose|where|when|why|how|which|is|are|do|does|did|have|has)\b[^.!?]*\?", re.I
+)
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
@@ -290,6 +295,8 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
         return True  # nobody needs winning over to show a visitor around
     if _WANTS_SOMETHING.search(action):
         return False
+    if skill == "persuasion" and _A_QUESTION.search(action) and not _AGAINST_THEM.search(action):
+        return True  # "What's wrong at the pie shop? Tell me while I eat."
     asks = (action.rstrip("\"”’' ").endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
         "persuasion",
         "insight",
@@ -297,6 +304,32 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
         "",
     }
     return bool(asks) or (skill == "persuasion" and bool(_KIND_DEED.search(action)))
+
+
+# "What else is in that case, and what does it cost?", "Who in town sells magic things?"
+_SHOPS = re.compile(
+    r"\b(?:show me|let me see|let's see|i(?:'d like| want|'ll| would like)(?: to)? (?:buy|see|look at|get)|"
+    r"what (?:else )?(?:have you|do you|does (?:it|that|this|one)|do (?:they|these|those)|would (?:it|that))|"
+    r"what(?:'s| is| are) (?:it|that|the best|the price|for sale|in (?:the|that|your))|what it costs?|"
+    r"how much (?:is|are|for|does|do|would)|who (?:\w+ ){0,3}sells?|where (?:can|could|do) i (?:buy|find|get)|"
+    r"i(?:'m| am) looking for|have you got|do you (?:have|sell))\b", re.I,
+)  # fmt: skip
+_BEATS_DOWN = re.compile(
+    r"\b(?:cheaper|less|lower|discount|haggl\w*|bargain\w*|better price|too (?:much|dear|expensive)|for free|on credit|"
+    r"half|lie|lies|bluff\w*|pretend\w*|secret\w*|persuad\w*|convinc\w*|or else|threat\w*|i(?:'ll| will) (?:give|pay) you)\b",
+    re.I,
+)
+
+
+def _a_customer(decision: RollDecisionOutput, action: str) -> bool:
+    """Somebody who wants to see the goods and hear the price needn't win anyone over: that's what
+    the shop is there for. Beating the price down is another matter."""
+    said = action.replace("’", "'")
+    return (
+        (decision.skill or "").casefold() in {"persuasion", ""}
+        and bool(_SHOPS.search(said))
+        and not _BEATS_DOWN.search(said)
+    )
 
 
 _AGAINST_THEM = re.compile(
@@ -441,6 +474,8 @@ async def decide_roll(
     if normalised.requires_roll and _momentum(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _a_customer(normalised, action):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _with_the_employer(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

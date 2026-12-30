@@ -351,9 +351,17 @@ def turn_begins(scene: Scene, item: Combatant, character: Character) -> None:
 
 
 def second_try(
-    item: Combatant, bonus: int, dc: int, events: list[str], *, dice: RandomSource | None = None
+    item: Combatant, bonus: int, dc: int, events: list[str], *, dice: RandomSource | None = None,
+    short: int = 0,
 ) -> bool:  # fmt: skip
-    """Indomitable and Disciplined Survivor: a failed save rolled again, once."""
+    """Indomitable and Disciplined Survivor: a failed save rolled again, once. One that only just
+    falls `short` may be lifted by the Boon of Fate first."""
+    from dndllm26.game.feat_acts import fate_lifts
+
+    if short > 0 and fate_lifts(
+        item, short, events, lambda die: roll_formula(die, random_source=dice)
+    ) >= short:  # fmt: skip
+        return True
     sheet = sheet_of(item)
     held = sheet.get("second_try")
     if not held or bonus + int(held["bonus"]) + 20 < dc:

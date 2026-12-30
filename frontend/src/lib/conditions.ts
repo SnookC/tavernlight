@@ -1,6 +1,8 @@
 import { actionName } from "./resources";
 
 const EFFECTS: Record<string, string> = {
+  ill_luck: "Luck is on their side: the next attacks on them have disadvantage until their next turn.",
+  blink_ready: "Half somewhere else: after this turn's attack or spell they're in the other lane.",
   inner_radiance: "Light pours from them: foes in the front line with them burn each turn.",
   large_form: "The size of an ogre: advantage on shoves and grapples.",
   revealed: "Something of the heavens shows: their proficiency bonus in extra damage once a turn.",

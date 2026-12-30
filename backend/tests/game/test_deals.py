@@ -514,3 +514,123 @@ def test_showing_a_visitor_around_takes_no_dice() -> None:
     assert _only_asks(check, "I say hello, tell her who I am, and ask her to show me around.")
     assert not _only_asks(check, "I ask her to show me around, and pretend to be the new owner.")
     assert not _only_asks(check, "I ask the guard to let me in.")
+
+
+GLASS = (
+    '"Three hundred a week, forever? I like glass. Here, I put 3,000 gold pieces in your blue glass." '
+    "I count it out on the table and shake her hand."
+)
+
+
+@pytest.mark.parametrize(
+    ("said", "sums"),
+    [
+        (GLASS, {3000}),
+        ("I put 200 gold into the caravan and 50 gp in the box.", {200, 50}),
+        ("Should I put 200 gold into it?", set()),
+        ("I might pay 200 gold for that.", set()),
+        ("She pays me 200 gold.", set()),
+    ],
+)
+def test_sums_laid_on_the_table(said: str, sums: set[int]) -> None:
+    from dndllm26.game.coins import laid_down
+
+    assert laid_down(said) == sums
+
+
+def test_money_put_in_never_comes_back_as_a_find() -> None:
+    """Cora paid a glassblower 3,000 gold, and her purse went up by 3,000."""
+    from dndllm26.game.coins import right_way_round
+
+    told = (
+        "Mirela Osk’s face brightens. “You should see 300 gold pieces per week,” she says. She carefully "
+        "counts out the 3,000 gold pieces you’ve provided, nodding."
+    )
+    assert right_way_round([], ["3000 gp"], told, GLASS) == ([], ["3000 gp"])
+    assert right_way_round(["3000 gp"], [], told, GLASS) == ([], ["3000 gp"])
+    assert right_way_round(["3000 gp"], ["3000 gp"], told, GLASS) == ([], ["3000 gp"])
+    paid = "He counts out 2,400 gold pieces and hands them to you."
+    assert right_way_round([], ["2400 gp"], paid, "I give Lucan the drawing.") == (["2400 gp"], [])
+
+
+def test_a_venture_too_many_is_said_and_costs_nothing(engine) -> None:
+    from dndllm26.game.ventures import MOST
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, level=20)
+        hero.inventory_json = json.dumps(["90000 gp"])
+        session.commit()
+        for _each in range(MOST):
+            one = ventures_view(session, cid)["offers"][0]
+            deals.close_in_words(session, cid, f"I put 100 gold into {one['who']}'s plan.")
+        before = _pack(session, hero)
+        one = ventures_view(session, cid)["offers"][0]
+        move = f"Here, I put 3,000 gold pieces in {one['who']}'s plan."
+        ready = _say(session, cid, move)
+        assert len(at_work(session, cid)) == MOST and _pack(session, hero) == before
+        assert "No coin changes hands" in build_dm_prompt(ready.context, move, [])[1]
+        update = WorldUpdate(location="Market square", objective="", summary="", choices=("Go.",),
+                             items_gained=("3000 gp",), said=move)  # fmt: skip
+        persist_narrative(session, request_id=ready.request_id, world_update=update,
+                          dm_text="She counts out the 3,000 gold pieces you've provided.")  # fmt: skip
+        session.commit()
+        assert _pack(session, hero) == before
+        said = [turn.content for turn in session.exec(select(Turn).where(Turn.speaker == "System"))]
+        assert any("ventures running" in line and "No gold" in line for line in said)
+
+
+SILK = (
+    "The next silk buyer in the hall, a plump merchant, looks at you with interest. “I’ll give you half the price "
+    "now and take first pick of your silk when it arrives.” He reaches into his pouch and counts out five thousand "
+    "gold pieces, placing them in your hand. “Come back in ten days,” he says with a warm smile."
+)
+
+
+@pytest.mark.parametrize(
+    "listed",
+    ["gold pieces", "5000 gold pieces (half payment)", "payment for silk (5000 gp)", "5,000 gp"],
+)
+def test_a_sum_told_in_words_is_the_sum(listed: str) -> None:
+    """Fourteen thousand came into the purse, because "gold pieces" was all the list said."""
+    from dndllm26.game.coins import count_coins
+
+    said = "I offer him first pick of my silk, if he pays me five thousand gold right now."
+    kept, counted = count_coins([listed], SILK, 20, said=said)
+    assert not counted and [_coins(item) for item in kept] == [5000]
+
+
+def _coins(item: str) -> int:
+    from dndllm26.game.inventory import parse_entry
+
+    parsed = parse_entry(item.replace(",", ""))
+    assert parsed and parsed[0] == "gp"
+    return parsed[1]
+
+
+@pytest.mark.parametrize(
+    ("told", "figures"),
+    [
+        ("five thousand gold pieces", "5000 gold pieces"),
+        ("a hundred gold.", "100 gold."),
+        ("two hundred and fifty gold coins", "250 gold coins"),
+        ("one gold ring", "one gold ring"),
+        ("a gold ring", "a gold ring"),
+        ("five men in silver mail", "five men in silver mail"),
+    ],
+)
+def test_sums_in_words_become_figures(told: str, figures: str) -> None:
+    from dndllm26.game.coins import in_figures
+
+    assert in_figures(told) == figures
+
+
+def test_a_plain_question_needs_no_dice() -> None:
+    from dndllm26.game.rules import _only_asks
+    from dndllm26.game.schemas import RollDecisionOutput
+
+    check = RollDecisionOutput(requires_roll=True, ability="Charisma", skill="Persuasion", dc=15, reason="asks")  # fmt: skip
+    said = 'I sit by the fire and dry my socks. "Elara, what is wrong at Tansy\'s? Tell me while I eat."'
+    assert _only_asks(check, said)
+    assert not _only_asks(
+        check, '"What if I told you the king sent me?" I lie, and lean on the door.'
+    )

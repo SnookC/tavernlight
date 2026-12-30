@@ -58,7 +58,8 @@ ELEMENTS = ("acid", "cold", "fire", "lightning", "thunder")
 SPIRIT = frozenset({"necrotic", "psychic", "radiant"})
 FEAR = ("frightened", "terrified")
 # States that end as the hero's next turn begins.
-UNTIL_NEXT_TURN = ("zealous", "footwork", "smite_guard", "vanished", "plant")
+UNTIL_NEXT_TURN = ("zealous", "footwork", "smite_guard", "vanished", "plant", "ill_luck",
+                   "blink_ready")  # fmt: skip
 
 
 @dataclass
@@ -357,11 +358,13 @@ def landed(
     """What a weapon hit sets off once its damage is done. `total` is what the attack rolled."""
     from dndllm26.game.caster_paths import beast_landed, hurled
     from dndllm26.game.class_fights import class_landed
+    from dndllm26.game.feat_acts import feat_landed
     from dndllm26.game.folk_fights import folk_landed
 
     states = conditions_of(actor)
     if character is None:
         return
+    feat_landed(scene, actor, character, foe)
     hurled(scene, actor, character, foe)
     class_landed(scene, actor, character, foe, rider=rider)
     folk_landed(scene, actor, character, foe, rider=rider)
@@ -562,10 +565,15 @@ def rescues(
     """Whether the attacker's path, or a friend's, turns a miss into a hit."""
     from dndllm26.game.caster_paths import nudged
 
+    from dndllm26.game.feat_acts import fate_lifts
+
     if natural == 1:
         return False
-    return _own_rescue(scene, actor, character, total=total, defense=defense) or nudged(
-        scene, actor, foe, total=total, defense=defense, natural=natural
+    gap = defense - total
+    return (
+        _own_rescue(scene, actor, character, total=total, defense=defense)
+        or nudged(scene, actor, foe, total=total, defense=defense, natural=natural)
+        or (gap > 0 and fate_lifts(actor, gap, scene.events, scene.roll) >= gap)
     )
 
 
@@ -636,6 +644,11 @@ def turned_aside(
         return True
     if natural == 20:
         return False
+    from dndllm26.game.feat_acts import fate_lifts
+
+    over = total - defense + 1
+    if fate_lifts(target, over, scene.events, scene.roll, why="against the blow") >= over:
+        return True
     for item in scene.party():
         character = on_path(scene, item, "glory", 15)
         if character is None or not _ready(scene, item):
@@ -879,6 +892,7 @@ def keeps_up(scene: Scene, target: Combatant) -> None:
 def shrugs(item: Combatant, element: str) -> bool:
     """Whether this fighter's path, or a rage it shapes, halves this kind of damage."""
     from dndllm26.game.caster_paths import shrugs_off
+    from dndllm26.game.feat_acts import shadowy
 
     sheet, states = sheet_of(item), conditions_of(item)
     path, level = sheet.get("subclass"), int(sheet.get(LEVEL, 1))
@@ -890,6 +904,7 @@ def shrugs(item: Combatant, element: str) -> bool:
         or ("attuned" in states and level >= 17 and element in ELEMENTS)
         or (bool(sheet.get("warding")) and element in SPIRIT)
         or shrugs_off(item, element)
+        or (element not in {"psychic", "radiant"} and shadowy(item))
     )
 
 
@@ -927,14 +942,19 @@ def starting_sheet(
     """What the fighter carries into the fight because of paths, their own or a friend's."""
     from dndllm26.game.caster_paths import carried_in
     from dndllm26.game.class_fights import carried_in as class_brings
+    from dndllm26.game.feat_acts import carried_in as feats_bring
     from dndllm26.game.folk_fights import carried_in as folk_brings
 
     found: dict[str, Any] = {
         LEVEL: character.level, **carried_in(character), **class_brings(character),
     }  # fmt: skip
-    born = folk_brings(character)
-    tough = {*found.get("path_resist", []), *born.pop("path_resist", [])}
-    found |= {**born, **({"path_resist": sorted(tough)} if tough else {})}
+    born, learned = folk_brings(character), feats_bring(character)
+    tough = {
+        *found.get("path_resist", []), *born.pop("path_resist", []),
+        *learned.pop("path_resist", []),
+    }  # fmt: skip
+    found |= {**born, **learned, **({"path_resist": sorted(tough)} if tough else {})}
+    found["con_mod"] = modifier(character, "constitution")
     if dark:
         found["dark"] = True
     if any(

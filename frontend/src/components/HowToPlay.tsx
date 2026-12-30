@@ -146,10 +146,10 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",
       "At level 3 your hero takes a path (a subclass) on the Party sheet. Companions take theirs on their own. See Paths, below.",
-      "At levels 4, 8, 12, 16 and 19 (fighters also at 6 and 14, rogues also at 10) you choose your own ability increase on the Party sheet, or one of about 40 feats instead, each of which also raises an ability by 1. Heroes can reach level 20; past level 10 each level takes three milestones.",
-      "Your background brings an origin feat from level 1, and a human chooses a second one and an extra skill. Epic boons open at level 19.",
+      "At levels 4, 8, 12, 16 and 19 (fighters also at 6 and 14, rogues also at 10) you choose your own ability increase on the Party sheet, or one of 46 feats instead, each of which also raises an ability by 1. Some ask for a 13 in an ability first. Heroes can reach level 20; past level 10 each level takes three milestones.",
+      "Your background brings an origin feat from level 1, and a human chooses a second one and an extra skill. Epic boons open at level 19. The Feats card on the Party sheet shows what each does and what it leaves you to choose.",
       "Lucky heroes have luck points: on a dice check, press Spend a luck point for advantage. They come back with a long rest.",
-      "Fighters choose a fighting style at level 1, and paladins and rangers at level 2. There are nine, from Archery (+2 to hit from afar) and Defense (+1 AC in armour) to Protection (your shield spoils a blow at a friend) and Blind Fighting.",
+      "Fighters choose a fighting style at level 1, and paladins and rangers at level 2. There are twelve, from Archery (+2 to hit from afar) and Defense (+1 AC in armour) to Protection (your shield spoils a blow at a friend) and Thrown Weapon Fighting. A paladin or ranger may take two cantrips instead.",
       "With a light weapon in each hand (a shortsword and a dagger, or two daggers), Off-hand Attack swings the second one as a bonus action.",
       "Each companion's Party card has Orders for fights: Go all out, or Hold their magic to save spell slots for later.",
       "Add a portrait to any hero's card: a PNG, JPEG or WebP picture of up to 5 MB."
@@ -189,6 +189,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A campaign can begin at any level up to 20, with the gold and magic items the rules give heroes of that level. Choose it beside your party.",
       "In Lore, mark an adventure PDF with the Adventure button, then pick it when you start a new campaign.",
       "The GM follows its story but lets you roam. Plot pull in the Journal sets how soon it steers you back."
+    ]
+  },
+  {
+    title: "Money and business",
+    points: [
+      "In town the Journal has a Business part. People with a plan and no gold look for a stake; it comes back in some weeks, and a d20 says with how much. Four at a time is the most.",
+      "Stalls, mills, ships and mines are for sale too. A business sends you about a twentieth of its price every week, and now and then trouble that you can pay for or see to yourself.",
+      "You can also buy in the story: \"Twelve thousand, and the theater is mine\". Pay, let them say it's yours, and it goes on the books. The same goes for a share in somebody else's mine.",
+      "Shops for magic have real magic on the shelf, other things every week. What a dealer lays on the counter is yours when you've paid for it.",
+      "Treasure you find is counted by the game, by your level. Open the chest, and a card shows what lies there: take what you like, or say \"I take it all\".",
+      "The Journal says how rich you are, who is richer, and who writes to you about it."
     ]
   },
   {

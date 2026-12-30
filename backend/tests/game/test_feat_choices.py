@@ -11,7 +11,6 @@ from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.game.feats import (
     BACKGROUND_FEATS,
     FEATS,
-    GIFTS,
     feat_choices,
     feats_of,
     pick_skill,
@@ -39,7 +38,6 @@ def _keys(who) -> set[str]:
 
 def test_the_list_is_well_formed() -> None:
     from dndllm26.game.backgrounds import BACKGROUNDS
-    from dndllm26.game.catalog import COMBAT_ACTIONS
 
     assert len(FEATS) >= 50
     assert set(BACKGROUND_FEATS) == set(BACKGROUNDS)
@@ -47,8 +45,6 @@ def test_the_list_is_well_formed() -> None:
         assert feat.kind in {"origin", "general", "boon"}, key
         assert feat.summary.endswith("."), key
         assert bool(feat.raises) is (feat.kind != "origin"), key
-    for spells in GIFTS.values():
-        assert all(spell in COMBAT_ACTIONS for spell, _free in spells)
 
 
 def test_a_human_hero_chooses_an_origin_feat_and_a_skill() -> None:
@@ -148,7 +144,7 @@ def test_observant_doubles_what_you_already_know(engine) -> None:
     with Session(engine) as session:
         campaign_id, who = _ready(session, "Fighter", ability_increase_pending=2)
         who.skills_json = json.dumps(["Perception"])
-        who.wisdom = 12
+        who.wisdom = 13
         take_feat(session, campaign_id, who.id, "observant", "intelligence")
         before = skill_bonus(who, "Perception")
         assert set(feat_choices(who)["skills"]) == {"Insight", "Investigation", "Perception"}

@@ -11,6 +11,7 @@ from dndllm26.game.damage_types import temper
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.feats import feats_of
 from dndllm26.game.folk import born_resistances, folk_of, lineage_key
+from dndllm26.game.path_choices import picks
 from dndllm26.game.path_fights import (
     Scene,
     _more,
@@ -78,7 +79,8 @@ def folk_landed(
         return
     if (
         "tavern_brawler" in feats_of(actor.resources_json) and not main_entry(character)
-        and foe.lane == "front" and not too_big(foe) and first(actor, "brawler")
+        and foe.lane == "front" and not too_big(foe)
+        and picks(character, "brawling") != ["stay_close"] and first(actor, "brawler")
     ):  # fmt: skip
         foe.lane = "back"
         scene.tell(f"The blow sends {foe.name} reeling to the back lane (Tavern Brawler).")

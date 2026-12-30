@@ -3,6 +3,30 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.34.0",
+    title: "Every feat in the book",
+    items: [
+      "Treasure you can really take. Open a chest the story has shown you and the game settles what's in it, by your level: so much gold, gems, now and then a magic item. A card beside the story shows it. Take one thing, or all of it, or just say \"I put everything in my bag\". Cora's bag stayed empty after a whole chamber of it; yours won't.",
+      "Every feat of the 2024 rules is in, 70 in all. New: Shadow-Touched, Ritual Caster, Telekinetic, Telepathic, Weapon Master and Mounted Combatant.",
+      "Six more epic boons from level 19: Dimensional Travel, Energy Resistance, Fate, Spell Recall, the Night Spirit and Truesight. Recovery, Fortitude and Speed have their second halves now too.",
+      "Feats have a card of their own on the Party tab: what each does, what's left of it today, and what it leaves you to choose. Magic Initiate finally lets you pick your own two cantrips and spell, and its magic works in the story as well as in fights.",
+      "Older feats do all they should. Sentinel strikes at a foe that hits your friend (it never did). A Healer works in the middle of a fight. Lucky can spoil a foe's attack. A Grappler punches and grabs. Polearms meet whoever comes at you. A shield takes a dragon's breath. An Alert hero can trade places in the order with a friend.",
+      "By the book now: many feats ask for a 13 in an ability, and a crossbow is good for one shot an action until you take Crossbow Expert.",
+      "When foes break and run from the front line, everyone standing there gets a swing at them.",
+      "New fighting styles: Thrown Weapon Fighting, Blessed Warrior for paladins and Druidic Warrior for rangers.",
+      "Shops for magic sell real magic. The GM knows what's on the shelf this week, what each thing does and what it costs, so nobody sells you an amulet that does nothing for every coin you have. If you bought an \"amulet of protection\" or a \"cloak of shadows\" in an older version, it works from today.",
+      "Something laid on the counter with a price on it isn't in your pack until you've paid.",
+      "A share in somebody else's business counts now. Buy one in the story (\"One share in the Silver Vein, please, and I want it in writing\") and it's on your books and pays you every week what they said it would. Shares you bought in the last few days of the game are found again.",
+      "Fixed: money you put into somebody's plan could come back into your purse on top of what you had. And when you have four ventures running, whoever wants a fifth says so and hands your gold back.",
+      "Fixed: mentioning your own theater while you were buying something else could get you a second theater.",
+      "Asking what something costs, what's in the case or what's the matter no longer takes a Persuasion check. Haggling still does.",
+      "Fixed: the first sentence of a scene could be cut when a shop had a word like \"Moonlit\" in its name, and then nobody knew who was speaking.",
+      "Fixed: a sum the story told in words (\"he counts out five thousand gold pieces\") could reach your purse as a different sum.",
+      "People no longer answer your question by asking you the same question.",
+      "How to Play has a new part: Money and business."
+    ]
+  },
+  {
     version: "1.33.0",
     title: "Everything in the treasury",
     items: [

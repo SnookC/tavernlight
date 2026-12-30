@@ -9,6 +9,7 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import WorldState
+from dndllm26.game.feats import FEATS
 from dndllm26.game.folk import FOLK
 from dndllm26.game.path_choices import choose, learn, path_card, picks
 from dndllm26.game.path_moves import MOVES, moves_of
@@ -43,7 +44,7 @@ def test_every_warrior_has_four_paths_with_features_at_every_step(klass) -> None
 
 
 def test_every_move_belongs_to_a_path_and_every_pool_it_costs_exists() -> None:
-    known = {key for paths in PATHS.values() for key in paths} | set(PATHS) | set(FOLK)
+    known = {key for paths in PATHS.values() for key in paths} | set(PATHS) | set(FOLK) | set(FEATS)
     for key, move in MOVES.items():
         assert {move.path, *move.also} <= known, key
         for pool, _count in (*move.cost, *move.or_else):

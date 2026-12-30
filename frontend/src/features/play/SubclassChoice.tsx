@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 export interface PathFeature { level: number; name: string; text: string }
-export interface PathOption { key: string; name: string; summary: string; features?: PathFeature[] }
+export interface PathOption { key: string; name: string; summary: string; features?: PathFeature[]; only_for?: string }
 export type PathCatalog = Record<string, PathOption[]>;
 
 /** The name of the path stored on a hero's sheet ("" when none chosen yet). */

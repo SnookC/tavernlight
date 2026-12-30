@@ -21,8 +21,9 @@ PLACES: dict[str, str] = {
     "arms": r"blacksmith(?:'s)?|smithy|smithies|forge|(?:weapon|blade|sword)smith(?:'s)?|"
             r"armou?rer(?:'s)?|armou?ry|fletcher(?:'s)?|bowyer(?:'s)?|weapons? shop",
     "potions": r"apothecar(?:y|ies)|herbalist(?:'s)?|alchemist(?:'s)?|(?:potion|herb) shop",
-    "magic": r"(?:magic|curio|curiosity|wizard's|arcane) (?:shop|store|emporium)|"
-             r"enchanter(?:'s)?|curios",
+    "magic": r"(?:magic(?:al)?|curio|curiosity|wizard's|arcane|mystic(?:al)?|enchanted) (?:item |goods )?"
+             r"(?:shop|store|emporium|boutique|market|bazaar)|"
+             r"enchanter(?:'s)?|curios|curiosities|oddities|(?<!no )wonders|marvels|arcana|relics",
     "inn": r"inn|tavern|taproom|alehouse|hostel|lodging house|coaching house|common room",
     "general": r"shops?|boutiques?|(?:general )?store|storefront|market(?:place)?|bazaar|trading (?:post|house)|"
                r"(?:spice|silk|cloth|wool|grain|salt|corn|trade|goods|merchants?['’]?|city|grand|royal) exchange|"
@@ -34,7 +35,8 @@ PLACES: dict[str, str] = {
 PEOPLE: dict[str, str] = {
     "arms": r"(?:black|weapon|blade|sword)?smith|armou?rer|fletcher|bowyer",
     "potions": r"apothecary|herbalist|alchemist",
-    "magic": r"enchanter|dealer in curios",
+    "magic": r"enchanter|(?:dealer|trader|seller) (?:in|of) (?:curios|magic\w*|relics|enchant\w*)|"
+             r"magic (?:dealer|trader|seller)",
     "inn": r"innkeeper|innkeep|barkeep|bartender|barmaid|tavern ?keeper|landlord|landlady|"
            r"behind the bar",
     "general": r"(?:shop ?keeper|store ?keeper|shopkeep|merchant|trader|peddler|pedlar|vendor|"

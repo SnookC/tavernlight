@@ -136,6 +136,25 @@ def _price(sentence: str) -> int:
     return amount * COIN_VALUES[coin]
 
 
+# "For 8,000 gold pieces, I can offer you the amulet": that is what it costs, not what they'd pay.
+SELLS_YOU = re.compile(
+    r"\b(?:offer|sell|give|let|show|part with|bring|get)(?:s|ing)? (?:you (?:have )?)?(?:the|this|that|these|an?|one|"
+    r"my|our)\b(?! (?:fair |good |better |fine )?(?:price|sum|deal|total))(?! \d)|"
+    r"\b(?:costs?|priced? (?:at|is)|is yours for|are yours for|can be yours|for sale|asking (?:price|for)|"
+    r"i(?:'m| am) asking|goes for|sells for|will (?:set|run) you)\b", re.I,
+)  # fmt: skip
+
+
+def sold_to_the_hero(sentence: str) -> bool:
+    """A sum named in this sentence is what something costs, not what somebody would pay for it."""
+    said = sentence.replace("’", "'")
+    found = SELLS_YOU.search(said)
+    if not found or not _SUM.search(said):
+        return False
+    # "I'll give you 40 gold for the vial" names the sum right after the word.
+    return not re.search(rf"\b(?:pay|give|offer) (?:you )?(?:\w+ )?{_NUMBER}", said, re.I)
+
+
 def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dict[str, Any]]:
     """What the scene offers to pay for things in the pack: [{item, count, price}]."""
     entries = [
@@ -145,7 +164,7 @@ def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dic
     talked_of = _mentioned(action, entries)
     offers: dict[str, dict[str, Any]] = {}
     clauses = [
-        (part, bool(_WILL_PAY.search(sentence)))
+        (part, bool(_WILL_PAY.search(sentence)) and not sold_to_the_hero(sentence))
         for sentence in re.split(r"(?<=[.!?;])[\"”]?\s+", text)
         # "40 gold for the linen and 50 for the cloves" is two offers
         for part in (_AND_ANOTHER.split(sentence) if _WILL_PAY.search(sentence) else [sentence])

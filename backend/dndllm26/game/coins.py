@@ -53,7 +53,7 @@ _BARE = re.compile(
     r"(?:coins?|money)$", re.I,
 )  # fmt: skip
 _FEW = re.compile(
-    r"\b(?:a few|some|several|a couple of|a handful of|(?:his|her|their) last) (?:(?!gold|silver|copper)\w+ )?"
+    r"\b(?:a few|some|several|a couple of|a handful of|(?:his|her|their) last) (?:the |of the )?(?:(?!gold|silver|copper)\w+ )?"
     r"(?P<metal>gold |silver |copper )?(?:coins?|pieces|coppers|silvers)\b", re.I,
 )  # fmt: skip
 
@@ -75,6 +75,26 @@ def _numbers_in(text: str) -> set[int]:
     return found - {0}
 
 
+_IN_WORDS = re.compile(
+    r"\b(?:(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
+    r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|"
+    r"thousand|dozen)[ -](?:and )?)+(?=(?:\w+ )?(?:gold|silver|copper|platinum)"
+    r"(?: (?:pieces?|coins?|in|to|into|for|from|as|on|and|now|right|over|back|up)\b|\W*$|[.,;:!?\"”]))", re.I,
+)  # fmt: skip
+
+
+def in_figures(text: str) -> str:
+    """ "Five thousand gold pieces" as "5000 gold pieces"; numbers of anything else stay as they are."""
+
+    def figure(words: re.Match[str]) -> str:
+        found = _numbers_in(
+            re.sub(r"\ban? (?=hundred|thousand|dozen)", "one ", words[0], flags=re.I)
+        )
+        return f"{max(found)} " if found and len(found) == 1 else words[0]
+
+    return _IN_WORDS.sub(figure, text)
+
+
 def _tier(level: int) -> tuple[tuple[str, int], tuple[str, int], int]:
     return next(row[1:] for row in _TIERS if level >= row[0])  # type: ignore[return-value]
 
@@ -93,12 +113,20 @@ _POUCH_OF = re.compile(
 )  # fmt: skip
 
 
+_PAYMENT = re.compile(
+    r"^(?:\w+ )?(?:payment|pay|advance|deposit|down payment|reward|fee|share|half)\b.*\((?P<sum>\d[\d,]* [\w ]+)\)$",
+    re.I,
+)
+
+
 def _coin(item: str) -> tuple[str, int | None] | None:
     """The coin and how many of it, None for how many when nobody said; None if it isn't money."""
     if _BARE.match(item.strip()):
         return ("gp", None)
     if holds := _POUCH_OF.match(item.strip()):  # "pouch of 500 gold pieces" says how many
         item = holds["sum"]
+    elif paid := _PAYMENT.match(item.strip()):  # "payment for silk (5000 gp)"
+        item = paid["sum"]
     parsed = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
     if parsed is not None:
         if parsed[0] in COIN_VALUES:
@@ -157,9 +185,13 @@ def count_coins(
             kept.append(item)
             continue
         name, amount = coin
+        if amount is None and (told := paid_in_words([], text, said)):
+            item = told[0]  # "gold pieces" on the list, and the scene says how many
+            name, amount = _coin(item) or coin
         worth = (amount or 0) * COIN_VALUES[name]
         if (amount in stated and worth <= most) or (amount in agreed and worth <= most // 8):
-            kept.append(item)
+            plain = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
+            kept.append(item if plain and plain[0] in COIN_VALUES else f"{amount} {name}")
         elif not (_TELLS_OF_MONEY.search(text) or _CHEST.search(text)):
             continue  # "handing you a small note": no money in that, whatever the list says
         elif recount and not counted:  # copper and silver split off it are part of the same find
@@ -387,17 +419,47 @@ _A_BILL = re.compile(
     re.I,
 )
 _BY_THE_HERO = re.compile(
-    r"\byou(?:'ve| have)? (?:\w+ly |also |then |now )?(?:hand|give|pay|count|slide|pass|toss|drop|press|place|"
-    r"put|spend|lose|offer|pour|push|part)\w*\b|\b(?:from|out of) your (?:\w+ )?(?:purse|pouch|pack|hands?)\b", re.I,
+    r"\byou(?:'ve| have)? (?:\w+ly |also |then |now |just )?(?:hand|give|gave|pay|paid|count|slide|slid|pass|toss|"
+    r"drop|press|place|put|spend|spent|lose|offer|pour|push|part|provid|brought|bring|invest|stak|lend|lent|"
+    r"laid|lay|set)\w*\b|\b(?:from|out of) your (?:\w+ )?(?:purse|pouch|pack|hands?)\b", re.I,
 )  # fmt: skip
+
+
+_PAYS_OUT = re.compile(
+    r"\b(?:i|we)(?:'ll| will|'m| am)? (?:\w+ly |also |then |just )?(?:put|pay|give|hand|invest|stake|count|lend|donate|"
+    r"spend|bet|lay|drop|leave|tip|part with)(?:t?ing)?\b(?P<rest>[^.!?]{0,90})", re.I,
+)  # fmt: skip
+_PERHAPS = re.compile(
+    r"\b(?:if|might|maybe|could|would|should|not|never|won't|can't|don't|only when|back)\b", re.I
+)
+
+
+def laid_down(said: str) -> set[int]:
+    """The sums a move puts on the table in so many words, out loud or not: "Here, I put 3,000 gold in
+    your blue glass." Nothing for a question, or for what they only might pay."""
+    found: set[int] = set()
+    for sentence in re.split(r"(?<=[.!?])[\"”]?\s+", said.replace("’", "'")):
+        if sentence.rstrip(' "”').endswith("?") or _PERHAPS.search(sentence):
+            continue
+        for part in _PAYS_OUT.finditer(sentence):
+            for sum_ in _A_SUM.finditer(part["rest"]):
+                found.add(int(sum_["sum"].replace(",", "")))
+    return found
 
 
 def right_way_round(
     gained: Sequence[str], lost: Sequence[str], text: str, said: str
 ) -> tuple[list[str], list[str]]:
     """ "He counts out 2,400 gold pieces and hands them to you" is money the hero gets, whatever the
-    list of what was lost says of it."""
-    gained, kept = list(gained), []
+    list of what was lost says of it. And "I put 3,000 gold in your blue glass" is money they pay,
+    even where the scene has her count it out."""
+    text, said = text.replace("’", "'"), said.replace("’", "'")
+    gained, lost, kept = list(gained), list(lost), []
+    paying = laid_down(said)
+    for item in [one for one in gained if (coin := _coin(one)) and coin[1] in paying]:
+        gained.remove(item)
+        if item not in lost and (_BY_THE_HERO.search(text) or _MONEY_GOES.search(_quiet(text))):
+            lost.append(item)
     moved = _MONEY_GOES.search(_quiet(said))
     told = [
         part for part in re.split(r"(?<=[.!?])\s+", _quiet(text))
@@ -409,6 +471,7 @@ def right_way_round(
             coin is None
             or not coin[1]
             or moved
+            or coin[1] in paying
             or not any(coin[1] in _numbers_in(part) for part in told)
         ):
             kept.append(item)
@@ -447,7 +510,7 @@ def paid_in_words(gained: Sequence[str], text: str, said: str = "") -> list[str]
     if any(_coin(item) for item in gained):
         return []
     asked = _numbers_in(said) if _GIVE_ME.search(said.replace("’", "'")) else set()
-    for sentence in re.split(r"(?<=[.!?])\s+", _quiet(text)):
+    for sentence in re.split(r"(?<=[.!?])\s+", _quiet(in_figures(text))):
         if _BY_THE_HERO.search(sentence) or _ONLY_IF.search(sentence):
             continue
         for handed in _HANDS_YOU.finditer(sentence):
@@ -464,6 +527,27 @@ def paid_in_words(gained: Sequence[str], text: str, said: str = "") -> list[str]
                 )
                 return [f"{int(sum_['sum'].replace(',', ''))} {coin}"]
     return []
+
+
+def only_shown(gained: Sequence[str], lost: Sequence[str], text: str, said: str) -> list[str]:
+    """What a seller lays on the counter with a price on it, when the hero hasn't paid: "For 8,000 gold
+    I can offer you the Amulet of Protection," and she slides it across. It isn't in the pack yet."""
+    from dndllm26.game.offers import sold_to_the_hero
+
+    if any(_coin(item) for item in lost) or laid_down(said):
+        return []
+    sentences = re.split(r"(?<=[.!?])[\"”]?\s+", re.sub(r"[*_]", "", text))
+    shown = []
+    for item in gained:
+        if _coin(item) is not None:
+            continue
+        words = {word for word in re.findall(r"[a-z]{4,}", item.casefold())} - {"with", "from"}
+        for at, sentence in enumerate(sentences):
+            near = " ".join(sentences[max(0, at - 1) : at + 1]).casefold()
+            if words and sold_to_the_hero(sentence) and all(word in near for word in words):
+                shown.append(item)
+                break
+    return shown
 
 
 _HIRES = re.compile(
@@ -501,6 +585,14 @@ def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tu
     paid = ""
     for item in lost:
         coin = _coin(item)
+        few = _FEW.search(said)
+        if (
+            coin
+            and few
+            and coin[1] not in stated
+            and coin[1] * COIN_VALUES[coin[0]] > 20 * COIN_VALUES["gp"]
+        ):
+            continue  # "a handful of the coins" isn't the five hundred that somebody wrote down
         if coin is None or coin[1] is None:
             kept.append(item)
         elif coin[1] * COIN_VALUES[coin[0]] > purse and not (

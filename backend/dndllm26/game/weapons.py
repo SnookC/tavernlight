@@ -204,6 +204,7 @@ def _average(dice: str) -> float:
     return count * (sides + 1) / 2
 
 
+THROWN = frozenset({"dagger", "dart", "handaxe", "javelin", "light hammer", "spear", "trident"})
 FINESSE = frozenset({"dagger", "dart", "rapier", "scimitar", "shortsword", "whip", MIND_BLADE})
 MONK_WEAPONS = frozenset(
     {"club", "dagger", "handaxe", "javelin", "light hammer", "mace", "quarterstaff", "sickle",

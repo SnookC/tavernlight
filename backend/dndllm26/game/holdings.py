@@ -40,6 +40,11 @@ class Holding:
     twist: str  # and what is behind it, for the GM alone
     spot: str
     for_sale: bool = True  # the others come from people the hero gets to know
+    brings: int = 0  # a week, when somebody said how much; else a part of the price
+
+    @property
+    def weekly(self) -> int:
+        return self.brings or self.price // WEEKLY
 
 
 HOLDINGS = (
@@ -188,6 +193,13 @@ _TROUBLES = (
 )  # fmt: skip
 
 
+# "I'll tell everybody at my theater": a place that's the hero's already isn't what they're buying.
+_OWN_PLACE = re.compile(
+    rf"\b(?:my|our)(?: own)?(?: [\w'’-]+){{0,3}}? {_PLACE}\b(?! (?:now|from (?:now|today)))", re.I
+)
+_YOUR_PLACE = re.compile(rf"\byour(?: own)?(?: [\w'’-]+){{0,3}}? {_PLACE}\b", re.I)
+
+
 def _be(title: str) -> str:
     return "are" if re.search(r"[^'’s]s$", title) else "is"
 
@@ -213,9 +225,15 @@ def _from(event: dict[str, Any]) -> Holding | None:
             **event,
             "title": "The Lucky Mine",
         }  # version 1.2 heard a mine in "the deal is mine"
-    trouble, twist = _TROUBLES[len(event["title"]) % len(_TROUBLES)]
+    from dndllm26.game.shares import TROUBLES as OF_SHARES
+
+    part = " Share in " in event["title"]
+    troubles = OF_SHARES if part else _TROUBLES
+    trouble, twist = troubles[len(event["title"]) % len(troubles)]
     return Holding(event["key"], event["title"], int(event["price"]), event["who"],
-                   "who minds the place", "", trouble, twist, event["title"], False)  # fmt: skip
+                   "who sends your part" if part else "who minds the place", "", trouble, twist,
+                   event["title"].partition(" Share in ")[2] or event["title"], False,
+                   int(event.get("weekly", 0)))  # fmt: skip
 
 
 def _name_of(action: str, told: str) -> str:
@@ -251,6 +269,13 @@ def bought_in_story(
     from dndllm26.game.market import purse_copper
 
     hero = _hero(session, campaign_id)
+    if owned(session, campaign_id):
+        if not re.search(r"\b(?:new|now|next)\b", action, re.I):
+            action = _OWN_PLACE.sub(" ", action)
+        if not _YOURS.search(_YOUR_PLACE.sub(" ", told)) or not re.search(
+            rf"\b{_PLACE}\b", action, re.I
+        ):
+            told = _YOUR_PLACE.sub(" ", told)
     coins = [coin for item in lost if (coin := _coin(item)) and coin[1]]
     paid = sum(int(amount or 0) * COIN_VALUES[name] for name, amount in coins) // 100
     place = next(
@@ -267,6 +292,8 @@ def bought_in_story(
         one.for_sale and _named(action, one.who, "") for one, _bad in owned(session, campaign_id)
     ):
         return ""  # Tam Weir's barges, once more
+    if line := _part_of(session, campaign_id, action, told, paid):
+        return line
     if paid < 20 or place is None or not (_BUYING.search(action) and _YOURS.search(told)):
         return ""
     if not re.search(rf"\b{_PLACE}\b", action, re.I):
@@ -275,6 +302,61 @@ def bought_in_story(
     if any(one.key == _event_key(title) for one, _bad in owned(session, campaign_id)):
         return ""
     return _bought(session, campaign_id, title, paid)
+
+
+def _part_of(
+    session: Session, campaign_id: int, action: str, told: str, paid: int, *, late: bool = False
+) -> str:
+    """ "One share in the Silver Vein, please": a part of somebody else's business. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.deals import _named, _open_to_money
+    from dndllm26.game.shares import share_in, signed, title_for, weekly_from, who_sells
+
+    thing = share_in(action, told)
+    if paid < 20 or not thing or not signed(action, told):
+        return ""
+    if any(_same_title(thing, one.title) for one, _bad in owned(session, campaign_id)):
+        return ""  # a part of what's all the hero's already
+    if any(_named(f"{action} {told}", each["who"], each["title"])
+           for each in _open_to_money(session, campaign_id)):  # fmt: skip
+        return ""  # a stake in a venture: that comes back once, and not every week
+    have = [one.title for event in _events(session, campaign_id, BOUGHT) if (one := _from(event))]
+    title = title_for(thing, have)
+    if late and title != title_for(thing, []):
+        return ""  # it has been found already
+    who = who_sells(session, campaign_id, f"{action} {told}")
+    if not who:
+        who = random.Random(f"{campaign_id}:{title}").choice(_people())
+    price = paid // WEEKLY * WEEKLY
+    weekly = max(1, weekly_from(told, _just_said(session, campaign_id), paid, price // WEEKLY))
+    add_event(session, campaign_id, BOUGHT,
+              {"key": _event_key(title), "title": title, "price": price, "who": who, "weekly": weekly})  # fmt: skip
+    hero = _hero(session, campaign_id)
+    if hero is not None:  # "share in the silver vein", as a thing in the pack
+        pack = without_titles(session, campaign_id, json.loads(hero.inventory_json or "[]"))
+        hero.inventory_json = json.dumps(pack, ensure_ascii=False)
+        session.add(hero)
+    return _say(
+        session, campaign_id,
+        f"{title} is yours. {who} sends your part every week: about {weekly:,} gp.",
+    )  # fmt: skip
+
+
+def _people() -> list[str]:
+    from dndllm26.game.jobs import MEN, WOMEN
+
+    return list(WOMEN + MEN)
+
+
+def _just_said(session: Session, campaign_id: int) -> str:
+    """The scene before this one: "it pays 250 gold pieces a week"."""
+    rows = session.exec(
+        select(Turn.content)
+        .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+        .order_by(col(Turn.id).desc())
+        .limit(3)
+    ).all()
+    return " ".join(rows)
 
 
 def _bought(session: Session, campaign_id: int, title: str, paid: int) -> str:
@@ -329,7 +411,7 @@ def _from_the_list(session: Session, campaign_id: int, action: str, told: str, p
     line = _say(
         session, campaign_id,
         f"{one.title} {_be(one.title)} yours, for {paid:,} gp. {one.who}, {one.role}, runs it, and sends about "
-        f"{one.price // WEEKLY:,} gp a week.",
+        f"{one.weekly:,} gp a week.",
     )  # fmt: skip
     wish_come_true(session, campaign_id, one.title)
     return line
@@ -404,7 +486,9 @@ def found_again(session: Session, campaign_id: int) -> str:
         ).first()
         if not (said and told):
             continue
-        if line := _from_the_list(session, campaign_id, action, told, paid):
+        if line := _from_the_list(session, campaign_id, action, told, paid) or _part_of(
+            session, campaign_id, action, told, paid, late=True
+        ):
             return line
         # Or a place that no list has: "the lease of the Mint".
         titled = _A_TITLE.search(action) or _A_RIGHT.search(action)
@@ -423,11 +507,14 @@ def without_buildings(gained: Sequence[str]) -> list[str]:
 
 def without_titles(session: Session, campaign_id: int, gained: Sequence[str]) -> list[str]:
     """The papers of The Good Intention are no ship in the pack."""
-    mine = {one.title.casefold().removeprefix("the ") for one, _bad in owned(session, campaign_id)}
-    return [
-        item for item in gained
-        if item.casefold().removeprefix("the ").strip() not in mine
-    ]  # fmt: skip
+    mine = {_plain(one.title) for one, _bad in owned(session, campaign_id)}
+    return [item for item in gained if _plain(item) not in mine]
+
+
+def _plain(title: str) -> str:
+    """ "A Second Share in the Silver Vein" as "share in the silver vein"."""
+    name = re.sub(r"^(?:the|an?|one|your|1) |\s*\(\d+\)$", "", title.casefold().strip())
+    return re.sub(r"^(?:\w+ )?(?=shares? in )", "", name).replace("shares in ", "share in ")
 
 
 def _is_a_building(item: str) -> bool:
@@ -514,14 +601,14 @@ def holdings_view(session: Session, campaign_id: int) -> dict[str, Any]:
     return {
         "owned": [
             {"key": one.key, "title": one.title, "who": one.who, "price": one.price,
-             "weekly": one.price // WEEKLY, "trouble": one.trouble if bad else "",
+             "weekly": one.weekly, "trouble": one.trouble if bad else "",
              "mend": one.price // MEND, "sells_for": _sells_for(one, bad)}
             for one, bad in mine
         ],
-        "weekly": sum(one.price // WEEKLY for one, bad in mine if not bad),
+        "weekly": sum(one.weekly for one, bad in mine if not bad),
         "for_sale": [
             {"key": one.key, "title": one.title, "who": one.who, "role": one.role,
-             "pitch": one.pitch, "price": one.price, "weekly": one.price // WEEKLY,
+             "pitch": one.pitch, "price": one.price, "weekly": one.weekly,
              "can": one.price <= purse}
             for one in _for_sale(session, campaign_id, purse)
         ] if here else [],
@@ -590,7 +677,7 @@ def buy(session: Session, campaign_id: int, key: str, *, in_a_move: bool = False
     line = _say(
         session, campaign_id,
         f"{hero.name} buys {holding.title} for {holding.price:,} gp. {holding.who}, {holding.role}, "
-        f"runs it, and sends about {holding.price // WEEKLY:,} gp a week.",
+        f"runs it, and sends about {holding.weekly:,} gp a week.",
     )  # fmt: skip
     if not in_a_move:
         session.commit()
@@ -679,7 +766,7 @@ def mend(
         line = give(session, campaign_id, {
             "key": f"holding:{key}", "title": title, "who": holding.who,
             "role": holding.role, "pitch": f"Come quickly: {holding.trouble}.",
-            "pay": holding.price // WEEKLY, "risk": "May come to a fight", "spot": holding.spot,
+            "pay": holding.weekly, "risk": "May come to a fight", "spot": holding.spot,
             "twist": holding.twist, "foes": "",
             "done": "the trouble there is over",
         }, milestone=1)  # fmt: skip
@@ -793,7 +880,7 @@ def week_passes(
             if one.key in shut:
                 continue
             roll = roll_formula("1d20", random_source=dice).total
-            total += one.price // WEEKLY * next(part for top, part in WEEK if roll <= top) // 100
+            total += one.weekly * next(part for top, part in WEEK if roll <= top) // 100
             if roll == 1:
                 shut.add(one.key)
                 add_event(session, campaign_id, TROUBLE, {"key": one.key})
@@ -834,7 +921,7 @@ def good_day(session: Session, campaign_id: int, place: str) -> str:
     day = current_time(session, campaign_id)[0]
     last = [one["day"] for one in _events(session, campaign_id, GOOD_DAY)
             if one["key"] == mine[0].key]  # fmt: skip
-    extra = _shares(session, campaign_id, mine[0].price // WEEKLY // 2)
+    extra = _shares(session, campaign_id, mine[0].weekly // 2)
     if extra < 1 or (last and day - last[-1] < 7):
         return ""
     pay(hero, -extra)
@@ -936,7 +1023,7 @@ def for_the_gm(session: Session, campaign_id: int) -> str:
     names = "; ".join(f"{one.title} (run by {runs(one)}, {one.role})" for one, _bad in mine[:5])
     more = f" and {len(mine) - 5} smaller ones" if len(mine) > 5 else ""
     bad = [f"At {one.title} {one.trouble}." for one, trouble in mine if trouble]
-    weekly = sum(one.price // WEEKLY for one, trouble in mine if not trouble)
+    weekly = sum(one.weekly for one, trouble in mine if not trouble)
     pay_day = (
         f"Their takings, about {weekly:,} gp a week, reach the purse by themselves at the week's end: "
         "a scene may say what a day brings in (a seventh of that), but nobody hands it over."

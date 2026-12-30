@@ -54,7 +54,7 @@ def test_feats_are_taken_once_and_must_exist(engine) -> None:
     with Session(engine) as session:
         campaign_id, hero = _ready(session)
         with pytest.raises(ValidationError):
-            take_feat(session, campaign_id, hero.id, "telekinetic")
+            take_feat(session, campaign_id, hero.id, "boon_of_plenty")
         resources = json.loads(hero.resources_json)
         resources.update({"feats": ["alert"], "ability_increase_pending": 2})
         hero.resources_json = json.dumps(resources)

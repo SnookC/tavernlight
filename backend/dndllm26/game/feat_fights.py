@@ -24,12 +24,11 @@ from dndllm26.game.weapons import FINESSE, RANGED, TWO_HANDED_NAMES, VERSATILE, 
 
 HEAVY = frozenset({"greataxe", "greatsword", "maul", "glaive", "halberd", "pike", "lance",
                    "heavy crossbow", "longbow"})  # fmt: skip
-POLES = frozenset({"quarterstaff", "spear", "glaive", "halberd", "pike"})
+POLES = frozenset({"quarterstaff", "spear", "glaive", "halberd", "pike", "lance"})
 CROSSBOWS = frozenset({"hand crossbow", "light crossbow", "heavy crossbow"})
 TURN_FLAGS = ("slammed", "sworn_hit", "cleave_ready", "struck")
 CHARGING = "charging"
 POISON_USES = "poison_used"
-MIND_GUARD = "mind_guarded"
 RECOVERY = "recovery_used"
 
 
@@ -76,10 +75,10 @@ def aims_true(character: Character, *, spell: bool = False) -> bool:
 
 
 def fights_in_the_dark(character: Character) -> bool:
-    """Skulkers and blind fighters don't need light to find a foe up close."""
-    return "skulker" in feats_of(character.resources_json) or knows_style(
-        character.resources_json, "blind_fighting"
-    )
+    """Skulkers, blind fighters and those with truesight don't need light to find a foe up close."""
+    return bool(
+        {"skulker", "boon_truesight"} & set(feats_of(character.resources_json))
+    ) or knows_style(character.resources_json, "blind_fighting")
 
 
 def extra_damage(
@@ -204,18 +203,24 @@ def parries(
     melee: bool,
     used: set[int],
 ) -> bool:
-    """Defensive Duelist: a finesse weapon turns aside a melee hit that only just lands."""
+    """Defensive Duelist: a finesse weapon turns aside a melee hit that only just lands, and any
+    other until the duelist's next turn."""
     key = target.id if target.id is not None else id(target)
+    turn = held_by(target).get("path_turn", {})
     if (
         "defensive_duelist" not in feats_of(target.resources_json)
         or natural == 20
         or not melee
-        or key in used
         or main_weapon(character)[0] not in FINESSE
         or attack_total >= defense + proficiency_bonus(character.level)
     ):
         return False
+    if turn.get("dueling"):  # the guard is up until their next turn
+        return True
+    if key in used or turn.get("reacted"):
+        return False
     used.add(key)
+    note(target, path_turn={**turn, "dueling": True, "reacted": True})
     return True
 
 
@@ -249,10 +254,12 @@ def second_life(target: Combatant, character: Character, events: list[str]) -> N
 
 
 def guards_mind(item: Combatant) -> bool:
-    """Mage Slayer: once a day a failed save of the mind succeeds after all."""
-    if "mage_slayer" not in feats_of(item.resources_json) or held_by(item).get(MIND_GUARD):
+    """Mage Slayer: once between rests a failed save of the mind succeeds after all."""
+    held = held_by(item)
+    used = held.get("path_used", {})
+    if "mage_slayer" not in held.get("feats", []) or used.get("guarded_mind"):
         return False
-    note(item, **{MIND_GUARD: True})
+    note(item, path_used={**used, "guarded_mind": 1})
     return True
 
 

@@ -788,6 +788,25 @@ _ALIASES = {
     "ring of wishes": "ring of three wishes",
     "gloves of missile catching": "gloves of missile snaring",
 }
+# What storytellers call things the treasury has under another name.
+_LIKE = (
+    (r"(?:amulet|necklace|pendant|brooch|talisman|medallion|charm|locket|bracelet|circlet|sigil) of "
+     r"(?:protection|warding|shielding|defen[cs]e|the shield)", "ring of protection"),
+    (r"(?:cloak|cape|mantle) of (?:warding|shielding|defen[cs]e)", "cloak of protection"),
+    (r"(?:cloak|cape|mantle|hood) of (?:the )?(?:shadows?|stealth|night|concealment)", "cloak of elvenkind"),
+    (r"boots of (?:stealth|silence|silent steps?|the cat|sneaking|shadows?)", "boots of elvenkind"),
+    (r"(?:ring|amulet|charm|coin|pendant|talisman|necklace) of (?:good )?(?:luck|fortune)", "stone of good luck"),
+    (r"(?:amulet|pendant|necklace|ring) of (?:vitality|constitution|fortitude|endurance)", "amulet of health"),
+    (r"(?:gauntlets|gloves|bracers|belt|ring|amulet) of (?:might|strength|the ogre)",
+     "gauntlets of ogre power"),
+    (r"(?:goggles|lenses|spectacles|glasses|mask) of (?:darkvision|night ?vision|the owl)", "goggles of night"),
+    (r"(?:headband|circlet|crown|diadem) of (?:intelligence|wisdom|the mind|genius)", "headband of intellect"),
+    (r"(?:boots|shoes|sandals) of (?:swiftness|haste|fleetness|the wind|quickness)", "boots of speed"),
+    (r"(?:bag|satchel|pouch|sack|backpack) of (?:endless )?(?:holding|storage|space|carrying)", "bag of holding"),
+    (r"(?:necklace|pendant|amulet) of (?:fire|flames?)", "necklace of fireballs"),
+    (r"(?:ring|amulet|cloak) of (?:unseen|the unseen|vanishing)", "ring of invisibility"),
+    (r"(?:eyes|monocle|lens) of the (?:eagle|hawk)", "eyes of the eagle"),
+)  # fmt: skip
 _GEMS = {
     "blue sapphire": "air",
     "yellow diamond": "earth",
@@ -831,6 +850,9 @@ def _canonical(name: str) -> str:
         inner = _canonical(found["rest"])
         if inner in BY_NAME:
             return inner
+    for words, one in _LIKE:
+        if one in BY_NAME and re.fullmatch(words, name):
+            return one
     return name
 
 

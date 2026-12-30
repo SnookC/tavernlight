@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from dndllm26.db.models import Character
+from dndllm26.game.feats import feats_of
 from dndllm26.game.scores import modifier
 
 USED = "path_used"
@@ -148,7 +149,10 @@ def most(character: Character, pool: str) -> int:
     found = POOLS[pool]
     from dndllm26.game.folk import folk_of
 
-    owners = {subclass_of(character.resources_json), character.character_class, folk_of(character)}
+    owners = {
+        subclass_of(character.resources_json), character.character_class, folk_of(character),
+        *feats_of(character.resources_json),
+    }  # fmt: skip
     if not owners & set(found.paths):
         return 0
     return found.most(character)
@@ -208,6 +212,7 @@ def pools_of(
         for key, pool in POOLS.items()
         if (character.character_class in pool.paths) == of_class
         and folk_of(character) not in pool.paths
+        and key not in FEAT_POOLS
         and most(character, key)
     ]
 
@@ -249,3 +254,25 @@ POOLS.update({
     "lineage_3": Pool("Lineage spell, level 3", ("Elf", "Tiefling"), _born(3)),
     "lineage_5": Pool("Lineage spell, level 5", ("Elf", "Tiefling"), _born(5)),
 })  # fmt: skip
+
+
+def _always(count: int) -> Callable[[Character], int]:
+    return lambda _character: count
+
+
+# What feats bring (feats.py): a spell a day, and the boons' own.
+FEAT_POOLS: dict[str, Pool] = {
+    "initiate_cleric": Pool("Free Magic Initiate spell", ("magic_initiate_cleric",), _always(1)),
+    "initiate_druid": Pool("Free Magic Initiate spell", ("magic_initiate_druid",), _always(1)),
+    "initiate_wizard": Pool("Free Magic Initiate spell", ("magic_initiate_wizard",), _always(1)),
+    "fey_step": Pool("Free Misty Step", ("fey_touched",), _always(1)),
+    "fey_spell": Pool("Free Fey-Touched spell", ("fey_touched",), _always(1)),
+    "shadow_veil": Pool("Free Invisibility", ("shadow_touched",), _always(1)),
+    "shadow_spell": Pool("Free Shadow-Touched spell", ("shadow_touched",), _always(1)),
+    "quick_ritual": Pool("Quick Ritual", ("ritual_caster",), _always(1)),
+    "mind_reading": Pool("Free Detect Thoughts", ("telepathic",), _always(1)),
+    "guarded_mind": Pool("Guarded Mind", ("mage_slayer",), _always(1), "all"),
+    "fate": Pool("Improve Fate", ("boon_fate",), _always(1), "all"),
+    "vitality": Pool("Recover Vitality (d10)", ("boon_recovery",), _always(10)),
+}  # fmt: skip
+POOLS.update(FEAT_POOLS)

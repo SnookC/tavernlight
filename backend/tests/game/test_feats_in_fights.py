@@ -60,14 +60,16 @@ def test_a_charge_counts_once(engine) -> None:
         assert feat_fights.extra_damage(mine, who, natural=12, dice=Rolls(6)) == (0, [])
 
 
-def test_a_defensive_duelist_parries_a_near_hit_once_a_round(engine) -> None:
+def test_a_defensive_duelist_parries_near_hits(engine) -> None:
     with Session(engine) as session:
         encounter, who = _with(session, ["ogre"], "rapier", feats=["defensive_duelist"])
         mine, used = me(session, encounter), set()
         blow = {"defense": 14, "natural": 12, "melee": True, "used": used}
         assert not feat_fights.parries(who, mine, attack_total=17, **blow)  # beaten by 3
         assert feat_fights.parries(who, mine, attack_total=16, **blow)
-        assert not feat_fights.parries(who, mine, attack_total=14, **blow)  # already used
+        assert feat_fights.parries(
+            who, mine, attack_total=14, **blow
+        )  # it lasts until the next turn
 
 
 def test_plates_soften_blows_for_a_master_of_heavy_armor(engine) -> None:
@@ -148,11 +150,11 @@ def test_magic_initiates_have_a_cantrip_and_one_spell_a_day(engine) -> None:
             action["id"]: action
             for action in encounter_detail(session, encounter.campaign_id)["legal_actions"]
         }
-        assert offered["gift_fire_bolt"]["resource"] == "As often as you like"
-        assert offered["gift_magic_missile"]["resource"] == "Once a day"
+        assert offered["fire_bolt"]["resource"] is None
+        assert offered["magic_missile"]["resource"].startswith("Free once a day")
         pending, _ = combat.prepare_combat_action(
             session, campaign_id=encounter.campaign_id, encounter_id=encounter.id,
-            idempotency_key="bolt", action_id="gift_fire_bolt",
+            idempotency_key="bolt", action_id="fire_bolt",
             target_id=foe(session, encounter).id, destination_lane=None,
         )  # fmt: skip
         assert pending.formula == "1d20+5"  # Int +2, proficiency +3

@@ -52,6 +52,7 @@ TARGET_WARDED = {
     "foresight": "Foresight", "holy_aura": "Holy Aura", "shadowed": "Can't see them",
     "vanished": "Can't see them", "natures_veil": "Can't see them",
 }  # fmt: skip
+VEILS = ("blurry", "invisible", "unseen", "shadowed", "vanished", "natures_veil")
 ACTOR_FAVORED = {
     "invisible": "Unseen", "unseen": "Unseen", "foresight": "Foresight", "shadowed": "Unseen",
     "zealous": "Zeal", "vanished": "Unseen", "natures_veil": "Unseen",
@@ -139,6 +140,8 @@ def _path_edges(
     from dndllm26.game.gear_fights import edges_from_gear
 
     good, bad = edges_from_gear(actor, target)
+    if "ill_luck" in theirs and actor.side == "enemy":
+        bad.append("Ill luck")
     if "fended" in mine and _held_by(actor, "fended") == target.id:
         bad.append("Multiattack Defense")
     if "taunted" in mine and _held_by(actor, "taunted") != target.id:
@@ -154,6 +157,12 @@ def _path_edges(
     if "marked" in theirs and _held_by(target, "marked") == actor.id:
         if "precise_hunter" in _sheet(actor).get("traits", ()):
             good.append("Precise Hunter")
+    if _sheet(actor).get("mounted") and in_melee(actor, target):
+        from dndllm26.game.feat_acts import LARGE
+        from dndllm26.game.monsters import HUGE
+
+        if _key(target) not in LARGE | HUGE:
+            good.append("Mounted")
     if "poised" in mine:
         good.append(str(((_sheet(actor).get("holds") or {}).get("poised") or {}).get("label")))
     if target.lane == "front" and any(
@@ -262,6 +271,9 @@ def swing_edges(
     if ranged and crowded(actor, everyone):
         bad.append("Shooting in melee")
     more, less = _path_edges(actor, target, everyone, mine, theirs)
+    if "boon_truesight" in _sheet(actor).get("feats", ()):  # nothing hides from truesight
+        veils = {*(TARGET_WARDED[state] for state in VEILS), "In the dark", "Can't see them"}
+        bad = [label for label in bad if label not in veils]
     return [*good, *more], [*bad, *less]
 
 

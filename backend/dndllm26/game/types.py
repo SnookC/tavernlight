@@ -88,6 +88,10 @@ class WorldSnapshot:
     bastion: str = ""
     trade_talk: str = ""  # what's cheap and dear where the party is trading
     for_sale: str = ""  # businesses in town, for when the player asks
+    magic_shelf: str = ""  # what a dealer in magic has this week, for when they go to one
+    find_inside: str = ""  # what is in the chest this move opens (finds.py)
+    find_here: str = ""  # what was found and not taken yet
+    ventures: tuple[tuple[str, str, int, int], ...] = ()  # money out: (who, title, gold, day due)
     the_rich: str = ""  # the list of the rich, for when the player asks
     rich_talk: str = ""  # whom the hero has just become richer than
     stalled: int = 0  # moves in one place that nothing came of

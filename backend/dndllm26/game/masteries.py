@@ -45,10 +45,14 @@ _DICE = re.compile(r"\d+d\d+")
 
 
 def weapon_mastery(character: Character) -> tuple[str, str] | None:
-    """The hero's weapon and its mastery, if their class trains masteries."""
-    if character.character_class not in MASTERY_CLASSES:
-        return None
+    """The hero's weapon and its mastery, if their class trains masteries, or a Weapon Master's one."""
     from dndllm26.game.path_choices import picks
+
+    if character.character_class not in MASTERY_CLASSES:
+        from dndllm26.game.weapons import main_weapon
+
+        name = main_weapon(character)[0]
+        return (name, MASTERIES[name]) if name in picks(character, "mastered_weapon") else None
 
     chosen = next(iter(picks(character, "tactical_master")), "own_mastery")
     if holds_blade(character):

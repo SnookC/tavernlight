@@ -17,6 +17,8 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character
+from dndllm26.game.feat_magic import EACH_LEVEL as EACH_LEVEL_OF_FEAT
+from dndllm26.game.feat_magic import TOGETHER
 from dndllm26.game.path_moves import MANEUVERS
 from dndllm26.game.path_pools import pools_of
 from dndllm26.game.paths import path_of
@@ -330,13 +332,23 @@ def _lineages() -> dict[str, Choice]:
     }  # fmt: skip
 
 
+def _from_feats() -> dict[str, Choice]:
+    from dndllm26.game.feat_magic import choice_table
+
+    return {key: Choice(**facts) for key, facts in choice_table().items()}
+
+
 CHOICES.update(_lineages())
+CHOICES.update(_from_feats())
 
 
 def _open(character: Character, sheet: dict[str, Any]) -> dict[str, Choice]:
     """The choices this hero has reached. Asked many times over for every answer, so the hero's
-    path, class and folk are looked up once."""
-    mine = {sheet.get("subclass"), character.character_class, folk_of(character)}
+    path, class, folk, feats and fighting styles are looked up once."""
+    mine = {
+        sheet.get("subclass"), character.character_class, folk_of(character),
+        *sheet.get("feats", []), sheet.get("fighting_style"),
+    }  # fmt: skip
     made = sheet.get(PICKS, {}).values()
     return {
         key: choice
@@ -394,6 +406,10 @@ def learn(character: Character, old_level: int, new_level: int) -> None:
         if sheet.get("subclass") == "lore" else 0,
         "metamagic": levels if character.character_class == "Sorcerer" and old_level >= 2 else 0,
         "invocations": levels if character.character_class == "Warlock" else 0,
+        **{key: levels for key, choice in CHOICES.items()
+           if choice.path in sheet.get("feats", []) and choice.swaps == EACH_LEVEL_OF_FEAT},
+        **{key: levels for key in ("holy_cantrips", "green_cantrips")
+           if CHOICES[key].path == sheet.get("fighting_style")},
     }  # fmt: skip
     if not any(fresh.values()):
         return
@@ -429,6 +445,8 @@ def choose(
         if lost > swaps:
             raise ConflictError(choice.swaps)
         _set_swaps(sheet, key, swaps - lost)
+        if other := TOGETHER.get(key):  # the feat's cantrips and its spell share one swap a level
+            _set_swaps(sheet, other, swaps_left(sheet, other) - lost)
     sheet[PICKS] = {**sheet.get(PICKS, {}), key: wanted}
     character.resources_json = json.dumps(sheet)
     session.add(character)

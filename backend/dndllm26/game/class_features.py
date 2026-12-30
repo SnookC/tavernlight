@@ -365,6 +365,9 @@ def class_card(character: Character) -> dict[str, Any] | None:
         ],
         "pools": pools_of(character, sheet, of_class=True),
         "notes": [],
-        "choices": cards_for(character, klass),
+        "choices": [
+            *cards_for(character, klass),
+            *cards_for(character, str(sheet.get("fighting_style"))),
+        ],
         "acts": acts_for(character),
     }

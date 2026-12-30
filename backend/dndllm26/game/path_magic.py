@@ -14,7 +14,7 @@ from dndllm26.game.damage_types import temper
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.path_choices import picked, picks
 from dndllm26.game.path_fights import Scene, foe_saves, pay, up
-from dndllm26.game.path_pools import left, spend
+from dndllm26.game.path_pools import POOLS, left, spend
 from dndllm26.game.scores import modifier
 from dndllm26.game.spell_states import add_state, drop_state, hold, holds, key_of, sheet_of, write
 from dndllm26.game.story_spells import EVERY_SPELL
@@ -197,6 +197,12 @@ def freely(
 
     if (pool := born_pool(character, key)) and left(sheet, character, pool):
         return pool, 1, "Free once a day (born with it)"
+    from dndllm26.game.feat_magic import feat_pools
+
+    for pool in feat_pools(character, key):
+        if left(sheet, character, pool):
+            name = "Quick Ritual" if pool == "quick_ritual" else feat_named(POOLS[pool].paths[0])
+            return pool, 1, f"Free once a day ({name})"
     if path == "stars" and key == "guiding_bolt" and (more := left(sheet, character, "star_map")):
         return "star_map", 1, f"Free (Star Map) · {more} left"
     if path == "aberrant" and character.level >= 6 and not slot and 0 < spell.level <= 5:
@@ -204,6 +210,12 @@ def freely(
         if key in always_ready(character) and points >= spell.level:
             return "sorcery", spell.level, f"{spell.level} sorcery points · {points} left"
     return None
+
+
+def feat_named(key: str) -> str:
+    from dndllm26.game.feats import FEATS
+
+    return FEATS[key].name
 
 
 # Spells an Invocation lets a warlock cast as often as they like.
@@ -395,6 +407,11 @@ def rescued(c: Casting, foe: Combatant, total: int, defense: int, natural: int) 
         scene_of(c), c.caster, foe, total=total, defense=defense, natural=natural
     ):
         return True
+    from dndllm26.game.feat_acts import fate_lifts
+
+    if natural != 1 and (gap := defense - total) > 0:
+        if fate_lifts(c.caster, gap, c.events, c.roll) >= gap:
+            return True
     if (
         c.character is None or c.sought or c.spell.level == 0
         or not has_trait(c.caster, "seeking_spell")

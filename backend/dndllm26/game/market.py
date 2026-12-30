@@ -192,6 +192,7 @@ def curios(session: Session, campaign_id: int) -> list[tuple[str, int, str, int]
     from dndllm26.db.models import WorldState
     from dndllm26.game.clock import current_time
     from dndllm26.game.hoard import gear_for, treasure_pool
+    from dndllm26.game.progression import settled
     from dndllm26.game.treasury import value_gp
 
     party = session.exec(
@@ -200,7 +201,9 @@ def curios(session: Session, campaign_id: int) -> list[tuple[str, int, str, int]
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     day, _time = current_time(session, campaign_id)
     level = max((member.level for member in party), default=1)
-    place = (state.current_location if state else "").casefold()
+    # One shelf a week for the whole town: what the temple hears of is what the shop on the docks has.
+    place = "" if state and settled(session, campaign_id) else (
+        state.current_location if state else "").casefold()  # fmt: skip
     dice = random.Random(f"{campaign_id}:{place}:{day // 7}")
     # Judged without looking in anyone's pack, so buying one doesn't reshuffle the shelf.
     uncommon = [name for name in treasure_pool("uncommon") if name != "pearl of power"]
@@ -210,6 +213,42 @@ def curios(session: Session, campaign_id: int) -> list[tuple[str, int, str, int]
     last = treasure_pool("rare") if rare else [name for name in fitting if name.startswith("+")]
     chosen.append(dice.choice(last or uncommon))
     return [(name, value_gp(name) * 100, CURIO_SHELF, 1) for name in dict.fromkeys(chosen)]
+
+
+_AFTER_MAGIC = re.compile(
+    r"\b(?:magic(?:al)?|enchanted|arcane) (?:\w+ )?(?:items?|things?|shops?|stores?|goods|wares|trinkets?|weapons?|"
+    r"armou?r|swords?|rings?|cloaks?|amulets?|stuff|gear|objects?|artifacts?)\b|\bsells? magic\b", re.I,
+)  # fmt: skip
+
+
+def magic_on_the_shelf(session: Session, campaign_id: int) -> str:
+    """For the GM: what a dealer in magic has this week, with what it does and what it costs. Without it a
+    model sells an amulet of its own for whatever the hero says is in the purse."""
+    from dndllm26.game.progression import settled
+    from dndllm26.game.treasury import describe
+
+    if not settled(session, campaign_id):
+        return ""
+    return "; ".join(
+        f"{name}, {price_text(price)} ({describe(name).partition(': ')[2].rstrip('.')})"
+        for name, price, _shelf, _bundle in curios(session, campaign_id)
+    )
+
+
+def magic_shop_line(action: str, place: str, shelf: str) -> str:
+    """The GM's line when the hero is with a dealer in magic, or on the way to one."""
+    from dndllm26.game.traders import PLACES
+
+    here = rf"\b(?:{PLACES['magic']})\b"
+    if not shelf or not (
+        re.search(here, place, re.I) or re.search(here, action, re.I) or _AFTER_MAGIC.search(action)
+    ):
+        return ""
+    return (
+        f"Magic for sale in town this week, and there is no other: {shelf}. A dealer shows these, by these "
+        "names, says plainly what each does, and asks these prices, however rich the hero is. Never make up "
+        "another magic item, another effect or another price. Somebody who isn't a dealer says who is."
+    )
 
 
 def _magic_entry(name: str) -> tuple[str, int, str, int] | None:

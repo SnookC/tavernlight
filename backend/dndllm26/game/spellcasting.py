@@ -117,7 +117,7 @@ def feature_list(character: Character, *, on_sheet: bool = False) -> list[str]:
 
     features = [] if on_sheet else [*_from_class(character), *class_notes(character)]
     features += _from_folk(character) if not on_sheet else []
-    return features + _from_the_rest(character)
+    return features + _from_the_rest(character, on_sheet)
 
 
 def _from_folk(character: Character) -> list[str]:
@@ -159,10 +159,10 @@ def _from_class(character: Character) -> list[str]:
     return features
 
 
-def _from_the_rest(character: Character) -> list[str]:
+def _from_the_rest(character: Character, on_sheet: bool) -> list[str]:
     resources = _resources(character)
     features: list[str] = []
-    from dndllm26.game.feats import feat_names
+    from dndllm26.game.feats import feat_lines, feat_names
 
     from dndllm26.game.fighting_styles import STYLES, style_of
 
@@ -187,4 +187,6 @@ def _from_the_rest(character: Character) -> list[str]:
     taken = feat_names(resources)
     if taken:
         features.append(f"feats {', '.join(taken)}")
+    if not on_sheet:
+        features.extend(feat_lines(character))
     return features

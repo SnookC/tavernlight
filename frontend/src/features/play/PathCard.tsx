@@ -16,7 +16,7 @@ export function togglePick(chosen: string[], key: string, count: number, fixed: 
 export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onAct }: {
   name: string;
   card: HeroPath;
-  of?: "path" | "class" | "folk";
+  of?: "path" | "class" | "folk" | "feat";
   inFight: boolean;
   mine: boolean;
   onChoose?: (choice: string, picks: string[]) => Promise<void>;
@@ -28,7 +28,7 @@ export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onA
   return (
     <details className="path-card"><summary>{card.name}</summary>
       {(card.pools.length > 0 || (card.notes ?? []).length > 0) && (
-        <ul className="path-pools" aria-label={`What ${name}'s ${of} has left`}>
+        <ul className="path-pools" aria-label={of === "feat" ? `What ${name}'s feats have left` : `What ${name}'s ${of} has left`}>
           {card.pools.map((pool) => <li key={pool.name}><strong>{pool.left}</strong> of {pool.most} {pool.name}</li>)}
           {(card.notes ?? []).map((note) => <li key={note}>{note}</li>)}
         </ul>
@@ -46,7 +46,7 @@ export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onA
       {mine && onChoose && card.choices.map((group) => (
         <PickGroup key={group.key} name={name} group={group} inFight={inFight} onChoose={(picks) => onChoose(group.key, picks)} />
       ))}
-      <ul className="path-features" aria-label={`${name}'s ${of} features`}>
+      <ul className="path-features" aria-label={of === "feat" ? `${name}'s feats` : `${name}'s ${of} features`}>
         {reached.map((feature) => <li key={`${feature.level} ${feature.name}`}><strong>{feature.name}</strong> <small>{feature.text}</small></li>)}
       </ul>
       {later.length > 0 && (

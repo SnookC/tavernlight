@@ -43,7 +43,20 @@ STYLES: dict[str, dict[str, str]] = {
         "name": "Two-Weapon Fighting",
         "summary": "Your off-hand attacks add your ability bonus to their damage.",
     },
+    "thrown_weapon_fighting": {
+        "name": "Thrown Weapon Fighting",
+        "summary": "+2 damage with weapons made for throwing: daggers, handaxes, javelins, spears.",
+    },
+    "blessed_warrior": {
+        "name": "Blessed Warrior",
+        "summary": "Two cleric cantrips of your choice, cast with your Charisma. Paladins only.",
+    },
+    "druidic_warrior": {
+        "name": "Druidic Warrior",
+        "summary": "Two druid cantrips of your choice, cast with your Wisdom. Rangers only.",
+    },
 }
+ONLY_FOR = {"blessed_warrior": "Paladin", "druidic_warrior": "Ranger"}
 SECOND_STYLE, SECOND_STYLE_LEVEL = "second_style", 7
 STYLE_LEVEL = {"Fighter": 1, "Paladin": 2, "Ranger": 2}
 COMPANION_STYLE = {"Fighter": "defense", "Paladin": "protection", "Ranger": "archery"}
@@ -100,6 +113,8 @@ def choose_style(session: Session, campaign_id: int, character_id: int, key: str
         raise ValidationError("That is not a fighting style this game knows.")
     if knows_style(character.resources_json, key):
         raise ConflictError(f"{character.name} already fights in that style.")
+    if ONLY_FOR.get(key, character.character_class) != character.character_class:
+        raise ConflictError(f"{STYLES[key]['name']} is for {ONLY_FOR[key].lower()}s.")
     if not needs_style(character):
         raise ConflictError(
             f"{character.name} already has a fighting style."
@@ -149,10 +164,13 @@ def attack_bonus(character: Character) -> int:
 
 
 def damage_bonus(character: Character) -> int:
-    """Dueling: +2 damage with a melee weapon in one hand."""
+    """Dueling: +2 damage with a melee weapon in one hand. Thrown Weapon Fighting: +2 with one that
+    flies."""
     from dndllm26.game.feat_fights import grip_of
-    from dndllm26.game.weapons import main_weapon
+    from dndllm26.game.weapons import THROWN, main_weapon
 
+    if knows_style(character.resources_json, "thrown_weapon_fighting"):
+        return 2 if main_weapon(character)[0] in THROWN else 0
     if not knows_style(character.resources_json, "dueling") or not main_weapon(character)[0]:
         return 0
     grip = grip_of(character)

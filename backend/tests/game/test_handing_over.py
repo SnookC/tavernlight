@@ -137,7 +137,8 @@ def test_money_handed_to_the_hero_is_not_lost(said, told, gained, lost) -> None:
 
     sum_ = ["40 gp"] if "40 gold" in told or "Forty" in told else ["2400 gp"]
     assert right_way_round([], sum_, told, said) == (gained, lost)
-    assert right_way_round(sum_, sum_, told, said)[0] == sum_
+    pays = said.startswith("I pay")  # then it's no find, whatever the other list says
+    assert right_way_round(sum_, sum_, told, said)[0] == ([] if pays else sum_)
 
 
 def test_a_note_in_the_hand_is_no_purse() -> None:

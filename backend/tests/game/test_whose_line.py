@@ -11,6 +11,7 @@ from dndllm26.game.text import (
     mend_quotes,
     runs_on,
     stop_where_the_hero_speaks,
+    without_parrots,
     without_stock_endings,
 )
 
@@ -492,3 +493,36 @@ def test_a_slip_isnt_told_on_from(engine) -> None:
         session.commit()
         told = build_campaign_context(session, cid, turn_limit=5).turns
         assert "村民" in told[-2].content
+
+
+WIDOW = (
+    'I go back to the Counting House and ask Elara over a cup of tea: "Is there a rich widow, a baron or a tired old '
+    'merchant who wants to sell something big? I have eleven thousand gold and I am bored."'
+)
+
+
+def test_nobody_asks_the_heros_own_question_back() -> None:
+    told = (
+        'Elara Voss takes a seat across from you. "Cora, I’ve been concerned about your ventures," she says, pouring '
+        'herself a cup of tea. "Is there a rich widow, a baron, or a tired old merchant who wants to sell something '
+        'big? You have eleven thousand gold pieces and you’re bored?" she asks, her tone turning inquisitive. "Hadrak '
+        'Goldvein is considering selling his shares in the Silver Vein," she explains.'
+    )
+    left = without_parrots(told, WIDOW)
+    assert "rich widow" not in left and "inquisitive" not in left
+    assert "pouring herself a cup of tea." in left and '"Hadrak Goldvein is considering' in left
+    assert left == leave_to_player(told, WIDOW)
+
+
+def test_the_hero_may_be_heard_and_others_may_take_it_up() -> None:
+    heard = (
+        'You walk up to a tall man with a stack of papers. "Is there a rich widow, a baron or a tired old merchant who '
+        'wants to sell something big?" you ask. He looks up and laughs. "There is always one, and she is always tired."'
+    )
+    assert without_parrots(heard, WIDOW) == heard
+    taken_up = (
+        'Elara stirs her tea for a long time. "A rich widow? I know three of them, and two are lying about it," she '
+        'says. "Why do you want to know, with eleven thousand gold in your purse?"'
+    )
+    assert without_parrots(taken_up, WIDOW) == taken_up
+    assert without_parrots(heard, "I look around.") == heard

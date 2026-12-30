@@ -34,6 +34,7 @@ from dndllm26.game.harm import apply_harm
 from dndllm26.game.coins import (
     _coin,
     count_coins,
+    only_shown,
     gave_in_words,
     money_left,
     paid_in_words,
@@ -91,6 +92,7 @@ from dndllm26.game.campaigns import (
     get_pending_roll,
     pending_roll_snapshot,
     touch_campaign,
+    with_finds,
 )
 from dndllm26.game.dice import (
     ROLL_RE,
@@ -438,6 +440,18 @@ def prepare_action(
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
             context = replace(context, world=replace(context.world, just_played=made))
+        from dndllm26.game.finds import look_ahead, take_in_words
+
+        look_ahead(session, campaign_id, action)
+        carried_off = take_in_words(session, campaign_id, action)
+        session.flush()
+        context = replace(context, world=with_finds(session, campaign_id, context.world))
+        if carried_off:
+            context = build_campaign_context(
+                session, campaign_id, turn_limit=prompt_history_limit,
+                exclude_turn_id=player_turn.id,
+            )  # fmt: skip
+            context = replace(context, world=replace(context.world, just_played=carried_off))
         from dndllm26.game.rest_words import rest_in_words
 
         if rested := rest_in_words(session, campaign_id, action):
@@ -865,6 +879,42 @@ def _last_told(session: Session, campaign_id: int) -> str:
     )
 
 
+ON_THE_COUNTER = "shown_for_sale"
+
+
+def _off_the_counter(
+    session: Session, campaign_id: int, gained: Sequence[str], lost: Sequence[str], told: str
+) -> list[str]:
+    """What a seller had laid on the counter a scene or two ago, now that it's paid for: "Fifteen hundred,
+    then. The amulet is yours."""
+    if not any(_coin(item) for item in lost):
+        return []
+    last = session.exec(
+        select(GameEvent)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == ON_THE_COUNTER)
+        .order_by(col(GameEvent.id).desc())
+    ).first()
+    if last is None:
+        return []
+    moves = session.exec(
+        select(GameEvent.id).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action",
+            col(GameEvent.id) > (last.id or 0),
+        )
+    ).all()  # fmt: skip
+    if len(moves) > 3:
+        return []
+    scene, have = told.casefold(), " ".join(gained).casefold()
+    items = []
+    for item in json.loads(last.payload_json).get("items", []):
+        noun = str(item).casefold().split(" of ")[0].split()[-1]
+        if noun in scene and noun not in have and re.search(
+            r"\b(?:yours|slides?|hands?|gives?|passes|wraps?|takes?|deal)\b", scene
+        ):  # fmt: skip
+            items.append(str(item))
+    return items
+
+
 def _apply_inventory(
     session: Session,
     campaign_id: int,
@@ -895,6 +945,11 @@ def _apply_inventory(
     came += paid_in_words(came, dm_text, world_update.said)
     world_update = replace(world_update, items_gained=tuple(came), items_lost=tuple(went))
     gained = without_paid_loot(session, campaign_id, world_update.items_gained)
+    if shown := only_shown(gained, world_update.items_lost, dm_text, world_update.said):
+        gained = [item for item in gained if item not in shown]
+        add_event(session, campaign_id, ON_THE_COUNTER, {"items": shown})
+    else:
+        gained = [*gained, *_off_the_counter(session, campaign_id, gained, went, dm_text)]
     gained = _not_twice(session, campaign_id, gained, world_update.said)
     gained, lost = without_settled(session, campaign_id, gained, list(world_update.items_lost))
     world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
@@ -1502,6 +1557,15 @@ def persist_narrative(
     if "fail" in str(outcome or ""):
         lost = tuple(not_taken(world_update.items_lost, dm_text))
         world_update = replace(world_update, items_lost=lost)
+    from dndllm26.game.finds import settle
+
+    world_update = replace(
+        world_update,
+        items_gained=tuple(settle(
+            session, request.campaign_id, world_update.said, world_update.items_gained,
+            failed="fail" in str(outcome or ""),
+        )),
+    )  # fmt: skip
     _apply_inventory(session, request.campaign_id, world_update, dm_text)
     from dndllm26.game.offers import note_offers
 
@@ -1913,6 +1977,11 @@ def prepare_roll_resolution(
                 lift, label = lifts(hero, dice.total, pending.dc)
                 if not lift:
                     lift, label = class_lifts(hero, dice.total, pending.dc, natural)
+                if not lift and pending.dc is not None:
+                    from dndllm26.game.feat_acts import fate_in_the_story
+
+                    lift = fate_in_the_story(hero, pending.dc - dice.total)
+                    label = "Boon of Fate"
                 if not lift:
                     from dndllm26.game.bastions.house import theater_lift
 

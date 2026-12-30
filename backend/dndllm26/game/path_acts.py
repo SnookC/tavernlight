@@ -13,6 +13,8 @@ from dndllm26.game.allies import call_fey, is_creature
 from dndllm26.game.caster_acts import CASTER_ACTS, caster_dice
 from dndllm26.game.caster_paths import STARS
 from dndllm26.game.class_acts import CLASS_ACTS, bends_free, class_dice, class_offers
+from dndllm26.game.feat_acts import FEAT_ACTS, feat_dice, feat_offers, in_need
+from dndllm26.game.feats import feats_of
 from dndllm26.game.folk import folk_of
 from dndllm26.game.folk_fights import FOLK_ACTS, OF_GIANTS, folk_dice
 from dndllm26.game.folk_fights import offers as folk_offers
@@ -77,6 +79,7 @@ WORKING = {
     "sorcery_incarnate": "innate_sorcery", "one_with_shadows": "invisible",
     "large_form": "large_form", "draconic_flight": "flying", "heavenly_wings": "revealed",
     "inner_radiance": "revealed", "necrotic_shroud": "revealed",
+    "blink_steps": "blink_ready", "ill_luck": "ill_luck", "merge_with_shadows": "invisible",
 }  # fmt: skip
 # Moves that go with a state: they need it to be there.
 ONLY_WITH = {
@@ -91,7 +94,8 @@ TURNING = frozenset({"turn_archer", "turn_chalice", "turn_dragon"})
 def known_moves(character: Character) -> list[str]:
     """The moves this hero's path has taught them, a Battle Master's as they chose them."""
     path = subclass_of(character.resources_json)
-    found = moves_of(path, character.level, character.character_class, folk_of(character))
+    found = moves_of(path, character.level, character.character_class, folk_of(character),
+                     feats_of(character.resources_json))  # fmt: skip
     if path == "battle_master":
         chosen = picks(character, "maneuvers")
         found = [
@@ -164,6 +168,10 @@ def fitting(key: str, hero: Combatant, everyone: Sequence[Combatant]) -> list[in
         return [foe.id or 0 for foe in foes if "foretold" not in conditions_of(foe)]
     if key == "implosion":
         return None if any(foe.lane == "front" for foe in foes) else []
+    if key == "battle_medic":
+        return [item.id or 0 for item in in_need(everyone)]
+    if key == "telekinetic_shove":
+        return [foe.id or 0 for foe in foes if not too_big(foe)]
     if key == "healing_light":
         return [
             item.id or 0 for item in everyone
@@ -218,6 +226,8 @@ def offered(
         return False
     if (fits := class_offers(key, character, hero, everyone)) is not None:
         return fits
+    if key in FEAT_ACTS:
+        return feat_offers(key, character, hero, everyone)
     if key in OF_GIANTS:
         return bool(folk_offers(key, character)) and left(sheet, character, "giant") > 0
     if key == "orcish_charge":
@@ -314,6 +324,8 @@ def move_dice(
         return class_dice(key, character)
     if key in FOLK_ACTS:
         return folk_dice(key, character)
+    if key in FEAT_ACTS:
+        return feat_dice(key, character, hero)
     if key == "warrior_of_the_gods":
         lost = hero.max_hp - hero.current_hp
         count = min(left(sheet_of(hero), character, "gods_dice"), max(1, -(-lost * 2 // 13)))
@@ -353,7 +365,9 @@ def act(
         write(hero, sheet)
     elif bends_free(key, hero):
         note_turn(hero, "bent_free")
-    elif key not in {"bastion_of_law", "healing_light"} and not pay_any(hero, character, key):
+    elif key not in {"bastion_of_law", "healing_light", "recover_vitality"} and not pay_any(
+        hero, character, key
+    ):
         scene.tell(f"{hero.name} has nothing left to spend on that.")
         return
     if key in TURNING:
@@ -691,6 +705,7 @@ ACTS: dict[str, Any] = {
     **CASTER_ACTS,
     **CLASS_ACTS,
     **FOLK_ACTS,
+    **FEAT_ACTS,
 }
 
 

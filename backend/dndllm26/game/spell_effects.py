@@ -93,6 +93,12 @@ class Casting:
         if "empowered" in conditions_of(self.caster) and self.faces:
             drop_state(self.caster, "empowered")
             rolled += reroll_low(self, dice, self.faces)
+        from dndllm26.game.feat_acts import adept_ones, steady_hands
+
+        if self.spell.does == "heal":
+            rolled += steady_hands(self.character, dice, self.faces, self.roll)
+        elif self.faces:
+            rolled += adept_ones(self.caster, self.spell.types, self.faces)
         return rolled
 
     @property
@@ -634,6 +640,10 @@ def _heal(c: Casting, target: Combatant | None, total: int | None) -> None:
             continue
         patient.current_hp += healed
         patient.death_successes = patient.death_failures = 0
+        if healed > 0 and patient.character_id:
+            from dndllm26.game.feat_acts import fortified
+
+            healed += fortified(patient, c.session.get(Character, patient.character_id))
         c.events.append(
             f"{patient.name} is already whole ({spell.name})."
             if healed <= 0

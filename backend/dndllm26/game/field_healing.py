@@ -22,7 +22,9 @@ from dndllm26.game.combat import TOUCH_COST, active_encounter, potions_in_pack, 
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.elixirs import HEALING
 from dndllm26.game.casting import spell_numbers
+from dndllm26.game.feat_acts import steady_hands
 from dndllm26.game.feats import has_feat
+from dndllm26.game.scores import modifier
 from dndllm26.game.spell_effects import spell_dice
 from dndllm26.game.spell_lists import spells_of
 from dndllm26.game.spells import SPELLS
@@ -193,9 +195,10 @@ def field_heal(
         sheet["hit_dice"] = left - 1
         target.resources_json = json.dumps(sheet)
         die = int(CLASSES[target.character_class]["hit_die"])
-        amount = max(2, roll_formula(f"1d{die}", random_source=dice).total) + proficiency_bonus(
-            healer.level
-        )
+        shown = roll_formula(f"1d{die}", random_source=dice).total
+        if shown == 1:  # a Healer rolls a 1 again
+            shown = roll_formula(f"1d{die}", random_source=dice).total
+        amount = shown + proficiency_bonus(healer.level)
         label = "uses a healer's kit" + ("" if target.id == healer.id else f" on {target.name}")
     elif spell := scroll_action(method):
         definition = COMBAT_ACTIONS[spell]
@@ -222,7 +225,12 @@ def field_heal(
             if method in SPELLS
             else str(definition["effect"])
         )
-        amount = roll_formula(effect, random_source=dice).total
+        shown = roll_formula(effect, random_source=dice)
+        amount = shown.total
+        if method in SPELLS:
+            amount += steady_hands(
+                healer, effect, shown.rolls, lambda die: roll_formula(die, random_source=dice)
+            )
         amount += heal_bonus(
             subclass_of(healer.resources_json), method, int(slot or 0) if method in SPELLS else 0
         )
@@ -237,6 +245,8 @@ def field_heal(
         label = f"uses {definition['label']}" + (
             "" if target.id == healer.id else f" on {target.name}"
         )
+    if has_feat(target, "boon_fortitude"):
+        amount += max(0, modifier(target, "constitution"))
     healed = min(target.max_hp - target.current_hp, max(1, amount))
     target.current_hp += healed
     message = f"{healer.name} {label}: +{healed} HP ({target.current_hp}/{target.max_hp})."

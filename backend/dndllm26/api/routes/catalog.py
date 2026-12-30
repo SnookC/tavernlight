@@ -4,7 +4,7 @@ from fastapi import APIRouter
 
 from dndllm26.game.action_help import all_action_help
 from dndllm26.game.feats import FEATS
-from dndllm26.game.fighting_styles import STYLES
+from dndllm26.game.fighting_styles import ONLY_FOR, STYLES
 from dndllm26.game.subclasses import SUBCLASSES
 
 router = APIRouter(tags=["catalog"])
@@ -43,4 +43,4 @@ def feats() -> list[dict[str, object]]:
 @router.get("/fighting-styles")
 def fighting_styles() -> list[dict[str, object]]:
     """Fighting styles, and the level each class that has them chooses one."""
-    return [{"key": key, **info} for key, info in STYLES.items()]
+    return [{"key": key, **info, "only_for": ONLY_FOR.get(key, "")} for key, info in STYLES.items()]

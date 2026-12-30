@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 import json
+from dataclasses import replace
 import re
 from typing import Any, Sequence
 
@@ -58,7 +59,7 @@ from dndllm26.game.inventory import with_starting_coins
 from dndllm26.game.text import clean_choice_list
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import encounter_detail
-from dndllm26.game.feats import waiting_choices
+from dndllm26.game.feats import feat_card, waiting_choices
 from dndllm26.game.spell_lists import spell_card
 from dndllm26.game.hoard import fitting_treasure
 from dndllm26.game.magic_card import magic_card, magic_line
@@ -390,6 +391,9 @@ def build_campaign_context(
             rich_talk=_rich_talk(session, campaign_id),
             the_rich=_the_rich(session, campaign_id),
             for_sale=_for_sale(session, campaign_id),
+            magic_shelf=_magic_shelf(session, campaign_id),
+            ventures=_money_out(session, campaign_id),
+            **_finds(session, campaign_id),
         ),
         lore_documents=get_lore_references(session, campaign_id),
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
@@ -771,6 +775,7 @@ def campaign_detail(
         "bastion": _bastion(session, campaign_id),
         "jobs": _jobs(session, campaign_id),
         "offers": _offers(session, campaign_id),
+        "find": _find(session, campaign_id),
         "fortune": _fortune(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
@@ -796,6 +801,9 @@ def campaign_detail(
         },
         "classes": {
             str(character.id): card for character in characters if (card := class_card(character))
+        },
+        "feats": {
+            str(character.id): card for character in characters if (card := feat_card(character))
         },
         "feat_choices": {
             str(character.id): choices
@@ -903,6 +911,43 @@ def _just_cast(session: Session, campaign_id: int) -> tuple[str, ...]:
     return tuple(cast_with(session, campaign_id, [int(one) for one in waiting if one])["told"])
 
 
+def _magic_shelf(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.market import magic_on_the_shelf
+
+    return magic_on_the_shelf(session, campaign_id)
+
+
+def _find(session: Session, campaign_id: int) -> dict[str, Any] | None:
+    from dndllm26.game.finds import find_view
+
+    return find_view(session, campaign_id)
+
+
+def _finds(session: Session, campaign_id: int) -> dict[str, str]:
+    from dndllm26.game.finds import ahead, named, open_find
+
+    level = max((member.level for member in session.exec(
+        select(Character).where(Character.campaign_id == campaign_id)).all()), default=1)  # fmt: skip
+    return {
+        "find_inside": named(ahead(session, campaign_id), level),
+        "find_here": named(open_find(session, campaign_id), level),
+    }
+
+
+def with_finds(session: Session, campaign_id: int, world: WorldSnapshot) -> WorldSnapshot:
+    """The world with the treasure of this very move in it."""
+    return replace(world, **_finds(session, campaign_id))
+
+
+def _money_out(session: Session, campaign_id: int) -> tuple[tuple[str, str, int, int], ...]:
+    from dndllm26.game.ventures import ventures_view
+
+    return tuple(
+        (one["who"], one["title"], int(one["stake"]), int(one["due"]))
+        for one in ventures_view(session, campaign_id)["running"]
+    )
+
+
 def _for_sale(session: Session, campaign_id: int) -> str:
     from dndllm26.game.holdings import for_sale_here
 
@@ -964,7 +1009,6 @@ def on_the_way_to(
 ) -> WorldSnapshot:
     """ "I go back to the Grand Bazaar. What's for sale?": the scene is told there, so what the GM
     knows of the place has to be there too."""
-    from dataclasses import replace
 
     from dndllm26.game.progression import settled
 
@@ -976,6 +1020,8 @@ def on_the_way_to(
         return replace(
             world,
             for_sale=_for_sale(session, campaign_id),
+            magic_shelf=_magic_shelf(session, campaign_id),
+            ventures=_money_out(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
             on_the_table=_on_the_table(session, campaign_id),
             quiet_quests=_quiet_quests(session, campaign_id),

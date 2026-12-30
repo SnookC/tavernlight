@@ -13,7 +13,7 @@ from dndllm26.game.types import CampaignContext
 
 _PAYS = re.compile(
     r"\b(?:pay|buy|purchase|deal|agreed|i(?:'ll| will)? take (?:it|them|one|the|both)|"
-    r"(?:hand|give|count out|slide|put|lay|set|place|press|drop)\b[^.!?]{0,30}\b(?:gold|silver|coppers?|coins?|gp|sp|cp))\b", re.I,
+    r"(?:hand|give|count|slide|put|toss|press|lay|set|place|press|drop)\b[^.!?]{0,30}\b(?:gold|silver|coppers?|coins?|gp|sp|cp))\b", re.I,
 )  # fmt: skip
 _TAKEN = re.compile(
     r"\b(?:takes?|pockets?|snatch(?:es)?|grabs?|keeps?|counts?|accepts?|steals?|gone|lighter)\b",

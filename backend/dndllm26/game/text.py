@@ -257,6 +257,10 @@ _CANT_BE = {
 }  # fmt: skip
 
 
+# "Moonlit Wonders", the shop: a name says nothing of the hour.
+_A_NAME = re.compile(r"(?<=[a-z,] )(?:[A-Z][\w'’]+(?: (?=[A-Z])|\b))+")
+
+
 def in_its_time(text: str, action: str, clock: str) -> str:
     """The scene without a sunrise in the afternoon: scenery that isn't what the clock says. Left alone
     when the move takes time itself."""
@@ -270,7 +274,7 @@ def in_its_time(text: str, action: str, clock: str) -> str:
             talk = spoken or bool(re.search(r"[\"“”]", one))
             for mark in re.findall(r"[\"“”]", one):
                 spoken = {"“": True, "”": False}.get(mark, not spoken)
-            if talk or not any(each.search(one) for each in wrong):
+            if talk or not any(each.search(_A_NAME.sub(" ", one)) for each in wrong):
                 lines.append(one)
         kept.append(" ".join(lines))
     told = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
@@ -532,10 +536,58 @@ def runs_on(text: str, action: str) -> bool:
     )
 
 
+_ALIKE = {"i": "you", "me": "you", "my": "your", "mine": "your", "i'm": "you", "you're": "you", "am": "are",
+          "we": "you", "our": "your", "yours": "your", "i've": "you", "you've": "you"}  # fmt: skip
+
+
+def _same_words(sentence: str) -> set[str]:
+    words = re.findall(r"[a-z0-9']+", sentence.casefold().replace("’", "'"))
+    return {_ALIKE.get(word, word) for word in words}
+
+
+def without_parrots(text: str, action: str) -> str:
+    """ "Is there a rich widow who wants to sell something big? You have eleven thousand gold and you're
+    bored?" she asks: the player's own question, back from the person they asked."""
+    asked = [words for quote in re.findall(_QUOTE, action)
+             for one in _SENTENCE.split(quote[1:-1]) if len(words := _same_words(one)) >= 6]  # fmt: skip
+    if not asked:
+        return text
+
+    def parrots(sentence: str, least: int = 6) -> bool:
+        words = _same_words(sentence)
+        return len(words) >= least and any(
+            len(words & one) >= 0.7 * max(len(words), len(one)) for one in asked
+        )
+
+    def quiet(found: re.Match[str]) -> str:
+        if re.search(r"\byou(?:r)?\b", found["after"], re.I) or found["lead"].rstrip()[-1:] in {
+            ",",
+            ":",
+        }:
+            return found.group(0)  # '"Who pays best for silk?" you ask': that's the hero speaking
+        spoken = _SENTENCE.split(found["quote"][1:-1])
+        if not any(parrots(one, 10) for one in spoken):
+            return found.group(0)
+        left = [one for one in spoken if not parrots(one)]
+        if any(len(one.split()) > 6 or not one.endswith("?") for one in left):
+            return f"{found['lead']}“{' '.join(left)}”{found['after']}"
+        return found["lead"]
+
+    kept = re.sub(
+        rf"(?P<lead>(?:^|.)\s*)(?P<quote>{_QUOTE})(?P<after>[^\"“”.!?\n]*[.!?]?)",
+        quiet,
+        text,
+        flags=re.M,
+    )
+    kept = re.sub(r"[ \t]{2,}", " ", kept).strip()
+    return kept if len(kept) >= max(80, len(text) // 3) else text
+
+
 def leave_to_player(text: str, action: str) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
+    text = without_parrots(text, action)
     text = stop_where_the_hero_speaks(before_a_stumble(text), action)
     text = wait_and_see(text, action)
     text = before_the_deal(text, action)

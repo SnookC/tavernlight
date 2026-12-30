@@ -628,6 +628,13 @@ export function useCampaignPlay(
     }
   } : undefined, [campaignId, refreshDetail]);
 
+  const takeFind = useCallback(async (items: string[] | null): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/finds/take`, { items });
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
   const offers = useMemo(() => campaignId ? {
     accept: async (item: string) => {
       const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/offers/accept`, { item });
@@ -901,6 +908,7 @@ export function useCampaignPlay(
     bastion,
     jobs,
     offers,
+    takeFind,
     putIn,
     riches,
     bench,

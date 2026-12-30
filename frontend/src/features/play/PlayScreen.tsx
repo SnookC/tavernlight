@@ -89,6 +89,7 @@ import { FortunePanel } from "./FortunePanel";
 import { LetterCard } from "./LetterCard";
 import { JobsPanel } from "./JobsPanel";
 import { LooseEnds } from "./LooseEnds";
+import { FindCard } from "./FindCard";
 import { OffersCard } from "./OffersCard";
 import { QuestClues, TruthsTold } from "./QuestClues";
 import { goldIn } from "../../lib/purse";
@@ -141,6 +142,7 @@ export function PlayScreen({
   bastion,
   jobs,
   offers,
+  onTakeFind,
   onPutIn,
   riches,
   bench,
@@ -222,6 +224,7 @@ export function PlayScreen({
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   bastion?: BastionHandlers;
   jobs?: { take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string> };
+  onTakeFind?: (items: string[] | null) => Promise<string>;
   offers?: { accept: (item: string) => Promise<string>; haggle: (item: string) => Promise<string> };
   onPutIn?: (venture: string, gold: number) => Promise<string>;
   /** Businesses of the hero's own, and letters from the rich. */
@@ -345,7 +348,7 @@ export function PlayScreen({
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
-          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} heroFolk={detail.folk} onChoosePath={onChoosePath} onClassAct={onClassAct}
+          onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} heroFolk={detail.folk} heroFeats={detail.feats} onChoosePath={onChoosePath} onClassAct={onClassAct}
           featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
           onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
@@ -520,6 +523,8 @@ export function PlayScreen({
                 <button type="button" className="secondary" onClick={() => setChoosingAdventure(true)}><BookOpen size={14} aria-hidden="true" />Choose an adventure</button>
               </div>
             )}
+            {onTakeFind && <FindCard key={`find-${detail.campaign.id}`} find={detail.find ?? null} onTake={onTakeFind}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {offers && <OffersCard key={detail.campaign.id} offers={detail.offers ?? []} onAccept={offers.accept} onHaggle={offers.haggle}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {riches && <LetterCard letter={detail.fortune?.letter} onAnswer={riches.writeBack}
@@ -1008,7 +1013,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -1039,6 +1044,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   heroPaths?: Record<string, HeroPath>;
   heroClasses?: Record<string, HeroPath>;
   heroFolk?: Record<string, HeroPath>;
+  heroFeats?: Record<string, HeroPath>;
   onChoosePath?: (characterId: number, choice: string, picks: string[]) => Promise<void>;
   onClassAct?: (characterId: number, act: string) => Promise<void>;
   onChooseSubclass?: (characterId: number, subclass: string) => Promise<void>;
@@ -1098,9 +1104,15 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 mine={character.role === "protagonist"}
                 onChoose={onChoosePath && ((choice, picks) => onChoosePath(character.id, choice, picks))} />
             )}
+            {heroFeats[String(character.id)] && (
+              <PathCard name={character.name} card={heroFeats[String(character.id)]!} of="feat" inFight={Boolean(inFight)}
+                mine={character.role === "protagonist"}
+                onChoose={onChoosePath && ((choice, picks) => onChoosePath(character.id, choice, picks))} />
+            )}
             {styleName(styles, character.resources_json) && <small className="style-line">{styleName(styles, character.resources_json)} style</small>}
             {character.role === "protagonist" && onChooseStyle && styles.length > 0 && needsStyle(character) && (
-              <SubclassChoice name={character.name} options={styles} legend={`Choose ${character.name}'s fighting style`}
+              <SubclassChoice name={character.name} legend={`Choose ${character.name}'s fighting style`}
+                options={styles.filter((style) => !style.only_for || style.only_for === character.character_class)}
                 action="Use this style" onChoose={(key) => onChooseStyle(character.id, key)} />
             )}
             <small title={heroAc(character, magicAc) > character.armor_class ? `${character.armor_class} + ${heroAc(character, magicAc) - character.armor_class} from magic items` : undefined}>

@@ -52,6 +52,7 @@ from dndllm26.api.schemas import (
     HoldingRequest,
     LetterRequest,
     StakeRequest,
+    TakeRequest,
     AskRequest,
     FactsEdit,
     ForgetPerson,
@@ -455,6 +456,16 @@ def accept_offer(
     from dndllm26.game.offers import accept
 
     return {"note": accept(session, campaign_id, payload.item)}
+
+
+@router.post("/{campaign_id}/finds/take")
+def take_find(
+    campaign_id: int, payload: TakeRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """Put treasure that was found here in the hero's pack: all of it, or the things named."""
+    from dndllm26.game.finds import take
+
+    return {"note": take(session, campaign_id, payload.items)}
 
 
 @router.post("/{campaign_id}/offers/haggle")
