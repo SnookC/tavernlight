@@ -10,6 +10,7 @@ from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import (
     CopyScrollRequest,
     ReactionRequest,
+    LanguageRequest,
     SkillPickRequest,
     SpellChoiceRequest,
     AttuneRequest,
@@ -22,6 +23,7 @@ from dndllm26.api.schemas import (
     CampaignUpdate,
     AbilityIncreaseRequest,
     AvoidRequest,
+    TakeAliveRequest,
     NotesRequest,
     PlotPullRequest,
     StoryChoice,
@@ -828,6 +830,19 @@ def skill_pick(
     return {"character_id": character.id, "skill": payload.skill}
 
 
+@router.post("/{campaign_id}/characters/{character_id}/language")
+def language_pick(
+    campaign_id: int,
+    character_id: int,
+    payload: LanguageRequest,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """One of the languages a hero grew up with, or picked up on the road."""
+    from dndllm26.game.languages import card, choose
+
+    return card(choose(session, campaign_id, character_id, payload.language))
+
+
 @router.post("/{campaign_id}/characters/{character_id}/fighting-style")
 def fighting_style(
     campaign_id: int,
@@ -1102,6 +1117,18 @@ def campaign_notes(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"notes": set_player_notes(session, campaign_id, payload.text)}
+
+
+@router.patch("/{campaign_id}/take-alive")
+def take_alive_route(
+    campaign_id: int, payload: TakeAliveRequest, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    """Whether the party's melee blows knock foes out instead of killing them."""
+    from dndllm26.game.mercy import choose
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"take_alive": choose(session, campaign_id, payload.on)}
 
 
 @router.patch("/{campaign_id}/wanted-more")

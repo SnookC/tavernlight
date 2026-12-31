@@ -35,6 +35,7 @@ from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.schemas import ComeTrueOutput, WorldUpdateOutput
 from dndllm26.game.stories.shape import LADDERS
 from dndllm26.game.world import analyse_world_update
+from tests.game.party import make_party
 from tests.game.test_first_evening import Show
 from tests.game.test_inventory_tracking import _ready_party
 
@@ -912,3 +913,37 @@ def test_two_people_called_voss(who: str, text: str, yes: bool) -> None:
     from dndllm26.game.jobs import is_called
 
     assert is_called(who, text) is yes
+
+
+def test_a_notice_pays_more_for_them_alive(engine) -> None:
+    from dndllm26.db.models import Combatant, Encounter
+    from dndllm26.game.jobs import _pay, brought_in_alive
+
+    notices = [job for job in BY_KEY.values() if job.alive]
+    assert len(notices) >= 7 and all(
+        job.foe and "alf as much again" in job.pitch for job in notices
+    )
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        fight = Encounter(campaign_id=cid, name="Fight", status="victory")
+        session.add(fight)
+        session.flush()
+        job = {
+            "key": "wanted_meg",
+            "title": "Wanted: Sweet Meg Larkrise",
+            "who": "Ines Valdry",
+            "pay": 100,
+        }
+        foe = Combatant(
+            encounter_id=fight.id, name="Sweet Meg Larkrise", side="enemy", lane="front", initiative=1,
+            max_hp=9, current_hp=0, armor_class=12, defeated=True, resources_json='{"enemy_key": "bandit_captain"}',
+        )  # fmt: skip
+        session.add(foe)
+        session.commit()
+        assert brought_in_alive(session, cid, job) == ""
+        foe.resources_json = '{"enemy_key": "bandit_captain", "knocked_out": true}'
+        session.add(foe)
+        session.commit()
+        assert brought_in_alive(session, cid, job) == "Sweet Meg Larkrise"
+        assert "150 gp" in _pay(session, cid, job) and "is alive" in _pay(session, cid, job)
+        assert brought_in_alive(session, cid, {**job, "key": "outlaw"}) == ""

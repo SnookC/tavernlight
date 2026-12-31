@@ -13,7 +13,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "When the outcome is uncertain and failing would matter, the GM asks for a check. Press Roll Dice, or choose \"I rolled my own dice\" and type in what your real dice show.",
       "You need to meet or beat the DC. The window says which number the die has to show and how likely that is. A natural 20 or 1 only decides attacks and death saves: a check goes by its total, as in the 2024 rules.",
       "Say what you try, not what you find. \"I search the chest\" gets an answer; \"I find a million gold in it\" gets a laugh.",
-      "A failure still moves the story: expect a cost, a new danger or a price for what you learn."
+      "A failure still moves the story: expect a cost, a new danger or a price for what you learn.",
+      "Jumping has numbers of its own: with a run-up you clear as many feet as your Strength score, and half that from a standstill. A gap within that needs no roll.",
+      "Your hero speaks Common and two more languages (rogues, druids and rangers know others besides). Choose them on the Party sheet. What's said or written in a tongue you don't know stays a riddle, unless a friend, a scholar or a spell helps.",
     ]
   },
   {
@@ -70,11 +72,13 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Venom, claws and gazes call for saving throws, which the game rolls and shows. Pick a fight with something far beyond you and it will be exactly as strong as the book says: you'll be warned, and running is allowed.",
       "Healer companions patch up anyone who drops below half health, while their spell slots last.",
       "Companions fight like their class. Barbarians rage, hurt fighters catch a Second Wind, clerics open with Bless, paladins smite big foes, and casters hit a crowd of three or more with their biggest area spell, once a fight, and spend one slot on their best single-target spell (Scorching Ray, Guiding Bolt and the like) against a big foe. Set a companion's Orders on their Party card to Hold their magic and they save their spell slots for later, healing only someone who falls.",
+      "Tick \"Take them alive\" under the fight's buttons and your party's melee blows knock foes out instead of killing them. They wake within the hour, and can be questioned, tied up or handed in. Arrows and most spells still kill. Some wanted notices pay half as much again for somebody alive.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
       "Weather counts outdoors: in thick fog archers can't pick out your back line, and in a thunderstorm Call Lightning deals an extra d10. A strong wind gives disadvantage on arrows and throws, and heavy rain and wind put out torches (a lantern burns on).",
       "Poisons are for sale under the counter: at an apothecary to those who know people (rogues, criminals, the poisoner's kit), and on any black market. Coat a blade (a bonus action) or blow a powder in a face, or slip one into a cup in the story. With a poisoner's kit you can milk a dead wyvern or spider (Nature, DC 20).",
       "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight blind: disadvantage on their attacks, and foes who see in the dark have advantage on them.",
+      "Under water, melee blows that don't stab have disadvantage, and so does every shot, unless you swim by nature or by magic. Fire does half. You can hold your breath for a minute or more, depending on your Constitution.",
       "Who you were born as counts, by the 2024 rules. Elves, tieflings, gnomes, dragonborn and goliaths also choose a lineage, a legacy, a dragon or a giant, which brings spells, a breath or a gift of its own. The first card on the Party sheet says what your folk can do and what's left of it today. In a fight, these show up as bonus actions, or under 'And also' when you attack; a few work by themselves (a goliath of stone shrugs off part of a heavy blow, a half-orc or an orc stays up on 1 HP once a day).",
       "Your background, not your ancestry, raises your abilities: +2 to one and +1 to another, or +1 to three. It also trains two skills and brings a feat. None fits? Choose \"Make your own\" and put one together: a name, three abilities, two skills, an origin feat and a tool.",
       "Sneak up first: if your last roll was a successful Stealth check and a fight breaks out right after, your foes are caught off guard: they roll initiative with disadvantage, and you start the fight unseen, with advantage on your first attack.",

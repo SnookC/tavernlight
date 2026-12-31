@@ -529,6 +529,7 @@ def rest_party(
                 *CRAFT_KEPT,
                 *PLAGUE_KEPT,
                 "trades_picked",
+                "languages",
             ):
                 if kept in resources:
                     refreshed[kept] = resources[kept]

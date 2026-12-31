@@ -3,6 +3,7 @@
  * murmur of a crowd, a smith at work, temple bells, and drums while there's a fight.
  * Everything is made on the fly with Web Audio (no sound files), and it is off until switched on.
  */
+import { underWater } from "./battleScene";
 
 export type LayerKind = "rain" | "thunder" | "wind" | "fire" | "crickets" | "drips" | "waves" | "birds" | "frogs" | "crowd" | "hammer" | "bells" | "drums";
 export type Layer = { kind: LayerKind; level: number };
@@ -28,6 +29,7 @@ export function ambienceLayers(scene: Scene): Layer[] {
 function placeLayers({ weather, location, time }: Scene): Layer[] {
   const sky = weather.toLowerCase();
   if (!sky && !location) return [];
+  if (underWater(location)) return [{ kind: "waves", level: 0.35 }]; // the swell, far overhead
   if (UNDERGROUND.test(location)) return [{ kind: "drips", level: 0.6 }];
   const inside = INDOORS.test(location);
   const layers: Layer[] = [];

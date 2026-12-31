@@ -13,6 +13,7 @@ from sqlmodel import Session, col, select
 from dndllm26.core.errors import ConflictError, ModelResponseError, ModelUnavailableError
 from dndllm26.db.models import Turn, WorldState
 from dndllm26.game.campaigns import add_event, build_campaign_context
+from dndllm26.game.sensible import sensible
 from dndllm26.game.text import clean_choice_list, fresh_choices
 
 if TYPE_CHECKING:
@@ -71,6 +72,8 @@ async def new_suggestions(session: Session, models: ModelService, campaign_id: i
     except (ModelUnavailableError, ModelResponseError) as exc:
         logger.warning("New ideas fell back to the scene: %s", exc)
         offered = []
+    hero = next((one for one in context.characters if one.role == "protagonist"), None)
+    offered = sensible(offered, scene=scene, hero=hero, world=world)
     choices = fresh_choices(offered, recent, scene=scene, minimum=3)[:4]
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     if state is not None:

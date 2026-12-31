@@ -157,6 +157,8 @@ export type CampaignDetail = {
   portraits?: Record<string, number>;
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
+  /** What each hero speaks and reads, and the languages still to be chosen. */
+  languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
   adventure?: {
     book: string;
@@ -448,6 +450,8 @@ export type Combatant = {
   death_failures: number;
   defeated: boolean;
   concentrating?: string | null;
+  /** What became of a foe who is out of the fight, when it isn't dead: "knocked out", "fled", "surrendered". */
+  fate?: string;
   /** A foe's kind of monster ("dire_wolf"), for its picture on the battle map. */
   kind?: string | null;
 };
@@ -485,6 +489,8 @@ export type Encounter = {
   combatants: Combatant[];
   summary?: FightSummary | null;
   danger?: "Easy" | "Fair" | "Hard" | "Deadly";
+  /** The party's melee blows knock out instead of killing. */
+  take_alive?: boolean;
   log?: string[];
   /** The hero has made another move since this fight ended. */
   moved_on?: boolean;

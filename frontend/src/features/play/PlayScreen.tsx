@@ -52,6 +52,8 @@ import { DeedsPanel } from "./DeedsPanel";
 import { DiceLogPanel } from "./DiceLogPanel";
 import { MagicItems, type MagicCard } from "./MagicItems";
 import { FightActions } from "./FightActions";
+import { Languages, type LanguageSheet } from "./Languages";
+import { TakeAlive } from "./TakeAlive";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
 import { WeaponPicker } from "./WeaponPicker";
@@ -59,7 +61,7 @@ import { ForageNudge, MarketNudge, RestNudge, WieldNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
 import { AskGmPanel } from "./AskGmPanel";
 import { Portrait } from "./Portrait";
-import { API_BASE } from "../../lib/api";
+import { API_BASE, patchJson } from "../../lib/api";
 import { GmMemoryPanel } from "./GmMemoryPanel";
 
 function ordersOf(raw: string): string {
@@ -161,6 +163,7 @@ export function PlayScreen({
   onHeal,
   onLoadSubclasses,
   onPickSkill,
+  onPickLanguage,
   onChooseSpells,
   onSetReaction,
   onCopyScroll,
@@ -247,6 +250,7 @@ export function PlayScreen({
   onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
   onPickSkill?: PickSkill;
+  onPickLanguage?: (characterId: number, language: string) => Promise<unknown>;
   onChooseSpells?: (characterId: number, choice: SpellChoice) => Promise<void>;
   onSetReaction?: (characterId: number, spell: string, on: boolean) => Promise<void>;
   onCopyScroll?: (characterId: number, spell: string) => Promise<void>;
@@ -360,7 +364,7 @@ export function PlayScreen({
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} heroFolk={detail.folk} heroFeats={detail.feats} onChoosePath={onChoosePath} onClassAct={onClassAct}
           featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
-          onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
+          onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onPickLanguage={onPickLanguage} languages={detail.languages} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
           onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} magic={detail.magic} />
@@ -523,6 +527,7 @@ export function PlayScreen({
               portraits={Object.fromEntries(Object.entries(detail.portraits ?? {}).map(([id, version]) =>
                 [id, `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${version}`]))}
               scene={{ place: detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
+              onTakeAlive={(on) => patchJson(`/campaigns/${detail.campaign.id}/take-alive`, { on })}
               onAct={onSubmitCombatAction} />
           </>) : (
             <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
@@ -867,7 +872,9 @@ function heroInspired(characters: CampaignDetail["characters"]): boolean {
 const OWN_DICE_KEY = "tavernlight.ownDice";
 
 /** What a GM tells the table about a foe: how hurt it looks, never its numbers. */
-function enemyHealth(combatant: { current_hp: number; max_hp: number; defeated?: boolean }): string {
+function enemyHealth(combatant: { current_hp: number; max_hp: number; defeated?: boolean; fate?: string }): string {
+  if (combatant.fate === "knocked out") return "Out cold";
+  if (combatant.fate === "fled") return "Fled";
   if (combatant.defeated || combatant.current_hp <= 0) return "Down";
   const share = combatant.current_hp / Math.max(1, combatant.max_hp);
   if (share >= 1) return "Unhurt";
@@ -1034,7 +1041,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onKeep, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onKeep, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {}, onPickLanguage, languages = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -1051,6 +1058,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onRevive?: (fallenId: number, casterId: number) => Promise<string>;
   featChoices?: Record<string, FeatChoices>;
   onPickSkill?: PickSkill;
+  languages?: Record<string, LanguageSheet>;
+  onPickLanguage?: (characterId: number, language: string) => Promise<unknown>;
   spellcasting?: Record<string, SpellCard>;
   onChooseSpells?: (characterId: number, choice: SpellChoice) => Promise<void>;
   onSetReaction?: (characterId: number, spell: string, on: boolean) => Promise<void>;
@@ -1160,6 +1169,8 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               })}
             </dl>
             <LevelChoices character={character} choices={featChoices[String(character.id)]} onSpend={onSpendAbilityIncrease} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} />
+            <Languages name={character.name} sheet={languages[String(character.id)]}
+              onChoose={onPickLanguage ? (language) => onPickLanguage(character.id, language) : undefined} />
             <details><summary>Skills and saves</summary>
               <SkillsList character={character} sheet={skillSheets[String(character.id)]} />
             </details>
@@ -1550,8 +1561,9 @@ const readFightView = (): "map" | "list" => {
 };
 const NOWHERE: BattleScene = { place: "", time: "", weather: "" };
 
-export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portraits = {}, scene = NOWHERE, fightsWon, pathName: ownPath }: {
+export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portraits = {}, scene = NOWHERE, fightsWon, pathName: ownPath, onTakeAlive }: {
   encounter: Encounter;
+  onTakeAlive?: (on: boolean) => Promise<unknown>;
   /** What the hero's path is called. */
   pathName?: string;
   fightsWon?: number;
@@ -1673,6 +1685,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
       )}
       <FightActions encounter={encounter} disabled={disabled} targetId={targetId} allyTargetId={allyTargetId}
         heroLane={protagonist?.lane} pathName={ownPath} waiting={enemies.length > 0} onAct={onAct} />
+      {onTakeAlive && <TakeAlive key={encounter.id} wanted={encounter.take_alive ?? false} onChange={onTakeAlive} />}
     </section>
   );
 }

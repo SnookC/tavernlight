@@ -287,6 +287,7 @@ def strikes(scene: Scene, actor: Combatant, target: Combatant, rolled: int | Non
     """All its blows, one after another. `rolled` is the player's own d20, for the first."""
     from dndllm26.game.caster_paths import beast_landed
     from dndllm26.game.gear_fights import cover
+    from dndllm26.game.mercy import stayed
     from dndllm26.game.path_acts import in_reach
 
     form = form_of(actor)
@@ -330,6 +331,7 @@ def strikes(scene: Scene, actor: Combatant, target: Combatant, rolled: int | Non
             + (" (critical)" if sure else "")
             + (", and it falls." if target.defeated else ".")
         )
+        stayed(scene.session, scene.encounter.campaign_id, target, scene.events, melee=True)
         beast_landed(scene, actor, target)
 
 

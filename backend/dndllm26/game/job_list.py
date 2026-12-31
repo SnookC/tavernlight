@@ -23,6 +23,8 @@ class Job:
     who: str = ""  # "f" or "m" where the job says so, or a name of their own
     foe: str = ""  # the one the job is about, when that is somebody to fight
     gives: str = ""  # handed to the hero when they take it: what has to be carried
+    foe_is: str = "f"  # "herself" or "himself"
+    alive: bool = False  # the notice pays half as much again for them alive
 
 
 WOMEN = (
@@ -456,5 +458,62 @@ JOBS: tuple[Job, ...] = (
         "the bell is on the ground and silent", ("the leaning belfry", "a chapel on a sea stack"), (
             "The hum is a warning, and it stops being one when what's below the chapel wakes.",
             "The bell is hollow twice over, and between its walls is the old king's real will."), "bones"),
+    # Notices with a face on them. Each pays half as much again when they come in on their own feet.
+    Job("wanted_ship", "Wanted: Black Tom Harker", "a harbour master",
+        "He cut the chain and sailed off with nobody aboard but the cook. I want the ship and I want him. I want the "
+        "cook most of all. Half as much again if he's alive.",
+        "Black Tom is handed over, or the ship is back at her chain", ("a cove behind the Teeth", "a reed-choked "
+        "river mouth"), (
+            "The cook is his sister, and it was her plan.",
+            "There were people in the hold, bound for sale. They're free now, and they'd die for him."),
+        "raiders", 2, foe="Black Tom Harker", foe_is="m", alive=True),
+    Job("wanted_widow", "Wanted: The Widow Skane", "a guild treasurer",
+        "Four husbands, four funerals, four inheritances. The fifth is my brother. Half as much again if she can "
+        "still answer questions.",
+        "the Widow Skane is handed over, or the brother is safe from her", ("a tall house with new curtains",
+        "a spa town out of season"), (
+            "She never touched them. Their heirs did, one after another, and let her take the blame.",
+            "The brother knows. They change their wills every Sunday, as a game, and are very happy."),
+        "soldiers", 2, foe="The Widow Skane", alive=True),
+    Job("wanted_corporal", "Wanted: Corporal Nye", "a colonel with one glove",
+        "He walked off with the pay chest of three hundred men, the night before pay day. Alive, mind: half as much "
+        "again. The men want a word with him.",
+        "Corporal Nye is handed over, or the pay chest is accounted for", ("an abandoned mill on the army road",
+        "a winter camp above the snow line"), (
+            "The chest was empty when he took it. The colonel had seen to that.",
+            "He goes from house to house and pays the widows first. He has a list, and it's nearly done."),
+        "soldiers", 2, foe="Corporal Nye", foe_is="m", alive=True),
+    Job("wanted_meg", "Wanted: Sweet Meg Larkrise", "a magistrate",
+        "She stops coaches, kisses the gentlemen's hands and keeps the rings. My wife laughed when she told me. Half "
+        "as much again for her alive, and for hearing no more about it.",
+        "Sweet Meg is handed over, or no coach is stopped on that road again", ("the toll road through Gallows Wood",
+        "a coaching inn with two back doors"), (
+            "The magistrate's wife tells her when the coaches run.",
+            "She sells none of the rings. She's looking for one with three words cut inside it, and a dead man's name."),
+        "raiders", 2, foe="Sweet Meg Larkrise", alive=True),
+    Job("wanted_hangman", "Wanted: Hob Tallow", "a prison governor",
+        "Our own hangman. He let eleven out by the back door and locked us in by the front. Half as much again "
+        "alive: he's the only one who knows how the scaffold works.",
+        "Hob Tallow is handed over, or the governor stops looking for him", ("a bell tower with the ladder pulled up",
+        "a farm where eleven strangers help with the harvest"), (
+            "The eleven were all innocent, and he can prove it: he kept the letters the governor burned.",
+            "One of the eleven wasn't innocent, and he has begun to understand which."),
+        "raiders", 2, foe="Hob Tallow", foe_is="m", alive=True),
+    Job("wanted_frost", "Wanted: Doctor Quillon Frost", "a professor of the university",
+        "He digs them up. For years we thought that it was for the teaching. Half as much again if he can still hold "
+        "a pen.",
+        "Doctor Frost is handed over, or his work is at an end", ("an ice house on a dead lord's estate", "the "
+        "lower theatre of the old anatomy school"), (
+            "What he has made is gentle, plays the harpsichord, and takes him for its father.",
+            "He's bringing back one person only, a little at a time, and the professor signed her away."),
+        "cult", 2, foe="Doctor Quillon Frost", foe_is="m", alive=True),
+    Job("wanted_saint", "Wanted: Saint Barnaby Crumb", "a bishop's clerk",
+        "He sells pardons signed by a god. The trouble is that they work. Half as much again alive: we have "
+        "questions, and so does the bishop, privately.",
+        "Barnaby Crumb is handed over, or no more pardons are sold", ("a pilgrims' road, in a painted cart",
+        "a fair that nobody admits to having been at"), (
+            "The god does sign them. It thinks that he's funny.",
+            "Each pardon moves the guilt onto somebody else, and one child in the next village has most of it."),
+        "cult", 2, foe="Saint Barnaby Crumb", foe_is="m", alive=True),
 )  # fmt: skip
 BY_KEY = {job.key: job for job in JOBS}

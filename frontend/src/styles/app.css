@@ -2649,6 +2649,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 @keyframes token-struck { 20% { transform: translateX(-6px) rotate(-6deg); } 55% { transform: translateX(6px) rotate(5deg); } }
 @keyframes token-float { from { opacity: 0; transform: translateY(8px) scale(.7); } 18% { opacity: 1; transform: translateY(-6px) scale(1.15); } to { opacity: 0; transform: translateY(-40px); } }
 @keyframes battle-flicker { 50% { opacity: .62; } }
+.battle-sway { animation: battle-sway 6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+.battle-sway:nth-child(odd) { animation-duration: 7.4s; animation-direction: reverse; }
+@keyframes battle-sway { 50% { transform: skewX(5deg); } }
 @keyframes battle-fall { to { transform: translateY(260px); } }
 @keyframes battle-drift { to { transform: translateX(46px); } }
 @media (max-width: 760px) { .battle-map { aspect-ratio: 4 / 3; } }
@@ -2857,3 +2860,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .own-picks input { width: auto; margin: 0; }
 .own-background [role="group"] > span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .surprise { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.take-alive { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 8px; cursor: pointer; }
+.take-alive span { font-weight: 700; }
+.take-alive small { color: var(--muted); }
+.languages { display: grid; gap: 6px; margin: 6px 0; }
+.language-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.language-pick select { flex: 1 1 160px; min-width: 0; }

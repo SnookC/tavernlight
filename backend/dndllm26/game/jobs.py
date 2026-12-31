@@ -63,7 +63,8 @@ def _offer(
         key, count = muster(Foe(job.ladder, "", boss=job.risk == 2), levels, heads)
         foes = f"{count} {PLURAL.get(key, key)}" if count > 1 else f"one {key.replace('_', ' ')}"
     if job.foe and foes:
-        foes = f"{job.foe} herself, who fights as {foes}"
+        self_ = "himself" if job.foe_is == "m" else "herself"
+        foes = f"{job.foe} {self_}, who fights as {foes}"
     names = {"f": WOMEN, "m": MEN, "": WOMEN + MEN}.get(job.who, (job.who,))
     # Somebody new each time: the innkeeper of last month isn't this month's moneylender.
     first = dice.randrange(len(names))
@@ -554,6 +555,9 @@ def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     hero = _hero(_party(session, campaign_id))
     if hero is None:
         return ""
+    alive = brought_in_alive(session, campaign_id, job)
+    if alive:
+        job = {**job, "pay": job["pay"] + job["pay"] // 2}
     add_event(session, campaign_id, PAID, {"title": job["title"], "pay": job["pay"]})
     if job["who"] in WOMEN + MEN:
         from dndllm26.game.influence import grateful
@@ -568,7 +572,19 @@ def _pay(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     session.add(hero)
     # And the next scene may tell of the payment again.
     add_event(session, campaign_id, LOOT_EVENT, {"items": [f"{job['pay']} gp"], "claimed": False})
-    return f"{job['who']} pays {hero.name} {job['pay']:,} gp for the job."
+    more = f": half as much again, as {alive} is alive" if alive else ""
+    return f"{job['who']} pays {hero.name} {job['pay']:,} gp for the job{more}."
+
+
+def brought_in_alive(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
+    """The name on the notice, when that very one was taken alive (mercy.py) and the notice pays for it."""
+    from dndllm26.game.foes_at_large import fallen_foes
+
+    notice = BY_KEY.get(str(job.get("key")))
+    if notice is None or not notice.alive:
+        return ""
+    caught = {one.casefold() for one in fallen_foes(session, campaign_id, limit=100)}
+    return notice.foe if f"{notice.foe} (captured)".casefold() in caught else ""
 
 
 def _with_the_client(session: Session, campaign_id: int, job: dict[str, Any]) -> bool:

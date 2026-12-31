@@ -7,6 +7,9 @@ resists steel resists all steel, magic or not: it's the other kinds of harm that
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 
 from dndllm26.db.models import Character
@@ -61,11 +64,26 @@ def blow_types(
     return (weapon_type(main_weapon(character)[0]),)
 
 
+_WET: ContextVar[bool] = ContextVar("under_water", default=False)
+
+
+@contextmanager
+def submerged(wet: bool) -> Iterator[None]:
+    """While a round is played under water, everything there resists fire (waters.py)."""
+    token = _WET.set(wet)
+    try:
+        yield
+    finally:
+        _WET.reset(token)
+
+
 def temper(key: str, damage: int, types: tuple[str, ...]) -> tuple[int, str]:
     """The damage that gets through, and one of '', 'immune', 'resists', 'vulnerable'."""
     if damage <= 0 or not types:
         return damage, ""
     immune, tough, weak = immune_to(key), resists(key), weak_to(key)
+    if _WET.get() and "fire" not in tough:
+        tough = (*tough, "fire")
     through = 0
     for index, kind in enumerate(types):
         share = damage // len(types) + (index < damage % len(types))

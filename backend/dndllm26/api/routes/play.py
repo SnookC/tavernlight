@@ -26,6 +26,7 @@ from dndllm26.game.combat import (
 )
 from dndllm26.game.campaigns import add_event
 from dndllm26.game.cuts import note_cut
+from dndllm26.game.foes_at_large import with_the_fallen
 from dndllm26.game.play import (
     create_pending_roll,
     mark_request_failed,
@@ -45,6 +46,7 @@ from dndllm26.game.prompts import (
     build_combat_transition_retry_messages,
     build_lore_query,
     build_roll_resolution_prompt,
+    became_of,
     how_it_ended,
     before_the_first_blow,
     combat_transition_violations,
@@ -520,6 +522,7 @@ async def resolve_roll_stream(
                     resources.narration_style,
                     fight=how_it_ended(updated_encounter, combat_events),
                     wields=wields,
+                    foes=became_of(updated_encounter),
                 )
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
@@ -565,7 +568,7 @@ async def resolve_roll_stream(
                 world_update = await analyse_world_update(
                     resources.models,
                     dm_text,
-                    preparation.context.world,
+                    with_the_fallen(preparation.context.world, updated_encounter),
                     action=preparation.pending_roll.action_text,
                     authoritative_events=narrative_combat_events,
                     protagonist=hero_name,

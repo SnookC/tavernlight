@@ -49,6 +49,7 @@ from dndllm26.game.dice_log import dice_log
 from dndllm26.game.skills import skill_sheet
 from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day
+from dndllm26.game.languages import card as languages_card, known
 from dndllm26.game.open_air import sky_now
 from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, wanted_more
 from dndllm26.game.places import gm_travel, travel_map
@@ -309,6 +310,8 @@ def build_campaign_context(
                 armor_worn=_worn(character),
                 magic=magic_line(character),
                 expertise=tuple(expertise_skills(character)),
+                languages=tuple(known(character)),
+                languages_open=int(str(languages_card(character)["left"])),
                 skills=tuple(json.loads(character.skills_json)),
                 inventory=tuple(json.loads(character.inventory_json)),
                 conditions=tuple(json.loads(character.conditions_json)),
@@ -829,6 +832,7 @@ def campaign_detail(
                 select(Character).where(Character.campaign_id == campaign_id)
             ).all()
         },
+        "languages": {str(character.id): languages_card(character) for character in characters},
         "skill_sheets": {
             str(character.id): skill_sheet(character)
             for character in session.exec(

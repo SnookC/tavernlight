@@ -271,6 +271,8 @@ def swing_edges(
         bad.append("Blurred")
     if shot and _sheet(actor).get("windy"):  # a weapon's shot or throw, not a spell
         bad.append("Strong wind")
+    if "under_water" in mine and (shot or (melee and _sheet(actor).get("slowed_by_water"))):
+        bad.append("Under water")
     if ranged and crowded(actor, everyone):
         bad.append("Shooting in melee")
     more, less = _path_edges(actor, target, everyone, mine, theirs)

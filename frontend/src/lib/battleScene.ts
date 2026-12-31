@@ -2,14 +2,21 @@ import type { Combatant } from "../types";
 
 export type SceneTheme =
   | "forest" | "cave" | "dungeon" | "crypt" | "graveyard" | "town" | "tavern" | "road" | "swamp"
-  | "snow" | "desert" | "shore" | "ship" | "mountain" | "castle" | "fire";
+  | "snow" | "desert" | "shore" | "ship" | "mountain" | "castle" | "fire" | "deep" | "library" | "sky";
 export type Weather = "rain" | "storm" | "snow" | "fog" | null;
+
+/** The same places that waters.py takes for "under water". */
+const UNDER_WATER = /\bunder ?water\b|\b(?:under|beneath|below) the (?:\w+ )?(?:waves?|surface|water|sea|lake|river|ocean)\b|\b(?:sea|ocean|lake|river)[ -]?(?:floor|bed|bottom)\b|\bbottom of the (?:\w+ )?(?:sea|ocean|lake|river|harbou?r)\b|\bsubmerged\b/i;
+export const underWater = (place: string): boolean => UNDER_WATER.test(place);
 
 /** What a place looks like, from the words in its name. The most telling words come first. */
 const THEMES: readonly (readonly [SceneTheme, RegExp])[] = [
+  ["deep", UNDER_WATER],
+  ["sky", /\b(airships?|skyships?|cloud (?:castle|city|palace|island)|(?:among|above|over) the clouds|floating (?:island|castle|city))\b/],
   ["fire", /\b(lava|volcan\w*|hell|infern\w*|abyss\w*|burning)\b/],
   ["snow", /\b(snow\w*|ice|icy|icewind|frost\w*|frozen|glacier|tundra|winter)\b/],
   ["ship", /\b(ship|deck|galley|sloop|aboard)\b/],
+  ["library", /\b(librar\w+|archives?|scriptorium|bookshop|reading room|study)\b/],
   ["tavern", /\b(inn|taverns?|alehouse|taproom|pub|common room|kitchen)\b/],
   ["graveyard", /\b(graveyard|cemetery|churchyard|barrows?|graves?)\b/],
   ["crypt", /\b(crypts?|tombs?|catacombs?|mausoleum|sepulch\w+|ossuary)\b/],
@@ -29,7 +36,7 @@ export function sceneTheme(place: string): SceneTheme {
   return THEMES.find(([, words]) => words.test(text))?.[0] ?? "road";
 }
 
-const INDOORS = new Set<SceneTheme>(["cave", "dungeon", "crypt", "tavern", "castle"]);
+const INDOORS = new Set<SceneTheme>(["cave", "dungeon", "crypt", "tavern", "castle", "library", "deep"]);
 
 /** How dark it is and what is falling from the sky. Neither matters under a roof. */
 export function skyOver(theme: SceneTheme, time: string, weather: string): { dark: number; weather: Weather } {

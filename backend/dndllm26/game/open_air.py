@@ -52,8 +52,11 @@ def weather_at(weather: str, place: str) -> str:
 
 def sheltered(place: str) -> bool:
     from dndllm26.game.darkness import INDOORS, UNDERGROUND
+    from dndllm26.game.waters import under_water
 
-    return bool(INDOORS.search(place or "") or UNDERGROUND.search(place or ""))
+    return bool(
+        INDOORS.search(place or "") or UNDERGROUND.search(place or "") or under_water(place)
+    )
 
 
 def effects(weather: str, place: str) -> set[str]:

@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.42.0",
+    title: "Taken Alive",
+    items: [
+      "Take them alive. By the 2024 rules a melee blow can knock a foe out instead of killing it, and now yours can: one tick under the fight's buttons, for the whole party. Whoever is knocked out lives, wakes within the hour, and can be questioned, tied up or handed over.",
+      "Seven new notices with a face on them, from Black Tom Harker to Saint Barnaby Crumb. They pay half as much again for somebody alive, and there's more to each of them than the poster says.",
+      "Languages. Your hero speaks Common and two more, chosen on the Party sheet; rogues know Thieves' Cant, druids Druidic, and rangers pick up others on the road. Runes in a tongue you don't know stay a riddle, until a friend, a scholar or a spell reads them.",
+      "Under water: blows that don't stab are slow, no shot flies true, fire loses half its heat, and you can hold your breath only for so long. Creatures of the sea don't notice.",
+      "How far you can jump now comes from your Strength, as the book has it. A gap within your reach needs no roll.",
+      "After a fight the story begins with the foes: who lies dead, who is out cold, who ran and who gave up. It used to forget them now and then.",
+      "Suggestions that make sense. No more advice to cast a spell you don't have, draw a bow you don't carry, question somebody who's dead or in another town, or bandage wounds you haven't got.",
+      "Three new battlefields: the sea floor, with weed that sways and fish that don't care; a library; and the clouds."
+    ]
+  },
+  {
     version: "1.41.0",
     title: "Endings",
     items: [

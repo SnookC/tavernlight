@@ -228,6 +228,10 @@ class CopyScrollRequest(BaseModel):
     spell: str = Field(min_length=1, max_length=40)
 
 
+class LanguageRequest(BaseModel):
+    language: str = Field(min_length=1, max_length=40)
+
+
 class SkillPickRequest(BaseModel):
     skill: str = Field(min_length=1, max_length=40)
     expertise: bool = False
@@ -270,6 +274,10 @@ class AbilityIncreaseRequest(BaseModel):
 
 class NotesRequest(BaseModel):
     text: str = Field(default="", max_length=10_000)
+
+
+class TakeAliveRequest(BaseModel):
+    on: bool
 
 
 class AvoidRequest(BaseModel):
@@ -651,6 +659,7 @@ class CampaignDetailOut(BaseModel):
     magic_at_work: list[dict[str, str]] = []
     spellcasting: dict[str, dict[str, object]] = {}
     skill_sheets: dict[str, dict[str, object]] = {}
+    languages: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
     adventure: dict[str, Any] | None = None
     clock: dict[str, object] = {}

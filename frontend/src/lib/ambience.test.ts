@@ -29,6 +29,7 @@ describe("ambienceLayers", () => {
   it("the sea, the woods, the marsh, a busy market and a smithy each have a sound", () => {
     const kinds = (location: string, time = "morning", weather = "clear skies") => ambienceLayers({ weather, location, time }).map((layer) => layer.kind);
     expect(kinds("The Cliffs above the bay")).toEqual(["waves"]);
+    expect(ambienceLayers({ weather: "a thunderstorm", location: "Beneath the waves", time: "night" })).toEqual([{ kind: "waves", level: 0.35 }]);
     expect(kinds("The old forest")).toEqual(["birds"]);
     expect(kinds("The old forest", "morning", "a blizzard")).toEqual(["wind"]);
     expect(kinds("The fen", "night")).toEqual(["frogs"]);

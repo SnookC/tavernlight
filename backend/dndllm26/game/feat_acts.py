@@ -88,11 +88,9 @@ def carried_in(character: Character) -> dict[str, Any]:
 
 def in_the_saddle(character: Character, place: str) -> bool:
     """Whether a Mounted Combatant can fight from the horse they own: not in a cellar or a chapel."""
-    from dndllm26.game.darkness import INDOORS, UNDERGROUND
+    from dndllm26.game.open_air import sheltered
 
-    if not has_feat(character, "mounted_combatant"):
-        return False
-    if UNDERGROUND.search(place or "") or INDOORS.search(place or ""):
+    if not has_feat(character, "mounted_combatant") or sheltered(place):
         return False
     return any(HORSES.search(str(entry)) for entry in json.loads(character.inventory_json or "[]"))
 

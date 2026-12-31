@@ -23,6 +23,8 @@ class CharacterSnapshot:
     armor_worn: str = ""
     magic: str = ""
     expertise: tuple[str, ...] = ()
+    languages: tuple[str, ...] = ()
+    languages_open: int = 0  # still to be chosen on the Party sheet
 
 
 @dataclass(frozen=True, slots=True)

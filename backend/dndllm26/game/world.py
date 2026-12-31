@@ -14,6 +14,7 @@ from dndllm26.game.prompts import (
 from dndllm26.game.schemas import ComeTrueOutput, WorldUpdateOutput
 from dndllm26.game.coins import without_coins
 from dndllm26.game.combat import normalise_npc_identity
+from dndllm26.game.sensible import sensible
 from dndllm26.game.text import (
     clean_choice_list,
     clean_extracted_text,
@@ -48,6 +49,12 @@ def _merge_memory(
 def _remove_resolved(existing: tuple[str, ...], resolved: list[str]) -> tuple[str, ...]:
     removed = {item.strip().casefold() for item in resolved if item.strip()}
     return tuple(item for item in existing if item.casefold() not in removed)
+
+
+def _scene_before(context: CampaignContext | None, dm_text: str) -> str:
+    """The scene this one follows: whoever was in it is probably still there."""
+    told = [one.content for one in context.turns if one.speaker == "DM"] if context else []
+    return next((one for one in reversed(told) if one != dm_text), "")
 
 
 def _matches_party(value: str, party_names: tuple[str, ...]) -> bool:
@@ -666,8 +673,15 @@ async def analyse_world_update(
         logger.warning("Utility world-state analysis fell back to deterministic parsing: %s", exc)
         extracted = fallback
 
+    offered = [choice for choice in extracted.choices if not _matches_party(choice, party_names)]
     choices = clean_choice_list(
-        [choice for choice in extracted.choices if not _matches_party(choice, party_names)]
+        sensible(
+            clean_choice_list(offered, limit=6),
+            scene=dm_text,
+            before="" if extracted.location_changed else _scene_before(context, dm_text),
+            hero=hero,
+            world=current,
+        )
     ) or clean_choice_list(
         [choice for choice in fallback.choices if not _matches_party(choice, party_names)]
     )

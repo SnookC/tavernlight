@@ -121,6 +121,8 @@ from dndllm26.game.gear_fights import (
     swears,
 )
 from dndllm26.game.gear_fights import flags as gear_notes
+from dndllm26.game.waters import dive, is_wet
+from dndllm26.game.mercy import alive_wanted, fate_of, note_the_sleepers, stayed
 from dndllm26.game.guards import globed, new_round, out_of_reach, spared
 from dndllm26.game.materials import MATERIALS, use_up
 from dndllm26.game.servants import bring_servants, count_servants, dismiss
@@ -217,7 +219,7 @@ from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.exhaustion import exhaustion_penalty
 from dndllm26.game.ammunition import shot_lands
 from dndllm26.game.curios import fated
-from dndllm26.game.damage_types import blow_types, temper, temper_line, weapon_type
+from dndllm26.game.damage_types import blow_types, submerged, temper, temper_line, weapon_type
 from dndllm26.game.monsters import HUGE, MONSTERS, defence_line, keys_where, kind_of
 from dndllm26.game.weapons import main_weapon as weapon_of
 from dndllm26.game.weapons import (
@@ -1412,6 +1414,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
     )
     return {
         "log": [line[:220] for line in log[-300:]],
+        "take_alive": alive_wanted(session, campaign_id),
         "moved_on": encounter.status != "active" and _moved_on(session, encounter),
         "danger": danger,
         "summary": summary,
@@ -1438,6 +1441,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                 "death_successes": item.death_successes,
                 "death_failures": item.death_failures,
                 "defeated": item.defeated,
+                "fate": fate_of(item) if item.side == "enemy" else "",
                 "concentrating": (_resources_of(item).get("concentrating") or {}).get("label"),
                 "kind": enemy_key(item)
                 if item.side == "enemy"
@@ -1643,6 +1647,8 @@ def start_encounter(
             )
         )
     session.flush()
+    if told := dive(session, encounter, _combatants(session, encounter.id)):
+        _record_combat_events(session, campaign_id, encounter.id, told)
     word = _measure(session, campaign_id, keys, stand_in_for, named, picked=picked)
     if word:
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=word))
@@ -2347,6 +2353,13 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     context = json.loads(pending.context_json)
     if context.get("applied"):
         return list(context.get("events", []))
+    with submerged(is_wet(_combatants(session, context["encounter_id"]))):
+        return _play_it_out(session, pending, context, roll)
+
+
+def _play_it_out(
+    session: Session, pending: PendingRoll, context: dict, roll: DiceRoll
+) -> list[str]:
     encounter = session.get(Encounter, context["encounter_id"])
     actor = session.get(Combatant, context["actor_id"])
     target = session.get(Combatant, context.get("target_id")) if context.get("target_id") else None
@@ -2837,7 +2850,10 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
             target.defeated = target.current_hp == 0
             if action_id in FIRE_ACTIONS and not target.defeated:
                 _add_condition(target, "burned")
-            if target.defeated:
+            if target.defeated and not stayed(
+                session, encounter.campaign_id, target, events,
+                melee=_by_hand(actor, action_id, definition, weapon_id),
+            ):  # fmt: skip
                 dark_blessing(actor, swordarm, events)
             if definition.get("condition") and not target.defeated and not smite:
                 _add_condition(target, str(definition["condition"]))
@@ -3771,6 +3787,7 @@ def _run_automatic_turns(
                 if killed:
                     _killed_outright(session, encounter, target, actor.name, events)
                 events.append(hit_line(actor.name, target.name, damage))
+                stayed(session, encounter.campaign_id, target, events, melee=melee)
                 if target.side == "party" and dodged_to < before:
                     events.append(
                         f"{target.name} twists aside and takes only half (Uncanny Dodge)."
@@ -5023,6 +5040,15 @@ def shove_dc(target: Combatant) -> int | None:
     return 10 + max(foe_save_bonus(target, "strength"), foe_save_bonus(target, "dexterity"))
 
 
+def _by_hand(actor: Combatant, action_id: str, definition: dict, blow: str) -> bool:
+    """A melee attack, with a weapon or a spell: only those can be held back."""
+    if action_id in WEAPON_ATTACKS or smite_of(action_id):
+        return strikes_up_close(actor)
+    if blow in WEAPON_BLOWS:
+        return blow != "weapon_attack" and blow != "sneak_attack" or strikes_up_close(actor)
+    return definition.get("range") != "any" or (again_action(action_id) or action_id) in HAND_SPELLS
+
+
 def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[Combatant]) -> bool:
     """Sneak Attack needs advantage, or another standing hero in the front line beside the foe,
     and no disadvantage."""
@@ -5163,6 +5189,7 @@ def extra_attack(
         f"{actor.name} {how} and hits {target.name} for {damage} damage"
         + (" (critical)." if natural == 20 else ".")
     )
+    stayed(session, encounter.campaign_id, target, events, melee=melee)
     landed(scene, actor, swordarm, target, action="weapon_attack", total=attack.total)
     vow_passes(scene, target)
     session.add(target)
@@ -6517,6 +6544,7 @@ def _finish_victory(
         and not json.loads(item.resources_json or "{}").get("fled")
     ]
     loot.collect_loot(session, encounter.campaign_id, fallen, events)
+    note_the_sleepers(session, encounter.campaign_id, _combatants(session, encounter.id))
     from dndllm26.game.lairs import fell
     from dndllm26.game.plagues import after_the_fight
 

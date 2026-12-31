@@ -571,6 +571,7 @@ export function useCampaignPlay(
   const setOrders = useCallback((characterId: number, orders: string) => characterChoice(characterId, "orders", { orders }), [characterChoice]);
   const takeFeat = useCallback((characterId: number, feat: string, ability: string) => characterChoice(characterId, "feat", { feat, ability }), [characterChoice]);
   const pickSkill = useCallback((characterId: number, skill: string, expertise: boolean) => characterChoice(characterId, "skill", { skill, expertise }), [characterChoice]);
+  const pickLanguage = useCallback((characterId: number, language: string) => characterChoice(characterId, "language", { language }), [characterChoice]);
   const chooseSpells = useCallback((characterId: number, choice: object) => characterChoice(characterId, "spells", choice), [characterChoice]);
   const setReaction = useCallback((characterId: number, spell: string, on: boolean) => characterChoice(characterId, "reaction", { spell, on }), [characterChoice]);
   const copyScroll = useCallback((characterId: number, spell: string) => characterChoice(characterId, "copy-scroll", { spell }), [characterChoice]);
@@ -950,6 +951,7 @@ export function useCampaignPlay(
     choosePath,
     classAct,
     pickSkill,
+    pickLanguage,
     chooseSpells,
     setReaction,
     copyScroll,

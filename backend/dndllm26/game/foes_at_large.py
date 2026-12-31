@@ -7,13 +7,17 @@ longer at large.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import replace
 import json
 import re
+from typing import Any
 
 from sqlmodel import Session, col, select
 
 from dndllm26.db.models import Combatant, Encounter
 from dndllm26.game.catalog import ENEMIES
+from dndllm26.game.types import WorldSnapshot
 
 LIMIT = 5
 
@@ -81,7 +85,9 @@ def fallen_foes(session: Session, campaign_id: int, limit: int = 10) -> list[str
             if resources.get("fled") or not _named(foe.name) or foe.name.casefold() in seen:
                 continue
             seen.add(foe.name.casefold())
-            found.append(f"{foe.name} ({'captured' if resources.get('surrendered') else 'slain'})")
+            found.append(
+                f"{foe.name} ({'captured' if resources.get('surrendered') or resources.get('knocked_out') else 'slain'})"
+            )
     return found[:limit]
 
 
@@ -109,3 +115,22 @@ def foe_returns(campaign_id: int, day: int, days_passed: int, foes: tuple[str, .
         if roll == 0:
             return foes[0].split(" (")[0]
     return ""
+
+
+def with_the_fallen(world: WorldSnapshot, encounter: Mapping[str, Any] | None) -> WorldSnapshot:
+    """The world as it was read before the last blow, and who fell in it: nobody questions the dead."""
+    if not encounter or encounter.get("status") == "active":
+        return world
+    new = tuple(
+        f"{one['name']} ({'captured' if one.get('fate') in {'surrendered', 'knocked out'} else 'slain'})"
+        for one in encounter.get("combatants", [])
+        if one.get("side") == "enemy"
+        and one.get("defeated")
+        and one.get("fate") not in {"fled", "talked down"}
+        and _named(str(one["name"]))
+    )
+    known = {one.casefold() for one in world.fallen_foes}
+    return replace(
+        world,
+        fallen_foes=(*(one for one in new if one.casefold() not in known), *world.fallen_foes),
+    )
