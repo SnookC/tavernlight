@@ -37,10 +37,12 @@ EPILOGUE_SYSTEM = (
 
 
 def _facts(session: Session, campaign: Campaign) -> str:
+    from dndllm26.game.bonds import settled
     from dndllm26.game.chronicle import chronicle_entries
     from dndllm26.game.deeds import renown
     from dndllm26.game.fortunes import fortune
     from dndllm26.game.holdings import owned
+    from dndllm26.game.spirits import PURPOSES, current
 
     cid = campaign.id or 0
     party = session.exec(
@@ -66,6 +68,8 @@ def _facts(session: Session, campaign: Campaign) -> str:
         select(Turn.content).where(Turn.campaign_id == cid, Turn.speaker == "DM")
         .order_by(col(Turn.id).desc()).limit(3)
     ).all()  # fmt: skip
+    together = settled(session, cid)
+    blade = current(session, cid)
     houses = [one.title for one, _trouble in owned(session, cid)][:8]
     rows = [
         f"The campaign: {campaign.title}. {campaign.setting} Tone: {campaign.tone}.",
@@ -79,6 +83,9 @@ def _facts(session: Session, campaign: Campaign) -> str:
         if hero else "",
         f"What they finished: {'; '.join(done)}" if done else "",
         f"What was left undone: {'; '.join(left)}" if left else "",
+        f"Settled together, for good: {' '.join(together)}" if together else "",
+        f"In the hero's hand: {blade.name}, a {blade.weapon} with a mind of its own, that {PURPOSES[blade.purpose].wants}."
+        if blade else "",
         "People: " + "; ".join(
             f"{one.name} ({one.attitude}{': ' + str(notes[-1]) if (notes := json.loads(one.notes_json or '[]')) else ''})"
             for one in who

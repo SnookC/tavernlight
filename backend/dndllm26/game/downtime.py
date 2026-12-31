@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
-from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.dice import RandomSource
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 from dndllm26.game.skills import skill_bonus
 
@@ -44,8 +44,10 @@ def _change(character: Character, gained: list[str], lost: list[str]) -> None:
 
 
 def _check(character: Character, skill: str, dice: RandomSource | None) -> tuple[int, int]:
-    roll = roll_formula("1d20", random_source=dice).total
-    return roll, roll + skill_bonus(character, skill)
+    from dndllm26.game.plain_checks import skill_check
+
+    total, roll, _shown = skill_check(character, skill, dice)
+    return roll, total
 
 
 def _work(hero: Character, days: int, dice: RandomSource | None) -> tuple[str, bool]:

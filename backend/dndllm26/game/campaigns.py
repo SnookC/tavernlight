@@ -33,7 +33,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
-from dndllm26.game import nemesis
+from dndllm26.game import bonds, nemesis, spirits
 from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
@@ -386,6 +386,8 @@ def build_campaign_context(
             feast=_feast_line(session, campaign_id),
             chart=_chart_line(session, campaign_id),
             nemesis=nemesis.line_for(session, campaign_id),
+            spirit=spirits.line_for(session, campaign_id),
+            bonds=bonds.line_for(session, campaign_id),
             pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
@@ -869,6 +871,8 @@ def campaign_detail(
         "evening": _evening(session, campaign_id),
         "charts": _charts(session, campaign_id),
         "nemesis": nemesis.view(session, campaign_id),
+        "spirit": spirits.view(session, campaign_id),
+        "bonds": bonds.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),

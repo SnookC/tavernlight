@@ -3036,3 +3036,36 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .nemesis-panel .job-actions button { display: inline-flex; align-items: center; gap: 6px; width: auto; }
 .nemesis-panel[data-ended] { border-color: var(--line); }
 .nemesis-panel[data-ended] .nemesis-token { filter: grayscale(1); opacity: .7; }
+.bonds-panel .bond { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.bonds-panel .bond:first-of-type { border-top: 0; padding-top: 0; }
+.bond > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.bond > header strong { display: block; font-size: 16px; }
+.bond > header div small { color: var(--muted); }
+.bond-loyalty { display: grid; justify-items: end; font-size: 20px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.bond-loyalty small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.bond-bar { display: block; height: 6px; border-radius: 3px; background: rgba(205,214,244,.12); overflow: hidden; }
+.bond-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #fab387, #f9e2af); }
+.bond summary { cursor: pointer; font-style: italic; }
+.bond-story { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; line-height: 1.5; }
+.bond-story small { display: block; color: var(--muted); }
+.bond-story li[data-said] { padding-left: 12px; border-left: 2px solid rgba(249,226,175,.5); }
+.bond .job-actions button, .spirit-panel form button { display: inline-flex; align-items: center; gap: 6px; width: auto; }
+.bond-moment { display: grid; gap: 8px; margin: 0 0 12px; padding: 14px; border: 1px solid rgba(249,226,175,.55); border-radius: 12px; background: rgba(249,226,175,.07); }
+.bond-moment > strong { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.bond-moment > p { margin: 0; line-height: 1.5; }
+.bond-moment button { display: grid; justify-content: start; justify-items: start; gap: 2px; width: 100%; padding: 10px 12px; text-align: left; white-space: normal; }
+.bond-moment button small { color: var(--muted); font-weight: 400; }
+.spirit-panel { border-color: rgba(203,166,247,.5); }
+.spirit-panel[data-sulks] { border-color: var(--line); }
+.spirit-what { display: grid; gap: 4px; margin: 0 0 10px; }
+.spirit-what small { color: var(--muted); line-height: 1.45; }
+.spirit-talk { display: grid; gap: 10px; margin: 12px 0; padding: 0; list-style: none; }
+.spirit-talk small { color: var(--muted); }
+.spirit-talk p { margin: 2px 0 0; padding: 8px 12px; border-radius: 4px 12px 12px; background: rgba(203,166,247,.12); line-height: 1.5; }
+.spirit-panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 12px 0; }
+.spirit-panel form input { min-width: 0; }
+.spirit-ways { margin-top: 10px; }
+.spirit-ways summary { cursor: pointer; color: var(--muted); }
+.spirit-ways ul { display: grid; gap: 4px; margin: 8px 0 0; padding-left: 20px; line-height: 1.45; }
+.spirit-ways li::marker { content: "+  "; color: #a6e3a1; }
+.spirit-ways li[data-crosses]::marker { content: "−  "; color: #f38ba8; }

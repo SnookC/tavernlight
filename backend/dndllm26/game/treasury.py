@@ -968,6 +968,9 @@ def _armor_bases() -> dict[str, tuple[str, int]]:
     return ARMOR
 
 
+_CALLED = re.compile(r"^(?P<what>.+?) called (?P<own>[a-z].*)$")  # spirits.py
+
+
 def _strip(name: str) -> tuple[str, int, set[str], bool]:
     """(what is left, plus, magic words, silvered) once the magic is read off a name."""
     plus, words, silver = 0, set(), False
@@ -990,6 +993,8 @@ def _strip(name: str) -> tuple[str, int, set[str], bool]:
 def base_name(name: str) -> str:
     """The ordinary weapon or armour under the magic: 'flame tongue rapier' is a rapier."""
     name = " ".join(name.casefold().split())
+    if called := _CALLED.match(name):
+        return base_name(called["what"])
     name = _canonical(name)
     known = BY_NAME.get(name)
     if known and known.base:
@@ -1075,6 +1080,11 @@ def identify(name: str) -> Item | None:
     """The magic item this name stands for, or None for ordinary gear. Weapons and armour keep the
     name they go by in the pack; the rest answer to the treasury's."""
     asked = " ".join(name.casefold().split())
+    if called := _CALLED.match(asked):
+        inner = identify(called["what"])
+        return inner and replace(
+            inner, name=asked, note=f"{inner.note}; it has a mind of its own (see the Journal)"
+        )
     name = _canonical(asked)
     item = _identify(name)
     if item is not None and name != asked and item.kind in {"weapon", "armor", "shield"}:

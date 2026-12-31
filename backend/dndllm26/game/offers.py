@@ -22,7 +22,7 @@ from dndllm26.game.coins import (
     _numbers_in,
     _tier,
 )
-from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.dice import RandomSource
 from dndllm26.game.inventory import COIN_VALUES, apply_inventory_changes, parse_entry
 from dndllm26.game.places import is_a_place, place_key
 
@@ -413,14 +413,14 @@ def ask_for_more(
 ) -> str:
     """Haggle, once an offer: Persuasion for a fifth more."""
     from dndllm26.game.market import price_text
-    from dndllm26.game.skills import skill_bonus
+    from dndllm26.game.plain_checks import skill_check
 
     offer = _one(session, campaign_id, item)
     if offer.get("haggled"):
         raise ConflictError("That was the last word on the price.")
     hero = _hero(session, campaign_id)
     assert hero is not None
-    total = roll_formula("1d20", random_source=dice).total + skill_bonus(hero, "Persuasion")
+    total, _natural, _shown = skill_check(hero, "Persuasion", dice)
     won = total >= HAGGLE_DC
     gold = COIN_VALUES["gp"]
     raised = max(offer["price"] + 10, round(offer["price"] * RAISE / 10) * 10)

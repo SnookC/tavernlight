@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.47.0",
+    title: "Somebody to Go With",
+    items: [
+      "The people with you: every companion has a Loyalty score now, by the Dungeon Master's Guide. It starts at half the highest Charisma in the party and never goes above it. Stand by them and it rises. Run while they're on the ground, or let them wait for weeks, and it falls. At 0, they go.",
+      "Sixteen stories that companions don't tell at first. On some evenings, when you take a long rest, one of them says a little more by the fire: a bell that nobody rang, eleven stolen pages, a wedding with sugar birds, a red wolf with a white foot.",
+      "The third time, they ask you to come along to a place. Go there together, and there are three ways to go about it: they do it with your help, you do it, or it costs money. One try, two endings, and when it ends well they learn a new feat.",
+      "The game master knows what they've told you, and no more: what they still keep to themselves, the storyteller keeps as well.",
+      "Weapons with a mind of their own (the sentient magic items of the rules). The last chest of an old place, or one from a treasure map, sometimes holds one: a weapon of the kind that you fight with, with a name, a way of talking and something that it wants.",
+      "It watches what you do. Please it, and its magic grows, to +2 from level 5 and +3 from level 11. Cross it, and it takes a Charisma save to be forgiven, or it's plain steel until you've made it up to it. Its card in the Journal says what it likes.",
+      "And you can talk to it: write to it on its card, and it answers in its own voice.",
+      "Both are part of the last page now, when you end the tale.",
+      "Fixed: checks that the game rolls by itself (at the dice table, at feasts, at old devices, over prices, in downtime) forgot some rules. Exhaustion, being poisoned or frightened, loud armour, a halfling's Luck and a rogue's Reliable Talent count there too now."
+    ]
+  },
+  {
     version: "1.46.0",
     title: "Somebody Remembers You",
     items: [

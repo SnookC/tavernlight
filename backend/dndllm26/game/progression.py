@@ -718,6 +718,10 @@ def rest_party(
         events.append(_go_hungry(session, character, dice))
     if not events:
         return ["No injured party member could spend a hit die."]
+    if kind == "long":
+        from dndllm26.game.bonds import by_the_fire
+
+        by_the_fire(session, campaign_id)
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=" ".join(events)))
     campaign.updated_at = now_utc()
     session.add(campaign)

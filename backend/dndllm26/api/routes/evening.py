@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from dndllm26.api.deps import get_session
-from dndllm26.game import charts, nemesis
+from dndllm26.api.deps import AppResources, get_resources, get_session
+from dndllm26.game import bonds, charts, nemesis, spirits
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
 
@@ -47,6 +47,41 @@ def an_old_score(
     return {"note": nemesis.call_out(session, campaign_id)}
 
 
+def _seen_by_the_blade(session: Session, campaign_id: int, result: Any) -> Any:
+    """A weapon with a mind of its own has watched, and has something to say about it."""
+    spirits.reckon(session, campaign_id)
+    session.commit()
+    return result
+
+
+class BondRequest(BaseModel):
+    """Stand by somebody, in one of three ways."""
+
+    who: int
+    way: int = Field(ge=0, le=5)
+
+
+@router.post("/bond")
+def stand_by_them(
+    campaign_id: int, payload: BondRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    return _seen_by_the_blade(
+        session, campaign_id, {"note": bonds.go(session, campaign_id, payload.who, payload.way)}
+    )
+
+
+class WordsRequest(BaseModel):
+    words: str = Field(min_length=1, max_length=400)
+
+
+@router.post("/spirit")
+async def talk_to_the_blade(
+    campaign_id: int, payload: WordsRequest,
+    resources: AppResources = Depends(get_resources), session: Session = Depends(get_session),
+) -> dict[str, str]:  # fmt: skip
+    return {"answer": await spirits.talk(session, resources.models, campaign_id, payload.words)}
+
+
 class HoleRequest(BaseModel):
     map: str = Field(max_length=120)
     x: int = Field(ge=0, le=20)
@@ -57,7 +92,8 @@ class HoleRequest(BaseModel):
 def dig_here(
     campaign_id: int, payload: HoleRequest, session: Session = Depends(get_session)
 ) -> dict[str, str]:
-    return {"note": charts.dig(session, campaign_id, payload.map, payload.x, payload.y)}
+    note = charts.dig(session, campaign_id, payload.map, payload.x, payload.y)
+    return _seen_by_the_blade(session, campaign_id, {"note": note})
 
 
 class DeviceRequest(BaseModel):
@@ -71,16 +107,18 @@ class DeviceRequest(BaseModel):
 def work_the_device(
     campaign_id: int, payload: DeviceRequest, session: Session = Depends(get_session)
 ) -> dict[str, str]:
-    return {"note": sealed.act(session, campaign_id, payload.do, payload.move)}
+    note = sealed.act(session, campaign_id, payload.do, payload.move)
+    return _seen_by_the_blade(session, campaign_id, {"note": note})
 
 
 @router.post("/bones")
 def play_bones(
     campaign_id: int, payload: BonesRequest, session: Session = Depends(get_session)
 ) -> dict[str, Any]:
-    return bones.act(
+    table = bones.act(
         session, campaign_id, payload.do, who=payload.who, stake=payload.stake, face=payload.face
     )
+    return _seen_by_the_blade(session, campaign_id, table)
 
 
 @router.post("/pit")
@@ -94,7 +132,9 @@ def step_into_the_ring(
 def one_round_of_a_contest(
     campaign_id: int, payload: ContestRequest, session: Session = Depends(get_session)
 ) -> dict[str, Any]:
-    return feasts.go(session, campaign_id, payload.contest, payload.how)
+    return _seen_by_the_blade(
+        session, campaign_id, feasts.go(session, campaign_id, payload.contest, payload.how)
+    )
 
 
 @router.post("/evening/wait")

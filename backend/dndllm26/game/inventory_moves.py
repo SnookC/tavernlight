@@ -73,6 +73,10 @@ def give_item(
             content=f"{giver.name} gives {receiver.name} {_label(item, amount)}.",
         )
     )
+    if giver.role == "protagonist":
+        from dndllm26.game.bonds import a_gift
+
+        a_gift(session, campaign_id, receiver_id, item)
     session.commit()
 
 

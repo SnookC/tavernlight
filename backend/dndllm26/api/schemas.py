@@ -636,6 +636,8 @@ class CampaignDetailOut(BaseModel):
     evening: dict[str, Any] = {}
     charts: list[dict[str, Any]] = []
     nemesis: dict[str, Any] | None = None
+    spirit: dict[str, Any] | None = None
+    bonds: list[dict[str, Any]] = []
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None

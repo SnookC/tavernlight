@@ -44,6 +44,8 @@ class Stats:
     devices_solved: int = 0
     chests_dug_up: int = 0
     scores_settled: int = 0
+    stood_by: int = 0
+    blade_devoted: bool = False
 
     @property
     def foes_total(self) -> int:
@@ -172,6 +174,18 @@ DEEDS: tuple[Deed, ...] = (
         "Settle it with somebody who got away.",
         lambda s: s.scores_settled >= 1,
     ),
+    Deed(
+        "old_friends",
+        "Somebody to Go With",
+        "Go with a companion to the place that they spoke of.",
+        lambda s: s.stood_by >= 1,
+    ),
+    Deed(
+        "of_one_mind",
+        "Of One Mind",
+        "Win the trust of a weapon with a mind of its own.",
+        lambda s: s.blade_devoted,
+    ),
     Deed("hearth", "Hearth and Home", "Found a bastion of your own.", lambda s: s.has_bastion),
     Deed("rich", "Well Off", "Have 1,000 gp to your name.", lambda s: s.fortune >= 1_000),
     Deed(
@@ -256,6 +270,8 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
                     "delve",
                     "chart_found",
                     "nemesis",
+                    "bond_done",
+                    "spirit",
                 ]
             ),
         )
@@ -266,6 +282,8 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
         purses_emptied=sum(one.get("why") == "empty" for one in kept.get("bones_away", [])),
         contests_won=len(kept.get("feast_won", [])),
+        stood_by=len(kept.get("bond_done", [])),
+        blade_devoted=any(one.get("what") == "grew" for one in kept.get("spirit", [])),
         scores_settled=sum(one.get("what") == "ended" for one in kept.get("nemesis", [])),
         chests_dug_up=len(kept.get("chart_found", [])),
         devices_solved=sum(

@@ -866,6 +866,9 @@ def treasure(session: Session, campaign_id: int, action: str) -> list[str]:
     return chest_holds(session, campaign_id, run)
 
 
+MINDED = 0.25  # how often the last chest of an old place holds a weapon with a mind of its own
+
+
 def chest_holds(session: Session, campaign_id: int, run: Run) -> list[str]:
     """What lies in the chest of this room, the same whenever it's opened."""
     from dndllm26.game.charts import used
@@ -877,7 +880,12 @@ def chest_holds(session: Session, campaign_id: int, run: Run) -> list[str]:
     dice = random.Random(f"{campaign_id}:{run.plan.title}:{run.room.id}:chest")
     found = contents(level, party, dice, small=False)
     if run.room.holds == "heart":
+        from dndllm26.game.spirits import one_for
+
         found += [pick_treasure(party, dice)]
+        if level >= 3:
+            found += [one_for(session, campaign_id, run.plan.title, MINDED)]
+    found = [one for one in found if one]
     return with_a_map(list(dict.fromkeys(found)), dice, used(session, campaign_id))
 
 

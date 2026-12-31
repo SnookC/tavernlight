@@ -15,7 +15,8 @@ from dndllm26.game.delves import puzzles
 from dndllm26.game.delves import run as delves
 from dndllm26.game.delves.puzzles import Device, State
 from dndllm26.game.delves.run import Run
-from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.dice import RandomSource
+from dndllm26.game.plain_checks import skill_check
 from dndllm26.game.skills import skill_bonus
 
 HINT_DC, FORCE_DC = 12, 20
@@ -163,10 +164,8 @@ def _force(
 
 
 def _check(hero: Character, skill: str, dice: RandomSource | None) -> tuple[int, str]:
-    bonus = skill_bonus(hero, skill)
-    natural = roll_formula("1d20", random_source=dice).total
-    total = natural + bonus
-    return total, f"{skill} {natural} {'+' if bonus >= 0 else '−'} {abs(bonus)} = {total}"
+    total, _natural, shown = skill_check(hero, skill, dice)
+    return total, shown
 
 
 def _goes_off(

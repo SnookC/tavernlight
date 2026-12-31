@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 from dndllm26.db.models import Character, GameEvent, Turn
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.inventory import apply_inventory_changes
-from dndllm26.game.skills import skill_bonus
+from dndllm26.game.plain_checks import skill_check
 
 LATE = ("evening", "night")
 
@@ -97,9 +97,5 @@ def check(
     hero: Character, skill: str, dice: RandomSource | None, *, edge: bool = False
 ) -> tuple[int, str]:
     """A skill check of the hero's: the total, and how it came about ("Insight 14 + 3 = 17")."""
-    bonus = skill_bonus(hero, skill)
-    rolls = [d(20, dice) for _ in range(2 if edge else 1)]
-    best = max(rolls)
-    shown = f"the better of {rolls[0]} and {rolls[1]}" if edge else str(best)
-    sign = "+" if bonus >= 0 else "−"
-    return best + bonus, f"{skill} {shown} {sign} {abs(bonus)} = {best + bonus}"
+    total, _natural, shown = skill_check(hero, skill, dice, edge=edge)
+    return total, shown

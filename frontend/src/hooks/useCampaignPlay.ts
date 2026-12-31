@@ -700,6 +700,20 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const standBy = useCallback(async (who: number, way: number): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/bond`, { who, way });
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
+  const talkToBlade = useCallback(async (words: string): Promise<string> => {
+    if (!campaignId) return "";
+    const { answer } = await postJson<{ answer: string }>(`/campaigns/${campaignId}/spirit`, { words });
+    await refreshDetail(campaignId);
+    return answer;
+  }, [campaignId, refreshDetail]);
+
   const evening = useMemo(() => campaignId ? {
     bones: (move: { do: string; who?: string; stake?: number; face?: number }) => postJson<BonesTable>(`/campaigns/${campaignId}/bones`, move),
     contest: (contest: number, how: "steady" | "all_out") => postJson<FeastView>(`/campaigns/${campaignId}/feast`, { contest, how }),
@@ -982,6 +996,8 @@ export function useCampaignPlay(
     workDevice,
     dig,
     oldScore,
+    standBy,
+    talkToBlade,
     bench,
     magic,
     loadHealing,

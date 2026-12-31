@@ -29,6 +29,10 @@ def camp_companion(session: Session, campaign_id: int) -> str:
             break
     if not rested:
         return ""
+    from dndllm26.game.bonds import fresh_talk
+
+    if fresh_talk(session, campaign_id):
+        return ""  # somebody has spoken already, and the game knows what they said
     companions = [
         character
         for character in session.exec(

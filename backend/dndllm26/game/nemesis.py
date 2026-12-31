@@ -30,7 +30,7 @@ from dndllm26.db.models import (
     Turn,
     WorldState,
 )
-from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.dice import RandomSource
 from dndllm26.game.monsters import kind_of
 
 EVENT = "nemesis"
@@ -511,6 +511,7 @@ def comes_today(session: Session, campaign_id: int, day: int) -> str:
 
 def ask_around(session: Session, campaign_id: int, dice: RandomSource | None = None) -> str:
     """Once a day, among people: where are they hiding?"""
+    from dndllm26.game.plain_checks import skill_check
     from dndllm26.game.progression import _require_idle, playable_campaign, settled
     from dndllm26.game.skills import skill_bonus
 
@@ -529,12 +530,8 @@ def ask_around(session: Session, campaign_id: int, dice: RandomSource | None = N
     skill = max(
         ("Investigation", "Persuasion", "Intimidation"), key=lambda one: skill_bonus(hero, one)
     )
-    bonus = skill_bonus(hero, skill)
-    natural = roll_formula("1d20", random_source=dice).total
-    total = natural + bonus
-    shown = (
-        f"{skill} {natural} {'+' if bonus >= 0 else '−'} {abs(bonus)} = {total}, against {ASK_DC}"
-    )
+    total, _natural, shown = skill_check(hero, skill, dice)
+    shown = f"{shown}, against {ASK_DC}"
     hideout = random.Random(f"hideout:{campaign_id}:{grudge.began}:{grudge.met}").choice(HIDEOUTS)
     won = total >= ASK_DC
     said = f"You asked around ({shown}). " + (

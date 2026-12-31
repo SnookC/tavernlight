@@ -2486,7 +2486,7 @@ def _play_it_out(
         ]
         if not pit.lost(session, encounter, events, how="left"):
             events.append(flee_line(actor.name, alone=not allies))
-            nemesis.after_the_fight(session, encounter, events)
+            _aftermath(session, encounter, events)
         _clear_encounter_conditions(session, encounter)
     elif action_id == "flee":
         events.append(f"{actor.name} cannot find a safe route out.")
@@ -6596,7 +6596,7 @@ def _finish_victory(
     if style.is_true():
         _wake_downed_party(session, encounter, events)
     session.add(encounter)
-    nemesis.after_the_fight(session, encounter, events)
+    _aftermath(session, encounter, events)
 
 
 def _weapon_mastery(
@@ -6702,6 +6702,21 @@ def _award_fight_deeds(session: Session, encounter: Encounter, events: list[str]
         events.append(deed_line(deed))
 
 
+def _aftermath(session: Session, encounter: Encounter, events: list[str]) -> None:
+    """It's over, one way or another: what do those make of it who were there?"""
+    from dndllm26.game import bonds, spirits
+
+    nemesis.after_the_fight(session, encounter, events)
+    session.flush()
+    if encounter.status == "fled":
+        down = [
+            one.name for one in _combatants(session, encounter.id)
+            if one.side == "party" and one.current_hp <= 0
+        ]  # fmt: skip
+        bonds.left_behind(session, encounter.campaign_id, down)
+    spirits.reckon(session, encounter.campaign_id)
+
+
 def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> list[int]:
     """The whole party is down. Returns ids of characters who died."""
     if pit.lost(session, encounter, events):
@@ -6709,12 +6724,12 @@ def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> lis
         return []
     if not style.is_true():
         _recover_party(session, encounter, events, "The party was overwhelmed.")
-        nemesis.after_the_fight(session, encounter, events)
+        _aftermath(session, encounter, events)
         return []
     from dndllm26.game.fate import apply_defeat
 
     dead = apply_defeat(session, encounter, events)
-    nemesis.after_the_fight(session, encounter, events)
+    _aftermath(session, encounter, events)
     return dead
 
 
@@ -6956,7 +6971,7 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
         encounter.status = "fled"
         if not pit.lost(session, encounter, events, how="left"):
             events.append("The fighting breaks off.")
-            nemesis.after_the_fight(session, encounter, events)
+            _aftermath(session, encounter, events)
         _clear_encounter_conditions(session, encounter)
         _wake_downed_party(session, encounter, events)
         session.add(encounter)
@@ -7050,7 +7065,7 @@ def _yield(session: Session, encounter: Encounter, actor: Combatant, events: lis
         facts = [item for item in json.loads(state.facts_json or "[]") if item != fact]
         state.facts_json = json.dumps([*facts, fact][-20:])
         session.add(state)
-    nemesis.after_the_fight(session, encounter, events)
+    _aftermath(session, encounter, events)
 
 
 def _recover_party(session: Session, encounter: Encounter, events: list[str], reason: str) -> None:

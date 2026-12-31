@@ -22,7 +22,7 @@ from dndllm26.game.evening.common import (
     latest,
     tell,
 )
-from dndllm26.game.skills import skill_bonus
+from dndllm26.game.plain_checks import check_bonus
 
 ENTERED, WON = "feast_contest", "feast_won"
 FIRST, EVERY = 7, 20
@@ -150,7 +150,7 @@ def view(session: Session, campaign_id: int) -> dict[str, Any]:
         return seen
     seen["today"] = {
         "name": feast.name, "kept": _up(feast.kept), "gift": GIFTS[feast.gift], "keepsake": feast.keepsake,
-        "contests": [_card(one, skill_bonus(hero, one.skill)) for one in feast.contests],
+        "contests": [_card(one, check_bonus(hero, one.skill)) for one in feast.contests],
     }  # fmt: skip
     state = _state(session, campaign_id)
     if state:
@@ -206,7 +206,7 @@ def _round(hero: Any, skill: str, how: str, dice: RandomSource | None) -> dict[s
     rolls = [d(20, dice), d(20, dice)]
     if min(rolls) <= STUMBLES:
         return {"how": how, "points": 0, "shown": f"{rolls[0]} and {rolls[1]}: a stumble, and the round is gone"}  # fmt: skip
-    bonus = skill_bonus(hero, skill)
+    bonus = check_bonus(hero, skill)
     points = max(rolls) + bonus
     sign = "+" if bonus >= 0 else "−"
     return {"how": how, "points": max(0, points),

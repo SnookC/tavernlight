@@ -280,6 +280,7 @@ def _strikes(session: Session, campaign_id: int, owner: tuple[Character, str], p
     from dndllm26.game.finds import contents, lay_open, named
     from dndllm26.game.gm_memory import rule_fact
     from dndllm26.game.hoard import pick_treasure
+    from dndllm26.game.spirits import one_for
 
     who, item = owner
     pack = list(json.loads(who.inventory_json or "[]"))
@@ -296,6 +297,8 @@ def _strikes(session: Session, campaign_id: int, owner: tuple[Character, str], p
     items = list(
         dict.fromkeys([*contents(level, party, dice, small=False), pick_treasure(party, dice)])
     )
+    if level >= 3 and (talks := one_for(session, campaign_id, item.casefold(), 0.25)):
+        items.append(talks)
     add_event(session, campaign_id, FOUND, {"map": item.casefold(), "items": items})
     line = f"The spade strikes wood. Under {place} lies a chest, just where the map said."
     session.add(Turn(

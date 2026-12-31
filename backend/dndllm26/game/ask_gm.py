@@ -48,7 +48,11 @@ RULES = (
     "with Arcana. A new trade: ten weeks less the Intelligence modifier, 25 gp a week. "
     "Fight actions that can't fail (Dodge, Rage, Bless) need no roll. In a fight, the Try anything line "
     "takes the player's own words: a trick with whatever is at hand, or talking the foes out of it (the "
-    "Influence action: DC 15 or more, at disadvantage unless they get a good offer or are losing)."
+    "Influence action: DC 15 or more, at disadvantage unless they get a good offer or are losing). "
+    "Companions have a Loyalty score (at most the highest Charisma in the party, half that to begin with; at 0 they "
+    "leave). By the fire they tell their story in three parts, and then ask the hero to come along to a place: the "
+    "Journal has it. A weapon with a mind of its own likes some deeds and hates others; cross it and it takes a "
+    "Charisma save (DC 12 + its Charisma modifier) or its magic is gone until it has been pleased again."
 )
 
 

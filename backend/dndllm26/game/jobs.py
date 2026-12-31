@@ -14,7 +14,7 @@ from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import Character, GameEvent, Quest, Turn
-from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.dice import RandomSource
 from dndllm26.game.job_list import BY_KEY, JOBS, MEN, WOMEN, Job
 from dndllm26.game.stories.shape import Foe, muster
 
@@ -281,7 +281,7 @@ def ask_for_more(
 ) -> dict[str, Any]:
     """Haggle, once for each job: a Persuasion check for a quarter more."""
     from dndllm26.game.campaigns import add_event
-    from dndllm26.game.skills import skill_bonus
+    from dndllm26.game.plain_checks import skill_check
 
     offer = _find(session, campaign_id, key)
     if offer["haggled"]:
@@ -289,7 +289,7 @@ def ask_for_more(
     hero = _hero(_party(session, campaign_id))
     if hero is None:
         raise ConflictError("There's nobody to do the talking.")
-    total = roll_formula("1d20", random_source=dice).total + skill_bonus(hero, "Persuasion")
+    total, _natural, _shown = skill_check(hero, "Persuasion", dice)
     won = total >= HAGGLE_DC
     pay = _round(offer["pay"] * 1.25) if won else offer["pay"]
     pay = max(pay, offer["pay"] + 5) if won else pay

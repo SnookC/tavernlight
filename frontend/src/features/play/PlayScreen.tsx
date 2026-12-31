@@ -59,6 +59,8 @@ import { OldPlaces } from "./OldPlaces";
 import { PuzzleCard, type PuzzleMove } from "./PuzzleCard";
 import { TreasureMaps } from "./TreasureMaps";
 import { NemesisPanel } from "./NemesisPanel";
+import { BondMoment, BondsPanel } from "./BondsPanel";
+import { SpiritPanel } from "./SpiritPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -160,6 +162,8 @@ export function PlayScreen({
   onDevice,
   onDig,
   onNemesis,
+  onBond,
+  onTalk,
   bench,
   market,
   magic,
@@ -255,6 +259,8 @@ export function PlayScreen({
   onDevice?: (move: PuzzleMove) => Promise<string>;
   onDig?: (map: string, x: number, y: number) => Promise<string>;
   onNemesis?: (what: "ask" | "call_out") => Promise<string>;
+  onBond?: (who: number, way: number) => Promise<string>;
+  onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
@@ -404,6 +410,10 @@ export function PlayScreen({
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {onBond && <BondsPanel bonds={detail.bonds ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onGo={async (who, way) => { const said = await onBond(who, way); onCloseUtilityDrawer(); return said; }}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {onTalk && detail.spirit && <SpiritPanel spirit={detail.spirit} onTalk={onTalk} disabled={state.streaming} />}
           {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onDo={async (what) => { const said = await onNemesis(what); if (what === "call_out") onCloseUtilityDrawer(); return said; }}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
@@ -583,6 +593,12 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {evening && detail.evening && <EveningNudge evening={detail.evening} handlers={evening}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {onBond && (detail.bonds ?? []).filter((bond) => bond.here).map((bond) => <BondMoment key={bond.id} bond={bond} onGo={onBond}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />)}
+            {onNemesis && detail.nemesis?.at_the_door && <div className="rest-nudge" role="note">
+              <span>This is the place. {detail.nemesis.first} is in there.</span>
+              <button type="button" className="secondary" disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} onClick={() => void onNemesis("call_out")}>Call {detail.nemesis.first} out</button>
+            </div>}
             <WieldNudge move={state.action} onOpen={showParty} />
             {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (
               <ForageNudge move={state.action} onForage={async () => { await onForage(); onSetAction(""); }} />

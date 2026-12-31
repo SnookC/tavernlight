@@ -222,6 +222,24 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "The people with you",
+    points: [
+      "Companions have a Loyalty score, on their card in the Journal. It starts at half the highest Charisma in the party and can't go above it. Stand by them and it rises; run while they're on the ground, or leave them waiting for weeks, and it falls. At 0, they go.",
+      "Everybody has something that they don't talk about at first. On some evenings, when you take a long rest, one of them says a little more. The third time, they ask you to come along to a place.",
+      "Go there together, and there are three ways to go about it: they do it with your help, you do it, or it costs money. There's one try. It can end well or badly, and either way they won't forget who was there. When it ends well, they learn a new feat.",
+      "People you hire by the day are different: they're loyal to their wage."
+    ]
+  },
+  {
+    title: "Weapons that talk",
+    points: [
+      "The last chest of an old place, or one from a treasure map, sometimes holds a weapon with a mind of its own. You can have one at a time.",
+      "It has a name, a way of talking and something that it wants. Its card in the Journal says what pleases it and what crosses it. Please it, and its magic grows: +2 from level 5, +3 from level 11.",
+      "Cross it, and you make a Charisma save. If you fail, it sulks, and it's a plain weapon until you do something that it likes.",
+      "You can talk to it, on its card. That doesn't move the story."
+    ]
+  },
+  {
     title: "Somebody remembers you",
     points: [
       "A foe who can think and gets away may hold a grudge: one who ran from you, one who saw you run, or one who beat you. They get a name and a card in the Journal. If nobody has got away for a long while, somebody you killed may turn out to have had a sister.",

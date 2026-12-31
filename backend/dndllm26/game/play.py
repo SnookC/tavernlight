@@ -364,6 +364,9 @@ def prepare_action(
     from dndllm26.game.evening.bones import get_up
 
     get_up(session, campaign_id)  # whoever does something else has left the dice table
+    from dndllm26.game.spirits import reckon
+
+    reckon(session, campaign_id)
 
     context = build_campaign_context(
         session,

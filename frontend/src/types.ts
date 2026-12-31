@@ -165,6 +165,8 @@ export type CampaignDetail = {
   charts?: Chart[];
   /** Somebody who got away, and holds a grudge. */
   nemesis?: Nemesis | null;
+  spirit?: Spirit | null;
+  bonds?: Bond[];
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -520,6 +522,17 @@ export type Nemesis = {
   name: string; first: string; kind: string; why: string; ended: "" | "slain" | "captured" | "truce";
   learned: string[]; men: number; met: number; story: { day: number; text: string }[];
   hideout: string; at_the_door: boolean; can_ask: boolean; say: string; settled: { name: string; how: string }[];
+};
+/** A weapon with a mind of its own. */
+export type Spirit = {
+  name: string; weapon: string; plus: number; wants: string; likes: string[]; hates: string[]; voice: string; manner: string; mood: string; sulks: boolean;
+  points: number; next: number; story: { day: number; text: string }[]; talk: { you: string; it: string }[];
+};
+/** Somebody who travels along: their loyalty, what they've told, and what they've asked for. */
+export type Bond = {
+  id: number; name: string; loyalty: number; most: number; mood: string; title: string; ended: "" | "good" | "poor";
+  story: { day: number; text: string; said: boolean }[]; place: string; here: boolean; say: string; there: string;
+  ways: { label: string; how: string }[];
 };
 /** An old map with a cross missing: landmarks, clues, and the holes dug so far. */
 export type Chart = {

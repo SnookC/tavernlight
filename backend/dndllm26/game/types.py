@@ -84,6 +84,8 @@ class WorldSnapshot:
     delve_searched: bool = False
     wandering: str = ""  # who or what the trouble on the road is
     nemesis: str = ""  # who has a grudge against the hero, and what they've done lately
+    spirit: str = ""  # the weapon that talks, what it wants, and its mood
+    bonds: str = ""  # the companions' loyalty, and what they've told by the fire
     pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
     chart: str = ""  # the ground that a treasure map in the pack shows, while the party is there
     feast: str = ""  # today's feast in town, or tomorrow's
