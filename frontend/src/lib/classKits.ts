@@ -13,3 +13,10 @@ export const CLASS_KITS: Record<string, string[]> = {
   Monk: ["shortsword", "dart (10)"],
   Bard: ["dagger (2)", "leather armor", "lute", "healing potion"]
 };
+
+/** The pack that each class sets out with: light, rope, food and the rest (backend: goods.PACK_OF). */
+export const CLASS_PACKS: Record<string, string> = {
+  Barbarian: "an explorer's pack", Bard: "an entertainer's pack", Cleric: "a priest's pack", Druid: "an explorer's pack",
+  Fighter: "a dungeoneer's pack", Monk: "an explorer's pack", Paladin: "a priest's pack", Ranger: "an explorer's pack",
+  Rogue: "a burglar's pack", Sorcerer: "a dungeoneer's pack", Warlock: "a scholar's pack", Wizard: "a scholar's pack"
+};

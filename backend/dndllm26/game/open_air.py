@@ -76,6 +76,10 @@ def effects(weather: str, place: str) -> set[str]:
 
 
 def place_of(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.delves.run import inside
+
+    if inside(session, campaign_id):
+        return "a cave"  # no sky over an old place, whatever it's called
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     return state.current_location if state else ""
 

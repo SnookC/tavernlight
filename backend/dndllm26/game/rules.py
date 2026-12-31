@@ -543,6 +543,13 @@ async def decide_roll(
     action: str,
 ) -> RollDecisionOutput:
     fallback = fallback_roll_decision(action, context.world.npcs)
+    from dndllm26.game.delves.checks import book_of_doors
+
+    if (door := book_of_doors(action, context)) is not None:
+        return fallback.model_copy(update={
+            "requires_roll": False, "narration": "", "encounter_enemies": [], "encounter_names": [], "action_summary": "",
+            **door,
+        })  # fmt: skip
     days_gone = context.world.time_passed and long_move(action)[1]  # the days had their own check
     if (
         days_gone

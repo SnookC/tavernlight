@@ -127,6 +127,10 @@ def _party(session: Session, campaign_id: int) -> list[Character]:
 
 
 def _place(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.delves.run import room_name
+
+    if room := room_name(session, campaign_id):
+        return room  # an old place has more than one chest
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     return state.current_location if state else ""
 
@@ -230,8 +234,14 @@ def look_ahead(session: Session, campaign_id: int, action: str) -> None:
             kind = "whole" if dead else "robbed"
             add_event(session, campaign_id, AHEAD, {"items": inside, "lair": kind, "owner": owner})
             return
+    from dndllm26.game.delves import run as delves
+
     looks = traps.looks_for_one(action)
-    if not (looks or opens(action)) or not (inside := lies_here(session, campaign_id)):
+    if delves.inside(session, campaign_id):
+        inside = delves.treasure(session, campaign_id, action)
+    else:
+        inside = lies_here(session, campaign_id) if looks or opens(action) else []
+    if not inside:
         return
     where = place_key(_place(session, campaign_id))
     count = len(_events(session, campaign_id, FOUND))

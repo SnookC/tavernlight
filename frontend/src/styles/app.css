@@ -2837,7 +2837,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .job-list p { margin: 0; line-height: 1.45; }
 .job-list small { color: var(--muted); line-height: 1.4; }
 .job-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
-.jobs-panel .job-actions button, .fortune-panel .job-actions button, .business-panel .job-actions button { width: auto; }
+.jobs-panel .job-actions button, .old-places .job-actions button, .fortune-panel .job-actions button, .business-panel .job-actions button { width: auto; }
 
 /* Try anything: a line to write on, above the buttons. */
 .try-anything { display: grid; flex: 1 1 100%; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
@@ -2866,3 +2866,42 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .languages { display: grid; gap: 6px; margin: 6px 0; }
 .language-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .language-pick select { flex: 1 1 160px; min-width: 0; }
+
+/* An old place, drawn as it's explored. */
+.delve { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(17,17,27,.55); }
+.delve header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.delve header h3 { margin: 0; font-size: 16px; }
+.delve header small { color: var(--muted); }
+.delve-map { overflow: auto; text-align: center; }
+.delve-map svg { width: 100%; height: auto; }
+.delve-way line { stroke: #6c7086; stroke-width: 5; }
+.delve-way rect { fill: #a67c52; stroke: #11111b; stroke-width: 1.5; }
+.delve-way[data-shut] line { stroke-dasharray: 4 6; }
+.delve-way[data-shut] rect { fill: #f38ba8; }
+.delve-way[data-kind="secret"] line { stroke: #89dceb; }
+.delve-room rect { fill: #1e1e2e; stroke: #585b70; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.delve-room text { fill: var(--muted); font-size: 13px; pointer-events: none; }
+.delve-room[data-seen] rect { fill: #313244; stroke: #7f849c; stroke-dasharray: none; }
+.delve-room[data-seen] text { fill: var(--text); }
+.delve-room[data-dangerous] rect { stroke: #f38ba8; }
+.delve-room[data-here] rect { fill: #45475a; stroke: #f9e2af; stroke-width: 2.5; }
+.delve-room[role="button"] { cursor: pointer; }
+.delve-room[role="button"]:hover rect, .delve-room:focus-visible rect { stroke: #cba6f7; }
+.delve-room:focus-visible { outline: none; }
+.delve-room .delve-mark { font-size: 13px; }
+.delve-light { fill: #f9e2af; animation: battle-flicker 2.6s ease-in-out infinite; }
+.delve-exits { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.delve-exits button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: rgba(49,50,68,.6); color: var(--text); font: inherit; cursor: pointer; }
+.delve-exits button:hover:not(:disabled) { border-color: #cba6f7; }
+.delve-exits button:disabled { opacity: .55; cursor: default; }
+.delve-exits small { grid-column: 1 / -1; color: var(--muted); }
+.delve-key { margin: 0; color: var(--muted); font-size: 12px; }
+.delve-key svg { vertical-align: -2px; }
+
+/* The map stands beside the story where there's room for both, and stays small where there isn't. */
+.delve-map svg { max-height: 230px; }
+@media (min-width: 1280px) {
+  .play.delving .scene-column { position: relative; max-width: 1560px; padding-right: 492px; }
+  .play.delving .scene-column > .delve { position: absolute; top: 0; right: 0; width: 478px; max-height: 100%; overflow: auto; }
+  .play.delving .delve-map svg { max-height: 420px; }
+}

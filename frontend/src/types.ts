@@ -157,6 +157,8 @@ export type CampaignDetail = {
   portraits?: Record<string, number>;
   features?: Record<string, string[]>;
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
+  /** The dungeon that is being explored, or the ones that people speak of. */
+  delve?: { places: OldPlace[]; map: DelveMapView | null } | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -502,6 +504,17 @@ export type FightSummary = {
   crits: number;
   found: string[];
 };
+
+/** An old place as far as the hero has explored it (backend: game/delves). */
+export type DelveRoom = { id: number; x: number; y: number; name: string; seen: boolean; here: boolean; heart: boolean; dangerous: boolean; way_in: boolean };
+export type DelveExit = { side: "north" | "east" | "south" | "west"; look: string; to: string; shut: string; say: string };
+export type DelveMapView = {
+  title: string; room: string; chest: string; won: boolean; out: boolean;
+  /** A word for what it looks and sounds like: "crypt", "sea cavern", "lava". */
+  scene?: string;
+  rooms: DelveRoom[]; ways: { a: number; b: number; shut: boolean; kind: string }[]; exits: DelveExit[];
+};
+export type OldPlace = { theme: string; title: string; size: string; length: string; rumour: string; begun: string; say: string };
 
 export type Quest = {
   id: number;

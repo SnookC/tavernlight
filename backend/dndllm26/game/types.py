@@ -78,6 +78,10 @@ class WorldSnapshot:
     trouble: bool = False
     beginning: str = ""  # the situation a new campaign opens with (beginnings.py)
     wayside: str = ""  # what a quiet road has to show (wayside.py)
+    delve: str = ""  # the room of an old place that the party is in, and its ways on (delves/)
+    delve_step: str = ""  # what this move did there: "moved", "entered", "left", "shut" or "tries"
+    delve_shut: tuple[tuple[str, str, str], ...] = ()  # (side, look, "locked" or "stuck")
+    delve_searched: bool = False
     wandering: str = ""  # who or what the trouble on the road is
     avoid: str = ""
     wanted_more: str = ""

@@ -632,6 +632,7 @@ class CampaignDetailOut(BaseModel):
     bastion: dict[str, object] | None = None
     jobs: dict[str, object] = {}
     ending: dict[str, bool] = {}
+    delve: dict[str, object] | None = None
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None

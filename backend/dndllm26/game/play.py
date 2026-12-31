@@ -391,9 +391,16 @@ def prepare_action(
         )
         session.add(player_turn)
         session.flush()
+        from dndllm26.game.delves import run as delves
         from dndllm26.game.progression import settled
 
-        travels = is_travel(action, in_town=settled(session, campaign_id))
+        stepped = delves.walk(session, campaign_id, action)
+        travels = (
+            not delves.inside(session, campaign_id)
+            and not delves.nearly_there(session, campaign_id, action)
+            and is_travel(action, in_town=settled(session, campaign_id))
+        )
+        met_on_the_way = False
         if travels:
             roll, trouble = trouble_check(current_time(session, campaign_id)[1], ROAD_DIE)
             session.add(
@@ -409,6 +416,16 @@ def prepare_action(
             context = replace(context, world=replace(
                 context.world, trouble=trouble, wandering=met, wayside=wayside_line(session, campaign_id),
             ))  # fmt: skip
+            met_on_the_way = bool(trouble or context.world.wayside)
+        if met_on_the_way:
+            delves.held_up(session, campaign_id, action)
+        elif not stepped:
+            stepped = "entered" if delves.enter_in_words(session, campaign_id, action) else ""
+        if stepped:
+            context = build_campaign_context(
+                session, campaign_id, turn_limit=prompt_history_limit,
+                exclude_turn_id=player_turn.id,
+            )  # fmt: skip
         from dndllm26.game.wild_shape import shape_in_words
 
         if changed := shape_in_words(session, campaign_id, action):
@@ -423,6 +440,8 @@ def prepare_action(
         from dndllm26.game.story_magic import cast_in_words, magic_lines
 
         if told := cast_in_words(session, campaign_id, request.id, action):
+            if any("Knock" in one for one in told):
+                delves.open_by_magic(session, campaign_id, action)
             context = replace(
                 build_campaign_context(
                     session, campaign_id, turn_limit=prompt_history_limit,
@@ -555,6 +574,8 @@ def prepare_action(
         raise OperationInProgressError(
             "Another campaign operation is already in progress."
         ) from exc
+    if stepped:
+        context = replace(context, world=replace(context.world, delve_step=stepped))
     return ActionPreparation(
         request_id=request.id,
         campaign_id=campaign_id,
@@ -1588,6 +1609,13 @@ def persist_narrative(
     world_update = replace(
         world_update, location=not_a_person(session, request.campaign_id, world_update.location)
     )
+    from dndllm26.game.delves.run import crown, place_name
+
+    if below := place_name(session, request.campaign_id):
+        world_update = replace(world_update, location=below)
+        crown(
+            session, request.campaign_id
+        )  # should a fight for the heart have ended some other way
     state.current_location = world_update.location
     state.active_objective = world_update.objective
     state.scene_summary = world_update.summary
@@ -2148,6 +2176,13 @@ def prepare_roll_resolution(
         request.updated_at = now_utc()
         session.add(request)
         touch_campaign(session, campaign_id)
+        if not in_fight:
+            from dndllm26.game.delves.run import after_check
+
+            after_check(
+                session, campaign_id, pending.action_text, pending.skill or "",
+                won="success" in roll.outcome,
+            )  # fmt: skip
         session.commit()
         session.refresh(pending)
         session.refresh(roll)

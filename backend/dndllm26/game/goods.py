@@ -72,6 +72,18 @@ CONTENTS: dict[str, tuple[str, ...]] = {
     "scholar's pack": ("backpack", "book", "ink", "ink pen", "lamp", "flask of oil (10)", "parchment (10)",
                        "tinderbox"),
 }  # fmt: skip
+# The pack that each class sets out with (2024 rules).
+PACK_OF = {
+    "Barbarian": "explorer's pack", "Bard": "entertainer's pack", "Cleric": "priest's pack", "Druid": "explorer's pack",
+    "Fighter": "dungeoneer's pack", "Monk": "explorer's pack", "Paladin": "priest's pack", "Ranger": "explorer's pack",
+    "Rogue": "burglar's pack", "Sorcerer": "dungeoneer's pack", "Warlock": "scholar's pack", "Wizard": "scholar's pack",
+}  # fmt: skip
+
+
+def starting_pack(character_class: str) -> tuple[str, ...]:
+    return CONTENTS[PACK_OF.get(character_class, "explorer's pack")]
+
+
 # What it's good for, in a line: only where it isn't plain from the name.
 USES: dict[str, str] = {
     "ball bearings": "In a fight: every foe in front makes a DC 10 Dexterity save or falls. One use.",

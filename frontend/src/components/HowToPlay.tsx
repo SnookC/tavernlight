@@ -211,6 +211,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Old places",
+    points: [
+      "Your Journal lists three dungeons that people speak of. Press Set out, or write that you go there. Others come up after a fortnight, and a place you leave unfinished is still there when you come back, as you left it.",
+      "Inside, the game keeps the map and draws it as you go: the rooms you've seen, the ways on, what is locked, and where somebody still lives. Press a way, press a room you know, or write it: \"I sneak north\", \"back to the bell room\".",
+      "A locked way wants its lock picked (Dexterity) or to be broken down (Strength), at DC 15, or Knock. The way to the heart of the place is never locked: what is locked or hidden is something extra. Breaking doors down makes noise, and whoever sleeps next door wakes up.",
+      "Search a room for hidden doors, and for traps in the rooms beyond. Sharp eyes (your passive Perception) may see a trap in time by themselves.",
+      "Some who live there are asleep, some are busy and will talk, and some attack at sight. Sneaking past, talking and fighting all count. The master of the place, in its last room, always speaks first: two good arguments win them over, two bad ones end their patience.",
+      "Dealing with the master, one way or the other, is worth a milestone, and the best of the treasure is in their room. Leaving is always possible, by the way you came.",
+    ]
+  },
+  {
     title: "Money and business",
     points: [
       "In town the Journal has a Business part. People with a plan and no gold look for a stake; it comes back in some weeks, and a d20 says with how much. Two at a time is the most, and cargo on your own boats beside them.",

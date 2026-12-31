@@ -173,7 +173,8 @@ def come_upon(session: Session, campaign_id: int, action: str, *, trouble: bool,
     from dndllm26.game.wilds import land_of
 
     # `note` is the journey's own number: the same journey asked twice gets the same answer.
-    if trouble or note % ONE_IN:
+    # (Not simply the number's remainder: a journey takes three turns, so that would never change.)
+    if trouble or random.Random(f"{campaign_id}:{note}:quiet").randrange(ONE_IN):
         return  # something worse is on its way (road.py), or nothing at all
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     land = land_of(action, state.current_location if state else "")

@@ -290,7 +290,7 @@ def build_campaign_context(
     theirs = [turn.content for turn in turns if turn.speaker == "Player"]
     own_script = slip(" ".join([campaign.title, campaign.setting, *theirs])) >= 0
     plain = tuple if own_script else without_slips
-    return CampaignContext(
+    context = CampaignContext(
         campaign_id=campaign_id,
         title=campaign.title,
         setting=campaign.setting,
@@ -371,7 +371,7 @@ def build_campaign_context(
             avoid=avoided_topics(session, campaign_id),
             wanted_more=wanted_more(session, campaign_id),
             hero_goal=hero_goal(session, campaign_id),
-            rumours=tuple(_rumours(session, campaign_id)),
+            rumours=(*_rumours(session, campaign_id), *_old_places(session, campaign_id)),
             retell_note=_retell_note(session, campaign_id),
             treasure_ideas=tuple(
                 fitting_treasure(
@@ -407,6 +407,34 @@ def build_campaign_context(
         adventure=adventure_snapshot(session, campaign_id),
         chronicle=tuple(_chronicle(session, campaign_id)[-GM_CHRONICLE_ENTRIES:]),
     )
+    return _below(session, campaign_id, context)
+
+
+def _old_places(session: Session, campaign_id: int) -> list[str]:
+    """One of the dungeons that people speak of, another one each day."""
+    from dndllm26.game.delves.run import offers
+
+    spoken_of = offers(session, campaign_id)
+    if not spoken_of:
+        return []
+    one = spoken_of[current_time(session, campaign_id)[0] % len(spoken_of)]
+    return [f"about {one['title']}, an old place not far from here: {one['rumour']}"]
+
+
+def _below(session: Session, campaign_id: int, context: CampaignContext) -> CampaignContext:
+    """In an old place there's no weather, no road and no messenger with the main plot: only the room."""
+    from dndllm26.game.delves import run as delves
+
+    told = delves.lines(session, campaign_id)
+    if not told:
+        return context
+    if not delves.inside(session, campaign_id):
+        return replace(context, world=replace(context.world, delve=told))
+    return replace(
+        context, adventure=None,
+        world=replace(context.world, delve=told, **delves.for_the_referee(session, campaign_id), weather="", trouble=False, wandering="", wayside="", rumours=(),
+                      stalled=0, new_day=False, foe_returns="", beginning=""),
+    )  # fmt: skip
 
 
 def seed_default_heroes(session: Session) -> None:
@@ -793,6 +821,7 @@ def campaign_detail(
         "fortune": _fortune(session, campaign_id),
         "stands": _why_it_stands(session, campaign_id),
         "ending": _ending(session, campaign_id),
+        "delve": _delve(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
@@ -944,6 +973,12 @@ def _magic_shelf(session: Session, campaign_id: int) -> str:
     from dndllm26.game.market import magic_on_the_shelf
 
     return magic_on_the_shelf(session, campaign_id)
+
+
+def _delve(session: Session, campaign_id: int) -> dict[str, Any]:
+    from dndllm26.game.delves.run import view
+
+    return view(session, campaign_id)
 
 
 def _find(session: Session, campaign_id: int) -> dict[str, Any] | None:

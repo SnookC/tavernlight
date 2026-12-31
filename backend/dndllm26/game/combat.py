@@ -121,6 +121,7 @@ from dndllm26.game.gear_fights import (
     swears,
 )
 from dndllm26.game.gear_fights import flags as gear_notes
+from dndllm26.game.delves import run as delves
 from dndllm26.game.waters import dive, is_wet
 from dndllm26.game.mercy import alive_wanted, fate_of, note_the_sleepers, stayed
 from dndllm26.game.guards import globed, new_round, out_of_reach, spared
@@ -1479,9 +1480,12 @@ def start_encounter(
 
     from dndllm26.game.lairs import grown
 
-    enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
-    enemy_keys = grown(session, campaign_id, enemy_keys, display_names)
-    display_names = foe_names(session, campaign_id, enemy_keys, display_names)
+    if there := delves.dwellers(session, campaign_id):
+        enemy_keys, display_names = there  # whoever lives in this room, and nobody else
+    else:
+        enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
+        enemy_keys = grown(session, campaign_id, enemy_keys, display_names)
+        display_names = foe_names(session, campaign_id, enemy_keys, display_names)
     keys = balanced_enemy_keys(session, campaign_id, enemy_keys, picked=picked)
     stand_in_for = (
         next((key for key in enemy_keys if key in ENEMIES), "")
@@ -1517,6 +1521,7 @@ def start_encounter(
     session.flush()
     if encounter.id is None:
         raise RuntimeError("Encounter id was not generated")
+    delves.fight_begins(session, campaign_id, encounter.id, theirs=bool(there))
     rng = FIGHT_DICE or SystemRandom()
     characters = session.exec(
         select(Character)
@@ -1597,10 +1602,13 @@ def start_encounter(
                 session.add(item)
     _mark_darkness(session, campaign_id, encounter)
     place = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
-    sky = weather_effects(sky_now(session, campaign_id), place.current_location if place else "")
+    where = (
+        "a cave" if delves.inside(session, campaign_id) else place.current_location if place else ""
+    )
+    sky = weather_effects(sky_now(session, campaign_id), where)
     for item in _combatants(session, encounter.id):
         rider = session.get(Character, item.character_id) if item.character_id else None
-        if rider is not None and in_the_saddle(rider, place.current_location if place else ""):
+        if rider is not None and in_the_saddle(rider, where):
             note(item, mounted=True)
             session.add(item)
     if sky & {"storm", "wind"}:
@@ -3170,8 +3178,9 @@ def _dark_and_unlit(session: Session, campaign_id: int, party: Sequence[Characte
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     _day, time_of_day = current_time(session, campaign_id)
+    below = delves.dark_in_there(session, campaign_id)
     return (
-        is_dark(state.current_location if state else "", time_of_day)
+        (is_dark(state.current_location if state else "", time_of_day) if below is None else below)
         and not party_has_light(
             (json.loads(character.inventory_json or "[]") for character in party),
             about_us(session, campaign_id),
@@ -4354,7 +4363,10 @@ def _mark_darkness(session: Session, campaign_id: int, encounter: Encounter) -> 
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     _day, time_of_day = current_time(session, campaign_id)
-    if not is_dark(state.current_location if state else "", time_of_day):
+    below = delves.dark_in_there(session, campaign_id)
+    if not (
+        is_dark(state.current_location if state else "", time_of_day) if below is None else below
+    ):
         return
     session.flush()
     party = [item for item in _combatants(session, encounter.id) if item.side == "party"]
@@ -6545,6 +6557,7 @@ def _finish_victory(
     ]
     loot.collect_loot(session, encounter.campaign_id, fallen, events)
     note_the_sleepers(session, encounter.campaign_id, _combatants(session, encounter.id))
+    delves.crown(session, encounter.campaign_id)
     from dndllm26.game.lairs import fell
     from dndllm26.game.plagues import after_the_fight
 

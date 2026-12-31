@@ -58,6 +58,8 @@ def test_foes_who_ran_take_their_purses_with_them(engine, monkeypatch) -> None:
     monkeypatch.setattr(
         loot_module, "roll_loot", lambda keys, dice=None, **_: seen.append(list(keys)) or []
     )
+    # A parting blow may cut a runner down, purse and all: not in this test.
+    monkeypatch.setattr("dndllm26.game.combat.parting_shots", lambda *_: [])
     with Session(engine) as session:
         encounter, foes = _fight(session, ["bandit", "bandit"])
         _down(session, foes[0])

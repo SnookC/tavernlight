@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.43.0",
+    title: "Old Places",
+    items: [
+      "Old places to explore. Your Journal now lists dungeons that people speak of: crypts, mines, sunken shrines, a wizard's tower, a robbers' warren, a hollow under a hill, a dragon's cave and more, forty of them, each with its own rooms, dwellers and secrets.",
+      "The game keeps the map, and draws it as you explore. Rooms stay where they are, a door that you've broken stays broken, and a place you leave is as you left it when you come back. Press a way on, press a room on the map, or say it in your own words.",
+      "Locked and stuck doors, hidden passages, traps that sharp eyes see in time, and people who live down there: some asleep, some busy, some at your throat. Sneak past them, talk to them or fight them.",
+      "At the heart of every old place is somebody who wants something. They speak first. Win them over, or beat them: either is worth a milestone, and the best treasure is in their room.",
+      "Moves in an old place are quicker to answer. Steps, doors and searches go by the book, so the Game Master doesn't have to think about them first.",
+      "New heroes set out with the pack that the 2024 rules give their class: torches or a lantern, rope, food, oil and more. And if nobody carries a light, you're told so at the door of a dark place, not in the first fight.",
+      "Fixed: meetings on quiet roads came in runs, on every journey or on none for a long while. Now it really is one in three."
+    ]
+  },
+  {
     version: "1.42.0",
     title: "Taken Alive",
     items: [

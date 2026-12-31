@@ -54,6 +54,8 @@ import { MagicItems, type MagicCard } from "./MagicItems";
 import { FightActions } from "./FightActions";
 import { Languages, type LanguageSheet } from "./Languages";
 import { TakeAlive } from "./TakeAlive";
+import { DelveMap } from "./DelveMap";
+import { OldPlaces } from "./OldPlaces";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
 import { WeaponPicker } from "./WeaponPicker";
@@ -311,7 +313,7 @@ export function PlayScreen({
     .map((character) => ({ id: character.id, name: character.name, hero: character.role === "protagonist", spells: detail!.story_magic![String(character.id)]! }));
   useAmbience({
     weather: detail?.clock?.weather ?? "",
-    location: detail?.world_state.current_location ?? "",
+    location: detail?.delve?.map?.scene ?? detail?.world_state.current_location ?? "",
     time: detail?.clock?.time ?? "",
     fight: detail?.encounter?.status === "active"
   });
@@ -388,6 +390,8 @@ export function PlayScreen({
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          <OldPlaces places={detail.delve?.places ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />
           {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
@@ -432,7 +436,7 @@ export function PlayScreen({
   );
   const showParty = docks.wide ? () => docks.open("party") : onOpenParty;
   return (
-    <section id="main-play" className={activeEncounter ? "play combat-mode" : "play"} aria-busy={state.streaming} tabIndex={-1}>
+    <section id="main-play" className={activeEncounter ? "play combat-mode" : detail.delve?.map ? "play delving" : "play"} aria-busy={state.streaming} tabIndex={-1}>
       {state.error && (
         <OperationError
           message={state.error}
@@ -526,14 +530,16 @@ export function PlayScreen({
               classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
               portraits={Object.fromEntries(Object.entries(detail.portraits ?? {}).map(([id, version]) =>
                 [id, `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${version}`]))}
-              scene={{ place: detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
+              scene={{ place: detail.delve?.map?.scene ?? detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
               onTakeAlive={(on) => patchJson(`/campaigns/${detail.campaign.id}/take-alive`, { on })}
               onAct={onSubmitCombatAction} />
-          </>) : (
+          </>) : (<>
+            {detail.delve?.map && <DelveMap map={detail.delve.map} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+              onSay={(words) => void onSubmitAction(words)} />}
             <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />
-          ))}
+          </>))}
           {openingReady && !detail.needs_successor && !activeEncounter && detail.encounter && !detail.encounter.moved_on && (
             <EncounterOutcome encounter={detail.encounter} />
           )}

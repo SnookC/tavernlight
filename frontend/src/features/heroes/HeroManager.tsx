@@ -1,4 +1,4 @@
-import { CLASS_KITS } from "../../lib/classKits";
+import { CLASS_KITS, CLASS_PACKS } from "../../lib/classKits";
 import { ClassIcon } from "../../components/ClassIcon";
 import { Dices, Edit3, Plus, Save, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { useState } from "react";
@@ -261,7 +261,7 @@ export function HeroManager({
           <span>Starting inventory · separate items with commas</span>
           <input
             placeholder={CLASS_KITS[draft.character_class]
-              ? `Leave empty for the ${draft.character_class} kit: ${CLASS_KITS[draft.character_class]!.join(", ")}, rations (3)`
+              ? `Leave empty for the ${draft.character_class} kit: ${CLASS_KITS[draft.character_class]!.join(", ")}, and ${CLASS_PACKS[draft.character_class] ?? "an explorer's pack"}`
               : undefined}
             value={draft.inventory.join(", ")}
             onChange={(event) =>

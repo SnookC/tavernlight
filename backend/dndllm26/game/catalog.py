@@ -1169,6 +1169,8 @@ def build_hero_sheet(
         + ability_modifier(final["constitution"])
         + ANCESTRY_HP_PER_LEVEL.get(ancestry, 0)
     )
+    from dndllm26.game.goods import starting_pack
+
     primary = attack_ability(character_class)
     skills = list(dict.fromkeys([*class_data["skills"], *ANCESTRY_SKILLS.get(ancestry, ())]))
     return {
@@ -1179,7 +1181,11 @@ def build_hero_sheet(
         "speed": ancestry_data["speed"],
         "skills": skills,
         "saves": list(class_data["saves"]),
-        "inventory": [*class_data["equipment"], "rations (3)", starting_coins(character_class)],
+        "inventory": [
+            *class_data["equipment"],
+            *starting_pack(character_class),
+            starting_coins(character_class),
+        ],  # fmt: skip
         "spells": [],  # what a hero has ready comes from spell_lists, not from the sheet
         "resources": normalise_resources(
             character_class,

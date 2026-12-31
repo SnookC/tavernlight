@@ -11,6 +11,7 @@ from dndllm26.game.play import prepare_action
 from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.wayside import ANY, WAYSIDES, _met, come_upon, fitting, wayside_line
 from dndllm26.game.wilds import LANDS
+from tests.game.party import make_party
 from tests.game.test_clock import _ready
 from tests.game.test_road_encounters import Die
 
@@ -40,7 +41,8 @@ def test_one_quiet_journey_in_three(engine, monkeypatch, roll: int, note: int, s
         assert bool(ready.context.world.wayside) is shown
 
 
-def test_none_twice_and_gone_once_it_is_told(engine) -> None:
+def test_none_twice_and_gone_once_it_is_told(engine, monkeypatch) -> None:
+    monkeypatch.setattr(wayside, "ONE_IN", 1)  # something every time
     with Session(engine) as session:
         cid = _ready(session)
         count = len(fitting("swamp"))
@@ -53,3 +55,16 @@ def test_none_twice_and_gone_once_it_is_told(engine) -> None:
         add_event(session, cid, "dm_response", {})
         session.flush()
         assert wayside_line(session, cid) == ""
+
+
+def test_journeys_that_follow_each_other_differ(engine) -> None:
+    """Each journey takes three turns, so their numbers go up by three."""
+    with Session(engine) as session:
+        cid = make_party(session, companions=0)
+        met = 0
+        for note in range(100, 160, 3):
+            before = len(_met(session, cid))
+            come_upon(session, cid, "I set out along the road", trouble=False, note=note)
+            session.flush()
+            met += len(_met(session, cid)) > before
+        assert 1 <= met <= 14

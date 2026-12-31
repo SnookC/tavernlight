@@ -26,6 +26,7 @@ from dndllm26.game.combat import (
 )
 from dndllm26.game.campaigns import add_event
 from dndllm26.game.cuts import note_cut
+from dndllm26.game.delves import run as delves
 from dndllm26.game.foes_at_large import with_the_fallen
 from dndllm26.game.play import (
     create_pending_roll,
@@ -113,6 +114,16 @@ def _mark_failure(
             interrupted=interrupted,
         )
     return code, message, detail, retryable or interrupted
+
+
+def _set_upon(session: Session, campaign_id: int, opening_events: list[str]) -> bool:
+    """In an old place some don't wait to be spoken to: the scene is told, and the fight is on."""
+    if active_encounter(session, campaign_id) or not delves.they_attack(session, campaign_id):
+        return False
+    session.flush()
+    keys, names = delves.dwellers(session, campaign_id) or ([], [])
+    start_encounter(session, campaign_id, keys, names, opening_events)
+    return True
 
 
 def _ancestry(context: CampaignContext) -> str:
@@ -367,6 +378,7 @@ async def stream_action(
                         },
                         action_request_id=preparation.request_id,
                     )
+                ambushed = not combat.starts and _set_upon(session, campaign_id, opening_events)
                 session.commit()
                 logger.info(
                     "Action finalization committed",
@@ -377,7 +389,7 @@ async def stream_action(
                     },
                 )
                 started_encounter = (
-                    encounter_detail(session, campaign_id) if combat.starts else None
+                    encounter_detail(session, campaign_id) if combat.starts or ambushed else None
                 )
             yield emitter.emit(
                 "choices_updated",
@@ -589,7 +601,9 @@ async def resolve_roll_stream(
                     dm_text=dm_text,
                     world_update=world_update,
                 )
+                ambushed = not combat_events and _set_upon(session, campaign_id, [])
                 session.commit()
+                started_encounter = encounter_detail(session, campaign_id) if ambushed else None
                 logger.info(
                     "Roll narration finalization committed",
                     extra={
@@ -607,6 +621,8 @@ async def resolve_roll_stream(
                     "summary": world_update.summary,
                 },
             )
+            if started_encounter:
+                yield emitter.emit("encounter_started", started_encounter)
             if combat_events:
                 yield emitter.emit("combat_log", {"events": combat_events})
             if updated_encounter:
