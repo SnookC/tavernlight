@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -63,6 +63,7 @@ import { BondMoment, BondsPanel } from "./BondsPanel";
 import { SpiritPanel } from "./SpiritPanel";
 import { ChaseCard } from "./ChaseCard";
 import { ShipPanel, VoyageCard } from "./ShipPanel";
+import { CrimePanel, HeistCard } from "./CrimePanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -167,6 +168,7 @@ export function PlayScreen({
   onBond,
   onChase,
   onShip,
+  onCrime,
   onTalk,
   bench,
   market,
@@ -266,6 +268,7 @@ export function PlayScreen({
   onBond?: (who: number, way: number) => Promise<string>;
   onChase?: (move: string, who: number) => Promise<void>;
   onShip?: (move: ShipMove) => Promise<string>;
+  onCrime?: (move: CrimeMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -384,7 +387,7 @@ export function PlayScreen({
 
   const view = revealedView(state, detail.turns);
   const activeEncounter = detail.encounter?.status === "active" ? detail.encounter : null;
-  const running = Boolean(onChase) && detail?.chase?.stage === "run"; // nothing else matters just now
+  const running = (Boolean(onChase) && detail?.chase?.stage === "run") || Boolean(onCrime && detail?.crime?.job); // nothing else matters just now
   const openingGenerating = state.streaming && state.retry?.kind === "opening";
   const openingReady = detail.opening.status === "complete";
   const partyPanel = (
@@ -398,12 +401,17 @@ export function PlayScreen({
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} magic={detail.magic} />
   );
+  const any = (many?: unknown[] | null) => (many?.length ?? 0) > 0;
+  const nothing = [ // parts of the Journal with nothing in them just now
+    ...(onListenRumours || detail.evening || detail.crime || detail.jobs ? [] : ["journal-town"]),
+    ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
+    ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
+    ...(any(detail.charts) || any(detail.delve?.places) || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
+    ...(any(detail.foes_faced) || any(detail.foes_at_large) ? [] : ["journal-foes"])
+  ];
   const journalPanel = (
     <>
-        <JournalJumps hidden={[
-          ...((detail.foes_faced?.length ?? 0) === 0 && (detail.foes_at_large?.length ?? 0) === 0 ? ["journal-foes"] : []),
-          ...((detail.map?.places?.length ?? 0) < 2 ? ["journal-map"] : [])
-        ]} />
+        <JournalJumps hidden={nothing} />
         <div className="journal-stack">
           <LooseEnds detail={detail} disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
@@ -413,40 +421,48 @@ export function PlayScreen({
             onRest={onRest} onDowntime={onDowntime} bench={bench} market={market} onForage={onForage} onSetPlotPull={onSetPlotPull} onTurnThePage={onTurnThePage} onChooseAdventure={onTakeUpStory && (() => setChoosingAdventure(true))} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
+          {!nothing.includes("journal-town") && <h3 id="journal-town" className="journal-group">In town</h3>}
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
-          {onBond && <BondsPanel bonds={detail.bonds ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
-            onGo={async (who, way) => { const said = await onBond(who, way); onCloseUtilityDrawer(); return said; }}
-            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
-          {onShip && detail.ship && <ShipPanel ship={detail.ship} onAct={onShip} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
-            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
-          {onTalk && detail.spirit && <SpiritPanel spirit={detail.spirit} onTalk={onTalk} disabled={state.streaming} />}
-          {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
-            onDo={async (what) => { const said = await onNemesis(what); if (what === "call_out") onCloseUtilityDrawer(); return said; }}
-            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
-          {onDig && <TreasureMaps charts={detail.charts ?? []} onDig={onDig} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
-            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
-          <OldPlaces places={detail.delve?.places ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
-            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />
-          {evening && detail.evening && <EveningPanel evening={detail.evening}
-            handlers={{ ...evening, fight: async (bet) => { const note = await evening.fight(bet); onCloseUtilityDrawer(); return note; } }}
-            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           {jobs && detail.jobs && <HiredHands jobs={detail.jobs} onHire={jobs.hire} onLetGo={jobs.letGo}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+          {evening && detail.evening && <EveningPanel evening={detail.evening}
+            handlers={{ ...evening, fight: async (bet) => { const note = await evening.fight(bet); onCloseUtilityDrawer(); return note; } }}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+          {onCrime && detail.crime && !detail.crime.job && <CrimePanel crime={detail.crime} onAct={onCrime} onWait={evening?.wait} onInside={onCloseUtilityDrawer}
+            disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
+          {!nothing.includes("journal-people") && <h3 id="journal-people" className="journal-group">People</h3>}
+          {onBond && <BondsPanel bonds={detail.bonds ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onGo={async (who, way) => { const said = await onBond(who, way); onCloseUtilityDrawer(); return said; }}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onDo={async (what) => { const said = await onNemesis(what); if (what === "call_out") onCloseUtilityDrawer(); return said; }}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {onTalk && detail.spirit && <SpiritPanel spirit={detail.spirit} onTalk={onTalk} disabled={state.streaming} />}
+          {!nothing.includes("journal-money") && <h3 id="journal-money" className="journal-group">Money</h3>}
           {onPutIn && detail.fortune && <FortunePanel fortune={detail.fortune} onStake={onPutIn} onPayBack={riches?.payBack}
             purse={goldIn(detail.characters.find((character) => character.role === "protagonist")?.inventory_json)}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {riches && detail.fortune?.holdings && <BusinessPanel holdings={detail.fortune.holdings} onAct={riches.business}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+          {onShip && detail.ship && <ShipPanel ship={detail.ship} onAct={onShip} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           {bastion && detail.bastion && <BastionPanel card={detail.bastion} handlers={bastion}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
-          <div id="journal-table" className="journal-anchor" />
+          {!nothing.includes("journal-places") && <h3 id="journal-places" className="journal-group">Places</h3>}
+          {onDig && <TreasureMaps charts={detail.charts ?? []} onDig={onDig} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          <OldPlaces places={detail.delve?.places ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />
+          <TravelMap map={detail.map} onTravel={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
+            : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
+          <h3 id="journal-table" className="journal-group">Your table</h3>
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} onClear={onClearAsked} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
@@ -456,18 +472,15 @@ export function PlayScreen({
           {ending && detail.ending && detail.characters.filter((one) => one.role === "protagonist").map((one) => <EndingPanel key={one.id} hero={one.name.split(" ")[0]!}
             ready={Boolean(detail.ending?.ready)} ended={Boolean(detail.ending?.ended)} onEnd={ending.write} onKeep={() => ending.keep(one.id)} onBook={ending.book}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />)}
-          <div id="journal-story" className="journal-anchor" />
+          <h3 id="journal-story" className="journal-group">Story</h3>
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />
           <TallyPanel tally={detail.tally} />
           <DeedsPanel deeds={detail.deeds} />
           <DiceLogPanel log={detail.dice_log} />
-          <div id="journal-foes" className="journal-anchor" />
+          {!nothing.includes("journal-foes") && <h3 id="journal-foes" className="journal-group">Foes</h3>}
           <FoesPanel foes={detail.foes_faced} atLarge={detail.foes_at_large} />
-          <div id="journal-map" className="journal-anchor" />
-          <TravelMap map={detail.map} onTravel={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
-            : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
-          <div id="journal-log" className="journal-anchor" />
+          <h3 id="journal-log" className="journal-group">Log</h3>
           {detail.encounter && !activeEncounter && detail.encounter.moved_on && <EncounterOutcome encounter={detail.encounter} />}
           <AdventureLog draft={view.draft} streaming={state.streaming} turns={view.turns}
             hasMore={detail.turn_page.has_more} loading={mutationPending === "history"}
@@ -582,7 +595,9 @@ export function PlayScreen({
             </DelveMap>}
             {onShip && detail.ship?.owned && detail.ship.voyage && <VoyageCard ship={detail.ship} onAct={onShip}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
-            {onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}
+            {onCrime && detail.crime?.job ? <HeistCard heist={detail.crime.job} onAct={onCrime}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
+              : onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
               : <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
                 disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
@@ -1321,14 +1336,13 @@ function KeepButton({ name, onKeep }: { name: string; onKeep: () => Promise<stri
 }
 
 const JOURNAL_SECTIONS: [string, string][] = [
-  ["journal-world", "World"], ["journal-table", "Your table"], ["journal-story", "Story"],
-  ["journal-foes", "Foes"], ["journal-map", "Map"], ["journal-log", "Log"]
+  ["journal-world", "World"], ["journal-town", "In town"], ["journal-people", "People"], ["journal-money", "Money"],
+  ["journal-places", "Places"], ["journal-table", "Your table"], ["journal-story", "Story"], ["journal-foes", "Foes"], ["journal-log", "Log"]
 ];
 
 /** The panel each jump lands on, so that it isn't folded when you get there. */
 const FIRST_PANEL: Record<string, string> = {
-  "journal-world": "world", "journal-table": "ask", "journal-story": "story", "journal-foes": "foes",
-  "journal-map": "map", "journal-log": "timeline"
+  "journal-world": "world", "journal-table": "ask", "journal-story": "story", "journal-foes": "foes", "journal-log": "timeline"
 };
 
 /** Quick jumps down the long Journal. */

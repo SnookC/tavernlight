@@ -181,6 +181,43 @@ def new_map(session: Session, campaign_id: int, dice: random.Random) -> str:
     return some_map(dice, used(session, campaign_id))
 
 
+_NO_NAME = re.compile(
+    r"^(?:(?:an?|the|old|ancient|faded|torn|crumpled|worn|weathered|mysterious|strange|hand-drawn) )*treasure map(?: \((?P<count>\d+)\))?$",
+    re.I,
+)
+
+
+def named_at_last(session: Session, campaign_id: int) -> str:
+    """The story hands out a "treasure map" now and then, of nowhere in particular. Unfolded, it's a real
+    one. Returns the line that says so, or "". No commit."""
+    found: list[str] = []
+    for who in session.exec(
+        select(Character).where(Character.campaign_id == campaign_id).order_by(Character.id)
+    ).all():
+        pack = [str(item) for item in json.loads(who.inventory_json or "[]")]
+        if not any(_NO_NAME.match(item) for item in pack):
+            continue
+        after: list[str] = []
+        for item in pack:
+            if not (plain := _NO_NAME.match(item)):
+                after.append(item)
+                continue
+            for _one in range(min(int(plain["count"] or 1), 3)):
+                gone = used(session, campaign_id) | {_place(one) for one in found}
+                dice = random.Random(f"{campaign_id}:{who.id}:{len(gone)}:unfolded")
+                found.append(some_map(dice, gone))
+                after.append(found[-1])
+        who.inventory_json = json.dumps(after, ensure_ascii=False)
+        session.add(who)
+    if not found:
+        return ""
+    places = " and ".join(_place(one) for one in found)
+    line = f"Unfolded, {'the old treasure map shows' if len(found) == 1 else 'the old treasure maps show'} {places}."
+    session.add(Turn(campaign_id=campaign_id, speaker="System",
+                     content=f"{line} You'll find {'it' if len(found) == 1 else 'them'} in the Journal, under Places."))  # fmt: skip
+    return line
+
+
 def view(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     """Every map in the pack, with the holes dug so far. Where the chest is, it doesn't say."""
     from dndllm26.game.clock import current_time

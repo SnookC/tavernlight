@@ -56,7 +56,9 @@ RULES = (
     "When somebody runs from a fight there can be a chase: a Dash a round, free 3 + Constitution modifier times, and "
     "a DC 10 Constitution save or a level of exhaustion for each one after that. "
     "In a harbour a hero can buy a ship at the book's price (keelboat 3,000 gp, sailing ship 10,000), load cargo and sail "
-    "her to nine ports: each wants some things and sells others cheap. Wages are 2 gp a day for every hand, repairs 20 gp for a hit point."
+    "her to nine ports: each wants some things and sells others cheap. Wages are 2 gp a day for every hand, repairs 20 gp for a hit point. "
+    "After dark a hero can visit three houses a week in any town (the Journal, The other trade): five obstacles, three "
+    "ways past each; three alarms and the watch is there: run, fight or give up. Stolen things are sold to a fence for half."
 )
 
 

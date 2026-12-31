@@ -432,6 +432,31 @@ def claimed_twice(session: Session, campaign_id: int) -> tuple[str, ...]:
     return tuple(sorted({title for title in titles if titles.count(title) >= 2}))
 
 
+def been_there(session: Session, campaign_id: int) -> tuple[str, ...]:
+    """Jobs in hand whose place has been the scene since they were taken."""
+    from dndllm26.game.places import same_place
+
+    taken = {
+        json.loads(row.payload_json)["title"]: int(row.id or 0)
+        for row in session.exec(
+            select(GameEvent)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == TAKEN)
+            .order_by(col(GameEvent.id))
+        ).all()
+    }
+    found = []
+    for job in open_jobs(session, campaign_id):
+        scenes = session.exec(
+            select(GameEvent.payload_json)
+            .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated",
+                   col(GameEvent.id) > taken.get(job["title"], 0))
+        ).all()  # fmt: skip
+        places = {str(json.loads(one or "{}").get("location") or "") for one in scenes}
+        if any(same_place(job["spot"], place) for place in places if place):
+            found.append(job["title"])
+    return tuple(found)
+
+
 def collect(session: Session, campaign_id: int, told: str, action: str = "") -> list[str]:
     """After a scene: whoever owes the hero for a job and is there pays up. No commit."""
     lines = []

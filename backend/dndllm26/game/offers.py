@@ -250,10 +250,9 @@ def _buyer(text: str, known: list[str]) -> str:
     if found:
         return f"the {found[1].casefold()}"
     # Somebody the story has only just named: "Vex Thorn's eyes sparkle."
-    named = re.search(
-        r"\b(?!(?:The|You|Your|As|In|At|And|But|She|He)\b)[A-Z][a-z'-]+ [A-Z][a-z-]+\b", text
-    )
-    return named[0] if named and not is_a_place(named[0]) else "the buyer"
+    said = re.sub(r"[\"“][^\"“”]*[\"”]", " ", text)  # inside the quotes it's the hero who is named
+    named = next((one[0] for one in _A_NAME.finditer(said) if not is_a_place(one[0])), "")
+    return named or "the buyer"
 
 
 def _moves(session: Session, campaign_id: int) -> int:

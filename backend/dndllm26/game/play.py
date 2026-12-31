@@ -276,7 +276,9 @@ def _not_while_hunted(session: Session, campaign_id: int) -> None:
     """Somebody is right behind the hero: first things first. Whoever the hero was after is gone, though."""
     from dndllm26.game import chase
 
-    if why := chase.pressing(session, campaign_id):
+    from dndllm26.game.crime import trade
+
+    if why := chase.pressing(session, campaign_id) or trade.busy(session, campaign_id):
         raise ConflictError(why)
     chase.let_go(session, campaign_id)
 
@@ -507,7 +509,11 @@ def prepare_action(
         from dndllm26.game.finds import look_ahead, take_in_words
 
         look_ahead(session, campaign_id, action)
+        from dndllm26.game.charts import named_at_last
+
+        unfolded = named_at_last(session, campaign_id)
         carried_off = take_in_words(session, campaign_id, action)
+        carried_off = f"{carried_off} {unfolded}".strip() if unfolded else carried_off
         session.flush()
         context = replace(context, world=with_finds(session, campaign_id, context.world))
         if carried_off:

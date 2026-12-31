@@ -16,7 +16,7 @@ import type { BastionView, Bench, BenchApi, BenchRequest,
   StreamDone,
   TypedStreamEvent,
   BonesTable, FeastView,
-  ShipMove
+  ShipMove, CrimeMove
 } from "../types";
 import { ApiError, deleteJson, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest, uploadFile } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -709,6 +709,13 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const steal = useCallback(async (move: CrimeMove): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/crime`, move);
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
   const runAfter = useCallback(async (move: string, who: number): Promise<void> => {
     if (!campaignId) return;
     await postJson(`/campaigns/${campaignId}/chase`, { do: move, who });
@@ -1014,6 +1021,7 @@ export function useCampaignPlay(
     standBy,
     runAfter,
     sail,
+    steal,
     talkToBlade,
     bench,
     magic,

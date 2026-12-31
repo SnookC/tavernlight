@@ -2434,6 +2434,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .chip-button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--mantle); color: var(--text); font-size: 12px; cursor: pointer; }
 .chip-button:hover { border-color: var(--gold); }
 .journal-anchor { scroll-margin-top: 64px; height: 0; margin-bottom: -12px; }
+.journal-group { scroll-margin-top: 104px; margin: 14px 0 -2px; color: var(--teal); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 /* One look for every text box in the Journal. */
 .journal-stack input[type="search"], .journal-stack input[type="text"], .journal-stack input:not([type]), .journal-stack textarea {
   width: 100%; padding: 8px 10px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--base); font: inherit;
@@ -3141,3 +3142,19 @@ form.ship-name { grid-template-columns: minmax(0, 340px) auto; align-items: end;
 .voyage-on { justify-self: start; width: auto; min-width: 160px; }
 @media (prefers-reduced-motion: reduce) { .sea-ship { transition: none; } }
 @media (max-width: 640px) { .ship-yard li { grid-template-columns: 1fr; } form.ship-name { grid-template-columns: 1fr; } }
+.crime-panel > p { margin: 0 0 8px; }
+.crime-heat i { background: linear-gradient(90deg, #f9e2af, #f38ba8); }
+.crime-panel .job-list { margin-top: 12px; }
+.crime-panel .job-actions button { display: inline-flex; align-items: center; gap: 6px; width: auto; }
+.crime-panel .job-list small { color: var(--muted); }
+.heist-card { display: grid; gap: 10px; margin: 0 0 14px; padding: 16px; border: 1px solid rgba(203,166,247,.5); border-radius: 12px; background: linear-gradient(180deg, rgba(30,30,60,.75), rgba(17,17,27,.6)); }
+.heist-card[data-stage="seen"] { border-color: rgba(243,139,168,.75); background: rgba(243,139,168,.09); }
+.heist-card > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.heist-card > header strong { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.heist-alarm { display: flex; gap: 6px; }
+.heist-alarm i { width: 16px; height: 16px; border: 2px solid #f38ba8; border-radius: 50%; }
+.heist-alarm i[data-on] { background: #f38ba8; box-shadow: 0 0 10px rgba(243,139,168,.8); }
+.heist-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.heist-steps li { height: 5px; border-radius: 3px; background: rgba(205,214,244,.15); }
+.heist-steps li[data-done] { background: #a6e3a1; }
+.heist-steps li[data-here] { background: #cba6f7; }

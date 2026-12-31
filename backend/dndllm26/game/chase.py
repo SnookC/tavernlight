@@ -209,6 +209,24 @@ def _offer(session: Session, campaign_id: int, encounter: Encounter, mode: str, 
     })  # fmt: skip
 
 
+def from_the_law(session: Session, campaign_id: int, key: str, count: int) -> None:
+    """The watch, right behind somebody with a sack (crime/trade.py). No commit."""
+    from dndllm26.game.combat import ENEMIES
+    from dndllm26.game.evening.common import among_people
+
+    foe = ENEMIES[key]
+    saves = foe.get("saves") or (0, 1, 1, 0, 1, 0)
+    name = str(foe["name"])
+    names = [name] if count == 1 else [f"{name} {number + 1}" for number in range(count)]
+    _put(session, campaign_id, {
+        "stage": "run", "mode": "quarry", "fight": 0, "ground": "town" if among_people(session, campaign_id) else "wild",
+        "who": names[0], "called": "the watch", "key": key, "hp": int(foe["hp"]), "max_hp": int(foe["hp"]), "ac": int(foe["ac"]), "speed": speed_of(key),
+        "con": saves[2], "breath": _breath(min(5, saves[2])), "tired": 0, "dex": saves[1], "sees": 10 + saves[4], "gap": 30 + 10 * roll_formula("1d6").total,
+        "round": 1, "spent": 0, "helped": [], "hurdle": None, "seen": [], "log": [],
+        "pack": [{"key": key, "name": one, "hp": int(foe["hp"])} for one in names],
+    })  # fmt: skip
+
+
 def pressing(session: Session, campaign_id: int) -> str:
     """Why the story can't go on just now, or ''."""
     state = _state(session, campaign_id)
@@ -589,6 +607,9 @@ def _ends(session: Session, campaign_id: int, state: dict[str, Any], how: str, l
         _not_gone(session, state)
     elif how == "brought down":
         _dead(session, campaign_id, state)
+    from dndllm26.game.crime.trade import after_the_chase
+
+    after_the_chase(session, campaign_id, how, fight)
     award_deeds(session, campaign_id)
     session.commit()
     return {"over": how, "log": log, "fight": bool(fight)}

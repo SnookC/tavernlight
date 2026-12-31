@@ -87,6 +87,7 @@ class WorldSnapshot:
     spirit: str = ""  # the weapon that talks, what it wants, and its mood
     bonds: str = ""  # the companions' loyalty, and what they've told by the fire
     ship: str = ""  # the hero's ship, where she is, and that the game sails her
+    crime: str = ""  # how hard this town is looking for a burglar
     pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
     chart: str = ""  # the ground that a treasure map in the pack shows, while the party is there
     feast: str = ""  # today's feast in town, or tomorrow's
@@ -116,6 +117,7 @@ class WorldSnapshot:
     stalled: int = 0  # moves in one place that nothing came of
     mysteries: tuple[Mystery, ...] = ()  # what is behind the open quests
     claimed_done: tuple[str, ...] = ()  # jobs said to be done twice already, and not believed
+    been_there: tuple[str, ...] = ()  # jobs whose place the hero has been to since taking them
     jobs: tuple[str, ...] = ()  # taken for pay; what only the GM knows about them
     # Offers for things in the pack: (who, what, copper).
     on_the_table: tuple[tuple[str, str, int], ...] = ()

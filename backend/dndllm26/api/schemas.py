@@ -640,6 +640,7 @@ class CampaignDetailOut(BaseModel):
     bonds: list[dict[str, Any]] = []
     chase: dict[str, Any] | None = None
     ship: dict[str, Any] | None = None
+    crime: dict[str, Any] | None = None
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None

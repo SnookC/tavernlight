@@ -169,6 +169,7 @@ export type CampaignDetail = {
   bonds?: Bond[];
   chase?: Chase | null;
   ship?: Ship | ShipYard | null;
+  crime?: Crime | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -530,6 +531,17 @@ export type Spirit = {
   name: string; weapon: string; plus: number; wants: string; likes: string[]; hates: string[]; voice: string; manner: string; mood: string; sulks: boolean;
   points: number; next: number; story: { day: number; text: string }[]; talk: { you: string; it: string }[];
 };
+/** In somebody else's house, in front of the watch, or in front of a judge. */
+export type Heist = {
+  stage: "in" | "seen" | "court"; house: string; alarm: number; most: number; log: string[]; sack: string[]; zone: string; step: number; steps: number; told: string;
+  ways: { label: string; how: string }[]; fine?: number; days?: number; can_pay?: boolean; talked?: boolean; tried?: boolean;
+};
+/** The other trade, in this town and this week. */
+export type Crime = {
+  job: Heist | null; heat: number; word: string; late: boolean; pocket: boolean; table: boolean; asked: boolean; dues: number; good: number; hot: string[]; hot_worth: number;
+  marks: { key: string; name: string; owner: string; look: string; worth: number; known: string[]; can_case: boolean }[];
+};
+export type CrimeMove = { do: "case" | "crowd" | "in" | "try" | "leave" | "run" | "fight" | "yield" | "pay" | "serve" | "talk" | "slip" | "fence" | "table"; what?: string; way?: number };
 /** Ships for sale, or the way to where they are. */
 export type ShipYard = {
   owned: false; gold: number; say: string;

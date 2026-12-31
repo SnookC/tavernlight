@@ -3,6 +3,27 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.50.0",
+    title: "The Other Trade",
+    items: [
+      "The other trade: every town has a few houses that somebody might like to visit after dark. The Journal lists three of them a week, with whose they are and what they're worth.",
+      "Twelve houses, from the Widow Marchbanks's to the Counting House in Eel Lane, and 24 things that can be in the way, each with three ways past it: two dogs called Duchess and Knife, a peacock that's awake, stairs that creak, a child who asks if you're a burglar, a lock that asks whose house this is.",
+      "Look a house over by day, and whatever you've learned of is easier at night. Go in, get past the wall, the yard, the house, the lock and the way out, or slip out early with what you have.",
+      "Every failed roll makes noise. At the third alarm they've seen you: run (it's a chase), fight the watch, or hold out both hands.",
+      "Then there's a judge, with a fine or some days in jail. Pay, serve, argue, or be gone in the morning.",
+      "What you've stolen goes to a fence, for half. After three good nights there may be a chalk mark on your door: the thieves' guild has an empty chair.",
+      "Working the crowd: somebody else's purse, once a day, if your fingers are light enough.",
+      "Towns remember. The more you take, the harder they look, and they calm down by one a week. The game master lets you feel it.",
+      "It's nobody's duty. If your hero is an honest one, the houses stay where they are. Paladins and clerics who travel with you lose some of their loyalty over a burglary, and a talking weapon may have something to say about it, too.",
+      "Four new deeds: Light Fingers, Like a Ghost, The Empty Chair and Gone in the Morning.",
+      "The Journal is sorted now: World, In town, People, Money, Places, Your table, Story and Foes, each with a button at the top that takes you there.",
+      "A job is paid when it's done. Once, a mayor thanked the hero for a job well done, reached into his desk and counted out 500 gold pieces of the 8,000 he had promised, as if it had been a bit of news.",
+      "A \"treasure map\" that the story hands you, of nowhere in particular, unfolds into a real one that you can dig with.",
+      "Offers name whoever makes them, also somebody you've met only just now. And nobody suggests asking Anselm Grey about meeting Anselm Grey.",
+      "The place at the top of the screen is a place again, and not the person you went to see."
+    ]
+  },
+  {
     version: "1.49.0",
     title: "A Ship of Your Own",
     items: [

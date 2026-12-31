@@ -293,6 +293,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "The other trade",
+    points: [
+      "Every town has a few houses that somebody might like to visit after dark: three a week. The Journal lists them under The other trade, with what they're worth.",
+      "Look a house over by day to learn what's in the way: whatever you know of is 2 easier at night. Then go in: a wall, a yard, a floor, a lock and the way out, with three ways past each.",
+      "A failed roll makes noise. At three marks of alarm they've seen you: run from the watch, fight it, or give yourself up. You can slip out at any time with what you have.",
+      "What you steal can't be shown to anybody. A fence pays half, and after three good nights somebody may offer you a chair at a better table.",
+      "The town gets warier with every job, and calms down by one a week. If you're taken, a judge names a fine or some days in jail. You can argue, pay, serve, or be gone in the morning.",
+      "Paladins and clerics who travel with you don't like it."
+    ]
+  },
+  {
     title: "A ship of your own",
     points: [
       "Ships are sold in harbours, at the Player's Handbook's prices: a keelboat for 3,000 gp, a sailing ship for 10,000, up to an airship for 40,000. If you can afford one, the Journal shows the way.",

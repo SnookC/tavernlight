@@ -110,6 +110,8 @@ def not_a_person(session: Session, campaign_id: int, place: str) -> str:
         *(str(one["who"]) for one in _events(session, campaign_id, TAKEN)),
     }
     who = next((one for one in known if one.casefold() == place.strip().casefold()), None)
+    if who is None and _acts(session, campaign_id, place.strip()):
+        who = place.strip()  # new in this very scene
     if who is None:
         return place
     scenes = session.exec(
@@ -131,6 +133,22 @@ def not_a_person(session: Session, campaign_id: int, place: str) -> str:
         if where and where.casefold() not in {one.casefold() for one in known}:
             return where
     return f"{who}'s place"
+
+
+def _acts(session: Session, campaign_id: int, name: str) -> bool:
+    """ "Zephyr Stonecut eyes you", in the last scene: no place does that."""
+    from dndllm26.db.models import Turn
+
+    if not re.fullmatch(r"[A-Z][\w'’-]+ [A-Z][\w'’-]+", name) or is_a_place(name):
+        return False
+    told = session.exec(
+        select(Turn.content)
+        .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+        .order_by(col(Turn.id).desc())
+    ).first()
+    acts = r"(?:\w+ly )?(?:eyes|nods|says|smiles|looks|greets|asks|grins|leans|raises|shakes|replies|frowns|laughs|bows|waves|gestures|studies|examines|listens|sighs)"
+    face = r"['’]s (?:eyes?|face|expression|voice|brow|gaze|lips|smile|hands?)"
+    return bool(re.search(rf"\b{re.escape(name)}(?: {acts}\b|{face}\b)", told or ""))
 
 
 def lately(session: Session, campaign_id: int, scenes: int = 3) -> list[str]:

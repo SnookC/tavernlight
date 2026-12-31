@@ -51,6 +51,7 @@ class Story:
 LADDERS: dict[str, tuple[str, ...]] = {
     "raiders": ("bandit", "thug", "bandit_captain", "veteran", "gladiator", "assassin"),
     "soldiers": ("guard", "spy", "knight", "gladiator", "assassin"),
+    "watch": ("guard", "knight", "guard_captain", "gladiator"),
     "cult": ("cultist", "spy", "priest", "knight", "mage", "archmage"),
     "bones": ("skeleton", "ghoul", "ghast", "wight", "wraith", "mummy_lord"),
     "drowned": ("zombie", "ghoul", "ghast", "wight", "wraith", "mummy_lord"),

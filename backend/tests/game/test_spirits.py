@@ -171,7 +171,7 @@ def test_every_purpose_can_be_pleased_and_crossed(session: Session, purpose: str
         "chart",
         "chest",
     }
-    known |= {"truce", "score", "cheating", "cleaned", "deed"}
+    known |= {"truce", "score", "cheating", "cleaned", "deed", "robbed"}
     one = spirits.PURPOSES[purpose]
     assert one.likes and one.hates
     assert set(one.likes) | set(one.hates) <= known

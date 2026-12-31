@@ -49,6 +49,10 @@ class Stats:
     run_down: int = 0
     clean_away: int = 0
     ships_bought: int = 0
+    houses_robbed: int = 0
+    clean_jobs: int = 0
+    at_the_table: bool = False
+    slipped: bool = False
     ports_seen: int = 0
     best_trade: int = 0
 
@@ -185,6 +189,22 @@ DEEDS: tuple[Deed, ...] = (
         "Go with a companion to the place that they spoke of.",
         lambda s: s.stood_by >= 1,
     ),
+    Deed(
+        "light_fingers",
+        "Light Fingers",
+        "Get out of a house with something that isn't yours.",
+        lambda s: s.houses_robbed >= 1,
+    ),
+    Deed(
+        "like_a_ghost",
+        "Like a Ghost",
+        "Rob 5 houses without waking anybody.",
+        lambda s: s.clean_jobs >= 5,
+    ),
+    Deed(
+        "quiet_table", "The Empty Chair", "Sit down at the Quiet Table.", lambda s: s.at_the_table
+    ),
+    Deed("open_door", "Gone in the Morning", "Slip out of the town jail.", lambda s: s.slipped),
     Deed("captain", "Captain", "Buy a ship of your own.", lambda s: s.ships_bought >= 1),
     Deed("good_trade", "Buy Low", "Make 1,000 gp on one cargo.", lambda s: s.best_trade >= 1000),
     Deed(
@@ -293,6 +313,7 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
                     "bond_done",
                     "chase_over",
                     "ship_log",
+                    "crime_log",
                     "spirit",
                 ]
             ),
@@ -304,6 +325,12 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
         purses_emptied=sum(one.get("why") == "empty" for one in kept.get("bones_away", [])),
         contests_won=len(kept.get("feast_won", [])),
+        houses_robbed=sum(one.get("what") == "job" for one in kept.get("crime_log", [])),
+        clean_jobs=sum(
+            one.get("what") == "job" and bool(one.get("clean")) for one in kept.get("crime_log", [])
+        ),
+        at_the_table=any(one.get("what") == "table" for one in kept.get("crime_log", [])),
+        slipped=any(one.get("what") == "slipped" for one in kept.get("crime_log", [])),
         ships_bought=sum(one.get("what") == "bought" for one in kept.get("ship_log", [])),
         ports_seen=len(
             {one["port"] for one in kept.get("ship_log", []) if one.get("what") == "landed"}

@@ -67,12 +67,12 @@ PURPOSES = {
     "justice": Purpose("wants to see the guilty in front of a judge", {
         "score": (3, "you settled it with somebody who had it coming"), "spared": (1, "you brought somebody in alive"),
         "job": (1, "you kept your word for honest pay")},
-        {"cheating": (4, "you were caught with a die in your palm"), "ran": (1, "you let them get away with it")}),
+        {"robbed": (4, "you robbed a house"), "cheating": (4, "you were caught with a die in your palm"), "ran": (1, "you let them get away with it")}),
     "glory": Purpose("wants to be in songs, and has started on some of them itself", {
         "bout": (2, "you won in front of a crowd"), "feast": (2, "you came first, and people saw it"), "deed": (1, "you did something that'll be told"),
         "dragon": (3, "you brought down a dragon")}, {"ran": (3, "you ran, where people could see it"), "bout_lost": (1, "you lost in front of a crowd")}),
     "gold": Purpose("loves gold the way that other swords love oil", {
-        "chart": (3, "you dug up a chest"), "chest": (1, "you opened a chest"), "cleaned": (3, "you emptied somebody's purse"), "job": (1, "you were paid")},
+        "chart": (3, "you dug up a chest"), "chest": (1, "you opened a chest"), "robbed": (3, "you took what somebody else wasn't looking at"), "cleaned": (3, "you emptied somebody's purse"), "job": (1, "you were paid")},
         {"bout_lost": (2, "you lost a bet")}),
     "riddles": Purpose("can't leave a question alone, and hasn't met a door that it didn't want to understand", {
         "device": (3, "you solved it with your own head"), "chart": (3, "you read an old map as it wanted to be read"), "old_place": (2, "you went to the bottom of an old place")},
@@ -301,6 +301,7 @@ _TELLS: dict[str, Any] = {
     "treasure_found": lambda _one: "chest",
     "nemesis": lambda one: ("truce" if one.get("how") == "truce" else "score") if one.get("what") == "ended" else "",
     "bones_barred": lambda _one: "cheating",
+    "crime_log": lambda one: "robbed" if one.get("what") == "job" else "",
     "bones_away": lambda one: "cleaned" if one.get("why") == "empty" else "",
     "deed_earned": lambda _one: "deed",
 }  # fmt: skip

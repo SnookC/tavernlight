@@ -8,6 +8,7 @@ from sqlmodel import Session
 
 from dndllm26.api.deps import AppResources, get_resources, get_session
 from dndllm26.game import bonds, charts, chase, nemesis, spirits
+from dndllm26.game.crime import trade
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
 from dndllm26.game.ships import voyage
@@ -86,6 +87,27 @@ def run_after_them(
     campaign_id: int, payload: ChaseRequest, session: Session = Depends(get_session)
 ) -> dict[str, Any]:
     return chase.go(session, campaign_id, payload.do, who=payload.who)
+
+
+class TradeRequest(BaseModel):
+    """The other trade: by day, by night, before the watch and before the judge."""
+
+    do: Literal[
+        "case", "crowd", "in", "try", "leave", "run", "fight", "yield", "pay", "serve", "talk", "slip",
+        "fence", "table",
+    ]  # fmt: skip
+    what: str = Field(default="", max_length=40)
+    way: int = Field(default=0, ge=0, le=5)
+
+
+@router.post("/crime")
+def the_other_trade(
+    campaign_id: int, payload: TradeRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    return _seen_by_the_blade(
+        session, campaign_id,
+        trade.go(session, campaign_id, payload.do, what=payload.what, way=payload.way),
+    )  # fmt: skip
 
 
 class ShipRequest(BaseModel):

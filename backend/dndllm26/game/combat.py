@@ -6705,6 +6705,7 @@ def _award_fight_deeds(session: Session, encounter: Encounter, events: list[str]
 def _aftermath(session: Session, encounter: Encounter, events: list[str]) -> None:
     """It's over, one way or another: what do those make of it who were there?"""
     from dndllm26.game import bonds, chase, spirits
+    from dndllm26.game.crime import trade
 
     nemesis.after_the_fight(session, encounter, events)
     session.flush()
@@ -6715,6 +6716,7 @@ def _aftermath(session: Session, encounter: Encounter, events: list[str]) -> Non
         ]  # fmt: skip
         bonds.left_behind(session, encounter.campaign_id, down)
     spirits.reckon(session, encounter.campaign_id)
+    trade.after_the_fight(session, encounter)
     chase.after_the_fight(session, encounter)
 
 

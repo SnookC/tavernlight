@@ -359,6 +359,8 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
             continue  # nobody has spoken of it in a long while
         if title and title not in worked_for and title != "Answer the opening call":
             who = _who_could_know(title, current)
+            if who and who.split()[0] in title:
+                who = ""  # "Ask Anselm Grey about “Meet Anselm Grey”"
             moves.append(
                 f"Ask {who} about “{title}”." if who else _next_step(title, aims.get(title, ""))
             )
@@ -516,6 +518,36 @@ async def _really_done(
     if claimed and name in current.claimed_done:
         return True, ""
     return await _come_true(models, condition, current, told)
+
+
+_REWARD = r"(?:reward|payment|fee|wages?|pay|purse|pouch|gold|coins?)"
+_HANDS_IT_OVER = re.compile(
+    rf"\b(?:here(?:'s| is| are)|hands?|gives?|counts?(?: out)?|pulls? out|takes? out|presses|slides?|passes|pushes|pours?|tosses|pays?)\b"
+    rf"[^.!?]{{0,60}}\b{_REWARD}\b", re.I,
+)  # fmt: skip
+_EARNED = re.compile(
+    r"\b(?:rewards?|as (?:i |we )?(?:promised|agreed)|(?:you(?:'ve| have)? |well[- ])earned|what i (?:owe|promised)|your (?:pay|payment|fee|wages))\b",
+    re.I,
+)
+_ON_A_CONDITION = re.compile(
+    r"\b(?:once|when|until|unless|if|half now|in advance|up ?front)\b", re.I
+)
+
+
+def _client_pays(current: WorldSnapshot, action: str, told: str) -> str:
+    """The hero has been where the job was, comes back with word of it, and whoever wanted it done counts out
+    the reward: then it's done, whatever a second look would say. Returns the job's title."""
+    told = told.replace("’", "'")
+    if not _SETTLES_IT.search(action):
+        return ""
+    paying = [one for one in re.split(r"(?<=[.!?])[\"”]?\s+", told) if _HANDS_IT_OVER.search(one)]
+    if not any(not _ON_A_CONDITION.search(one) for one in paying) or not _EARNED.search(told):
+        return ""
+    for line in current.jobs:
+        job = _JOB.match(line)
+        if job and job["title"] in current.been_there and job["who"].split()[0] in told:
+            return job["title"]
+    return ""
 
 
 _FINISHED = re.compile(
@@ -720,7 +752,13 @@ async def analyse_world_update(
         started = completed = ""  # opening and closing the same quest at once is an echo
     not_yet = ""
     completed = completed or _paid_for(gained, current, dm_text)
-    if completed:
+    if paid_off := _client_pays(current, action, dm_text):
+        completed = paid_off
+        from dndllm26.game.coins import _coin
+
+        # The game pays what was agreed. A sum that the scene made up isn't on top of that.
+        gained = [item for item in gained if _coin(item) is None]
+    elif completed:
         done, left = await _really_done(models, completed, current, f"{action}\n{dm_text}")
         if not done:
             not_yet, completed = completed, ""
