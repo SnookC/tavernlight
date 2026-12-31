@@ -83,6 +83,27 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
 
     if holds_back(said):
         return ""
+    if not turns_down(said):
+        from dndllm26.game.ships.handshake import buy_in_words
+
+        line, gold = buy_in_words(session, campaign_id, said)
+        if line and not gold:
+            return line
+        if line:
+            lines.append(line)
+            spent.append(gold)
+            session.flush()
+        from dndllm26.game.ships.voyage import sell_in_words
+
+        line, gold = "", 0
+        if not lines:  # what came with her a moment ago isn't sold by the same handshake
+            line, gold = sell_in_words(
+                session, campaign_id, said, _last_scene(session, campaign_id)
+            )
+        if line:
+            lines.append(line)
+            _paid_in(session, campaign_id, gold)
+            session.flush()
     for clause in _NEXT_DEAL.split(said):
         if not clause or clause.rstrip().endswith("?") or _UNSURE.search(clause):
             continue
@@ -313,6 +334,14 @@ def _paid(session: Session, campaign_id: int, *gold: int) -> None:
     add_event(session, campaign_id, SETTLED, {
         "goods": [], "sums": [], "spent": sums, "told": False, "in_words": False,
     })  # fmt: skip
+
+
+def _paid_in(session: Session, campaign_id: int, gold: int) -> None:
+    """The same for coins that came in."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.offers import SETTLED
+
+    add_event(session, campaign_id, SETTLED, {"goods": [], "sums": [gold * 100], "told": False, "in_words": True})  # fmt: skip
 
 
 def money_out_line(action: str, ventures: Sequence[tuple[str, str, int, int]]) -> str:

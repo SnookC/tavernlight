@@ -108,3 +108,21 @@ def test_a_map_of_nowhere_becomes_a_map(session) -> None:
         and len(charts.view(session, cid)) == 3
     )
     assert charts.named_at_last(session, cid) == ""
+
+
+def test_the_bell_founder_isnt_the_bell(session) -> None:
+    from dndllm26.game.job_list import BY_KEY
+    from dndllm26.game.jobs import TAKEN, _done_when, open_jobs
+    from dndllm26.db.models import Quest
+
+    assert _done_when(BY_KEY["bell_job"], "Basil Penrose") == "the bell is on the ground and silent"
+    assert _done_when(BY_KEY["sandglass"], "Bettany Rook") == "the caravan has filled its skins"
+    assert _done_when(BY_KEY["statue_job"], "Wat Pickering").endswith("and Wat Pickering knows why")
+    assert _done_when(BY_KEY["tontine"], "Gil Hale") == "Gil Hale has lived through the week"
+    # And a job that was taken with the old words is put right.
+    cid = _town(session, 5)
+    add_event(session, cid, TAKEN, {"key": "bell_job", "title": "Bring Down the Bell", "who": "Basil Penrose",
+                                    "done": "Basil Penrose is on the ground and silent"})  # fmt: skip
+    session.add(Quest(campaign_id=cid, title="Bring Down the Bell", objective="x"))
+    session.commit()
+    assert open_jobs(session, cid)[0]["done"] == "the bell is on the ground and silent"

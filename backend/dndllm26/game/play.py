@@ -1643,7 +1643,11 @@ def persist_narrative(
         crown(
             session, request.campaign_id
         )  # should a fight for the heart have ended some other way
-    from dndllm26.game.ships.voyage import place_at_sea
+    from dndllm26.game.ships.voyage import in_port, place_at_sea
+
+    world_update = replace(world_update, location=in_port(
+        session, request.campaign_id, state.current_location, world_update.location, f"{world_update.said} {dm_text}"
+    ))  # fmt: skip
 
     if deck := place_at_sea(
         session, request.campaign_id

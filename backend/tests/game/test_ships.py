@@ -368,3 +368,26 @@ def test_the_story_cannot_put_the_hero_ashore(session: Session) -> None:
     voyage.sail_on(session, campaign_id, Dice())
     where = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).one()
     assert where.current_location == "Aboard the Second Thoughts, at sea"
+
+
+def test_the_harbor_over_the_sea_is_still_over_the_sea(session) -> None:
+    cid = harbour(session)
+    at = "The harbour at the Isle of Bells"
+    assert voyage.in_port(session, cid, at, "The harbor", "") == "The harbor"  # no ship, no sea
+    voyage.buy(session, cid, "sailing_ship")
+    assert voyage.in_port(session, cid, "The harbour, Riverbend", "The market", "") == "The market"
+    state = voyage.read(session, cid)
+    state["port"] = "isle_of_bells"
+    voyage._put(session, cid, state)
+    there = voyage.in_port(session, cid, at, "The harbor", "You step off the gangplank.")
+    assert there == "The harbor, The Isle of Bells"
+    assert (
+        voyage.in_port(session, cid, there, "The monastery", "")
+        == "The monastery, The Isle of Bells"
+    )
+    assert voyage.in_port(session, cid, at, at, "") == at
+    assert voyage.in_port(session, cid, at, "Riverbend", "You teleport away.") == "Riverbend"
+    assert voyage.in_port(session, cid, "Riverbend", "The market", "") == "The market"
+    for place, here in ((there, True), ("The harbor", True), ("The monastery", False)):
+        voyage._moves_to(session, cid, place)
+        assert voyage._by_the_ship(session, cid, state) is here

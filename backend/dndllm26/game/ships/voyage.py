@@ -130,6 +130,21 @@ def place_at_sea(session: Session, campaign_id: int) -> str:
     return f"Aboard {state['name']}, at sea" if state and state.get("voyage") else ""
 
 
+_BY_MAGIC = re.compile(r"\b(?:teleport\w*|portals?|recall|wakes? up in|back home)\b", re.I)
+
+
+def in_port(session: Session, campaign_id: int, before: str, place: str, told: str) -> str:
+    """Ashore, over the sea: "The harbor" is the one at the Isle of Bells still, and so is the market."""
+    state = read(session, campaign_id)
+    if state is None or state.get("voyage") or state["port"] == HOME or not place:
+        return place
+    port = PORT[state["port"]].name
+    plain = port.removeprefix("the ").removeprefix("The ").casefold()
+    if plain not in before.casefold() or plain in place.casefold() or _BY_MAGIC.search(told):
+        return place
+    return f"{place}, {port[0].upper()}{port[1:]}"
+
+
 def _by_the_ship(session: Session, campaign_id: int, state: dict[str, Any]) -> bool:
     """Whether the hero stands where she's tied up."""
     if state.get("voyage"):
@@ -141,7 +156,9 @@ def _by_the_ship(session: Session, campaign_id: int, state: dict[str, Any]) -> b
             or at_a_harbour(session, campaign_id)
             and not any(one.name.removeprefix("the ").casefold() in here for one in PORTS)
         )
-    return PORT[state["port"]].name.removeprefix("the ").casefold() in here
+    # Over the sea there's one harbour, whatever the story calls it.
+    port = PORT[state["port"]].name.removeprefix("the ").removeprefix("The ").casefold()
+    return port in here or bool(HARBOUR.search(here))
 
 
 def _tier(hero: Character) -> int:
@@ -188,8 +205,15 @@ def buy(session: Session, campaign_id: int, hull: str, name: str = "") -> str:
         raise ValidationError("Nobody builds those.")
     if not at_a_harbour(session, campaign_id):
         raise ConflictError("Ships are sold in a harbour.")
+    line = becomes_hers(session, campaign_id, hero, hull, name, HULL[hull].price)
+    session.commit()
+    return line
+
+
+def becomes_hers(session: Session, campaign_id: int, hero: Character, hull: str, name: str, gold: int) -> str:  # fmt: skip
+    """Paid for, named, with a mate aboard. No commit."""
     kind = HULL[hull]
-    _pays(session, hero, kind.price)
+    _pays(session, hero, gold)
     dice = random.Random(f"ship:{campaign_id}:{_day(session, campaign_id)}")
     name = _named(name) or dice.choice(NAMES)
     mate, about = dice.choice(MATES)
@@ -198,12 +222,11 @@ def buy(session: Session, campaign_id: int, hull: str, name: str = "") -> str:
         "voyage": None, "mate": mate, "about": about, "seen": [], "voyages": 0,
     })  # fmt: skip
     _logged(session, campaign_id, "bought", hull=hull, name=name)
-    line = f"{hero.name} buys a {kind.name} for {kind.price:,} gp, and calls her {name}. {mate} comes with her: {about}."
+    line = f"{hero.name} buys a {kind.name} for {gold:,} gp, and calls her {name}. {mate} comes with her: {about}."
     _tell(session, campaign_id, line)
     from dndllm26.game.deeds import award_deeds
 
     award_deeds(session, campaign_id)
-    session.commit()
     return line
 
 
@@ -373,10 +396,15 @@ def _tons(halves: int) -> str:
 
 
 def unload(session: Session, campaign_id: int, dice: RandomSource | None = None) -> dict[str, Any]:
-    """Sell all that this port will take, in one long morning of talking."""
+    done = _unload(session, campaign_id, _ready(session, campaign_id), dice)
+    session.commit()
+    return done
+
+
+def _unload(session: Session, campaign_id: int, hero: Character, dice: RandomSource | None = None) -> dict[str, Any]:  # fmt: skip
+    """Sell all that this port will take, in one long morning of talking. No commit."""
     from dndllm26.game.plain_checks import skill_check
 
-    hero = _ready(session, campaign_id)
     state = _hers(session, campaign_id, docked=True)
     if not state["cargo"]:
         raise ConflictError("The hold is empty.")
@@ -422,8 +450,45 @@ def unload(session: Session, campaign_id: int, dice: RandomSource | None = None)
     from dndllm26.game.deeds import award_deeds
 
     award_deeds(session, campaign_id)
-    session.commit()
     return {"note": line, "sold": sold, "gold": gold, "profit": gold - paid}
+
+
+def _fetches(campaign_id: int, state: dict[str, Any], week: int) -> int:
+    """What all of her cargo would bring here, before any haggling."""
+    return sum(price(campaign_id, state["port"], week, one["good"]) * int(one["count"]) for one in state["cargo"])  # fmt: skip
+
+
+_SELLS = re.compile(r"\b(?:sell|unload|offload|trade|deal|agreed|sold|i accept)\b", re.I)
+_WOULD_BUY = re.compile(r"\b(?:i(?:'ll| will|'d| would| can)? (?:take|buy|offer|pay|give)|we(?:'ll| will|'d| would)? (?:take|buy|offer|pay|give))\b", re.I)  # fmt: skip
+
+
+def sell_in_words(session: Session, campaign_id: int, said: str, last_scene: str) -> tuple[str, int]:  # fmt: skip
+    """ "I sell the brothers my copper": at the price of the day, by the game's own scales. Returns the line for
+    the GM and the gold, or ("", 0). No commit."""
+    from dndllm26.game.deals import _UNSURE
+
+    state = read(session, campaign_id)
+    if state is None or not state["cargo"] or not _by_the_ship(session, campaign_id, state):
+        return "", 0
+    words = {
+        word for one in state["cargo"] for word in re.findall(r"[a-z]{4,}", GOOD[one["good"]].name)
+    }
+    hers = re.compile(rf"\b(?:cargo|hold|goods|load|wares|{'|'.join(sorted(words))})\b", re.I)
+    for one in re.split(r"(?<=[.!?])\s+", said):
+        if one.rstrip().endswith("?") or _UNSURE.search(one) or not (yes := _SELLS.search(one)):
+            continue
+        plain_yes = yes[0].casefold() not in {"sell", "unload", "offload", "trade"}
+        offered = hers.search(last_scene) and _WOULD_BUY.search(last_scene.replace("’", "'"))
+        if hers.search(one) or plain_yes and offered:
+            hero = hero_of(session, campaign_id)
+            if hero is None or hero.current_hp <= 0:
+                return "", 0
+            try:
+                done = _unload(session, campaign_id, hero)
+            except ConflictError:
+                return "", 0
+            return str(done["note"]), int(done["gold"])
+    return "", 0
 
 
 # --- Under sail -----------------------------------------------------------------------------------------
@@ -793,7 +858,18 @@ def line_for(session: Session, campaign_id: int) -> str:
         )
     where = port_name(state, state["port"])
     look = f" {PORT[state['port']].look}" if state["port"] in PORT and _by_the_ship(session, campaign_id, state) else ""  # fmt: skip
-    return f"{hers} She lies at {where}.{look} Only the game sails her."
+    hold = ""
+    if state["cargo"] and _by_the_ship(session, campaign_id, state):
+        what = ", ".join(
+            f"{_tons(int(one['count'])).lower()} of {GOOD[one['good']].name}"
+            for one in state["cargo"]
+        )
+        gold = _fetches(campaign_id, state, _day(session, campaign_id) // 7)
+        hold = (
+            f" In her hold: {what}, which fetches about {gold:,} gp in this port, and every buyer here knows that. Whoever wants it "
+            "offers about that much, no other sum; the coins are counted when the hero says that they sell."
+        )
+    return f"{hers} She lies at {where}.{look}{hold} Only the game sails her."
 
 
 def view(session: Session, campaign_id: int) -> dict[str, Any] | None:

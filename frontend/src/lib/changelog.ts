@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.51.0",
+    title: "What Cora Found",
+    items: [
+      "Overseas, \"the harbor\" is the harbour you're in. Whoever had a look around a foreign port could find that their own ship wouldn't sell her cargo to anybody, or sail.",
+      "A ship bought with a handshake is a ship. If somebody on the quay sells you the Seafarer's Promise, she lies there with her name on her, a mate aboard, and in her hold whatever cargo was thrown in.",
+      "Whoever sells a galley for 500 gold is up to something, and the harbour master says so.",
+      "Sell your cargo in words: \"I sell the brothers my copper.\" It's weighed and paid at the price of the day. And the buyers know that price now: one of them offered 1,500 gold for 43,000 gold's worth of copper, and your own wizard called it fair.",
+      "Bring Down the Bell is paid when the bell is on the ground and silent. For a while it said that the bell founder had to be. Two more jobs had the same mistake in them.",
+      "\"She's mine!\" doesn't found a mine called She's Mine any more."
+    ]
+  },
+  {
     version: "1.50.0",
     title: "The Other Trade",
     items: [

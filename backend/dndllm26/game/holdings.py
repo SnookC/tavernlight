@@ -148,7 +148,7 @@ BY_KEY = {one.key: one for one in HOLDINGS}
 
 _PLACE = (
     r"(?:stalls?|stand|shops?|store|inn|tavern|alehouse|mill|bakery|smithy|forge|brewery|farm|vineyard|"
-    r"(?<!\bis )(?<!\bare )(?<!\bbe )(?<!\bwas )(?<!\bit['’]s )(?<!\bthat['’]s )(?<!\bof )(?<!\band )mine|"
+    r"(?<!\bis )(?<!\bare )(?<!\bbe )(?<!\bwas )(?<!\bit['’]s )(?<!\bthat['’]s )(?<!\bhe['’]s )(?<!\bshe['’]s )(?<!\bthey['’]re )(?<!\bof )(?<!\band )mine|"
     r"barges?|boats?|ferry|ships?|warehouse|stables?|workshop|bathhouse|theater|theatre|bookshop|apothecary|"
     r"boutique|orchard|quarry|tannery|print shop|chandlery|pawnshop|"
     r"(?<!of )(?<!some )(?<!with )(?<!fresh )mint|bank(?! of the| on the river)|shipyard|lighthouse|printing (?:house|press)|gaming (?:house|hall)|"

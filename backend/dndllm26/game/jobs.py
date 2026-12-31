@@ -70,10 +70,7 @@ def _offer(
     first = dice.randrange(len(names))
     turn = [*names[first:], *names[:first]]
     who = next((name for name in turn if name not in met), turn[0])
-    # "The baker has the recipe": there are two bakers in it, and only one of them pays.
-    done = job.done
-    for word in re.findall(r"[a-z]{4,}", job.role):
-        done = re.sub(rf"\bthe {word}\b", who, done)
+    done = _done_when(job, who)
     return {
         "key": job.key, "title": job.title, "who": who, "role": job.role,
         "pitch": job.pitch, "pay": pay, "risk": RISK[job.risk][1], "spot": dice.choice(job.spots),
@@ -84,6 +81,17 @@ def _offer(
 _TROUBLES = re.compile(
     r"\b(ghosts?|haunt\w*|dragons?|wyrmlings?|wolves|goblins?|bandits?|rats?|bees)\b", re.I
 )
+
+
+def _done_when(job: Job, who: str) -> str:
+    """ "The baker has the recipe": there are two bakers in it, and only one of them pays. But a bell founder
+    isn't the bell, and once it was he who had to be "on the ground and silent"."""
+    role = re.sub(r"^(?:an?|the) ", "", job.role).partition(",")[0]
+    trade = re.split(r" (?:of|with|who|in|at|on|from) ", role)[0].split()[-1]
+    done = job.done
+    for word in dict.fromkeys((role, trade)):
+        done = re.sub(rf"\bthe {re.escape(word)}\b", who, done)
+    return done
 
 
 def _same_trouble(offer: dict[str, Any], done: str) -> bool:
@@ -156,7 +164,10 @@ def open_jobs(session: Session, campaign_id: int) -> list[dict[str, Any]]:
             select(Quest.title).where(Quest.campaign_id == campaign_id, Quest.status == "active")
         ).all()
     }
-    return [one for one in _events(session, campaign_id, TAKEN) if one["title"] in active]
+    return [
+        {**one, "done": _done_when(BY_KEY[one["key"]], one["who"])} if one.get("key") in BY_KEY else one
+        for one in _events(session, campaign_id, TAKEN) if one["title"] in active
+    ]  # fmt: skip
 
 
 def on_offer(session: Session, campaign_id: int) -> tuple[tuple[str, str, str], ...]:
