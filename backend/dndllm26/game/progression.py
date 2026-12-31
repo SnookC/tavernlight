@@ -670,6 +670,12 @@ def rest_party(
             events.extend(sunrise(character))
         events.extend(settle_at_rest(character))
         refresh_choices(character, kind)
+        if kind == "long":
+            from dndllm26.game.path_choices import a_night_brings
+
+            sheet = json.loads(character.resources_json)
+            a_night_brings(character, sheet)
+            character.resources_json = json.dumps(sheet)
         if kind == "long" and (vision := foresee(character)):
             events.append(vision)
         session.add(character)

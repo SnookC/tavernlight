@@ -662,7 +662,7 @@ export interface HeroPath {
   notes?: string[];
   choices: PathChoiceGroup[];
   /** A class's trades between fights: a spell slot into sorcery points. */
-  acts?: { key: string; label: string; note: string }[];
+  acts?: { key: string; label: string; note: string; group?: string }[];
 }
 /** A spell for the story. `now`: the game carries it out at once; otherwise it goes into the next move. */
 export type StorySpell = {

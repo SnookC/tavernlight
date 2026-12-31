@@ -1,15 +1,22 @@
 """Wild Shape by the 2024 rules: a druid keeps their own hit points and wits and takes on a beast's
 armour and attacks, with temporary hit points on top.
 
-What a druid can become goes by level: beasts of challenge 1/4 from level 2, 1/2 from 4, 1 from 8.
+A druid knows four shapes (six from level 4, eight from level 8), of beasts up to challenge 1/4, 1/2 and 1.
 The Circle of the Moon reaches further (a third of their level) and is harder to hit and to hurt.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+import re
+from collections.abc import Callable, Sequence
+from typing import Any
 
-from dndllm26.db.models import Character, Combatant
+from sqlmodel import Session, select
+
+from dndllm26.core.errors import ConflictError
+from dndllm26.db.models import Character, Combatant, Turn
+from dndllm26.game.beasts import BEASTS, Beast
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.scores import modifier
 from dndllm26.game.spell_effects import give_vigor
@@ -18,59 +25,17 @@ from dndllm26.game.subclasses import subclass_of
 
 SHAPE = "wild_shape"  # the state on the fighter
 FORM, FORM_AC = "wild_form", "wild_ac"  # on the fighter's sheet
+RUN_UP = "run_up"  # nobody has felt the charge yet
+STORY = "beast"  # on the hero's sheet: the shape they have on in the story, and for how long
 FLIES_FROM = 8
 SPEAKS_FROM = 18  # Beast Spells
 
 
-@dataclass(frozen=True)
-class Form:
-    name: str
-    challenge: float
-    ac: int
-    attack: int
-    damage: str
-    kind: str = "piercing"
-    swings: int = 1
-    topples: bool = False  # whoever it hits goes down
-    pack: bool = False  # advantage beside a friend
-    venom: str = ""  # poison on top
-    flies: bool = False
-
-    @property
-    def text(self) -> str:
-        bits = [f"AC {self.ac}", f"{f'{self.swings} × ' if self.swings > 1 else ''}{self.damage} "
-                f"{self.kind} (+{self.attack} to hit)"]  # fmt: skip
-        if self.venom:
-            bits.append(f"{self.venom} poison on top")
-        if self.topples:
-            bits.append("knocks foes down")
-        if self.pack:
-            bits.append("advantage beside a friend")
-        if self.flies:
-            bits.append("strikes the back lane too, and no parting swings")
-        return " · ".join(bits)
-
-
-FORMS: dict[str, Form] = {
-    "wolf": Form("Wolf", 0.25, 12, 4, "1d6+2", topples=True, pack=True),
-    "panther": Form("Panther", 0.25, 13, 5, "1d6+3", "slashing"),
-    "boar": Form("Boar", 0.25, 11, 3, "2d6+1"),
-    "pteranodon": Form("Pteranodon", 0.25, 13, 3, "1d8+1", flies=True),
-    "black_bear": Form("Black Bear", 0.5, 11, 4, "1d6+2", "slashing", 2),
-    "ape": Form("Ape", 0.5, 12, 5, "1d4+3", "bludgeoning", 2),
-    "crocodile": Form("Crocodile", 0.5, 12, 4, "1d8+2"),
-    "brown_bear": Form("Brown Bear", 1, 11, 5, "1d8+3", "slashing", 2, topples=True),
-    "dire_wolf": Form("Dire Wolf", 1, 14, 5, "1d10+3", topples=True, pack=True),
-    "giant_spider": Form("Giant Spider", 1, 14, 5, "1d8+3", venom="2d6"),
-    "tiger": Form("Tiger", 1, 13, 5, "2d6+3", "slashing", topples=True),
-    "polar_bear": Form("Polar Bear", 2, 12, 7, "1d8+5", "slashing", 2),
-    "sabre_tooth": Form("Sabre-Toothed Tiger", 2, 13, 6, "2d6+4", "slashing", 2),
-    "rhinoceros": Form("Rhinoceros", 2, 13, 7, "2d8+5", topples=True),
-    "giant_scorpion": Form("Giant Scorpion", 3, 15, 5, "1d8+3", "piercing", 2, venom="2d10"),
-    "elephant": Form("Elephant", 4, 12, 8, "2d8+6", "piercing", 2, topples=True),
-    "triceratops": Form("Triceratops", 5, 14, 9, "2d8+6", "piercing", 2, topples=True),
-    "mammoth": Form("Mammoth", 6, 13, 10, "2d10+7", "piercing", 2, topples=True),
-}
+Form = Beast
+FORMS = BEASTS
+# What a young druid knows, before the player says otherwise (the four the rules recommend).
+FIRST_SHAPES = ("wolf", "rat", "spider", "riding_horse")
+THEN = {4: ("black_bear", "cat"), 8: ("brown_bear", "hawk")}
 
 
 def is_moon(character: Character) -> bool:
@@ -84,17 +49,49 @@ def reach(character: Character) -> float:
     return max(usual, level // 3) if is_moon(character) else usual
 
 
+def shapes_known(level: int) -> int:
+    return 8 if level >= 8 else 6 if level >= 4 else 4
+
+
 def forms_for(character: Character) -> dict[str, tuple[str, str]]:
-    """The beasts to choose from, the fiercest first: {key: (name, what it's like)}."""
+    """The beasts to choose from: {key: (name, what it's like)}. First what a druid of this level
+    usually knows, and then the fiercest first."""
     if character.character_class != "Druid" or character.level < 2:
         return {}
     most = reach(character)
-    known = {
+    can = {
         key: form for key, form in FORMS.items()
         if form.challenge <= most and (not form.flies or character.level >= FLIES_FROM)
     }  # fmt: skip
-    ordered = sorted(known, key=lambda key: (-known[key].challenge, list(known).index(key)))
-    return {key: (known[key].name, known[key].text) for key in ordered}
+    ordered = sorted(can, key=lambda key: (-can[key].challenge, -can[key].might, can[key].name))
+    strongest = [key for key in ordered if can[key].fights][:2] if is_moon(character) else []
+    usual = [
+        *FIRST_SHAPES,
+        *(key for at, keys in THEN.items() if character.level >= at for key in keys),
+    ]
+    first = [key for key in dict.fromkeys([*strongest, *usual]) if key in can]
+    if character.level >= FLIES_FROM and not is_moon(character):
+        first.sort(key=lambda key: -can[key].challenge)  # the bear before the wolf
+    return {key: (can[key].name, _about(can[key])) for key in dict.fromkeys([*first, *ordered])}
+
+
+def _about(form: Beast) -> str:
+    rate = {0.125: "1/8", 0.25: "1/4", 0.5: "1/2"}.get(form.challenge, f"{form.challenge:g}")
+    return (
+        f"Challenge {rate}. {form.moves}. In a fight: {form.text if form.fights else 'better not'}"
+    )
+
+
+def known_shapes(character: Character) -> list[str]:
+    from dndllm26.game.path_choices import picks
+
+    return picks(character, "wild_form")
+
+
+def fighting_shapes(character: Character, most: int = 4) -> list[str]:
+    """The known shapes worth taking into a fight: the favourite (the first chosen) and then the fiercest."""
+    fit = [key for key in known_shapes(character) if FORMS[key].fights]
+    return [*fit[:1], *sorted(fit[1:], key=lambda key: -FORMS[key].might)][:most]
 
 
 def vigor_of(character: Character) -> int:
@@ -117,6 +114,7 @@ def take_shape(hero: Combatant, character: Character, key: str, events: list[str
     sheet = sheet_of(hero)
     sheet[FORM] = key
     sheet[FORM_AC] = max(form.ac, 13 + modifier(character, "wisdom") if is_moon(character) else 0)
+    sheet[RUN_UP] = True
     write(hero, sheet)
     pool = give_vigor(hero, vigor_of(character))
     add_state(hero, SHAPE)
@@ -133,8 +131,8 @@ def leave_shape(hero: Combatant, events: list[str]) -> None:
         return
     drop_state(hero, SHAPE)
     sheet = sheet_of(hero)
-    sheet.pop(FORM, None)
-    sheet.pop(FORM_AC, None)
+    for flag in (FORM, FORM_AC, RUN_UP, STORY):
+        sheet.pop(flag, None)
     write(hero, sheet)
     events.append(f"{hero.name} is back in their own shape.")
 
@@ -146,3 +144,201 @@ def can_cast(character: Character, spell: str) -> bool:
     if character.level >= SPEAKS_FROM:
         return True
     return is_moon(character) and spell in always_ready(character)
+
+
+# --- In the story ---------------------------------------------------------------------------------
+
+
+def story_shape(character: Character | None) -> Beast | None:
+    """The beast this hero is between fights, or None."""
+    if character is None or f'"{STORY}"' not in (character.resources_json or ""):
+        return None
+    held = json.loads(character.resources_json).get(STORY)
+    return FORMS.get(str(held.get("form"))) if isinstance(held, dict) else None
+
+
+def hours(character: Character) -> int:
+    return character.level // 2
+
+
+def can_become(character: Character, sheet: dict[str, Any]) -> list[str]:
+    from dndllm26.game.path_pools import left
+
+    if character.character_class != "Druid" or character.level < 2 or character.current_hp <= 0:
+        return []
+    if sheet.get(STORY) or left(sheet, character, "shape") <= 0:
+        return []
+    return known_shapes(character)
+
+
+def become(character: Character, sheet: dict[str, Any], key: str) -> str:
+    """Wild Shape outside a fight: a use of it, and half the druid's level in hours."""
+    from dndllm26.game.path_pools import left, spend
+
+    if key not in can_become(character, sheet):
+        raise ConflictError(f"{character.name} can't take that shape right now.")
+    spend(sheet, character, "shape")
+    many = hours(character)
+    # A time of day is some four hours long.
+    sheet[STORY] = {"form": key, "spans": max(1, (many + 2) // 4)}
+    form = FORMS[key]
+    article = "an" if form.name[0] in "AEIOU" else "a"
+    uses = left(sheet, character, "shape")
+    return (
+        f"{character.name} becomes {article} {form.name.lower()} (Wild Shape, for up to {many} "
+        f"hour{'s' if many != 1 else ''}; {uses} use{'s' if uses != 1 else ''} left)."
+    )
+
+
+def unshape(character: Character, sheet: dict[str, Any]) -> str:
+    if not sheet.pop(STORY, None):
+        raise ConflictError(f"{character.name} is in their own shape already.")
+    return f"{character.name} is back in their own shape."
+
+
+def time_passes(session: Session, campaign_id: int) -> None:
+    """Another time of day: a shape lasts half the druid's level in hours. No commit."""
+    for druid in session.exec(select(Character).where(Character.campaign_id == campaign_id)).all():
+        if story_shape(druid) is None:
+            continue
+        sheet = json.loads(druid.resources_json)
+        sheet[STORY]["spans"] = int(sheet[STORY].get("spans", 1)) - 1
+        if sheet[STORY]["spans"] <= 0:
+            sheet.pop(STORY)
+            session.add(Turn(campaign_id=campaign_id, speaker="System",
+                             content=f"The hours are up: {druid.name} is back in their own shape."))  # fmt: skip
+        druid.resources_json = json.dumps(sheet)
+        session.add(druid)
+
+
+def fights_as(fighters: Sequence[Combatant], find: Callable[[int], Character | None]) -> list[str]:
+    """Whoever was a beast already when the fight began still is."""
+    said: list[str] = []
+    for item in fighters:
+        druid = find(item.character_id) if item.character_id and item.side == "party" else None
+        held = sheet_of(item).get(STORY)
+        if (
+            druid is None
+            or not isinstance(held, dict)
+            or held.get("form") not in FORMS
+            or shaped(item)
+        ):
+            continue
+        take_shape(item, druid, str(held["form"]), said)
+        said[-1] = said[-1].replace(" becomes ", " is ", 1)
+    return said
+
+
+def shape_line(character: Character) -> str:
+    """For the GM: what the hero is just now, and what that means."""
+    form = story_shape(character)
+    if form is None:
+        return ""
+    hands = (
+        ""
+        if form.name in {"Ape", "Giant Ape", "Baboon"}
+        else " It has no hands: no weapons, no tools, no writing."
+    )
+    water = " Out of the water it can hardly move." if form.wet else ""
+    return (
+        f"{character.name} IS {'AN' if form.name[0] in 'AEIOU' else 'A'} {form.name.upper()} right now (Wild Shape), and "
+        f"looks it to everybody. {form.moves}.{hands}{water} What such an animal does by nature (climb, fly, squeeze "
+        "through, go unnoticed among its kind) simply works. Its mind and voice are the hero's own: it can speak, and "
+        "people are startled when it does. It can't cast spells. Clothes and gear are part of the shape."
+    )
+
+
+_BECOMES = re.compile(
+    r"\b(?:i|we)\b(?:'ll| will)? (?:\w+ ){0,4}?(?:turn|change|shift|shape-?shift|transform|morph|melt|wild ?shape)(?: myself| back)?(?: again)? "
+    r"(?:into|to(?= an? )) (?:an? |the (?:shape|form) of (?:an? )?|my )?(?P<what>[a-z][a-z' -]{1,40})|"
+    r"\b(?:i|we)\b(?:'ll| will)? (?:\w+ ){0,3}?(?:become(?= an? )|take (?:on )?the (?:shape|form) of|assume the (?:shape|form) of|wild ?shape:?) (?:an? )?"
+    r"(?P<other>[a-z][a-z' -]{1,40})|\b(?:use )?wild ?shape:? (?:to become |into |as )?(?:an? )?(?P<third>[a-z][a-z' -]{1,40})", re.I,
+)  # fmt: skip
+_BACK = re.compile(
+    r"\b(?:turn|change|shift|transform|morph|melt)\w* back\b|\b(?:in|to|into|take|resume) my own (?:shape|form|body|self|skin)\b|"
+    r"\bbecome myself\b|\b(?:drop|leave|shed|end) (?:the|my|this) (?:shape|form|wild ?shape|fur|feathers|beast)\b", re.I,
+)  # fmt: skip
+# What people say, and which beast they mean.
+_ALSO_CALLED = {
+    "mouse": "rat", "squirrel": "weasel", "ferret": "weasel", "stoat": "weasel", "otter": "weasel", "horse": "riding_horse",
+    "stallion": "riding_horse", "mare": "riding_horse", "bird": "raven", "crow": "raven", "magpie": "raven", "sparrow": "raven",
+    "pigeon": "raven", "falcon": "hawk", "kitten": "cat", "dog": "mastiff", "hound": "mastiff", "bear": "brown_bear",
+    "grizzly": "brown_bear", "snake": "venomous_snake", "viper": "venomous_snake", "toad": "frog", "monkey": "baboon",
+    "gorilla": "ape", "leopard": "panther", "jaguar": "panther", "big cat": "panther", "stag": "elk", "doe": "deer",
+    "donkey": "mule", "shark": "reef_shark", "fish": "piranha", "orca": "killer_whale", "whale": "killer_whale",
+    "octopus": "giant_octopus", "turtle": "archelon", "sea turtle": "archelon", "rhino": "rhinoceros", "hippo": "hippopotamus",
+    "t rex": "tyrannosaurus_rex", "t-rex": "tyrannosaurus_rex", "tyrannosaurus": "tyrannosaurus_rex", "tarantula": "giant_wolf_spider",
+    "gecko": "lizard", "bug": "spider", "insect": "spider", "wasp": "giant_wasp", "boa": "constrictor_snake",
+    "python": "constrictor_snake", "sabre-toothed tiger": "sabre_tooth", "saber-toothed tiger": "sabre_tooth", "pig": "boar",
+}  # fmt: skip
+
+
+def _which(words: str) -> str:
+    """The beast that some words begin with: "a small grey rat and slip under the door"."""
+    said = " ".join(re.findall(r"[a-z'-]+", words.casefold()))
+    names = {form.name.casefold(): key for key, form in FORMS.items()} | _ALSO_CALLED
+    found = [
+        (at, -len(name), key) for name, key in names.items()
+        if (hit := re.search(rf"\b{re.escape(name)}\b", said)) and (at := hit.start()) < 22
+    ]  # fmt: skip
+    return min(found)[2] if found else ""
+
+
+def shape_in_words(session: Session, campaign_id: int, action: str) -> str:
+    """ "I turn into a rat and slip under the door." Returns what the GM should know. No commit."""
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
+    druid = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    if druid is None or druid.character_class != "Druid" or druid.level < 2 or "?" in said[-2:]:
+        return ""
+    sheet, line = json.loads(druid.resources_json or "{}"), ""
+    if sheet.get(STORY) and _BACK.search(said):
+        line = unshape(druid, sheet)
+    found = _BECOMES.search(said)
+    key = _which(found["what"] or found["other"] or found["third"] or "") if found else ""
+    if key:
+        if sheet.get(STORY) and sheet[STORY]["form"] == key:
+            return ""
+        no = _why_not(druid, sheet, key)
+        if no:
+            return f"The hero tries to change shape, and nothing happens: {no} Tell it as it is; they stay as they are."
+        if sheet.get(STORY):
+            unshape(druid, sheet)
+        line = become(druid, sheet, key)
+    if not line:
+        return ""
+    druid.resources_json = json.dumps(sheet)
+    session.add(druid)
+    session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+    session.flush()
+    return f"{line} It has happened, with no test: one sentence for the change, and then what comes of it."
+
+
+def _why_not(druid: Character, sheet: dict[str, Any], key: str) -> str:
+    from dndllm26.game.path_pools import left
+
+    form = FORMS[key]
+    known = known_shapes(druid)
+    if key not in known:
+        names = ", ".join(FORMS[one].name.lower() for one in known)
+        if key not in forms_for(druid):
+            why = (
+                "beasts with wings come at level 8"
+                if form.flies and druid.level < FLIES_FROM
+                else "that beast is too much for them yet"
+            )
+            return f"{why}. The shapes they know: {names}."
+        return f"they haven't learned the shape of a {form.name.lower()}. The shapes they know: {names} (changed on the Party sheet)."
+    if left(sheet, druid, "shape") <= 0:
+        return "no use of Wild Shape is left until they rest."
+    return ""
+
+
+def body_bonus(character: Character, ability: str) -> int | None:
+    """In a beast's shape its Strength, Dexterity and Constitution count, and not the druid's."""
+    form = story_shape(character)
+    at = {"strength": 0, "dexterity": 1, "constitution": 2}.get(ability)
+    return None if form is None or at is None else (form.scores[at] - 10) // 2

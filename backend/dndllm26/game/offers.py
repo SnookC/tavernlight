@@ -155,6 +155,21 @@ def sold_to_the_hero(sentence: str) -> bool:
     return not re.search(rf"\b(?:pay|give|offer) (?:you )?(?:\w+ )?{_NUMBER}", said, re.I)
 
 
+# "She offers you 3,000 gold if you can ensure the book remains untouched": that's for a deed, and not for
+# the ledger in the pack.
+_FOR_A_DEED = re.compile(
+    r"\bif you(?:['’]ll| will| can| could| would)? (?!sell|give|hand|part|let|throw|add|include|want|like|agree|take|"
+    r"are|have|bring me|will|can|could|would)\w+|"
+    r"\b(?:gold|gp|pieces|coins?) (?:for you )?to (?:ensure|make|keep|guard|watch|protect|find|help|look|stay|leave|bring|go|deliver)\b|"
+    r"\bfor (?:your (?:help|trouble|silence|time|services?|protection)|keeping|guarding|watching|finding|staying|helping)\b", re.I,
+)  # fmt: skip
+
+
+def _for_a_deed(sentence: str) -> bool:
+    deed = _FOR_A_DEED.search(sentence)
+    return deed is not None and not _FOR_IT.search(sentence[: deed.start()])
+
+
 def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dict[str, Any]]:
     """What the scene offers to pay for things in the pack: [{item, count, price}]."""
     entries = [
@@ -164,7 +179,12 @@ def find_offers(text: str, action: str, pack: list[str], level: int) -> list[dic
     talked_of = _mentioned(action, entries)
     offers: dict[str, dict[str, Any]] = {}
     clauses = [
-        (part, bool(_WILL_PAY.search(sentence)) and not sold_to_the_hero(sentence))
+        (
+            part,
+            bool(_WILL_PAY.search(sentence))
+            and not sold_to_the_hero(sentence)
+            and not _for_a_deed(sentence),
+        )
         for sentence in re.split(r"(?<=[.!?;])[\"”]?\s+", text)
         # "40 gold for the linen and 50 for the cloves" is two offers
         for part in (_AND_ANOTHER.split(sentence) if _WILL_PAY.search(sentence) else [sentence])
@@ -204,7 +224,7 @@ def _who_offers(text: str, known: list[str], hero: str) -> str:
     """Whoever was named last before "I'd offer you 20,000 for them": Zephyr Stonecut the jeweler,
     and not Elara, who was in the scene before."""
     offer = next(
-        (one for one in re.finditer(r"[\"“][^\"“”]*[\"”]", text)
+        (one for one in re.finditer(r"[\"“][^\"“”]*[\"”]|[^.!?\"“”]+[.!?]", text)
          if _WILL_PAY.search(one[0]) and _price(one[0]) and not sold_to_the_hero(one[0])), None,
     )  # fmt: skip
     if offer is None:

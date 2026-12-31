@@ -74,7 +74,11 @@ def passive_perception(
 
 def ability_check_bonus(character: Character, ability: str) -> int:
     """A plain ability check (no skill): a bard's Jack of All Trades still helps."""
-    bonus = modifier(character, ability) + check_bonus(character) + _glamour(character, ability)
+    from dndllm26.game.wild_shape import body_bonus
+
+    body = body_bonus(character, ability)
+    bonus = (modifier(character, ability) if body is None else body) + check_bonus(character)
+    bonus += _glamour(character, ability)
     if character.character_class == "Bard" and character.level >= 2:
         bonus += proficiency_bonus(character.level) // 2
     return bonus
@@ -83,7 +87,10 @@ def ability_check_bonus(character: Character, ability: str) -> int:
 def skill_bonus(character: Character, skill: str, ability: str | None = None) -> int:
     """The bonus to a check with this skill (ability bonus plus training)."""
     ability_name = ability or SKILL_ABILITIES.get(skill, "wisdom")
-    bonus = modifier(character, ability_name) + check_bonus(character)
+    from dndllm26.game.wild_shape import body_bonus, story_shape
+
+    body = body_bonus(character, ability_name)
+    bonus = (modifier(character, ability_name) if body is None else body) + check_bonus(character)
     bonus += _glamour(character, ability_name) + _lore_of_faith(character, skill)
     proficiency = proficiency_bonus(character.level) + mastery(character)
     trained = {item.casefold(): item for item in _trained(character)}
@@ -98,7 +105,9 @@ def skill_bonus(character: Character, skill: str, ability: str | None = None) ->
         bonus += proficiency // 2
     from dndllm26.game.wondrous import item_skill_bonus
 
-    return bonus + item_skill_bonus(character, skill)
+    total = bonus + item_skill_bonus(character, skill)
+    beast = story_shape(character)  # a hawk sees like a hawk, whoever is in it
+    return max(total, beast.skills.get(skill, total)) if beast else total
 
 
 _PRETENDING = re.compile(

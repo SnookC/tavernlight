@@ -388,3 +388,14 @@ def test_the_one_who_names_the_price_is_the_buyer() -> None:
     )
     assert _who_offers(told, ["Elara Voss"], "Cora Thistledown") == "Zephyr Stonecut"
     assert _who_offers("“I’ll give you 40 gold for it,” says Elara.", ["Elara"], "Cora") == ""
+
+
+def test_money_for_a_deed_is_no_offer_for_a_ledger() -> None:
+    told = (
+        "“I am here for the book,” she says. She introduces herself as Elara Voss’s sister, Miralda Voss. She explains that "
+        "the book holds secrets. She offers you 3,000 gold pieces if you can ensure the book remains untouched until dawn."
+    )
+    pack = ["small worn ledger", "scroll", "worn leather-bound journal", "20 gp"]
+    assert find_offers(told, "I stay on my chair. What are you looking for?", pack, 20) == []
+    paid = "“I’ll give you 40 gold for the journal if you throw in the ledger,” she says."
+    assert find_offers(paid, "I show her the journal.", pack, 20)

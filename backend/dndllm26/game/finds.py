@@ -30,8 +30,11 @@ CONTAINER = (
     r"treasures?|treasure (?:room|chamber|chest)|vaults?|urns?)"
 )
 _OPENS = re.compile(
-    rf"\b(?:open|unlock|pry|prise|prize|force|break|smash|lift|search|empty|loot|ransack|rummage|dig|check|examine|"
-    rf"inspect|look|see|peek|go|count|scoop|take|grab|gather)\w*\b[^.!?]{{0,70}}\b{CONTAINER}\b|"
+    rf"\b(?:open|unlock|pry|prise|prize|force|break|smash|lift|search|empty|loot|ransack|rummage|dig|scoop|take|grab|"
+    rf"gather)\w*\b[^.!?]{{0,70}}\b{CONTAINER}\b|"
+    # Eyes only open what they look into: "I count: one book, one chest, one house, all standing".
+    rf"\b(?:check|examine|inspect|look|see|peek|go|count|reach|dive)\w*\b[^.!?]{{0,40}}\b(?:in|into|inside|within|through|what's in)\b"
+    rf"[^.!?]{{0,25}}\b{CONTAINER}\b|"
     rf"\b{CONTAINER}\b[^.!?]{{0,40}}\b(?:open|unlock)\w*\b", re.I,
 )  # fmt: skip
 _OWN = re.compile(rf"\b(?:my|our) (?:own |old |big |little )?{CONTAINER}\b", re.I)
@@ -69,10 +72,19 @@ def _aside(action: str) -> str:
     return re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
 
 
+_HANDS_OFF = re.compile(
+    r"\b(?:don't|do not|won't|will not|never|without|instead of|not) (?:\w+ ){0,2}?(?:touch\w*|open\w*|look\w* (?:in|into|inside))\b|"
+    r"\bfrom a (?:safe )?distance\b|\bleave (?:the|it|that|them) (?:\w+ )?(?:shut|closed|alone|be|where)\b", re.I,
+)  # fmt: skip
+
+
 def opens(action: str) -> bool:
     """The move gets into something that may hold treasure."""
     said = _aside(action)
-    return bool(_OPENS.search(said)) and not _OWN.search(said) and not said.rstrip().endswith("?")
+    return (
+        bool(_OPENS.search(said)) and not _OWN.search(said) and not _HANDS_OFF.search(said)
+        and not said.rstrip().endswith("?")
+    )  # fmt: skip
 
 
 # --- What lies there --------------------------------------------------------------------------------

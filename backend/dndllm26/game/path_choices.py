@@ -81,6 +81,18 @@ def _forms(character: Character) -> Options:
     return forms_for(character)
 
 
+def _shapes_known(level: int) -> int:
+    from dndllm26.game.wild_shape import shapes_known
+
+    return shapes_known(level)
+
+
+def a_night_brings(character: Character, sheet: dict[str, Any]) -> None:
+    """After a long rest a druid may know another beast in place of one."""
+    if character.character_class == "Druid":
+        _set_swaps(sheet, "wild_form", 1)
+
+
 def _kinds(*names: str) -> Options:
     return {name: (name.capitalize(), f"{name.capitalize()} damage") for name in names}
 
@@ -206,7 +218,9 @@ CHOICES: dict[str, Choice] = {
         swaps="A discovery can be swapped with each new level.",
     ),
     "wild_form": Choice(
-        "Druid", 2, "Your beast form", "What you become with Wild Shape. " + FREELY, _forms,
+        "Druid", 2, "Your beast shapes", "What you can become with Wild Shape. The first one that fights is on the first "
+        "button in a fight. One shape can be swapped for another after each long rest.", _forms, _shapes_known,
+        free=False, swaps="One shape can be swapped for another after each long rest.",
     ),
     "terrain": Choice(
         "land", 3, "Your land", "It decides your circle's spells and, later, what you resist. "

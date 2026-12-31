@@ -75,7 +75,11 @@ def _jesters_luck(character: Character) -> bool:
 
 def dex_save_profile(character: Character, *, aura: int) -> dict[str, object]:
     trained = "dexterity" in trained_saves(character)
-    bonus = modifier(character, "dexterity") + aura + save_bonus(character)
+    from dndllm26.game.wild_shape import body_bonus
+
+    body = body_bonus(character, "dexterity")
+    bonus = (modifier(character, "dexterity") if body is None else body) + aura
+    bonus += save_bonus(character)
     if trained:
         bonus += proficiency_bonus(character.level) + mastery(character)
     from dndllm26.game.exhaustion import exhaustion_penalty

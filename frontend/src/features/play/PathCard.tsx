@@ -25,6 +25,14 @@ export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onA
   const [busy, setBusy] = useState(false);
   const reached = card.features.filter((feature) => feature.reached);
   const later = card.features.filter((feature) => !feature.reached);
+  const acts = card.acts ?? [];
+  const shapes = acts.filter((act) => act.group === "shape");
+  const button = (act: { key: string; label: string; note: string }) => (
+    <button key={act.key} type="button" className="secondary" disabled={busy}
+      onClick={async () => { setBusy(true); try { await onAct?.(act.key); } finally { setBusy(false); } }}>
+      <strong>{act.label}</strong> <small>{act.note}</small>
+    </button>
+  );
   return (
     <details className="path-card"><summary>{card.name}</summary>
       {(card.pools.length > 0 || (card.notes ?? []).length > 0) && (
@@ -33,15 +41,15 @@ export function PathCard({ name, card, of = "path", inFight, mine, onChoose, onA
           {(card.notes ?? []).map((note) => <li key={note}>{note}</li>)}
         </ul>
       )}
-      {mine && onAct && !inFight && (card.acts ?? []).length > 0 && (
+      {mine && onAct && !inFight && acts.length > shapes.length && (
         <div className="class-acts" role="group" aria-label={`Trades ${name} can make`}>
-          {card.acts!.map((act) => (
-            <button key={act.key} type="button" className="secondary" disabled={busy}
-              onClick={async () => { setBusy(true); try { await onAct(act.key); } finally { setBusy(false); } }}>
-              <strong>{act.label}</strong> <small>{act.note}</small>
-            </button>
-          ))}
+          {acts.filter((act) => act.group !== "shape").map(button)}
         </div>
+      )}
+      {mine && onAct && !inFight && shapes.length > 0 && (
+        <details className="class-shapes"><summary>Take a beast's shape</summary>
+          <div className="class-acts" role="group" aria-label={`Shapes ${name} can take`}>{shapes.map(button)}</div>
+        </details>
       )}
       {mine && onChoose && card.choices.map((group) => (
         <PickGroup key={group.key} name={name} group={group} inFight={inFight} onChoose={(picks) => onChoose(group.key, picks)} />

@@ -69,6 +69,11 @@ def _in_the_chamber(session: Session, level: int = 20, told: str = CHAMBER):
         ("I put the gold in my own chest.", False),
         ('"Who hides a treasure here?" I ask him.', False),
         ("I walk on down the tunnel.", False),
+        ("I look at the book from a distance and count: one book, one chest, one house.", False),
+        ("I do not touch the book, the chest or anything else.", False),
+        ("I count the chests.", False),
+        ("I look into the chest.", True),
+        ("I examine what is inside the chest.", True),
     ],
 )
 def test_what_opens_a_chest(move: str, yes: bool) -> None:

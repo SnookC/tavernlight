@@ -175,7 +175,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Much of a path works by itself: extra damage once a turn, parries and ripostes, a reaction that softens a blow. The fight log says when it does.",
       "Some paths leave something to choose: maneuvers, a hunter's prey, a beast master's beast. The game picks for you until you do.",
       "Eldritch Knights and Arcane Tricksters cast wizard spells, chosen in the Spells list like any caster's.",
-      "Wild Shape: choose your beast on the Party sheet. In its shape you have its armour and attacks, your own HP and some temporary HP on top. Hands and most spells have to wait; Back to Your Own Shape is a bonus action.",
+      "Wild Shape: a druid knows four beasts (six from level 4, eight from level 8), chosen on the Party sheet from 83, and may swap one after each long rest. In a fight you have the beast's armour and attacks, your own HP and some temporary HP on top; hands and most spells have to wait.",
+      "It works in the story too: \"I turn into a rat and slip under the door.\" It takes a use and lasts half your level in hours, or until you say \"I change back\". Rats fit through holes, cats climb, hawks see everything, and you can still talk, which people find alarming.",
       "A Diviner wakes with d20s already rolled. The dice window offers them in place of your own roll, and in a fight you can spring the lowest on a foe's next save.",
       "Wild Magic: a spell cast with a slot surges on a 20, or for certain after Tides of Chaos. Anything may happen."
     ]

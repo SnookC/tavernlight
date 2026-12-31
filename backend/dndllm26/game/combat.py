@@ -157,6 +157,9 @@ from dndllm26.game.path_magic import after_healing, highest, mend_ward
 from dndllm26.game.path_pools import left, spend
 from dndllm26.game.wild_shape import (
     FORMS,
+    fighting_shapes,
+    fights_as,
+    known_shapes,
     Form,
     form_of,
     is_moon,
@@ -195,7 +198,7 @@ from dndllm26.game.path_fights import (
     vow_passes,
     wipe_turn,
 )
-from dndllm26.game.path_choices import picked, picks
+from dndllm26.game.path_choices import picked
 from dndllm26.game.path_moves import (
     BONUS_MOVES,
     BRUTAL,
@@ -1338,6 +1341,9 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                         **_edges_for(action_id, definition, character, protagonist, combatants),
                     }
                 )
+            if shape := next((one for one in legal_actions if one["id"] == "wild_shape"), None):
+                at = legal_actions.index(shape) + 1
+                legal_actions[at:at] = _other_shapes(character, shape)
             if protagonist.current_hp > 0:
                 spells = spell_options(character, protagonist, combatants, bonus_spent=bonus_spent)
                 for option in spells:
@@ -1614,6 +1620,9 @@ def start_encounter(
             opening_events.append(ambush)
     _set_the_pace(session, encounter, opening_events)
     held = into_the_fight(session, campaign_id, _combatants(session, encounter.id))
+    fighters = _combatants(session, encounter.id)
+    held += fights_as(fighters, partial(session.get, Character))
+    session.add_all(fighters)
     if held and opening_events is not None:
         opening_events.extend(held)
     encounter.turn_index = 0
@@ -1897,6 +1906,9 @@ def prepare_combat_action(
         action_id = scroll_spell
     wand_spell = wand_action(action_id)
     from_item: dict[str, object] = {}
+    if action_id.startswith(SHAPE_PREFIX):
+        from_item = {"shape": action_id.removeprefix(SHAPE_PREFIX)}
+        action_id = "wild_shape"
     if wand_spell:
         spark = castings(character).get(wand_spell)
         if not spark:
@@ -2527,7 +2539,9 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
         if definition.get("condition") == "wild_shape":
             druid = session.get(Character, actor.character_id) if actor.character_id else None
             if druid is not None:
-                take_shape(actor, druid, picks(druid, "wild_form")[0], events)
+                shape = str(context.get("shape") or "")
+                usual = (fighting_shapes(druid) or known_shapes(druid))[0]
+                take_shape(actor, druid, shape if shape in FORMS else usual, events)
             session.add(actor)
         else:
             if definition.get("save"):
@@ -4109,6 +4123,7 @@ FIGHT_FLAGS = (
     "ward_most",
     "wild_ac",
     "wild_form",
+    "run_up",
     "storm",
     "area_spell_used",
     "strike_spell_used",
@@ -4566,11 +4581,13 @@ def refresh_hero_damage(session: Session, encounter_id: int | None) -> None:
         session.commit()
 
 
-def _weapon_formula(actor: Combatant) -> str:
+def _weapon_formula(actor: Combatant, *, again: bool = False) -> str:
     """The hero's own weapon damage: the beast's in Wild Shape, else their weapon's, magic
-    included."""
+    included. `again`: the claws after the bite."""
     form = form_of(actor)
-    return form.damage if form else actor.damage_formula
+    if form is None:
+        return actor.damage_formula
+    return form.also[0] if again and form.also else form.damage
 
 
 def _swing_bonus(actor: Combatant) -> int:
@@ -4598,7 +4615,17 @@ def _more_swings(session: Session, actor: Combatant) -> int:
 
 
 def chosen_form(character: Character) -> Form:
-    return FORMS[picks(character, "wild_form")[0]]
+    """The favourite: the first of the known shapes that is any good in a fight."""
+    return FORMS[(fighting_shapes(character) or known_shapes(character) or ["wolf"])[0]]
+
+
+def _other_shapes(character: Character, button: dict[str, object]) -> list[dict[str, object]]:
+    """The rest of a druid's fighting shapes, beside the favourite."""
+    return [
+        {**button, "id": f"{SHAPE_PREFIX}{key}", "label": f"Wild Shape: {FORMS[key].name}",
+         "description": str(button["description"]).replace(chosen_form(character).text, FORMS[key].text)}
+        for key in fighting_shapes(character)[1:]
+    ]  # fmt: skip
 
 
 def _action_description(definition: dict[str, object]) -> str:
@@ -5015,7 +5042,7 @@ def extra_attack(
         missed(scene, actor, target)
         _weapon_mastery(session, encounter, actor, target, "weapon_attack", events, hit=False)
         return
-    formula = _weapon_formula(actor)
+    formula = _weapon_formula(actor, again=how.startswith("swings again"))
     damage = _weapon_damage(session, actor, formula, critical=natural == 20, first=False, dice=dice)
     if more:
         damage += roll_formula(more, random_source=dice).total * (2 if natural == 20 else 1)
@@ -6511,6 +6538,7 @@ POTION_ACTIONS = {
     "drink_supreme_potion": "potion of supreme healing",
 }
 # What a beast has no hands for.
+SHAPE_PREFIX = "become:"
 NEEDS_HANDS = frozenset(
     {"offhand_attack", "drink_potion", *POTION_ACTIONS, *FLASKS, "wild_shape"}
 )  # fmt: skip

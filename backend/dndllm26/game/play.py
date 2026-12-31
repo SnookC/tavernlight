@@ -402,6 +402,17 @@ def prepare_action(
             session.flush()
             met = whom_they_meet(session, campaign_id)
             context = replace(context, world=replace(context.world, trouble=trouble, wandering=met))
+        from dndllm26.game.wild_shape import shape_in_words
+
+        if changed := shape_in_words(session, campaign_id, action):
+            was = context.world
+            context = build_campaign_context(
+                session, campaign_id, turn_limit=prompt_history_limit,
+                exclude_turn_id=player_turn.id,
+            )  # fmt: skip
+            context = replace(
+                context, world=replace(context.world, trouble=was.trouble, wandering=was.wandering)
+            )
         from dndllm26.game.story_magic import cast_in_words, magic_lines
 
         if told := cast_in_words(session, campaign_id, request.id, action):
@@ -477,6 +488,13 @@ def prepare_action(
             context = replace(
                 context,
                 world=replace(context.world, just_played=f"{woke} {before}".strip()),
+            )
+        if changed:
+            context = replace(
+                context,
+                world=replace(
+                    context.world, just_played=f"{changed} {context.world.just_played}".strip()
+                ),
             )
         from dndllm26.game.offers import accept_in_words
 

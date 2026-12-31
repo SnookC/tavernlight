@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.36.0",
+    title: "Fur and Feather",
+    items: [
+      "Druids can be any beast in the book: 83 of them, where there were 18. Rats, cats, owls, warhorses, giant octopuses, and for the Circle of the Moon a tyrannosaurus in the end. You know four shapes, six from level 4 and eight from level 8, and may swap one after each long rest.",
+      "Wild Shape in the story. \"I turn into a rat and slip under the door\", \"I become a hawk and circle over the camp\". It costs a use and lasts half your level in hours. Your body is the beast's (a rat is no wrestler, a hawk sees everything), your wits are your own, and you can still talk, which startles people.",
+      "Or press Take a beast's shape on your class card, and Back to your own shape when you've seen enough. If a fight breaks out while you're a wolf, you fight as a wolf.",
+      "In a fight each of your fighting shapes has a button of its own, up to four, instead of only one.",
+      "Beasts fight more as the book has them: claws differ from teeth, crocodiles hold on to what they bite, and a boar, warhorse or rhinoceros does its worst with the first hit, after a run-up.",
+      "Fixed: a triceratops, a boar and a pteranodon had the wrong numbers.",
+      "Fixed: \"She offers you 3,000 gold if the book stays where it is\" was taken for an offer for the old papers in your pack.",
+      "Fixed: looking at a chest from across the room, or counting it, opened it. Now you have to open it, or look inside."
+    ]
+  },
+  {
     version: "1.35.0",
     title: "On Your Word",
     items: [

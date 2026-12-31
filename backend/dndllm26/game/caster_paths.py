@@ -439,11 +439,28 @@ def beast_blow(
 
 
 def beast_landed(scene: Scene, hero: Combatant, foe: Combatant) -> None:
+    """Down goes the foe, or into the jaws; and a run-up is worth something once."""
     form = form_of(hero)
-    if form is None or not form.topples or foe.defeated or "prone" in conditions_of(foe):
+    if form is None or foe.defeated:
         return
-    if not too_big(foe):
-        knock_down(scene, foe, f"The {form.name.lower()} bears {foe.name} to the ground.")
+    sheet, name = sheet_of(hero), form.name.lower()
+    charges = bool(form.charge) and bool(sheet.pop("run_up", False))
+    if charges:
+        write(hero, sheet)
+        if form.charge != "0":
+            hurt, _verdict = temper(key_of(foe), scene.d(form.charge), (form.kind,))
+            strike(foe, hurt)
+            scene.tell(
+                f"The {name}'s run-up adds {hurt}{', and ' + foe.name + ' falls' if foe.defeated else ''}."
+            )
+        if foe.defeated:
+            return
+    states = conditions_of(foe)
+    if (form.topples or charges) and "prone" not in states and not too_big(foe):
+        knock_down(scene, foe, f"The {name} bears {foe.name} to the ground.")
+    if form.grabs and "grappled" not in states and not too_big(foe):
+        add_state(foe, "grappled")
+        scene.tell(f"The {name} holds on to {foe.name}.")
 
 
 # --- Turns ------------------------------------------------------------------------------------

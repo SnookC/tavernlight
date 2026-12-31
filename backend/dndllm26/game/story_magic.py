@@ -133,6 +133,16 @@ def _is_on(entry: dict[str, Any], character: Character) -> bool:
     return character.id in entry["on"]
 
 
+def _in_beasts_shape(session: Session, campaign_id: int) -> list[dict[str, str]]:
+    from dndllm26.game.wild_shape import SHAPE, STORY, story_shape
+
+    return [
+        {"key": SHAPE, "name": f"Wild Shape: {form.name}", "caster": one.name, "caster_id": str(one.id), "on": "",
+         "ends": "for hours" if _sheet(one)[STORY].get("spans", 1) > 1 else "for up to an hour or two", "held": ""}
+        for one in _party(session, campaign_id) if (form := story_shape(one))
+    ]  # fmt: skip
+
+
 def described(session: Session, campaign_id: int) -> list[dict[str, str]]:
     """What the player and the GM are told is still going."""
     names = {one.id: one.name for one in _party(session, campaign_id)}
@@ -142,7 +152,7 @@ def described(session: Session, campaign_id: int) -> list[dict[str, str]]:
         "day": "until a long rest",
         "ever": "until somebody dispels it",
     }
-    found = []
+    found = _in_beasts_shape(session, campaign_id)
     for entry in at_work(session, campaign_id):
         on = [names[i] for i in entry["on"] if i in names and i != entry["caster"].id]
         whom = f" on {' and '.join(on) if len(on) < 3 else 'the party'}" if on else ""
@@ -157,10 +167,14 @@ def described(session: Session, campaign_id: int) -> list[dict[str, str]]:
 
 
 def magic_lines(session: Session, campaign_id: int) -> tuple[str, ...]:
-    return tuple(
+    from dndllm26.game.wild_shape import shape_line
+
+    shapes = [line for one in _party(session, campaign_id) if (line := shape_line(one))]
+    return *shapes, *(
         f"{one['name']} ({one['caster']}{' ' + one['on'] if one['on'] else ''}, {one['ends']}): "
         f"{EVERY_SPELL[one['key']].text}"
         for one in described(session, campaign_id)
+        if one["key"] in EVERY_SPELL
     )
 
 
@@ -180,6 +194,16 @@ def let_go(session: Session, campaign_id: int, caster_id: int, key: str) -> Char
     caster = session.get(Character, caster_id)
     if caster is None or caster.campaign_id != campaign_id:
         raise NotFoundError("That hero is not in this campaign.")
+    if key == "wild_shape":
+        from dndllm26.game.wild_shape import unshape
+
+        sheet = _sheet(caster)
+        line = unshape(caster, sheet)
+        _write(caster, sheet)
+        session.add(caster)
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+        session.commit()
+        return caster
     ended = _forget(caster, lambda entry: entry["key"] != key)
     if ended:
         session.add(caster)
@@ -554,6 +578,12 @@ def _carry_out(
     dice: RandomSource | None,
 ) -> str:  # fmt: skip
     """Pay, act, remember. Returns the line for the story."""
+    from dndllm26.game.wild_shape import can_cast, story_shape
+
+    if (beast := story_shape(cast.caster)) and not can_cast(cast.caster, cast.key):
+        raise ConflictError(
+            f"{cast.caster.name} is a {beast.name.lower()}, and can't cast {cast.spell.name} in that shape."
+        )
     from dndllm26.game.materials import use_up
 
     from_item = not cast.ritual and not slot_level and item_for(cast.caster, cast.key) is not None

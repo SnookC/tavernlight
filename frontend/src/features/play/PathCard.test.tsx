@@ -91,3 +91,15 @@ test("a class card offers its trades between fights only", async () => {
   rerender(<PathCard name="Ash" card={sorcerer} of="class" inFight mine onChoose={vi.fn()} onAct={onAct} />);
   expect(screen.queryByRole("group", { name: "Trades Ash can make" })).not.toBeInTheDocument();
 });
+
+test("a druid's shapes sit in a list of their own", async () => {
+  const user = userEvent.setup();
+  const onAct = vi.fn().mockResolvedValue(undefined);
+  const druid: HeroPath = { ...card, name: "Druid features", choices: [], acts: [
+    { key: "become_rat", label: "Become a rat", note: "Tiny: walks 20 ft, climbs 20 ft", group: "shape" }] };
+  const { container } = render(<PathCard name="Mira" card={druid} of="class" inFight={false} mine onChoose={vi.fn()} onAct={onAct} />);
+  container.querySelectorAll("details").forEach((one) => { one.open = true; });
+  expect(screen.queryByRole("group", { name: "Trades Mira can make" })).not.toBeInTheDocument();
+  await user.click(within(screen.getByRole("group", { name: "Shapes Mira can take" })).getByRole("button", { name: /Become a rat/ }));
+  expect(onAct).toHaveBeenCalledWith("become_rat");
+});

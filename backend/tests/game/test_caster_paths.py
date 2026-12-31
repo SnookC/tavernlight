@@ -309,7 +309,8 @@ def test_a_double_gives_advantage_and_changes_places(engine) -> None:
 def test_a_beast_form_keeps_the_druids_own_hit_points(engine) -> None:
     with Session(engine) as session:
         scene, mine, who, foe = _set(session, ["ogre"], "Druid", None, 2, "leather armor")
-        assert list(forms_for(who)) == ["wolf", "panther", "boar"]
+        assert list(forms_for(who))[:4] == ["wolf", "rat", "spider", "riding_horse"]
+        assert {"panther", "boar", "cat"} <= set(forms_for(who)) and "ape" not in forms_for(who)
         take_shape(mine, who, "wolf", scene.events)
         assert sheet_of(mine)["temp_hp"] == 2 and defense(mine, 15) == 12
         assert combat._weapon_formula(mine) == "1d6+2" and combat._swing_bonus(mine) == 4
@@ -329,7 +330,9 @@ def test_fiercer_beasts_come_with_levels_and_the_moon(engine) -> None:
         assert "pteranodon" in forms_for(who)
     with Session(engine) as session:
         scene, mine, who, _foe = _set(session, ["ogre"], "Druid", "moon", 6, wisdom=18)
-        assert next(iter(forms_for(who))) == "polar_bear"
+        assert next(
+            iter(forms_for(who))
+        ) == "giant_constrictor_snake" and "polar_bear" in forms_for(who)
         take_shape(mine, who, "polar_bear", scene.events)
         assert sheet_of(mine)["temp_hp"] == 18 and defense(mine, 12) == 17
         assert combat._more_swings(session, mine) == 1
@@ -371,15 +374,16 @@ def test_a_whole_turn_as_a_beast(engine, monkeypatch) -> None:
     monkeypatch.setattr(combat, "roll_formula", Table(d20=15))
     monkeypatch.setattr(combat, "_run_automatic_turns", lambda *_a, **_k: None)
     with Session(engine) as session:
-        scene, mine, who, foe = _set(session, ["ogre"], "Druid", "moon", 4)
-        events = _resolve(session, scene.encounter, "wild_shape", None)
+        picked = {"path_picks": {"wild_form": ["wolf", "brown_bear"]}}
+        scene, mine, who, foe = _set(session, ["ogre"], "Druid", "moon", 4, more=picked)
+        events = _resolve(session, scene.encounter, "become:brown_bear", None)
         assert "becomes a brown bear" in " ".join(events)
         assert left(json.loads(who.resources_json), who, "shape") == 1
         from tests.game.test_magic_in_fights import _dice_put_away
 
         _dice_put_away(session)
         events = _resolve(session, scene.encounter, "weapon_attack", foe.id)
-        assert foe.current_hp == foe.max_hp - 12  # a bite and a claw of 1d8+3 at three a die
+        assert foe.current_hp == foe.max_hp - 12  # a bite of 1d8+3 and a claw of 1d4+3, three a die
 
 
 def test_moonlight_step_gives_an_opening(engine) -> None:
@@ -844,11 +848,11 @@ def test_a_druid_without_a_path_has_a_form_to_choose(engine) -> None:
         scene, _mine, who, _foe = _set(session, ["ogre"], "Druid", None, 2)
         assert path_card(who) is None
         card = {one["key"]: one for one in class_card(who)["choices"]}
-        assert card["wild_form"]["chosen"] == ["wolf"]
+        assert card["wild_form"]["chosen"] == ["wolf", "rat", "spider", "riding_horse"]
         scene.encounter.status = "victory"
         session.commit()
         choose(session, who.campaign_id, who.id, "wild_form", ["panther"])
-        assert picks(who, "wild_form") == ["panther"]
+        assert picks(who, "wild_form") == ["panther", "wolf", "rat", "spider"]
         with pytest.raises(ValidationError):
             choose(session, who.campaign_id, who.id, "wild_form", ["mammoth"])
 
