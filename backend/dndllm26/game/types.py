@@ -86,6 +86,7 @@ class WorldSnapshot:
     nemesis: str = ""  # who has a grudge against the hero, and what they've done lately
     spirit: str = ""  # the weapon that talks, what it wants, and its mood
     bonds: str = ""  # the companions' loyalty, and what they've told by the fire
+    ship: str = ""  # the hero's ship, where she is, and that the game sails her
     pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
     chart: str = ""  # the ground that a treasure map in the pack shows, while the party is there
     feast: str = ""  # today's feast in town, or tomorrow's

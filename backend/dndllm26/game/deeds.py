@@ -48,6 +48,9 @@ class Stats:
     blade_devoted: bool = False
     run_down: int = 0
     clean_away: int = 0
+    ships_bought: int = 0
+    ports_seen: int = 0
+    best_trade: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -182,6 +185,14 @@ DEEDS: tuple[Deed, ...] = (
         "Go with a companion to the place that they spoke of.",
         lambda s: s.stood_by >= 1,
     ),
+    Deed("captain", "Captain", "Buy a ship of your own.", lambda s: s.ships_bought >= 1),
+    Deed("good_trade", "Buy Low", "Make 1,000 gp on one cargo.", lambda s: s.best_trade >= 1000),
+    Deed(
+        "every_port",
+        "A Friend in Every Port",
+        "Put in at all nine ports on the chart.",
+        lambda s: s.ports_seen >= 9,
+    ),
     Deed("long_legs", "Long Legs", "Run somebody down in a chase.", lambda s: s.run_down >= 1),
     Deed(
         "clean_away",
@@ -281,6 +292,7 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
                     "nemesis",
                     "bond_done",
                     "chase_over",
+                    "ship_log",
                     "spirit",
                 ]
             ),
@@ -292,6 +304,19 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
         purses_emptied=sum(one.get("why") == "empty" for one in kept.get("bones_away", [])),
         contests_won=len(kept.get("feast_won", [])),
+        ships_bought=sum(one.get("what") == "bought" for one in kept.get("ship_log", [])),
+        ports_seen=len(
+            {one["port"] for one in kept.get("ship_log", []) if one.get("what") == "landed"}
+            - {"home"}
+        ),
+        best_trade=max(
+            (
+                one["gold"] - one["paid"]
+                for one in kept.get("ship_log", [])
+                if one.get("what") == "traded"
+            ),
+            default=0,
+        ),
         run_down=sum(
             one.get("mode") == "hunter" and one.get("how") in {"caught", "brought down"}
             for one in kept.get("chase_over", [])

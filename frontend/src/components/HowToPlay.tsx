@@ -293,6 +293,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "A ship of your own",
+    points: [
+      "Ships are sold in harbours, at the Player's Handbook's prices: a keelboat for 3,000 gp, a sailing ship for 10,000, up to an airship for 40,000. If you can afford one, the Journal shows the way.",
+      "Go aboard to see the chart. Each of the nine ports sells some things cheaply and gives a lot for others. Load what's cheap here and dear there, set sail, and sell it when you land.",
+      "The crew is paid 2 gp a day for every hand. Every day at sea the wind blows as it likes, and now and then something happens: storms, pirates, fog, whales, a stowaway in the flour. You decide what to do about it.",
+      "A ship has hit points, and a damage threshold: a small knock doesn't hurt her. Mending her costs 20 gp for a hit point, in any port. At 0 she sinks, with everything that's in her, and you wake up on a beach.",
+      "Look after the crew. A crew that isn't paid, or is asked for too much, comes to you with its hats in its hands. Three days ashore make up for a lot."
+    ]
+  },
+  {
     title: "Work for hire",
     points: [
       "In town, Work in the Journal lists four jobs with who pays, how much, and whether to expect a fight. There are new ones every few days.",

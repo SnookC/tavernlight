@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.49.0",
+    title: "A Ship of Your Own",
+    items: [
+      "A ship of your own! In any harbour you can buy one at the Player's Handbook's price: a keelboat, a sailing ship, a longship, a warship, a galley or an airship. Give her a name, and meet your first mate.",
+      "A sea chart with nine ports, each with its own look, its own talk on the quay, and its own wants. Vashti will give a lot for timber, as nothing taller than a goat grows there. Kettle Bay is cheap, as nobody there has paid for it.",
+      "Trade twelve kinds of cargo by the ton, from grain to silk, at the book's prices. Load what's cheap here and dear there, and sell it with a Persuasion check when you land.",
+      "At sea the wind blows as it likes, and 24 things can happen: a storm, a derelict with the table laid for nine, a ship's bell in the fog that isn't yours, somebody in the biscuits, a wedding on deck, ice, singing, pirates. Each has two or three ways to go about it.",
+      "Fights on your own deck, with the ballistas speaking first if she has any. Win against pirates, and what they had aboard is yours. Lose, and they take half the cargo.",
+      "Ships have hit points and a damage threshold. She can be mended, she can be sold, and she can go down, with everything in her, and leave you on a beach with a mouth full of sand.",
+      "The crew has a mood. Pay them, listen to them, give them three days ashore now and then, or meet the deputation.",
+      "Your ship and her cargo count in your fortune, and she's in the last page when you end the tale. Three new deeds: Captain, Buy Low and A Friend in Every Port.",
+      "The game master knows that you're at sea, and can't put you ashore by mistake."
+    ]
+  },
+  {
     version: "1.48.0",
     title: "After Them!",
     items: [

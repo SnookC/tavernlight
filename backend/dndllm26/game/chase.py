@@ -157,10 +157,13 @@ def after_the_fight(session: Session, encounter: Encounter) -> None:
     """Somebody may be getting away. No commit."""
     from dndllm26.game.combat import enemy_key
     from dndllm26.game.delves import run as delves
+    from dndllm26.game.ships.voyage import aboard
 
     campaign_id = encounter.campaign_id
     if encounter.name.startswith("The pit: ") or delves.inside(session, campaign_id):
         return
+    if aboard(session, campaign_id):
+        return  # there's nowhere to run to
     hero = hero_of(session, campaign_id)
     if hero is None or hero.current_hp <= 0:
         return

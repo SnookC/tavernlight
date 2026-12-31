@@ -54,7 +54,9 @@ RULES = (
     "Journal has it. A weapon with a mind of its own likes some deeds and hates others; cross it and it takes a "
     "Charisma save (DC 12 + its Charisma modifier) or its magic is gone until it has been pleased again. "
     "When somebody runs from a fight there can be a chase: a Dash a round, free 3 + Constitution modifier times, and "
-    "a DC 10 Constitution save or a level of exhaustion for each one after that."
+    "a DC 10 Constitution save or a level of exhaustion for each one after that. "
+    "In a harbour a hero can buy a ship at the book's price (keelboat 3,000 gp, sailing ship 10,000), load cargo and sail "
+    "her to nine ports: each wants some things and sells others cheap. Wages are 2 gp a day for every hand, repairs 20 gp for a hit point."
 )
 
 

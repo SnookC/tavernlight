@@ -58,6 +58,7 @@ def fortune(session: Session, campaign_id: int) -> int:
     from dndllm26.game.inventory import parse_entry
     from dndllm26.game.market import purse_copper
     from dndllm26.game.proposals import owed
+    from dndllm26.game.ships import voyage
     from dndllm26.game.trade_goods import worth_of
     from dndllm26.game.ventures import at_work
 
@@ -69,7 +70,8 @@ def fortune(session: Session, campaign_id: int) -> int:
         purse += gem_worth(name, level) * amount
     staked = sum(int(one["stake"]) for one in at_work(session, campaign_id))
     business = worth_of_holdings(session, campaign_id) - owed(session, campaign_id)
-    return max(0, purse + worth(read(session, campaign_id)) + staked + business)
+    ship = voyage.worth(voyage.read(session, campaign_id))
+    return max(0, purse + worth(read(session, campaign_id)) + staked + business + ship)
 
 
 def _best(session: Session, campaign_id: int) -> int:

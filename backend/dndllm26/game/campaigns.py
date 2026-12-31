@@ -34,6 +34,7 @@ from dndllm26.db.models import (
     now_utc,
 )
 from dndllm26.game import bonds, chase, nemesis, spirits
+from dndllm26.game.ships import voyage
 from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
@@ -388,6 +389,7 @@ def build_campaign_context(
             nemesis=nemesis.line_for(session, campaign_id),
             spirit=spirits.line_for(session, campaign_id),
             bonds=bonds.line_for(session, campaign_id),
+            ship=voyage.line_for(session, campaign_id),
             pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
@@ -748,6 +750,8 @@ def _foe_returns(session: Session, campaign_id: int) -> str:
     passed = _time_passed(session, campaign_id)
     if not passed and not fresh_day(session, campaign_id):
         return ""
+    if voyage.aboard(session, campaign_id):
+        return ""
     from dndllm26.game.lairs import comes_today
 
     if wings := comes_today(session, campaign_id, current_time(session, campaign_id)[0]):
@@ -874,6 +878,7 @@ def campaign_detail(
         "spirit": spirits.view(session, campaign_id),
         "bonds": bonds.view(session, campaign_id),
         "chase": chase.view(session, campaign_id),
+        "ship": voyage.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),

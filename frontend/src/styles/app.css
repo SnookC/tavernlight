@@ -3087,3 +3087,57 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .chase-moves button { display: grid; justify-content: start; justify-items: start; align-content: start; gap: 2px; width: 100%; padding: 10px 12px; text-align: left; white-space: normal; }
 .chase-moves button small { color: var(--muted); font-weight: 400; line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .chase-runner { transition: none; } }
+.ship-panel > p { margin: 0 0 8px; line-height: 1.45; }
+.ship-panel .job-actions { margin-top: 10px; }
+.ship-panel .job-actions button, .ship-yardwork button, .ship-port button { display: inline-flex; align-items: center; gap: 6px; width: auto; }
+.ship-dialog { width: min(1080px, calc(100vw - 32px)); max-width: none; }
+.ship-course { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(230px, 1fr); gap: 18px; align-items: start; }
+.ship-sell { width: auto; }
+.ship-where { color: var(--muted); font-size: 13px; }
+@media (max-width: 820px) { .ship-course { grid-template-columns: 1fr; } }
+.sea-chart { display: block; width: 100%; height: auto; border-radius: 10px; }
+.sea-port circle:last-of-type { fill: #f9e2af; stroke: #0d2233; stroke-width: 2; }
+.sea-port text { fill: #f5ead0; font-size: 23px; font-weight: 600; paint-order: stroke; stroke: #0d2233; stroke-width: 5px; stroke-linejoin: round; }
+.sea-port[data-free] { cursor: pointer; }
+.sea-port[data-free]:hover text, .sea-port[data-free]:focus-visible text, .sea-port[data-picked] text { fill: #fab387; }
+.sea-port[data-picked] circle:last-of-type { fill: #fab387; }
+.sea-port:focus-visible { outline: none; }
+.sea-port:focus-visible circle:first-of-type { stroke: #fab387; stroke-width: 3; }
+.sea-ship { transition: transform 1.2s ease; }
+.ship-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.ship-tabs button { width: auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); }
+.ship-tabs button[aria-selected="true"] { border-color: #fab387; background: rgba(250,179,135,.14); }
+.ship-port { display: grid; gap: 8px; line-height: 1.5; }
+.ship-port p { margin: 0; }
+.ship-port strong { font-size: 18px; }
+.ship-port small { color: var(--muted); }
+.ship-port button { justify-self: start; margin-top: 6px; }
+.ship-yard { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ship-yard li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.ship-yard p { margin: 2px 0 4px; line-height: 1.45; }
+.ship-yard small { color: var(--muted); }
+.ship-yard button { width: auto; min-width: 110px; }
+.ship-name, .ship-name label { display: grid; gap: 6px; }
+.ship-name input { max-width: 340px; }
+form.ship-name { grid-template-columns: minmax(0, 340px) auto; align-items: end; justify-content: start; }
+.ship-hold { margin: 0 0 10px; line-height: 1.5; }
+.ship-goods-wrap { overflow-x: auto; margin-top: 12px; }
+.ship-goods { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ship-goods th, .ship-goods td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
+.ship-goods thead th { color: var(--muted); font-size: 13px; }
+.ship-goods small { display: block; color: var(--muted); font-size: 12px; }
+.ship-goods td[data-word="cheap"] small { color: #a6e3a1; }
+.ship-goods td[data-word="dear"] small { color: #fab387; }
+.ship-amount { display: flex; gap: 6px; }
+.ship-amount input { width: 84px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(17,17,27,.6); color: var(--text); font: inherit; }
+.ship-amount button { width: auto; min-width: 96px; }
+.ship-yardwork { display: grid; gap: 12px; justify-items: start; line-height: 1.5; }
+.ship-yardwork p { margin: 0; }
+.voyage-card { display: grid; gap: 10px; margin: 0 0 14px; padding: 16px; border: 1px solid rgba(137,180,250,.5); border-radius: 12px; background: rgba(137,180,250,.06); }
+.voyage-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.voyage-card > header strong { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.voyage-card .sea-chart { max-height: 340px; }
+.voyage-told { margin: 0; font-family: var(--serif, Georgia, serif); font-size: 17px; line-height: 1.55; }
+.voyage-on { justify-self: start; width: auto; min-width: 160px; }
+@media (prefers-reduced-motion: reduce) { .sea-ship { transition: none; } }
+@media (max-width: 640px) { .ship-yard li { grid-template-columns: 1fr; } form.ship-name { grid-template-columns: 1fr; } }

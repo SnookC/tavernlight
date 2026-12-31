@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -62,6 +62,7 @@ import { NemesisPanel } from "./NemesisPanel";
 import { BondMoment, BondsPanel } from "./BondsPanel";
 import { SpiritPanel } from "./SpiritPanel";
 import { ChaseCard } from "./ChaseCard";
+import { ShipPanel, VoyageCard } from "./ShipPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -165,6 +166,7 @@ export function PlayScreen({
   onNemesis,
   onBond,
   onChase,
+  onShip,
   onTalk,
   bench,
   market,
@@ -263,6 +265,7 @@ export function PlayScreen({
   onNemesis?: (what: "ask" | "call_out") => Promise<string>;
   onBond?: (who: number, way: number) => Promise<string>;
   onChase?: (move: string, who: number) => Promise<void>;
+  onShip?: (move: ShipMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -416,6 +419,8 @@ export function PlayScreen({
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           {onBond && <BondsPanel bonds={detail.bonds ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onGo={async (who, way) => { const said = await onBond(who, way); onCloseUtilityDrawer(); return said; }}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {onShip && detail.ship && <ShipPanel ship={detail.ship} onAct={onShip} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           {onTalk && detail.spirit && <SpiritPanel spirit={detail.spirit} onTalk={onTalk} disabled={state.streaming} />}
           {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
@@ -575,6 +580,8 @@ export function PlayScreen({
               {onDevice && detail.delve.map.puzzle && <PuzzleCard key={`${detail.delve.map.title}-${detail.delve.map.room}`} puzzle={detail.delve.map.puzzle} onAct={onDevice}
                 disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             </DelveMap>}
+            {onShip && detail.ship?.owned && detail.ship.voyage && <VoyageCard ship={detail.ship} onAct={onShip}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
               : <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}

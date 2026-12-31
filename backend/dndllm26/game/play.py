@@ -411,12 +411,14 @@ def prepare_action(
         from dndllm26.game.progression import settled
 
         from dndllm26.game.delves.sealed import answer_in_words
+        from dndllm26.game.ships.voyage import aboard
 
         answered = answer_in_words(session, campaign_id, action)
         stepped = "answered" if answered else delves.walk(session, campaign_id, action)
         travels = (
             not delves.inside(session, campaign_id)
             and not delves.nearly_there(session, campaign_id, action)
+            and not aboard(session, campaign_id)
             and is_travel(action, in_town=settled(session, campaign_id))
         )
         met_on_the_way = False
@@ -1635,6 +1637,12 @@ def persist_narrative(
         crown(
             session, request.campaign_id
         )  # should a fight for the heart have ended some other way
+    from dndllm26.game.ships.voyage import place_at_sea
+
+    if deck := place_at_sea(
+        session, request.campaign_id
+    ):  # the game sails her: nobody walks ashore
+        world_update = replace(world_update, location=deck)
     state.current_location = world_update.location
     state.active_objective = world_update.objective
     state.scene_summary = world_update.summary

@@ -168,6 +168,7 @@ export type CampaignDetail = {
   spirit?: Spirit | null;
   bonds?: Bond[];
   chase?: Chase | null;
+  ship?: Ship | ShipYard | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -529,6 +530,25 @@ export type Spirit = {
   name: string; weapon: string; plus: number; wants: string; likes: string[]; hates: string[]; voice: string; manner: string; mood: string; sulks: boolean;
   points: number; next: number; story: { day: number; text: string }[]; talk: { you: string; it: string }[];
 };
+/** Ships for sale, or the way to where they are. */
+export type ShipYard = {
+  owned: false; gold: number; say: string;
+  for_sale: { key: string; name: string; price: number; miles: number; crew: number; wages: number; tons: number; hp: number; guns: number; pitch: string }[];
+};
+/** The hero's own ship: where she lies, what's in her, or how far she has got. */
+export type Ship = {
+  owned: true; name: string; hull: string; key: string; hp: number; max_hp: number; crew: number; mood: string; mate: string; about: string; hands: number;
+  wages: number; tons: number; load: number; worth: number; gold: number; here: boolean; port: string; place: string; miles: number; say: string;
+  cargo: { good: string; name: string; tons: number; paid: number }[];
+  ports: { key: string; name: string; x: number; y: number; been: boolean; miles: number; days: number; cheap: string[]; dear: string[]; talk: string; look: string }[];
+  repair: { points: number; gold: number; days: number } | null; leave: number;
+  goods: { key: string; name: string; each: number; book: number; stock: number; wanted: number }[];
+  voyage: null | {
+    from: string; to: string; from_name: string; to_name: string; miles: number; left: number; days: number; log: string[]; fought: boolean;
+    event: null | { title: string; told: string; choices: { label: string; how: string }[] };
+  };
+};
+export type ShipMove = { do: "buy" | "sell" | "rename" | "repair" | "leave" | "load" | "unload" | "sail" | "on" | "choose"; what?: string; name?: string; count?: number; way?: number };
 /** Somebody runs, and somebody runs after them. */
 export type Chase = {
   stage: "offer" | "run"; mode: "hunter" | "quarry"; who: string; key: string; hero: string; klass: string; ground: "town" | "wild";

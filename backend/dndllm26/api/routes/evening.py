@@ -10,6 +10,7 @@ from dndllm26.api.deps import AppResources, get_resources, get_session
 from dndllm26.game import bonds, charts, chase, nemesis, spirits
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
+from dndllm26.game.ships import voyage
 
 router = APIRouter(prefix="/campaigns/{campaign_id}", tags=["evening"])
 
@@ -85,6 +86,26 @@ def run_after_them(
     campaign_id: int, payload: ChaseRequest, session: Session = Depends(get_session)
 ) -> dict[str, Any]:
     return chase.go(session, campaign_id, payload.do, who=payload.who)
+
+
+class ShipRequest(BaseModel):
+    """Anything that's done with a ship: in the harbour, with her cargo, or at sea."""
+
+    do: Literal[
+        "buy", "sell", "rename", "repair", "leave", "load", "unload", "sail", "on", "choose"
+    ]
+    what: str = Field(default="", max_length=60)
+    count: int = Field(default=0, ge=0, le=5000)
+    way: int = Field(default=0, ge=0, le=5)
+
+
+@router.post("/ship")
+def the_ship(
+    campaign_id: int, payload: ShipRequest, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    return voyage.go(
+        session, campaign_id, payload.do, what=payload.what, count=payload.count, way=payload.way
+    )
 
 
 class WordsRequest(BaseModel):

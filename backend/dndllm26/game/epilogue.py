@@ -42,6 +42,7 @@ def _facts(session: Session, campaign: Campaign) -> str:
     from dndllm26.game.deeds import renown
     from dndllm26.game.fortunes import fortune
     from dndllm26.game.holdings import owned
+    from dndllm26.game.ships import voyage
     from dndllm26.game.spirits import PURPOSES, current
 
     cid = campaign.id or 0
@@ -82,6 +83,7 @@ def _facts(session: Session, campaign: Campaign) -> str:
         f"What they own: about {fortune(session, cid):,} gp in all{', and ' + ', '.join(houses) if houses else ''}."
         if hero else "",
         f"What they finished: {'; '.join(done)}" if done else "",
+        voyage.told_of(session, cid),
         f"What was left undone: {'; '.join(left)}" if left else "",
         f"Settled together, for good: {' '.join(together)}" if together else "",
         f"In the hero's hand: {blade.name}, a {blade.weapon} with a mind of its own, that {PURPOSES[blade.purpose].wants}."
