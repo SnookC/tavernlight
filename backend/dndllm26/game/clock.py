@@ -64,6 +64,9 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
         from dndllm26.game.owing import come_for_it
 
         come_for_it(session, campaign_id, day)
+        from dndllm26.game.lairs import it_stirs
+
+        it_stirs(session, campaign_id, day)
         from dndllm26.game.progression import drop_errands
 
         drop_errands(session, campaign_id)

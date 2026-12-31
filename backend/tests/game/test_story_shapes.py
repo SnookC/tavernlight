@@ -185,3 +185,21 @@ def test_beasts_only(engine, said, why) -> None:
         cid, hero, brom = _party(session)
         assert why in _say(session, cid, said)
         assert story_shape(brom) is None and _sheet(hero).get("spell_slots", {"4": 3})["4"] == 3
+
+
+def test_a_friend_who_came_as_an_ape_takes_part_in_the_fight(engine) -> None:
+    from dndllm26.game.combat import _run_automatic_turns
+
+    with Session(engine) as session:
+        cid, _hero_, brom = _party(session)
+        _say(session, cid, "I polymorph Brom into a giant ape.")
+        encounter = start_encounter(session, cid, ("ogre",))
+        for item in session.exec(select(Combatant)):
+            if item.side == "enemy":
+                item.max_hp = item.current_hp = 900
+                item.initiative = 30
+            session.add(item)
+        session.commit()
+        told: list[str] = []
+        _run_automatic_turns(session, encounter, told)
+        assert any("Brom Ash, the giant ape," in line for line in told), told

@@ -266,6 +266,19 @@ def apply_harm(
             _note(session, campaign_id, caught)
             continue
         amount, detail = _roll(parsed[1], dice)
+        if (
+            _FALL.search(cause)
+            and character.character_class == "Monk"
+            and character.level >= 4
+            and amount
+        ):
+            amount = max(0, amount - 5 * character.level)
+            detail += f" (Slow Fall: {5 * character.level} less)"
+            if not amount:
+                _note(
+                    session, campaign_id, f"{character.name} lands on their feet, unhurt{detail}."
+                )
+                continue
         from dndllm26.game.ancestry import resisted_element, stays_up
 
         if (element := resisted_element(character, cause)) and amount:

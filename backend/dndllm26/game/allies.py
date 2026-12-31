@@ -161,7 +161,7 @@ def keep_beasts(session: Session, everyone: list[Combatant]) -> None:
     """After a fight, the beast's wounds stay with it."""
     for item in everyone:
         sheet = sheet_of(item)
-        if not sheet.get("beast"):
+        if sheet.get("beast") is not True:
             continue
         master = next((one for one in everyone if one.id == sheet.get("of")), None)
         character = (

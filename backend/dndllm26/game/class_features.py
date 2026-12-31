@@ -101,12 +101,15 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
     "Druid": _with_raises(
         USUAL,
         (1, "Spellcasting", _CASTS),
-        (1, "Druidic", "You always have Speak with Animals ready."),
+        (1, "Druidic", "The secret language of druids: you leave and read hidden signs in it, in the "
+         "story. You always have Speak with Animals ready."),
         (1, "Primal Order", "Warden: trained with martial weapons and medium armour. Magician: one "
          "more cantrip, and your Wisdom bonus on Arcana and Nature."),
         (2, "Wild Shape", "As a bonus action become a beast: its armour and attacks, your own HP "
          "and your level in temporary HP. Twice, three times from level 6, four from 17; a short "
          "rest brings one back."),
+        (2, "Wild Companion", "A use of Wild Shape, or a spell slot, calls a familiar in an animal's "
+         "shape, without any incense. It stays until a long rest."),
         (4, "Fiercer beasts", "Beasts of challenge 1/2, and 1 from level 8."),
         (5, "Wild Resurgence", "Out of Wild Shapes, turn a spell slot into one. Once a day, turn a "
          "Wild Shape into a level 1 slot."),
@@ -148,11 +151,14 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
          "begins, it all comes back, and you heal your level + a martial arts die."),
         (3, "Deflect Attacks", "Once a round, 1d10 + your Dexterity bonus + your level comes off a "
          "blow. If nothing is left of it, a Focus point turns it on a foe."),
+        (4, "Slow Fall", "A fall hurts you less, by five times your level."),
         (5, "Extra Attack", _SECOND),
         (5, "Stunning Strike", "Once a turn, a Focus point on a hit: a Constitution save or the "
          "foe is stunned. Even if it saves, the next attack on it has advantage."),
         (6, "Empowered Strikes", "Your blows count as magical."),
         (7, "Evasion", "Nothing from a blast you dodge, half from one you don't."),
+        (9, "Acrobatic Movement", "Without armour or shield you run up walls and across water, in "
+         "the story, with advantage where a check is asked for it."),
         (10, "Heightened Focus", "Flurry of Blows is three strikes. Patient Defense also gives "
          "temporary HP: two martial arts dice."),
         (10, "Self-Restoration", "As your turn begins you throw off fear or poison."),
@@ -175,6 +181,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
         (3, "Channel Divinity", "Twice, three times from level 11; a short rest brings one back. "
          "Your oath says what it does."),
         (5, "Extra Attack", _SECOND),
+        (5, "Faithful Steed", "Find Steed is always ready, and once a day it costs no slot."),
         (6, "Aura of Protection", "You and your friends add your Charisma bonus to saves."),
         (9, "Abjure Foes", "Channel Divinity: as many foes as your Charisma bonus make a Wisdom "
          "save or cower, with disadvantage and a single attack, until they're hurt."),
@@ -209,6 +216,8 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
         (1, "Expertise", "Double proficiency in two skills."),
         (1, "Sneak Attack", "Once a turn, with advantage or a friend beside the foe: 1d6 more "
          "damage, and another d6 every second level."),
+        (1, "Thieves' Cant", "You speak the secret language of thieves and read the signs they leave "
+         "on walls and doors, in the story."),
         (1, "Weapon Mastery", _MASTERY),
         (2, "Cunning Action", "Change lanes or hide as a bonus action."),
         (3, "Steady Aim", "As a bonus action, advantage on your next attack."),

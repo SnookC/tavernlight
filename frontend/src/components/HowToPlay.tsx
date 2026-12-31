@@ -202,6 +202,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "You can have money on your word: \"Lend me 300 gold for a week\", or \"Half the price now, and you get first pick\". It goes on the books under Fortune, with a day. Pay it back there or in the story, or bring them the goods. On the day, they come for it.",
       "Shops for magic have real magic on the shelf, other things every week. What a dealer lays on the counter is yours when you've paid for it.",
       "Treasure you find is counted by the game, by your level. Open the chest, and a card shows what lies there: take what you like, or say \"I take it all\".",
+      "A dragon's nest full of gold is real gold. Sneak in and fill your bags, and you have what the bags hold. Slay the dragon, and the whole hoard is yours. But dragons count: rob one that lives, and it comes for its gold within a few days.",
       "The Journal says how rich you are, who is richer, and who writes to you about it."
     ]
   },

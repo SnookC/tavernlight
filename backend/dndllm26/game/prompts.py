@@ -1304,6 +1304,8 @@ def _factions_line(factions: tuple[str, ...]) -> str:
 def _return_line(foe: str) -> str:
     if not foe:
         return ""
+    if foe.endswith("."):  # a dragon that has counted its gold: lairs.py says it all
+        return f"\n{foe}"
     return (
         f"\n{foe} comes looking for the party today, with whatever allies make sense: bring them "
         "into this scene, or clearly set up their arrival."

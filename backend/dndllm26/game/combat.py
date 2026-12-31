@@ -1466,7 +1466,10 @@ def start_encounter(
         raise ConflictError("An encounter is already active.")
     from dndllm26.game.jobs import foe_names, foes_of_the_job
 
+    from dndllm26.game.lairs import grown
+
     enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
+    enemy_keys = grown(session, campaign_id, enemy_keys, display_names)
     display_names = foe_names(session, campaign_id, enemy_keys, display_names)
     keys = balanced_enemy_keys(session, campaign_id, enemy_keys, picked=picked)
     stand_in_for = (
@@ -3308,7 +3311,9 @@ def _run_automatic_turns(
             sickness_passes(actor, [item for item in combatants if item.side == "party"])
         if actor.defeated or actor.current_hp <= 0:
             continue
-        if _resources_of(actor).get("beast"):
+        if (
+            _resources_of(actor).get("beast") is True
+        ):  # (a hero in a story's shape has a dict there)
             continue  # it acts on its master's turn
         if legendary:
             if BOSS_DISABLED.intersection(_conditions(actor)):
@@ -6460,6 +6465,9 @@ def _finish_victory(
         and not json.loads(item.resources_json or "{}").get("fled")
     ]
     loot.collect_loot(session, encounter.campaign_id, fallen, events)
+    from dndllm26.game.lairs import fell
+
+    fell(session, encounter.campaign_id, fallen, events)
     _award_fight_deeds(session, encounter, events)
     _clear_encounter_conditions(session, encounter)
     if style.is_true():

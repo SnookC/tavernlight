@@ -234,6 +234,10 @@ def _class_gift(
     klass = character.character_class
     if klass == "Paladin" and key == "divine_smite" and left(sheet, character, "smite"):
         return "smite", 1, "Free once a day"
+    if klass == "Paladin" and key == "find_steed" and left(sheet, character, "steed"):
+        return "steed", 1, "Free once a day (Faithful Steed)"
+    if klass == "Druid" and key == "find_familiar" and (more := left(sheet, character, "shape")):
+        return "shape", 1, f"A use of Wild Shape (Wild Companion) · {more} left"
     if klass == "Ranger" and key == "hunters_mark" and (more := left(sheet, character, "favored")):
         return "favored", 1, f"Free (Favored Enemy) · {more} left"
     if klass == "Warlock" and key == "contact_other_plane" and left(sheet, character, "patron"):

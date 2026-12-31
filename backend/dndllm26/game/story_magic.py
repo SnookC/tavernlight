@@ -286,6 +286,11 @@ def _price(character: Character, key: str) -> tuple[str, str]:
     return _own_price(character, key)
 
 
+def wild_companion(character: Character, key: str) -> bool:
+    """A druid's familiar: no incense, no ritual, and only until a long rest."""
+    return key == "find_familiar" and character.character_class == "Druid" and character.level >= 2
+
+
 def _own_price(character: Character, key: str) -> tuple[str, str]:
     """The same, from the hero's own magic."""
     from dndllm26.game.catalog import slot_for
@@ -322,6 +327,8 @@ def _pay(cast: Cast, slot_level: int | None) -> None:
     if character.current_hp <= 0:
         raise ConflictError(f"{character.name} is in no state to cast.")
     cast.slot = spell.level
+    if cast.ritual and wild_companion(character, key):
+        cast.ritual = False
     if cast.ritual:
         if not is_ritual(key):
             raise ValidationError(f"{spell.name} can't be cast as a ritual.")
@@ -548,6 +555,8 @@ def _resist(cast: Cast, dice: RandomSource | None) -> None:
 def _keep(session: Session, campaign_id: int, cast: Cast) -> None:
     """Write down what lasts, letting go of whatever the caster was concentrating on."""
     span = getattr(cast.spell, "span", "") or ("hour" if cast.key in IN_THE_STORY else "")
+    if wild_companion(cast.caster, cast.key):
+        span = "day"  # a spirit of the wild, and gone after a long rest
     if cast.key in {"dispel_magic", "true_polymorph"} and not cast.shape:
         span = ""  # done, and nothing to keep up
     now = _now(session, campaign_id)
@@ -594,7 +603,8 @@ def _carry_out(
     from dndllm26.game.materials import use_up
 
     from_item = not cast.ritual and not slot_level and item_for(cast.caster, cast.key) is not None
-    used = "" if from_item else use_up(_party(session, campaign_id), cast.key, cast.spell.name)
+    free = from_item or wild_companion(cast.caster, cast.key)
+    used = "" if free else use_up(_party(session, campaign_id), cast.key, cast.spell.name)
     _pay(cast, slot_level)
     if cast.item == "amulet of the planes":
         _astray(cast, dice)
@@ -1060,8 +1070,10 @@ def magic_menu(character: Character) -> list[dict[str, Any]]:
             "key": key, "name": spell.name, "level": spell.level,
             "text": IN_THE_STORY.get(key, spell.text), "tags": [tag for tag in tags(key) if tag != "for the story"],
             "cost": label
-            + (f" · {MATERIALS[key][1]}, {MATERIALS[key][0]:,} gp" if key in MATERIALS and how != "item" else ""),
-            "ready": bool(how) and (how == "item" or affords(party, key)), "ritual": is_ritual(key),
+            + (f" · {MATERIALS[key][1]}, {MATERIALS[key][0]:,} gp"
+               if key in MATERIALS and how != "item" and not wild_companion(character, key) else ""),
+            "ready": bool(how) and (how == "item" or wild_companion(character, key) or affords(party, key)),
+            "ritual": is_ritual(key) and not wild_companion(character, key),
             "now": at_once(key), "who": _who(key),
             "choices": list(ABILITIES) if key == "enhance_ability" else [],
         })  # fmt: skip

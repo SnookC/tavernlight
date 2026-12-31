@@ -114,6 +114,10 @@ _PRETENDING = re.compile(
     r"\b(?:pretend\w*|disguis\w*|impersonat\w*|pos(?:e|es|ing) as|pass(?:es|ing)? (?:my|him|her)self off)\b",
     re.IGNORECASE,
 )
+_WALL_OR_WATER = re.compile(
+    r"\b(?:climb\w*|scal(?:e|es|ing)|walls?|cliffs?|facade|across the (?:water|river|pond|lake|moat|canal)|"
+    r"(?:over|on|along) the (?:water|river|pond|lake|moat|canal))\b", re.I,
+)  # fmt: skip
 _SCRAMBLING = re.compile(
     r"\b(?:climb\w*|swim\w*|jump\w*|leap\w*|vault\w*|scal(?:e|es|ing))\b", re.I
 )
@@ -165,7 +169,14 @@ def _path_edge(character: Character, wanted: str, action: str) -> str | None:
     """What the hero's path is good at: advantage on some checks (paths.py)."""
     from dndllm26.game.subclasses import subclass_of
 
+    from dndllm26.game.armor import worn_armor
+
     path = subclass_of(character.resources_json)
+    if (
+        character.character_class == "Monk" and character.level >= 9 and _WALL_OR_WATER.search(action)
+        and wanted in {"athletics", "acrobatics"} and not worn_armor(character)
+    ):  # fmt: skip
+        return "Acrobatic Movement"
     if path == "champion" and wanted == "athletics":
         return "Remarkable Athlete"
     if path == "dance" and wanted == "performance":

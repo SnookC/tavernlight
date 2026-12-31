@@ -70,8 +70,8 @@ ANY = 99
 ARCANUM_LEVELS = {6: 11, 7: 13, 8: 15, 9: 17}  # a warlock's Mystic Arcanum
 ARCANUM_USED = "arcanum_used"
 ALWAYS = {
-    "Paladin": (("divine_smite", 2),), "Ranger": (("hunters_mark", 1),),
-    "Druid": (("speak_with_animals", 1),), "Warlock": (("contact_other_plane", 9),),
+    "Paladin": (("divine_smite", 2), ("find_steed", 5)), "Ranger": (("hunters_mark", 1),),
+    "Druid": (("speak_with_animals", 1), ("find_familiar", 2)), "Warlock": (("contact_other_plane", 9),),
 }  # fmt: skip
 # Spells a path keeps ready, by hero level. They don't count against the number prepared.
 PATH_SPELLS: dict[str, tuple[tuple[int, tuple[str, ...]], ...]] = {

@@ -86,6 +86,7 @@ POOLS: dict[str, Pool] = {
     "metabolism": Pool("Uncanny Metabolism", ("Monk",), _steps((2, 1))),
     "patron": Pool("Contact Patron", ("Warlock",), _steps((9, 1))),
     "smite": Pool("Free Divine Smite", ("Paladin",), _steps((2, 1))),
+    "steed": Pool("Free Find Steed", ("Paladin",), _steps((5, 1))),
     "favored": Pool("Free Hunter's Marks", ("Ranger",),
                     _steps((1, 2), (5, 3), (9, 4), (13, 5), (17, 6))),
     "tireless": Pool("Tireless", ("Ranger",), _bonus("wisdom", 10)),

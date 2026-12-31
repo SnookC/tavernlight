@@ -667,6 +667,10 @@ def _foe_returns(session: Session, campaign_id: int) -> str:
     passed = _time_passed(session, campaign_id)
     if not passed and not fresh_day(session, campaign_id):
         return ""
+    from dndllm26.game.lairs import comes_today
+
+    if wings := comes_today(session, campaign_id, current_time(session, campaign_id)[0]):
+        return wings
     days = int(match.group(1)) if (match := re.match(r"(\d+) day", passed)) else 1
     day, _time = current_time(session, campaign_id)
     return foe_returns(campaign_id, day, days, tuple(foes_at_large(session, campaign_id)))

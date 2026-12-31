@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.38.0",
+    title: "The Dragon's Share",
+    items: [
+      "Dragons' hoards. When the story shows you a nest full of gold, the gold is there. A thief goes home with what the bags hold; whoever slays the dragon gets the whole hoard, by the rules' own table, with magic items in it.",
+      "And dragons count. Rob a nest and leave its owner alive, and within a few days there are wings over the roofs. You can pay, bargain, hide or fight. If the dragon falls, the rest of its hoard waits for you where you found it.",
+      "\"A red dragon\" is now as old as makes sense for your party. High-level heroes used to meet a young one every time.",
+      "Five class features from the 2024 book that were missing. Paladins have Find Steed ready from level 5, once a day without a slot. Druids call an animal companion with a use of Wild Shape. Monks fall softly from level 4 and run up walls and across water from level 9. Rogues know Thieves' Cant.",
+      "Treasure hunts end when the treasure is in your bag: \"Investigate the wreck\" no longer stays in the quest log for weeks.",
+      "Asking somebody what they've seen or heard takes no Persuasion roll any more.",
+      "Fixed: a companion who was polymorphed before a fight stood there and did nothing in it."
+    ]
+  },
+  {
     version: "1.37.0",
     title: "Borrowed Shapes",
     items: [

@@ -64,8 +64,12 @@ def test_every_caster_starts_with_a_full_and_fitting_list(engine, klass) -> None
                 prepared_limit(klass, level), 1
             )
             given = (
-                {"mage_armor", "false_life", *AT_WILL} if klass == "Warlock" else set()
-            )  # invocations
+                {"mage_armor", "false_life", *AT_WILL}
+                if klass == "Warlock"
+                else {"find_familiar"}
+                if klass == "Druid"
+                else set()
+            )  # invocations, and a Wild Companion
             assert all(on_story_list(key, klass) for key in mine if key not in given), klass
 
 

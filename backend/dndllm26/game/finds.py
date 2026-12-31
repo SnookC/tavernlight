@@ -17,7 +17,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError
-from dndllm26.db.models import Character, GameEvent, Turn, WorldState
+from dndllm26.db.models import Campaign, Character, GameEvent, Quest, Turn, WorldState
 from dndllm26.game.coins import _coin, _shares, purse_for
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
@@ -160,6 +160,28 @@ def _at_home(session: Session, campaign_id: int, place: str) -> bool:
     return any(title in name for title in mine) or any(f"{one}'s" in name for one in heroes)
 
 
+def _in_a_lair(
+    session: Session, campaign_id: int, day: int, finds: list[dict[str, Any]]
+) -> list[str]:
+    """A dragon's gold: once for a thief, and the whole hoard for whoever has slain it."""
+    from dndllm26.game import lairs
+    from dndllm26.game.combat import active_encounter
+    from dndllm26.game.places import place_key
+
+    owner = lairs.owner_of(session, campaign_id, _place(session, campaign_id))
+    if active_encounter(session, campaign_id) or owner is None:
+        return []
+    place = place_key(_place(session, campaign_id))
+    before = [one for one in finds if one["place"] == place and day - one["day"] < AGAIN_AFTER]
+    whole = lairs.slain(session, campaign_id, owner)
+    if any(one.get("lair") == "whole" for one in before) or (before and not whole):
+        return []
+    party = _party(session, campaign_id)
+    level = max((member.level for member in party), default=1)
+    dice = random.Random(f"{campaign_id}:{place}:{len(finds)}:hoard")
+    return lairs.hoard(level, party, dice, whole=whole)
+
+
 def lies_here(session: Session, campaign_id: int) -> list[str]:
     """What the chest in front of the hero holds, before anybody has opened it: the same every time it's
     asked. Nothing where the story has shown none, where one was opened lately, or where it's somebody's."""
@@ -192,17 +214,31 @@ def look_ahead(session: Session, campaign_id: int, action: str) -> None:
     the telling, the card and the pack all have the same. No commit."""
     from dndllm26.game.campaigns import add_event
 
+    from dndllm26.game import lairs
+    from dndllm26.game.clock import current_time
+
+    if lairs.plunders(action) or opens(action):
+        finds = [one for _id, one in _events(session, campaign_id, FOUND)]
+        day = current_time(session, campaign_id)[0]
+        if inside := _in_a_lair(session, campaign_id, day, finds):
+            owner = lairs.owner_of(session, campaign_id, _place(session, campaign_id))
+            dead = owner is not None and lairs.slain(session, campaign_id, owner)
+            kind = "whole" if dead else "robbed"
+            add_event(session, campaign_id, AHEAD, {"items": inside, "lair": kind, "owner": owner})
+            return
     if opens(action) and (inside := lies_here(session, campaign_id)):
         add_event(session, campaign_id, AHEAD, {"items": inside})
 
 
+def _ahead(session: Session, campaign_id: int) -> dict[str, Any]:
+    seen = _events(session, campaign_id, AHEAD)
+    told = _events(session, campaign_id, "dm_response") if seen else []
+    return seen[-1][1] if seen and (not told or seen[-1][0] > told[-1][0]) else {}
+
+
 def ahead(session: Session, campaign_id: int) -> list[str]:
     """What the move that is being told now opens."""
-    seen = _events(session, campaign_id, AHEAD)
-    if not seen:
-        return []
-    told = _events(session, campaign_id, "dm_response")
-    return list(seen[-1][1]["items"]) if not told or seen[-1][0] > told[-1][0] else []
+    return list(_ahead(session, campaign_id).get("items", []))
 
 
 def _moves(session: Session, campaign_id: int) -> int:
@@ -313,11 +349,53 @@ def take(
     add_event(
         session, campaign_id, TAKEN, {"items": chosen, "told": not in_words, "find": found[0]}
     )
+    if found[1].get("lair") == "robbed" and found[1].get("owner"):
+        from dndllm26.game.lairs import robbed
+
+        gold = sum(coin[1] or 0 for item in chosen if (coin := _coin(item)))
+        robbed(session, campaign_id, found[1]["owner"], gold, _place(session, campaign_id))
     line = f"{hero.name} takes {named(mine, hero.level)}."
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+    session.flush()
+    _hunt_is_over(session, campaign_id, found[1], [one for one in found[2] if one not in chosen])
     if not in_words:
         session.commit()
     return line
+
+
+_LOOKS_INTO = re.compile(
+    r"^(?:investigate|search|explore|examine|look into|salvage|check out|inspect|loot)\b", re.I
+)
+_FOR_GOLD = re.compile(r"\b(?:treasure|hoard|gold|riches|cache|chests?)\b", re.I)
+
+
+def _hunt_is_over(
+    session: Session, campaign_id: int, find: dict[str, Any], left: Sequence[str]
+) -> None:
+    """ "Investigate the wreck", "The Dragon's Treasure": with the gold in the bag, that is done. Jobs and the
+    adventure's own quests end when somebody hears of it. No commit."""
+    from dndllm26.game.adventure_store import is_story_quest
+    from dndllm26.game.jobs import open_jobs
+    from dndllm26.game.progression import finish_quest
+
+    campaign = session.get(Campaign, campaign_id)
+    if campaign is None or any(_coin(item) for item in left):
+        return
+
+    def stems(text: str) -> set[str]:
+        return {word[:5] for word in re.findall(r"[a-z]{4,}", text.casefold())}
+
+    here = stems(f"{_place(session, campaign_id)} {find['place']}") - {"hidde", "cache", "treas"}
+    owner = {"drago", "wyrm"} if find.get("lair") else set()
+    jobs = {str(one["title"]) for one in open_jobs(session, campaign_id)}
+    for quest in session.exec(
+        select(Quest).where(Quest.campaign_id == campaign_id, Quest.status == "active")
+    ).all():
+        if quest.title in jobs or is_story_quest(session, campaign_id, quest.title):
+            continue
+        title, gold = stems(quest.title), _FOR_GOLD.search(quest.title)
+        if (here & title and (gold or _LOOKS_INTO.search(quest.title))) or (gold and owner & title):
+            finish_quest(session, campaign, quest)
 
 
 def _meant(action: str, items: Sequence[str]) -> list[str]:
@@ -390,6 +468,14 @@ def find_line(action: str, inside: str, here: str, *, failed: bool = False) -> s
     """For the GM: what the hero sees as the lid comes up, or what is still lying there."""
     if failed:
         return ""
+    from dndllm26.game.lairs import plunders
+
+    if inside and plunders(action) and not opens(action):
+        return (
+            f"This is what the hero gets of it, exactly, and it is in their bags now: {inside}. Name these once, by these "
+            "names and with these sums. If the owner of the hoard is alive, more gold stays behind than they can carry, and a "
+            "dragon always knows, to the coin, what it has: let the scene end with a hint of that."
+        )
     if inside and opens(action):
         return (
             f"The hero gets it open, and this is in it, exactly, and nothing else of worth: {inside}. Name each of "
@@ -465,7 +551,8 @@ def settle(
         taken.payload_json = json.dumps({**facts, "told": True})
         session.add(taken)
         kept = [item for item in kept if not _is_treasure(item, facts["items"])]
-    inside = ahead(session, campaign_id)
+    lying = _ahead(session, campaign_id)
+    inside = list(lying.get("items", []))
     if not failed and not inside:
         kept = _taken_by_the_scene(session, campaign_id, kept, told)
     if failed or not inside:
@@ -473,12 +560,16 @@ def settle(
     add_event(session, campaign_id, FOUND, {
         "items": inside, "place": place_key(_place(session, campaign_id)),
         "day": current_time(session, campaign_id)[0], "move": _moves(session, campaign_id),
+        **({"lair": lying["lair"], "owner": lying["owner"]} if lying.get("lair") else {}),
     })  # fmt: skip
     session.flush()
     kept = [item for item in kept if not _is_treasure(item, inside)]
     aside = _aside(said)
     level = max((member.level for member in _party(session, campaign_id)), default=1)
-    if _TAKES.search(aside) and not _NOT.search(aside) and _ALL.search(aside):
+    from dndllm26.game import lairs
+
+    helps_himself = bool(lying.get("lair")) and lairs.plunders(said)
+    if helps_himself or (_TAKES.search(aside) and not _NOT.search(aside) and _ALL.search(aside)):
         take(session, campaign_id, shares=_shares(said), in_words=True)
         session.flush()
     else:
