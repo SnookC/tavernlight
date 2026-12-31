@@ -742,7 +742,25 @@ POTIONS: tuple[Item, ...] = (
 
 HARMFUL = frozenset({"potion of poison"})
 
-BY_NAME: dict[str, Item] = {item.name: item for item in (*_ITEMS, *POTIONS)}
+# Supernatural gifts (2024 Dungeon Master's Guide): nothing that can be held, sold or lost. A charm is used up, a
+# blessing stays.
+GIFTS: tuple[Item, ...] = (
+    Item("charm of vitality", "gift", "rare", "once, all exhaustion and poison leave you, and every wound closes", use="Call on it"),
+    Item("charm of heroism", "gift", "rare", "once, 10 temporary HP, and you fight as if blessed for an hour", use="Call on it"),
+    Item("charm of darkvision", "gift", "uncommon", "you see in the dark", dark_sight=True),
+    Item("charm of restoration", "gift", "rare", "Lesser Restoration, three times", spells=(("lesser_restoration", 1),), charges=3),
+    Item("charm of animal conjuring", "gift", "rare", "Conjure Animals, three times", spells=(("conjure_animals", 1),),
+         at=(("conjure_animals", 3),), charges=3, fixed_dc=13, fixed_attack=5),
+    Item("charm of feather falling", "gift", "uncommon", "you drift down safely from any fall", story=True),
+    Item("blessing of health", "gift", "very rare", "+2 Constitution", raises=(("constitution", 2),)),
+    Item("blessing of understanding", "gift", "very rare", "+2 Wisdom", raises=(("wisdom", 2),)),
+    Item("blessing of protection", "gift", "very rare", "+1 to AC and saving throws", ac=1, saves=1),
+    Item("blessing of magic resistance", "gift", "very rare", "advantage on saving throws against spells", save_advantage=("spells",)),
+    Item("blessing of wound closure", "gift", "very rare", "you steady yourself when you're dying, and Hit Dice heal twice as much", steadies=True),
+    Item("blessing of valhalla", "gift", "very rare", "warriors out of legend answer when you call, once a week", spells=(("valhalla", 1),),
+         at=(("valhalla", 3),), charges=1, regains="1", nights=7),
+)  # fmt: skip
+BY_NAME: dict[str, Item] = {item.name: item for item in (*_ITEMS, *POTIONS, *GIFTS)}
 _ALIASES = {
     "bracers of defence": "bracers of defense",
     "potion of healing": "healing potion",
@@ -1268,6 +1286,8 @@ def value_gp(name: str) -> int:
         return 0
     if item.name in {"healing potion", "antitoxin"}:
         return 50
+    if item.kind == "gift":
+        return 0  # nobody can buy it off you
     worth = VALUE_GP[item.rarity]
     if item.kind == "ammunition":  # ten are worth a potion
         return worth // 20 if item.plus or name.startswith("+") else worth // 2

@@ -46,6 +46,7 @@ _AT_PLAY = (
     "bond_done",
     "chase_over",
     "ship",
+    "journey",
     "crime",
 )  # money and luck in evening/
 ROAD_NOTE = "Encounter check:"

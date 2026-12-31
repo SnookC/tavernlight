@@ -118,6 +118,10 @@ def test_the_storyteller_knows_what_the_copper_is_worth(session) -> None:
     line = voyage.line_for(session, cid)
     assert "10 tons of copper, which fetches about 1" in line and "no other sum" in line
     voyage._moves_to(session, cid, "The monastery")
+    assert "In her hold" in voyage.line_for(session, cid)
+    assert "sells 10 tons of copper" in close_in_words(
+        session, cid, "I sell the brothers my copper."
+    )
     assert "In her hold" not in voyage.line_for(session, cid)
 
 

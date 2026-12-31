@@ -87,6 +87,7 @@ class WorldSnapshot:
     spirit: str = ""  # the weapon that talks, what it wants, and its mood
     bonds: str = ""  # the companions' loyalty, and what they've told by the fire
     ship: str = ""  # the hero's ship, where she is, and that the game sails her
+    journey: str = ""  # the road that the party is on, and that the game walks it
     crime: str = ""  # how hard this town is looking for a burglar
     pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
     chart: str = ""  # the ground that a treasure map in the pack shows, while the party is there

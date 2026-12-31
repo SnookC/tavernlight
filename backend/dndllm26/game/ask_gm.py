@@ -58,7 +58,9 @@ RULES = (
     "In a harbour a hero can buy a ship at the book's price (keelboat 3,000 gp, sailing ship 10,000), load cargo and sail "
     "her to nine ports: each wants some things and sells others cheap. Wages are 2 gp a day for every hand, repairs 20 gp for a hit point. "
     "After dark a hero can visit three houses a week in any town (the Journal, The other trade): five obstacles, three "
-    "ways past each; three alarms and the watch is there: run, fight or give up. Stolen things are sold to a fence for half."
+    "ways past each; three alarms and the watch is there: run, fight or give up. Stolen things are sold to a fence for half. "
+    "From a town a hero can walk to twelve far places (the Journal, Far places): 18, 24 or 30 miles a day by the pace, Survival to "
+    "find the way, a ration each a night, an encounter on 18 or more on a d20. Each gives a charm, or a blessing from level 11, once."
 )
 
 

@@ -413,6 +413,7 @@ def prepare_action(
         from dndllm26.game.progression import settled
 
         from dndllm26.game.delves.sealed import answer_in_words
+        from dndllm26.game.journeys.travel import afoot
         from dndllm26.game.ships.voyage import aboard
 
         answered = answer_in_words(session, campaign_id, action)
@@ -421,6 +422,7 @@ def prepare_action(
             not delves.inside(session, campaign_id)
             and not delves.nearly_there(session, campaign_id, action)
             and not aboard(session, campaign_id)
+            and not afoot(session, campaign_id)
             and is_travel(action, in_town=settled(session, campaign_id))
         )
         met_on_the_way = False
@@ -1653,6 +1655,10 @@ def persist_narrative(
         session, request.campaign_id
     ):  # the game sails her: nobody walks ashore
         world_update = replace(world_update, location=deck)
+    from dndllm26.game.journeys.travel import place_out_there
+
+    if out := place_out_there(session, request.campaign_id):
+        world_update = replace(world_update, location=out)
     state.current_location = world_update.location
     state.active_objective = world_update.objective
     state.scene_summary = world_update.summary

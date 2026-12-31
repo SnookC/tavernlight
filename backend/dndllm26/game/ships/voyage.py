@@ -401,11 +401,18 @@ def unload(session: Session, campaign_id: int, dice: RandomSource | None = None)
     return done
 
 
-def _unload(session: Session, campaign_id: int, hero: Character, dice: RandomSource | None = None) -> dict[str, Any]:  # fmt: skip
+def _in_her_port(session: Session, campaign_id: int, state: dict[str, Any]) -> bool:
+    """Over the sea the whole of the island counts: the brothers' monastery as much as the quay."""
+    if state.get("voyage"):
+        return False
+    return state["port"] != HOME or _by_the_ship(session, campaign_id, state)
+
+
+def _unload(session: Session, campaign_id: int, hero: Character, dice: RandomSource | None = None, *, ashore: bool = False) -> dict[str, Any]:  # fmt: skip
     """Sell all that this port will take, in one long morning of talking. No commit."""
     from dndllm26.game.plain_checks import skill_check
 
-    state = _hers(session, campaign_id, docked=True)
+    state = _hers(session, campaign_id, docked=not ashore)
     if not state["cargo"]:
         raise ConflictError("The hold is empty.")
     week = _day(session, campaign_id) // 7
@@ -468,7 +475,7 @@ def sell_in_words(session: Session, campaign_id: int, said: str, last_scene: str
     from dndllm26.game.deals import _UNSURE
 
     state = read(session, campaign_id)
-    if state is None or not state["cargo"] or not _by_the_ship(session, campaign_id, state):
+    if state is None or not state["cargo"] or not _in_her_port(session, campaign_id, state):
         return "", 0
     words = {
         word for one in state["cargo"] for word in re.findall(r"[a-z]{4,}", GOOD[one["good"]].name)
@@ -484,7 +491,7 @@ def sell_in_words(session: Session, campaign_id: int, said: str, last_scene: str
             if hero is None or hero.current_hp <= 0:
                 return "", 0
             try:
-                done = _unload(session, campaign_id, hero)
+                done = _unload(session, campaign_id, hero, ashore=True)
             except ConflictError:
                 return "", 0
             return str(done["note"]), int(done["gold"])
@@ -859,14 +866,14 @@ def line_for(session: Session, campaign_id: int) -> str:
     where = port_name(state, state["port"])
     look = f" {PORT[state['port']].look}" if state["port"] in PORT and _by_the_ship(session, campaign_id, state) else ""  # fmt: skip
     hold = ""
-    if state["cargo"] and _by_the_ship(session, campaign_id, state):
+    if state["cargo"] and _in_her_port(session, campaign_id, state):
         what = ", ".join(
             f"{_tons(int(one['count'])).lower()} of {GOOD[one['good']].name}"
             for one in state["cargo"]
         )
         gold = _fetches(campaign_id, state, _day(session, campaign_id) // 7)
         hold = (
-            f" In her hold: {what}, which fetches about {gold:,} gp in this port, and every buyer here knows that. Whoever wants it "
+            f" In her hold, from another port: {what}, which fetches about {gold:,} gp in this port, and every buyer here knows that. Whoever wants it "
             "offers about that much, no other sum; the coins are counted when the hero says that they sell."
         )
     return f"{hers} She lies at {where}.{look}{hold} Only the game sails her."

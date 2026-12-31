@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.52.0",
+    title: "The Long Road",
+    items: [
+      "Far places: twelve of them on a map in the Journal, days from any town. The Well at the World's Elbow, the Stair of Ten Thousand, the Hall With No Roof, the City That Went Away... Each asks a little of whoever comes, and gives something that can't be bought, sold or lost.",
+      "Charms and blessings by the 2024 rules: a young hero may carry home a charm of vitality or of heroism. From level 11 it's a blessing, and it stays.",
+      "Real travelling: choose the pace every morning, 18, 24 or 30 miles a day, and find the way by Survival against the country. Mountains and marshes let nobody hurry.",
+      "The sky matters on the road: rain and fog slow you down, a storm halves the day, and out in killing cold or heat everybody makes a Constitution save.",
+      "Food matters, too: a ration each a night, and whoever is best at Survival looks for more when the packs get light.",
+      "Twenty-four things that can happen on the way: an inn that isn't on the map, a toll collector with thirty archers and a ledger, a bear who has found the bacon, a star too many in the Plough.",
+      "And sometimes somebody's waiting there. If you saw them first, you can let them go by. You can also talk, throw them the food, or fight.",
+      "Three new deeds: Over the Hills, Something That Can't Be Sold and Worn-Out Boots.",
+      "Over the sea you can sell your cargo anywhere on the island. The brothers who are casting the great bell buy your copper up at the monastery, at the price of the day.",
+      "When a lot had happened since the game master last spoke, the notes could lie right across the story. Now they keep to their own corner, with the newest in sight."
+    ]
+  },
+  {
     version: "1.51.0",
     title: "What Cora Found",
     items: [

@@ -135,7 +135,13 @@ def _held(entries: list[Any], item: str) -> int:
 
 
 def not_theirs_to_give(character: Character, item: str, amount: int) -> None:
-    """A hired hand's own gear stays theirs: it isn't given, dropped or sold for them."""
+    """A hired hand's own gear stays theirs: it isn't given, dropped or sold for them. Nor is a blessing."""
+    from dndllm26.game.treasury import identify
+
+    if (gift := identify(item)) and gift.kind == "gift":
+        raise ConflictError(
+            f"The {gift.name} is part of {character.name} now. It can't be parted with."
+        )
     own = (_sheet(character).get(HIRED) or {}).get("own", [])
     spare = _held(json.loads(character.inventory_json or "[]"), item) - _held(own, item)
     if own and _held(own, item) and amount > spare:

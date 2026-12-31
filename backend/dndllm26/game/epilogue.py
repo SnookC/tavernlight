@@ -43,6 +43,7 @@ def _facts(session: Session, campaign: Campaign) -> str:
     from dndllm26.game.fortunes import fortune
     from dndllm26.game.holdings import owned
     from dndllm26.game.crime import trade
+    from dndllm26.game.journeys import travel
     from dndllm26.game.ships import voyage
     from dndllm26.game.spirits import PURPOSES, current
 
@@ -85,6 +86,7 @@ def _facts(session: Session, campaign: Campaign) -> str:
         if hero else "",
         f"What they finished: {'; '.join(done)}" if done else "",
         voyage.told_of(session, cid),
+        travel.told_of(session, cid),
         trade.told_of(session, cid),
         f"What was left undone: {'; '.join(left)}" if left else "",
         f"Settled together, for good: {' '.join(together)}" if together else "",

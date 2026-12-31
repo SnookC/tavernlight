@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -64,6 +64,7 @@ import { SpiritPanel } from "./SpiritPanel";
 import { ChaseCard } from "./ChaseCard";
 import { ShipPanel, VoyageCard } from "./ShipPanel";
 import { CrimePanel, HeistCard } from "./CrimePanel";
+import { JourneyPanel, RoadCard } from "./JourneyPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -169,6 +170,7 @@ export function PlayScreen({
   onChase,
   onShip,
   onCrime,
+  onJourney,
   onTalk,
   bench,
   market,
@@ -269,6 +271,7 @@ export function PlayScreen({
   onChase?: (move: string, who: number) => Promise<void>;
   onShip?: (move: ShipMove) => Promise<string>;
   onCrime?: (move: CrimeMove) => Promise<string>;
+  onJourney?: (move: JourneyMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -406,7 +409,7 @@ export function PlayScreen({
     ...(onListenRumours || detail.evening || detail.crime || detail.jobs ? [] : ["journal-town"]),
     ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
     ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
-    ...(any(detail.charts) || any(detail.delve?.places) || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
+    ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
     ...(any(detail.foes_faced) || any(detail.foes_at_large) ? [] : ["journal-foes"])
   ];
   const journalPanel = (
@@ -456,6 +459,8 @@ export function PlayScreen({
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           {!nothing.includes("journal-places") && <h3 id="journal-places" className="journal-group">Places</h3>}
+          {onJourney && detail.journey && <JourneyPanel journey={detail.journey} onAct={onJourney} onGone={onCloseUtilityDrawer}
+            disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
           {onDig && <TreasureMaps charts={detail.charts ?? []} onDig={onDig} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           <OldPlaces places={detail.delve?.places ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
@@ -594,6 +599,8 @@ export function PlayScreen({
                 disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             </DelveMap>}
             {onShip && detail.ship?.owned && detail.ship.voyage && <VoyageCard ship={detail.ship} onAct={onShip}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {onJourney && detail.journey && (detail.journey.trip || detail.journey.at) && <RoadCard journey={detail.journey} onAct={onJourney}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onCrime && detail.crime?.job ? <HeistCard heist={detail.crime.job} onAct={onCrime}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
@@ -907,11 +914,7 @@ function SceneViewport({
           <p>Describe what your character does to begin.</p>
         )}
       </div>
-      {!streaming && ruleNotes(turns).length > 0 && (
-        <ul className="rule-notes" aria-label="What the rules did this turn">
-          {ruleNotes(turns).map((turn) => <li key={turn.id}>{turn.content}</li>)}
-        </ul>
-      )}
+      {!streaming && <RuleNotes notes={ruleNotes(turns)} />}
     </section>
   );
 }
@@ -931,6 +934,19 @@ function speakerName(speaker: string): string {
 }
 
 /** System notes written after the latest narration: what the rules did this turn. */
+/** What the game itself has done since the GM last spoke. On a long road that's a lot: the newest stays in sight. */
+function RuleNotes({ notes }: { notes: Turn[] }) {
+  const list = useRef<HTMLUListElement>(null);
+  const last = notes[notes.length - 1]?.id;
+  useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [last]);
+  if (!notes.length) return null;
+  return (
+    <ul className="rule-notes" ref={list} tabIndex={0} aria-label="What the rules did this turn">
+      {notes.map((turn) => <li key={turn.id}>{turn.content}</li>)}
+    </ul>
+  );
+}
+
 function ruleNotes(turns: Turn[]): Turn[] {
   const lastDm = turns.map((turn) => turn.speaker).lastIndexOf("DM");
   return lastDm < 0 ? [] : turns.slice(lastDm + 1).filter((turn) => turn.speaker === "System");

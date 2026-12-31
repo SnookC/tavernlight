@@ -2250,7 +2250,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ability-scores button { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 
 /* What the rules did this turn */
-.rule-notes { list-style: none; margin: 0; padding: 10px 18px 14px; display: grid; gap: 6px; border-top: 1px solid var(--line); }
+.rule-notes { list-style: none; margin: 0; padding: 10px 18px 14px; display: grid; gap: 6px; align-content: start; max-height: min(24dvh, 210px); overflow-y: auto; border-top: 1px solid var(--line); }
 .rule-notes li { font-size: 13px; padding: 5px 10px; border-left: 3px solid var(--gold); background: rgba(245, 216, 138, 0.06); border-radius: 4px; color: var(--text); }
 
 /* Action and spell chips with hover help */
@@ -3158,3 +3158,19 @@ form.ship-name { grid-template-columns: minmax(0, 340px) auto; align-items: end;
 .heist-steps li { height: 5px; border-radius: 3px; background: rgba(205,214,244,.15); }
 .heist-steps li[data-done] { background: #a6e3a1; }
 .heist-steps li[data-here] { background: #cba6f7; }
+
+.land-map, .road-strip { display: block; width: 100%; height: auto; border-radius: 10px; }
+.land-map text { fill: #5b3d1c; font-size: 24px; font-style: italic; }
+.far-place { cursor: pointer; }
+.far-place:hover circle { fill: #fbf1d8; }
+.far-place:focus-visible { outline: none; }
+.far-place:focus-visible circle { stroke: #8c2f1b; stroke-width: 5; }
+.far-card { display: grid; gap: 6px; }
+.far-card strong { font-size: 16px; }
+.far-card p { margin: 0; font-family: var(--serif, Georgia, serif); line-height: 1.5; }
+.far-card small { color: var(--muted); line-height: 1.4; }
+.far-card .far-short { color: var(--gold); }
+.journey-card { display: grid; gap: 10px; margin: 0 0 14px; padding: 16px; border: 1px solid rgba(166,218,149,.45); border-radius: 12px; background: rgba(166,218,149,.05); }
+.journey-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.journey-card > header strong { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.journey-home { display: inline-flex; align-items: center; gap: 4px; justify-self: start; width: auto; }

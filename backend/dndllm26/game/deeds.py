@@ -54,6 +54,8 @@ class Stats:
     at_the_table: bool = False
     slipped: bool = False
     ports_seen: int = 0
+    far_places: int = 0
+    gifts: int = 0
     best_trade: int = 0
 
     @property
@@ -205,6 +207,21 @@ DEEDS: tuple[Deed, ...] = (
         "quiet_table", "The Empty Chair", "Sit down at the Quiet Table.", lambda s: s.at_the_table
     ),
     Deed("open_door", "Gone in the Morning", "Slip out of the town jail.", lambda s: s.slipped),
+    Deed(
+        "far_away", "Over the Hills", "Walk to one of the far places.", lambda s: s.far_places >= 1
+    ),
+    Deed(
+        "gifted",
+        "Something That Can't Be Sold",
+        "Be given something at the end of a long road.",
+        lambda s: s.gifts >= 1,
+    ),
+    Deed(
+        "every_road",
+        "Worn-Out Boots",
+        "Walk to all twelve of the far places.",
+        lambda s: s.far_places >= 12,
+    ),
     Deed("captain", "Captain", "Buy a ship of your own.", lambda s: s.ships_bought >= 1),
     Deed("good_trade", "Buy Low", "Make 1,000 gp on one cargo.", lambda s: s.best_trade >= 1000),
     Deed(
@@ -313,6 +330,7 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
                     "bond_done",
                     "chase_over",
                     "ship_log",
+                    "journey_log",
                     "crime_log",
                     "spirit",
                 ]
@@ -332,6 +350,10 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         at_the_table=any(one.get("what") == "table" for one in kept.get("crime_log", [])),
         slipped=any(one.get("what") == "slipped" for one in kept.get("crime_log", [])),
         ships_bought=sum(one.get("what") == "bought" for one in kept.get("ship_log", [])),
+        far_places=len(
+            {one["to"] for one in kept.get("journey_log", []) if one.get("what") == "arrived"}
+        ),
+        gifts=sum(one.get("what") == "given" for one in kept.get("journey_log", [])),
         ports_seen=len(
             {one["port"] for one in kept.get("ship_log", []) if one.get("what") == "landed"}
             - {"home"}

@@ -293,6 +293,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Far places",
+    points: [
+      "Twelve places lie days away from any town: a well, a stair, a hall with no roof. The Journal has a map of them under Far places. Each asks a little of whoever comes, and gives something that can't be bought.",
+      "You walk a day at a time and choose the pace: 18 miles a day if you go slowly, 24 at an ordinary pace, 30 in a hurry. A slow party finds its way more easily and sees trouble coming. A fast one doesn't. Mountains and marshes let nobody hurry.",
+      "Take food: everybody eats one ration a night, and going hungry wears you out. When the packs get light, whoever's best at Survival looks for something to eat along the way, unless you're in a hurry.",
+      "The sky matters. Rain and fog slow you down, a storm halves the day, and out in killing cold or heat everybody makes a Constitution save.",
+      "Things happen on the road, and sometimes somebody's waiting there. You can fight, let them go by, or talk, and you're better off if you saw them first.",
+      "A charm does its work once or a few times, and then it's gone. From level 11 the places give a blessing instead, and that stays. Neither can be sold, dropped or given away."
+    ]
+  },
+  {
     title: "The other trade",
     points: [
       "Every town has a few houses that somebody might like to visit after dark: three a week. The Journal lists them under The other trade, with what they're worth.",

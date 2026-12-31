@@ -11,6 +11,7 @@ from dndllm26.game import bonds, charts, chase, nemesis, spirits
 from dndllm26.game.crime import trade
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
+from dndllm26.game.journeys import travel
 from dndllm26.game.ships import voyage
 
 router = APIRouter(prefix="/campaigns/{campaign_id}", tags=["evening"])
@@ -128,6 +129,21 @@ def the_ship(
     return voyage.go(
         session, campaign_id, payload.do, what=payload.what, count=payload.count, way=payload.way
     )
+
+
+class JourneyRequest(BaseModel):
+    """A journey overland: set out, walk a day, choose what to do, ask what a far place asks, turn for home."""
+
+    do: Literal["set_out", "on", "choose", "ask", "back"]
+    what: str = Field(default="", max_length=40)  # where to, or at what pace
+    way: int = Field(default=0, ge=0, le=5)
+
+
+@router.post("/journey")
+def the_road(
+    campaign_id: int, payload: JourneyRequest, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    return travel.go(session, campaign_id, payload.do, what=payload.what, way=payload.way)
 
 
 class WordsRequest(BaseModel):

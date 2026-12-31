@@ -170,6 +170,7 @@ export type CampaignDetail = {
   chase?: Chase | null;
   ship?: Ship | ShipYard | null;
   crime?: Crime | null;
+  journey?: Journey | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -532,6 +533,15 @@ export type Spirit = {
   points: number; next: number; story: { day: number; text: string }[]; talk: { you: string; it: string }[];
 };
 /** In somebody else's house, in front of the watch, or in front of a judge. */
+export type FarPlace = { key: string; name: string; land: string; miles: number; about: string; talk: string; x: number; y: number; been: boolean; won: boolean };
+export type Pace = { key: "slow" | "normal" | "fast"; name: string; miles: number; note: string; can: boolean };
+export type Journey = {
+  trip: { to: string; name: string; land: string; back: boolean; miles: number; left: number; days: number; guide: boolean; log: string[]; home: string; way: number; paces: Pace[];
+    event: { title: string; told: string; choices: { label: string; how: string }[] } | null } | null;
+  at: { key: string; name: string; land: string; look: string; miles: number; open: boolean; won: boolean; rites: { label: string; how: string; can: boolean }[] } | null;
+  places: FarPlace[]; why: string; rations: number; mouths: number; gold: number;
+};
+export type JourneyMove = { do: "set_out" | "on" | "choose" | "ask" | "back"; what?: string; way?: number };
 export type Heist = {
   stage: "in" | "seen" | "court"; house: string; alarm: number; most: number; log: string[]; sack: string[]; zone: string; step: number; steps: number; told: string;
   ways: { label: string; how: string }[]; fine?: number; days?: number; can_pay?: boolean; talked?: boolean; tried?: boolean;

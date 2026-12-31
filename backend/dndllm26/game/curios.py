@@ -731,6 +731,29 @@ def use(
         hero.current_hp += healed
         spend_charge(hero, name)
         return f"{hero.name} holds the periapt until it's warm (+{healed} HP).", []
+    if name == "charm of vitality":
+        from dndllm26.game.exhaustion import clear_exhaustion
+
+        clear_exhaustion(hero)
+        states = json.loads(hero.conditions_json or "[]")
+        hero.conditions_json = json.dumps([one for one in states if one != "poisoned"])
+        hero.current_hp = hero.max_hp
+        lose(hero, name)
+        return (
+            f"{hero.name} calls on the charm of vitality, and is as good as new: {hero.max_hp} HP, and no weariness at all.",
+            [],
+        )
+    if name == "charm of heroism":
+        from dndllm26.game.elixirs import take_effect
+
+        sheet = _sheet(hero)
+        take_effect(sheet, identify("potion of heroism"))
+        _write(hero, sheet)
+        lose(hero, name)
+        return (
+            f"{hero.name} calls on the charm of heroism: 10 temporary HP, and an hour of being the one they sing about.",
+            [],
+        )
     if item.stores:
         return _store(hero, item, choice), []
     raise ValidationError("There's nothing to be done with that.")

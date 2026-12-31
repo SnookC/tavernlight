@@ -44,17 +44,22 @@ def check_bonus(character: Character, skill: str) -> int:
 
 
 def skill_check(
-    character: Character, skill: str, dice: RandomSource | None = None, *, edge: bool = False
+    character: Character,
+    skill: str,
+    dice: RandomSource | None = None,
+    *,
+    edge: bool = False,
+    worse: bool = False,
 ) -> tuple[int, int, str]:
     """(the total, the d20 that counts, how it came about: "Insight 14 + 3 = 17")."""
     against, bonus = hindered(character, skill), check_bonus(character, skill)
-    up, down = edge or bool(helped(character, skill)), bool(against)
+    up, down = edge or bool(helped(character, skill)), worse or bool(against)
     rolls = [_d20(character, dice) for _die in range(2 if up != down else 1)]
     natural = max(rolls) if up else min(rolls)
     shown = str(natural)
     if len(rolls) == 2:
         shown = f"the {'better' if up else 'worse'} of {rolls[0]} and {rolls[1]}"
-        shown += f" ({against})" if down else ""
+        shown += f" ({against})" if down and against else ""
     if natural < 10 and reliable_talent(character, skill):
         shown, natural = f"{shown}, which counts as 10 (Reliable Talent)", 10
     total = natural + bonus

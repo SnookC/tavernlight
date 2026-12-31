@@ -200,7 +200,9 @@ def sheltered(session: Session, campaign_id: int) -> bool:
     """Somewhere civilised: a safe place by its name, or with a room taken for the night."""
     from dndllm26.game.delves.run import inside
 
-    if inside(session, campaign_id):
+    from dndllm26.game.journeys.travel import afoot
+
+    if inside(session, campaign_id) or afoot(session, campaign_id):
         return False  # a roof, yes, but not everybody under it is asleep
     from dndllm26.db.models import WorldState
 
@@ -233,7 +235,9 @@ def in_the_wild(session: Session, campaign_id: int) -> bool:
     from dndllm26.db.models import WorldState
     from dndllm26.game.delves.run import inside
 
-    if inside(session, campaign_id):
+    from dndllm26.game.journeys.travel import afoot
+
+    if inside(session, campaign_id) or afoot(session, campaign_id):
         return True
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
