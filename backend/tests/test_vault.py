@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 
 from fastapi.testclient import TestClient
@@ -7,7 +8,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import Campaign, GameEvent, Turn, WorldState
 from dndllm26.main import create_app
-from dndllm26.vault import MY_NOTES, npc_name, safe_name, sync_all
+from dndllm26.vault import MY_NOTES, npc_name, safe_name, sync_all, write_note
 
 
 def _campaign(client: TestClient, title: str = "The Lantern Watch") -> int:
@@ -350,3 +351,11 @@ def test_a_night_called_shows_at_the_top_of_that_days_session_note(settings, tmp
     assert "## Tonight at the table" in note
     assert "3 moves" in note and "Reach the gate" in note
     assert note.index("## Tonight at the table") < note.index("I knock.")
+
+
+def test_two_syncs_at_once_dont_trip_over_each_other(tmp_path) -> None:
+    path = tmp_path / "Places" / "The Gull.md"
+    with ThreadPoolExecutor(8) as pool:
+        done = list(pool.map(lambda turn: write_note(path, f"# The Gull {turn}"), range(200)))
+    assert len(done) == 200 and path.read_text(encoding="utf-8").startswith("# The Gull")
+    assert [one.name for one in path.parent.iterdir()] == ["The Gull.md"]

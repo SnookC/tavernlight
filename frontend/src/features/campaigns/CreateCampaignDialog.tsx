@@ -5,6 +5,7 @@ import { adventureBooks, bookName } from "../../lib/adventure";
 import type { CampaignPayload, Hero, LoreDocument, ReadyStory } from "../../types";
 import { StoryShelf, useStories } from "./StoryShelf";
 import { SETTING_IDEAS } from "../../lib/settingIdeas";
+import { veteranOf } from "../../lib/veteran";
 
 export type CampaignDraft = Omit<CampaignPayload, "protagonist_id" | "companion_ids" | "lore_document_ids">;
 
@@ -35,6 +36,8 @@ export function CreateCampaignDialog({ draft, heroes, lore, protagonistId, compa
   const conceptValid = Boolean(draft.title.trim() && draft.setting.trim() && draft.tone.trim());
   const canCreate = conceptValid && Boolean(protagonistId);
   const protagonist = heroes.find((hero) => hero.id === protagonistId);
+  const cameFrom = protagonist ? veteranOf(protagonist.resources_json) : "";
+  const least = cameFrom ? protagonist!.level : 1;
   return <Dialog titleId="create-campaign-title" onClose={creating ? () => undefined : onCancel} className="campaign-dialog">
     <div className="modal-head"><div><span className="eyebrow">New adventure · Step {step} of 3</span>
       <h2 ref={heading} tabIndex={-1} id="create-campaign-title">{step === 1 ? "Shape your world" : step === 2 ? "Choose your party" : "Review your adventure"}</h2></div>
@@ -73,10 +76,10 @@ export function CreateCampaignDialog({ draft, heroes, lore, protagonistId, compa
         <label className="full-field"><span>Setting brief</span><textarea value={draft.setting} maxLength={2000} placeholder="Where does this story begin, and what makes it interesting?" onChange={(event) => onDraftChange({ ...draft, setting: event.target.value })} /></label></div></>}</div>}
 
     {step === 2 && <div className="wizard-page party-step"><label className="start-level"><span>Starting level</span>
-      <select value={level} aria-describedby="start-level-note" onChange={(event) => onDraftChange({ ...draft, start_level: Number(event.target.value) })}>
-        {Array.from({ length: 20 }, (_, at) => at + 1).map((one) => <option key={one} value={one}>{one === 1 ? "1 (a new hero)" : one}</option>)}
+      <select value={Math.max(level, least)} aria-describedby="start-level-note" onChange={(event) => onDraftChange({ ...draft, start_level: Number(event.target.value) })}>
+        {Array.from({ length: 20 }, (_, at) => at + 1).filter((one) => one >= least).map((one) => <option key={one} value={one}>{one === 1 ? "1 (a new hero)" : one}</option>)}
       </select>
-      <small className="hint" id="start-level-note">{level === 1 ? "Everybody begins at the beginning." : `The whole party begins at level ${level}, with ${level >= 5 ? "gold and magic items" : "a magic trinket"} to match. Their choices are waiting on the Party sheet.`}
+      <small className="hint" id="start-level-note">{cameFrom ? `${protagonist!.name} comes from ${cameFrom} at level ${protagonist!.level}, with everything they won there. Foes will be matched to that.` : level === 1 ? "Everybody begins at the beginning." : `The whole party begins at level ${level}, with ${level >= 5 ? "gold and magic items" : "a magic trinket"} to match. Their choices are waiting on the Party sheet.`}
         {chosenStory && level < chosenStory.level ? ` ${chosenStory.title} is best from level ${chosenStory.level}, but its foes will be matched to you.` : ""}</small></label><section><div className="picker-section-title"><Shield size={14} /> Your protagonist</div>
       <p className="hint">This is the character you control directly.</p><div className="hero-picker-list">{heroes.length === 0 && <p className="empty-note">Create a hero in the Hero Library before starting a campaign.</p>}
         {heroes.map((hero) => <HeroChoice key={hero.id} hero={hero} selected={protagonistId === hero.id} onClick={() => onSelectProtagonist(hero.id)} />)}</div></section>
@@ -99,6 +102,6 @@ export function CreateCampaignDialog({ draft, heroes, lore, protagonistId, compa
 
 function HeroChoice({ hero, selected, onClick }: { hero: Hero; selected: boolean; onClick: () => void }) {
   return <button type="button" className={selected ? "hero-select selected" : "hero-select"} onClick={onClick} aria-pressed={selected}>
-    <strong>{hero.name}</strong><span>Level {hero.level} · {hero.ancestry} {hero.character_class}</span><small>{hero.backstory}</small>{selected && <CheckCircle2 size={17} />}
+    <strong>{hero.name}</strong><span>Level {hero.level} · {hero.ancestry} {hero.character_class}{veteranOf(hero.resources_json) ? ` · from ${veteranOf(hero.resources_json)}` : ""}</span><small>{hero.backstory}</small>{selected && <CheckCircle2 size={17} />}
   </button>;
 }

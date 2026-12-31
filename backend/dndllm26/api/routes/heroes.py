@@ -20,6 +20,7 @@ from dndllm26.game.backgrounds import (
 )
 from dndllm26.game.folk import chosen_lineage, set_lineage
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
+from dndllm26.game.veterans import veteran_of
 
 backgrounds_router = APIRouter(tags=["heroes"])
 router = APIRouter(prefix="/heroes", tags=["heroes"])
@@ -80,6 +81,10 @@ def update_hero(
         raise NotFoundError("Hero not found.")
     # Leave out what wasn't sent (an edit that sends no scores keeps the hero's own).
     updates = {key: value for key, value in payload.model_dump().items() if value is not None}
+    if veteran_of(
+        hero.resources_json
+    ):  # what they've lived through isn't edited, only how it's told
+        updates = {key: updates[key] for key in ("name", "backstory") if key in updates}
     background = updates.pop("background", None) or background_of(hero.resources_json)
     own = updates.pop("own_background", None) or json.loads(hero.resources_json or "{}").get(
         OWN_PAST

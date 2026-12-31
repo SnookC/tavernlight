@@ -146,6 +146,14 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Endings, and what comes after",
+    points: [
+      "When the story feels told, open the Journal and find The end of the tale, under Your table. The GM writes the last page: what became of you and everybody who mattered. Say what you'd wish for your hero, if you like. You can still play on.",
+      "Keep a hero for another adventure, there or on a companion's Party card, and they go into your Hero Library as they are: level, gear, gold, feats and spells. A campaign begun with them starts at their level. Businesses, bastions and debts stay behind.",
+      "Settings has your tale as a book: chapters, portraits, the people, the deeds. One file that opens in any browser."
+    ]
+  },
+  {
     title: "Companions",
     points: [
       "Earn an NPC's friendship and they may agree to join you (up to four in the party). The GM plays them.",

@@ -47,6 +47,8 @@ from dndllm26.api.schemas import (
     BastionRoomRequest,
     DowntimeRequest,
     FoundBastionRequest,
+    EpilogueRequest,
+    HeroOut,
     JobRequest,
     OfferRequest,
     HoldingRequest,
@@ -279,6 +281,27 @@ def download_story(
     )
 
 
+@router.get("/{campaign_id}/book")
+def download_book(
+    campaign_id: int,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> Response:
+    """The whole tale as a book: one page of HTML that needs nothing else."""
+    from dndllm26.game.storybook import story_book
+
+    campaign = session.get(Campaign, campaign_id)
+    if not campaign:
+        raise NotFoundError("Campaign not found.")
+    return Response(
+        content=story_book(session, campaign_id, resources.settings.resolved_upload_dir),
+        media_type="text/html; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{_safe_title(campaign)}-book.html"'
+        },
+    )
+
+
 @router.post("", response_model=CampaignOut, status_code=201)
 async def create(
     payload: CampaignCreate,
@@ -419,6 +442,31 @@ def let_somebody_go(
     from dndllm26.game.hirelings import let_go
 
     return let_go(session, campaign_id, character_id)
+
+
+@router.post("/{campaign_id}/characters/{character_id}/keep", response_model=HeroOut)
+def keep_hero(
+    campaign_id: int, character_id: int, session: Session = Depends(get_session)
+) -> object:
+    """Put a hero in the library as they are now, to begin another campaign with."""
+    from dndllm26.game.veterans import keep
+
+    return keep(session, campaign_id, character_id)
+
+
+@router.post("/{campaign_id}/epilogue")
+async def end_the_tale(
+    campaign_id: int,
+    payload: EpilogueRequest,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, str]:
+    """The last page of the tale: what became of everybody."""
+    from dndllm26.game.epilogue import write_epilogue
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    return {"page": await write_epilogue(session, resources.models, campaign_id, payload.wish)}
 
 
 @router.post("/{campaign_id}/jobs/haggle")

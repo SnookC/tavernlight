@@ -140,6 +140,8 @@ export type CampaignDetail = {
   /** The hero's own bastion, or that they could found one; missing before level 5. */
   bastion?: BastionCard | null;
   jobs?: JobsView;
+  /** Whether the tale has gone on long enough to end, and whether its last page is written. */
+  ending?: { ready?: boolean; ended?: boolean };
   /** What people here have offered for things in the pack. */
   offers?: Offer[];
   find?: Find | null;

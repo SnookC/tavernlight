@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.41.0",
+    title: "Endings",
+    items: [
+      "The end of the tale. When you feel your story is told, the Journal has a new button: End the tale. The Game Master writes the last page, out of everything that has happened: what became of you, of your companions, and of the people who loved or hated you. You can say what you'd wish for your hero. Nobody stops you from playing on afterwards.",
+      "Heroes go on. Keep a hero for another adventure and they stand in your Hero Library as they are now: level, gear, gold, feats, spells and all. Begin a new campaign with them, and its foes are matched to what they've become. Companions can go on to a tale of their own too.",
+      "Make a book of it. Your campaign as one file to keep: a title page, the company with their portraits, chapters named after the places you were, the people you met, and the last page. The dice are folded away until you ask for them. It opens in any browser, prints well, and needs nothing else. It's in Settings, and beside the ending.",
+      "Surprise me. One button makes a whole hero: a folk, a class, a past that suits it, a name, and a reason to be on the road. Change whatever you like, or press it again."
+    ]
+  },
+  {
     version: "1.40.0",
     title: "The Open Road",
     items: [

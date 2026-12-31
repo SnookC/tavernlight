@@ -595,7 +595,10 @@ def create_campaign(
         {"title": title, "setting": setting, "tone": tone},
     )
     add_event(session, campaign.id, STARTING_COINS_EVENT, {})
-    start_at(session, campaign, start_level)
+    from dndllm26.game.veterans import veteran_of
+
+    seasoned = protagonist.level if veteran_of(protagonist.resources_json) else 1
+    start_at(session, campaign, max(start_level, seasoned))
     session.commit()
     session.refresh(campaign)
     return campaign
@@ -786,6 +789,7 @@ def campaign_detail(
         "find": _find(session, campaign_id),
         "fortune": _fortune(session, campaign_id),
         "stands": _why_it_stands(session, campaign_id),
+        "ending": _ending(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
@@ -893,6 +897,12 @@ def _rumours(session: Session, campaign_id: int) -> list[str]:
     from dndllm26.game.rumours import current_rumours
 
     return current_rumours(session, campaign_id)
+
+
+def _ending(session: Session, campaign_id: int) -> dict[str, bool]:
+    from dndllm26.game.epilogue import ended, ready_to_end
+
+    return {"ready": ready_to_end(session, campaign_id), "ended": ended(session, campaign_id)}
 
 
 def _why_it_stands(session: Session, campaign_id: int) -> str:

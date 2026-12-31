@@ -87,6 +87,7 @@ import { AdventureRow } from "./AdventureRow";
 import { BusinessPanel, type BusinessAct } from "./BusinessPanel";
 import { FortunePanel } from "./FortunePanel";
 import { LetterCard } from "./LetterCard";
+import { EndingPanel } from "./EndingPanel";
 import { HiredHands } from "./HiredHands";
 import { JobsPanel } from "./JobsPanel";
 import { LooseEnds } from "./LooseEnds";
@@ -120,6 +121,7 @@ import { ReviveOffer, type ReviveOption } from "../../components/ReviveOffer";
 import { magicArmor } from "../../lib/inventory";
 import { useAmbience } from "../../hooks/useAmbience";
 import { actionName, readResources } from "../../lib/resources";
+import { isHired } from "../../lib/veteran";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { conditionName, describeCondition, exhaustionLevel, readConditions } from "../../lib/conditions";
 import { PanelTitle, unfold } from "../../components/PanelTitle";
@@ -154,6 +156,7 @@ export function PlayScreen({
   onTurnThePage,
   onSpendAbilityIncrease,
   onDownloadSheet,
+  ending,
   onLoadHealing,
   onHeal,
   onLoadSubclasses,
@@ -238,6 +241,8 @@ export function PlayScreen({
   magic?: MagicHandlers;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
+  /** The last page of the tale, and a hero kept for another. */
+  ending?: { write: (wish: string) => Promise<string>; keep: (id: number) => Promise<string>; book?: () => Promise<void> };
   onLoadHealing?: () => Promise<HealOption[]>;
   onHeal?: (healerId: number, method: string, targetId: number) => Promise<string>;
   onLoadSubclasses?: () => Promise<PathCatalog>;
@@ -351,7 +356,7 @@ export function PlayScreen({
   const openingReady = detail.opening.status === "complete";
   const partyPanel = (
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
-          onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet}
+          onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet} onKeep={ending?.keep}
           onLoadHealing={onLoadHealing} onHeal={onHeal} inFight={detail.encounter?.status === "active"}
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} heroFolk={detail.folk} heroFeats={detail.feats} onChoosePath={onChoosePath} onClassAct={onClassAct}
           featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
@@ -399,6 +404,9 @@ export function PlayScreen({
           <WishesPanel more={detail.wanted_more ?? ""} goal={detail.hero_goal ?? ""}
             onSaveMore={onSetWantedMore} onSaveGoal={onSetHeroGoal} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
+          {ending && detail.ending && detail.characters.filter((one) => one.role === "protagonist").map((one) => <EndingPanel key={one.id} hero={one.name.split(" ")[0]!}
+            ready={Boolean(detail.ending?.ready)} ended={Boolean(detail.ending?.ended)} onEnd={ending.write} onKeep={() => ending.keep(one.id)} onBook={ending.book}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />)}
           <div id="journal-story" className="journal-anchor" />
           <ChroniclePanel entries={detail.chronicle} />
           <StorySearch onSearch={onSearchStory} />
@@ -1026,7 +1034,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onKeep, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -1068,6 +1076,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   inFight?: boolean;
   onSpendAbilityIncrease?: (characterId: number, abilities: string[]) => Promise<void>;
   onDownloadSheet?: (characterId: number, name: string) => Promise<void>;
+  onKeep?: (characterId: number) => Promise<string>;
 }) {
   const [paths, setPaths] = useState<PathCatalog>({});
   const [styles, setStyles] = useState<PathOption[]>([]);
@@ -1189,6 +1198,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
               <button type="button" className="link-button sheet-download" aria-label={`Download sheet: ${character.name}`}
                 onClick={() => void onDownloadSheet(character.id, character.name)}>Download sheet</button>
             )}
+            {onKeep && !inFight && character.role !== "protagonist" && !isHired(character.resources_json) && <KeepButton name={character.name} onKeep={() => onKeep(character.id)} />}
           </article>
         ))}
       </div>
@@ -1225,6 +1235,16 @@ function NotesPanel({ value, onSave }: { value: string; onSave?: (text: string) 
       <button type="button" disabled={text === value} onClick={() => void onSave(text)}>Save notes</button>
     </section>
   );
+}
+
+/** Companions can go on to a tale of their own. */
+function KeepButton({ name, onKeep }: { name: string; onKeep: () => Promise<string> }) {
+  const [said, setSaid] = useState("");
+  return <>
+    <button type="button" className="link-button sheet-download" title="Puts them in your Hero Library as they are now"
+      onClick={() => { onKeep().then(setSaid, (reason: unknown) => setSaid(String((reason as Error)?.message ?? reason))); }}>Keep {name.split(" ")[0]} for another adventure</button>
+    {said && <small role="status">{said}</small>}
+  </>;
 }
 
 const JOURNAL_SECTIONS: [string, string][] = [

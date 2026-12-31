@@ -111,14 +111,20 @@ def start_at(session: Session, campaign: Campaign, level: int) -> None:
     session.add(campaign)
     session.flush()
     apply_levels(session, campaign)
+    from dndllm26.game.veterans import veteran_of
+
+    old_hands = []
     for character in session.exec(
         select(Character).where(Character.campaign_id == campaign.id)
     ).all():
-        outfit(character)
+        if of := veteran_of(character.resources_json):  # they bring what they've earned
+            old_hands.append((character.name, of))
+        else:
+            outfit(character)
         character.current_hp = character.max_hp
         character.armor_class = armor_class_for(character)
         session.add(character)
-    session.add(
-        Turn(campaign_id=campaign.id, speaker="System",
-             content=f"The party begins at level {level}, with money and magic to match.")
-    )  # fmt: skip
+    said = f"The party begins at level {level}, with money and magic to match."
+    for name, of in old_hands:
+        said = f"{name} comes from {of}, with everything they won there. The party begins at level {level}."
+    session.add(Turn(campaign_id=campaign.id, speaker="System", content=said))

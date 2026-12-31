@@ -13,6 +13,7 @@ never deleted.
 from __future__ import annotations
 
 import asyncio
+import uuid
 from collections import OrderedDict
 from contextlib import suppress
 from datetime import datetime, timezone
@@ -175,9 +176,13 @@ def write_note(path: Path, generated: str) -> bool:
     else:
         new = generated.rstrip() + "\n\n" + kept
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(new, encoding="utf-8")
-    tmp.replace(path)
+    # A name of its own: as the app restarts, the old one's last sync and the new one's first may meet here.
+    tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        tmp.write_text(new, encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return True
 
 

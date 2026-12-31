@@ -267,7 +267,7 @@ export default function App() {
           onResolvePendingRoll={play.resolvePendingRoll} onRetry={play.retry} onCancel={play.cancel}
           onGenerateOpening={() => play.generateOpening()}
           onClearError={() => play.dispatch({ type: "clear_error" })} onLoadOlderTurns={play.loadOlderTurns}
-          onRest={play.rest} onDowntime={play.downtime} market={play.market} bastion={play.bastion} jobs={play.jobs} offers={play.offers} onTakeFind={play.takeFind} onPutIn={play.putIn} riches={play.riches} bench={play.bench} magic={play.magic} onForage={play.forage} onSetPlotPull={play.setPlotPull} onTakeUpStory={play.takeUpStory} onTurnThePage={play.turnThePage} onSpendAbilityIncrease={play.spendAbilityIncrease} onLoadHealing={play.loadHealing} onHeal={play.heal} onLoadSubclasses={play.loadSubclasses} onChooseSubclass={play.chooseSubclass} onChoosePath={play.choosePath} onClassAct={play.classAct} onTakeFeat={play.takeFeat} onPickSkill={play.pickSkill} onChooseSpells={play.chooseSpells} onSetReaction={play.setReaction} onCopyScroll={play.copyScroll} onLoadStyles={play.loadStyles} onChooseStyle={play.chooseStyle} onWield={play.wield} onAttune={play.attune} onUseItem={play.applyItem} onSetOrders={play.setOrders} onGive={play.give} onDrop={play.drop} onCallItANight={play.callItANight} onListenRumours={play.listenRumours} onNewIdeas={play.newIdeas} onUploadPortrait={play.uploadPortrait} onRemovePortrait={play.removePortrait} onLoadRevive={play.loadRevive} onRevive={play.revive} onDownloadSheet={activeCampaign ? (id: number, name: string) => downloadJson(`/campaigns/${activeCampaign.id}/characters/${id}/sheet`, `${name}-sheet.md`) : undefined} onSetAvoid={play.setAvoid} onSetWantedMore={play.setWantedMore} onSetHeroGoal={play.setHeroGoal} onSetNotes={play.setNotes} onAskGm={async (question: string) => { const answer = await play.askGm(question); if (answer) voice.speakIfOn(answer); }} onEditFacts={play.editFacts} onClearAsked={play.clearAsked} onSearchStory={play.searchStory} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onAbandonQuest={play.abandonQuest} onForgetPerson={play.forgetPerson} onRetell={play.retell} onTakeBack={play.takeBack} onNewOpening={play.newOpening} onCreateCampaign={() => setShowCampaignDialog(true)}
+          onRest={play.rest} onDowntime={play.downtime} market={play.market} bastion={play.bastion} jobs={play.jobs} ending={!play.ending || !activeCampaign ? undefined : { book: () => downloadJson(`/campaigns/${activeCampaign.id}/book`, `campaign-${activeCampaign.id}-book.html`), write: play.ending.write, keep: async (id: number) => { const said = await play.ending!.keep(id); await refreshMetadata(); return said; } }} offers={play.offers} onTakeFind={play.takeFind} onPutIn={play.putIn} riches={play.riches} bench={play.bench} magic={play.magic} onForage={play.forage} onSetPlotPull={play.setPlotPull} onTakeUpStory={play.takeUpStory} onTurnThePage={play.turnThePage} onSpendAbilityIncrease={play.spendAbilityIncrease} onLoadHealing={play.loadHealing} onHeal={play.heal} onLoadSubclasses={play.loadSubclasses} onChooseSubclass={play.chooseSubclass} onChoosePath={play.choosePath} onClassAct={play.classAct} onTakeFeat={play.takeFeat} onPickSkill={play.pickSkill} onChooseSpells={play.chooseSpells} onSetReaction={play.setReaction} onCopyScroll={play.copyScroll} onLoadStyles={play.loadStyles} onChooseStyle={play.chooseStyle} onWield={play.wield} onAttune={play.attune} onUseItem={play.applyItem} onSetOrders={play.setOrders} onGive={play.give} onDrop={play.drop} onCallItANight={play.callItANight} onListenRumours={play.listenRumours} onNewIdeas={play.newIdeas} onUploadPortrait={play.uploadPortrait} onRemovePortrait={play.removePortrait} onLoadRevive={play.loadRevive} onRevive={play.revive} onDownloadSheet={activeCampaign ? (id: number, name: string) => downloadJson(`/campaigns/${activeCampaign.id}/characters/${id}/sheet`, `${name}-sheet.md`) : undefined} onSetAvoid={play.setAvoid} onSetWantedMore={play.setWantedMore} onSetHeroGoal={play.setHeroGoal} onSetNotes={play.setNotes} onAskGm={async (question: string) => { const answer = await play.askGm(question); if (answer) voice.speakIfOn(answer); }} onEditFacts={play.editFacts} onClearAsked={play.clearAsked} onSearchStory={play.searchStory} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onAbandonQuest={play.abandonQuest} onForgetPerson={play.forgetPerson} onRetell={play.retell} onTakeBack={play.takeBack} onNewOpening={play.newOpening} onCreateCampaign={() => setShowCampaignDialog(true)}
           onOpenParty={() => setDrawer("party")} onOpenJournal={() => setDrawer("journal")}
           utilityDrawer={drawer === "party" || drawer === "journal" ? drawer : null}
           onCloseUtilityDrawer={() => setDrawer(null)} mutationPending={play.mutationPending}
@@ -307,7 +307,8 @@ export default function App() {
           onArchive={activeCampaign ? async () => { await updateCampaign(activeCampaign.id, { archived: true }); setDrawer(null); } : undefined}
           onDelete={activeCampaign ? async () => { await deleteJson(`/campaigns/${activeCampaign.id}`); await refreshCampaigns(); setDrawer(null); setNotice(`Deleted ${activeCampaign.title}. A backup was saved first.`); } : undefined}
           onExport={activeCampaign ? () => downloadJson(`/campaigns/${activeCampaign.id}/export`, `campaign-${activeCampaign.id}.json`) : undefined}
-          onStory={activeCampaign ? () => downloadJson(`/campaigns/${activeCampaign.id}/story`, `campaign-${activeCampaign.id}-story.md`) : undefined} />
+          onStory={activeCampaign ? () => downloadJson(`/campaigns/${activeCampaign.id}/story`, `campaign-${activeCampaign.id}-story.md`) : undefined}
+          onBook={activeCampaign ? () => downloadJson(`/campaigns/${activeCampaign.id}/book`, `campaign-${activeCampaign.id}-book.html`) : undefined} />
       </Drawer>}
 
       {showCampaignDialog && <CreateCampaignDialog draft={campaignDraft} heroes={heroes} lore={lore}
@@ -344,7 +345,7 @@ function RuntimeDetails({ health, onRefresh }: { health: Health | null; onRefres
     <button type="button" className="secondary" onClick={() => void onRefresh()}><RefreshCw size={16} />Refresh status</button></div>;
 }
 
-export function CampaignSettings({ campaign, onRename, onArchive, onExport, onStory, onDelete }: { campaign: Campaign; onRename: (title: string) => Promise<void>; onArchive: () => Promise<void>; onExport: () => Promise<void>; onStory?: () => Promise<void>; onDelete?: () => Promise<void> }) {
+export function CampaignSettings({ campaign, onRename, onArchive, onExport, onStory, onBook, onDelete }: { campaign: Campaign; onRename: (title: string) => Promise<void>; onArchive: () => Promise<void>; onExport: () => Promise<void>; onStory?: () => Promise<void>; onBook?: () => Promise<void>; onDelete?: () => Promise<void> }) {
   const [title, setTitle] = useState(campaign.title);
   const [pending, setPending] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -354,7 +355,8 @@ export function CampaignSettings({ campaign, onRename, onArchive, onExport, onSt
   async function run(kind: string, action: () => Promise<void>) { setPending(kind); try { await action(); } catch { /* Parent surfaces the actionable error. */ } finally { setPending(null); } }
   return <div className="settings-stack"><label><span>Campaign name</span><input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} /></label>
     <button type="button" className="primary" disabled={!title.trim() || title.trim() === campaign.title || pending !== null} onClick={() => void run("rename", () => onRename(title.trim()))}><Check size={16} />{pending === "rename" ? "Saving..." : "Save name"}</button>
-    {onStory && <section className="settings-card"><BookOpen size={20} /><div><strong>Download story</strong><p>The whole tale as a readable file: the party, the story so far, and every turn in order.</p></div><button type="button" className="secondary" disabled={pending !== null} onClick={() => void run("story", onStory)}>{pending === "story" ? "Preparing..." : "Download .md"}</button></section>}
+    {onBook && <section className="settings-card"><BookOpen size={20} /><div><strong>Make a book of it</strong><p>Your tale with a title page, portraits, chapters and the people in it. It opens in any browser, and prints well.</p></div><button type="button" className="secondary" disabled={pending !== null} onClick={() => void run("book", onBook)}>{pending === "book" ? "Binding..." : "Download the book"}</button></section>}
+    {onStory && <section className="settings-card"><BookOpen size={20} /><div><strong>Download story</strong><p>The whole tale as plain text: the party, the story so far, and every turn in order.</p></div><button type="button" className="secondary" disabled={pending !== null} onClick={() => void run("story", onStory)}>{pending === "story" ? "Preparing..." : "Download .md"}</button></section>}
     <section className="settings-card"><Download size={20} /><div><strong>Export campaign</strong><p>Download the story, party, world, quests, and encounters as JSON. Lore PDFs are not included.</p></div><button type="button" className="secondary" disabled={pending !== null} onClick={() => void run("export", onExport)}>{pending === "export" ? "Preparing..." : "Export JSON"}</button></section>
     <section className="settings-card archive-card"><Archive size={20} /><div><strong>Archive campaign</strong><p>Hide this adventure without deleting its story or recovery state.</p></div>
       {!confirmArchive ? <button type="button" className="secondary" onClick={() => setConfirmArchive(true)}>Archive...</button> : <div className="confirm-actions"><button type="button" className="secondary" onClick={() => setConfirmArchive(false)}>Cancel</button><button type="button" className="danger-button" disabled={pending !== null} onClick={() => void run("archive", onArchive)}>Confirm archive</button></div>}</section>
@@ -368,7 +370,7 @@ const loadBackups = () => getJson<Backup[]>("/backups");
 const backUpNow = async () => { await postJson("/backups"); };
 const restoreBackup = async (name: string) => (await postJson<{ message: string }>("/backups/restore", { name })).message;
 
-function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory, onDelete }: {
+function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory, onBook, onDelete }: {
   campaign: Campaign | null;
   onModelsSaved: (message: string) => Promise<void>;
   onError: (error: unknown) => void;
@@ -376,6 +378,7 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
   onArchive?: () => Promise<void>;
   onExport?: () => Promise<void>;
   onStory?: () => Promise<void>;
+  onBook?: () => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
   return <div className="settings-stack">
@@ -384,6 +387,6 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
     <section><span className="eyebrow">Reading and sound</span><ReadingSize /><DiceSoundToggle /><AmbienceToggle /></section>
     <div className="settings-divider" />
     <section><span className="eyebrow">Backups</span><BackupsPanel load={loadBackups} onRestore={restoreBackup} onBackUp={backUpNow} /></section>
-    {campaign && onRename && onArchive && onExport && <><div className="settings-divider" /><section><span className="eyebrow">Current adventure</span><h3>{campaign.title}</h3></section><CampaignSettings key={campaign.id} campaign={campaign} onRename={onRename} onArchive={onArchive} onExport={onExport} onStory={onStory} onDelete={onDelete} /></>}
+    {campaign && onRename && onArchive && onExport && <><div className="settings-divider" /><section><span className="eyebrow">Current adventure</span><h3>{campaign.title}</h3></section><CampaignSettings key={campaign.id} campaign={campaign} onRename={onRename} onArchive={onArchive} onExport={onExport} onStory={onStory} onBook={onBook} onDelete={onDelete} /></>}
   </div>;
 }

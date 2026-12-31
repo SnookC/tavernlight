@@ -638,6 +638,18 @@ export function useCampaignPlay(
     }
   } : undefined, [campaignId, refreshDetail]);
 
+  const ending = useMemo(() => campaignId ? {
+    write: async (wish: string) => {
+      const { page } = await postJson<{ page: string }>(`/campaigns/${campaignId}/epilogue`, { wish });
+      await refreshDetail(campaignId);
+      return page;
+    },
+    keep: async (id: number) => {
+      const hero = await postJson<{ name: string; level: number }>(`/campaigns/${campaignId}/characters/${id}/keep`, {});
+      return `${hero.name} is in your Hero Library now, level ${hero.level}, with everything they own.`;
+    }
+  } : undefined, [campaignId, refreshDetail]);
+
   const takeFind = useCallback(async (items: string[] | null): Promise<string> => {
     if (!campaignId) return "";
     const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/finds/take`, { items });
@@ -904,6 +916,7 @@ export function useCampaignPlay(
 
   return {
     detail,
+    ending,
     state,
     mutationPending,
     dispatch,

@@ -1,12 +1,14 @@
 import { CLASS_KITS } from "../../lib/classKits";
 import { ClassIcon } from "../../components/ClassIcon";
-import { Edit3, Plus, Save, Shield, Trash2, UserPlus, X } from "lucide-react";
+import { Dices, Edit3, Plus, Save, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import type { Hero, HeroPayload } from "../../types";
 import { AbilityScores, type Scores } from "./AbilityScores";
 import { suggestName } from "../../lib/heroNames";
+import { surpriseHero } from "../../lib/surprise";
 import { BACKGROUNDS, FOLK } from "../../lib/folk";
+import { veteranOf } from "../../lib/veteran";
 import { EMPTY_PAST, missing, OwnBackground } from "./OwnBackground";
 
 const EMPTY_HERO: HeroPayload = {
@@ -135,6 +137,7 @@ export function HeroManager({
   const own = draft.background === "own" ? draft.own_background ?? EMPTY_PAST : undefined;
   const past = BACKGROUNDS.find((item) => item.key === draft.background);
   const raised = past?.abilities ?? (own?.abilities.length === 3 ? own.abilities : undefined);
+  const cameFrom = editingId ? veteranOf(heroes.find((hero) => hero.id === editingId)?.resources_json ?? "") : "";
   const unfinished = (!editingId && scores === "incomplete") || Boolean(own && missing(own));
   const spread = draft.raise_even ? "even" : draft.raise_two && draft.raise_one ? `${draft.raise_two} ${draft.raise_one}` : "";
 
@@ -153,7 +156,7 @@ export function HeroManager({
             <div>
               <strong>{hero.name}</strong>
               <small>
-                {hero.ancestry} {hero.character_class}
+                {hero.ancestry} {hero.character_class}{veteranOf(hero.resources_json) && `, level ${hero.level}, from ${veteranOf(hero.resources_json)}`}
               </small>
             </div>
             <button
@@ -177,6 +180,8 @@ export function HeroManager({
       </div>
 
       {showForm && <><div className="form-stack">
+        {!editingId && <button type="button" className="secondary surprise" title="A folk, a class, a past, a name and a reason to be on the road. Change what you like."
+          onClick={() => setDraft(surpriseHero())}><Dices size={15} aria-hidden="true" /> Surprise me</button>}
         <label>
           <span>Hero name</span>
           <input
@@ -187,7 +192,8 @@ export function HeroManager({
         </label>
         <button type="button" className="link-button name-suggest"
           onClick={() => setDraft({ ...draft, name: suggestName(draft.ancestry, draft.name) })}>Suggest a name</button>
-        <div className="hero-form-grid">
+        {cameFrom && <p className="hint">{draft.name || "This hero"} comes from {cameFrom}. What they lived through stays as it is: only the name and the backstory can be changed.</p>}
+        {!cameFrom && <><div className="hero-form-grid">
           <label>
             <span>Ancestry</span>
             <select
@@ -242,6 +248,7 @@ export function HeroManager({
             <option value="even">+1 to {raised.map(abilityName).join(", ")}</option>
           </select>
         </label>}
+        </>}
         <label>
           <span>Backstory</span>
           <textarea
@@ -250,7 +257,7 @@ export function HeroManager({
             onChange={(event) => setDraft({ ...draft, backstory: event.target.value })}
           />
         </label>
-        <label>
+        {!cameFrom && <label>
           <span>Starting inventory · separate items with commas</span>
           <input
             placeholder={CLASS_KITS[draft.character_class]
@@ -264,8 +271,8 @@ export function HeroManager({
               })
             }
           />
-        </label>
-        {draft.inventory.some(Boolean) && <div className="inventory-chips" aria-label="Inventory preview">
+        </label>}
+        {!cameFrom && draft.inventory.some(Boolean) && <div className="inventory-chips" aria-label="Inventory preview">
           {draft.inventory.filter(Boolean).map((item, index) => <span key={`${item}-${index}`}>{item}</span>)}
         </div>}
         {!editingId && <AbilityScores onChange={setScores} />}

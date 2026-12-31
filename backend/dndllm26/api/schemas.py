@@ -170,6 +170,10 @@ class HeroCreate(BaseModel):
         return self
 
 
+class EpilogueRequest(BaseModel):
+    wish: str = Field(default="", max_length=300)  # what the player would like for their hero
+
+
 class PlayerAction(BaseModel):
     content: str = Field(min_length=1, max_length=20_000)
 
@@ -619,6 +623,7 @@ class CampaignDetailOut(BaseModel):
     shop: dict[str, str] | None = None
     bastion: dict[str, object] | None = None
     jobs: dict[str, object] = {}
+    ending: dict[str, bool] = {}
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None

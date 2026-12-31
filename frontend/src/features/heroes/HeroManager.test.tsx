@@ -68,3 +68,13 @@ test("the lineage shown is the one sent, even when it was never touched", async 
   await userEvent.click(screen.getByRole("button", { name: /Add Hero/ }));
   expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ lineage: "red" }));
 });
+
+test("surprise me fills in a whole hero", async () => {
+  const onCreate = vi.fn(async () => undefined);
+  render(<HeroManager heroes={[]} onCreate={onCreate} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "Create hero" }));
+  await userEvent.click(screen.getByRole("button", { name: "Surprise me" }));
+  expect((screen.getByRole("textbox", { name: /^Hero name/ }) as HTMLInputElement).value).not.toBe("");
+  await userEvent.click(screen.getByRole("button", { name: /Add Hero/ }));
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ backstory: expect.stringMatching(/^Was an? /), background: expect.any(String) }));
+});

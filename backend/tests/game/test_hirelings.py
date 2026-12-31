@@ -112,6 +112,13 @@ def test_through_the_api(settings) -> None:
         for route in app.routes
         if getattr(route, "methods", None)
     ]
-    assert len({(path, *methods) for path, methods in paths}) == len(paths)  # none is hidden by another
+    assert len({(path, *methods) for path, methods in paths}) == len(
+        paths
+    )  # none is hidden by another
     with TestClient(app) as client:
-        assert client.post("/api/campaigns/999/jobs/1/dismiss", json={}).status_code in (400, 404, 409, 422)
+        assert client.post("/api/campaigns/999/jobs/1/dismiss", json={}).status_code in (
+            400,
+            404,
+            409,
+            422,
+        )

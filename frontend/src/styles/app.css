@@ -2856,3 +2856,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .own-picks label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .own-picks input { width: auto; margin: 0; }
 .own-background [role="group"] > span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.surprise { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
