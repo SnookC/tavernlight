@@ -679,6 +679,27 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const workDevice = useCallback(async (move: { do: string; move?: unknown }): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/device`, move);
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
+  const dig = useCallback(async (map: string, x: number, y: number): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/dig`, { map, x, y });
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
+  const oldScore = useCallback(async (what: "ask" | "call_out"): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/nemesis`, { do: what });
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
   const evening = useMemo(() => campaignId ? {
     bones: (move: { do: string; who?: string; stake?: number; face?: number }) => postJson<BonesTable>(`/campaigns/${campaignId}/bones`, move),
     contest: (contest: number, how: "steady" | "all_out") => postJson<FeastView>(`/campaigns/${campaignId}/feast`, { contest, how }),
@@ -958,6 +979,9 @@ export function useCampaignPlay(
     putIn,
     riches,
     evening,
+    workDevice,
+    dig,
+    oldScore,
     bench,
     magic,
     loadHealing,

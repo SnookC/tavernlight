@@ -56,6 +56,9 @@ import { Languages, type LanguageSheet } from "./Languages";
 import { TakeAlive } from "./TakeAlive";
 import { DelveMap } from "./DelveMap";
 import { OldPlaces } from "./OldPlaces";
+import { PuzzleCard, type PuzzleMove } from "./PuzzleCard";
+import { TreasureMaps } from "./TreasureMaps";
+import { NemesisPanel } from "./NemesisPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -154,6 +157,9 @@ export function PlayScreen({
   onPutIn,
   riches,
   evening,
+  onDevice,
+  onDig,
+  onNemesis,
   bench,
   market,
   magic,
@@ -245,6 +251,10 @@ export function PlayScreen({
   bench?: BenchApi;
   /** The feast, the dice table and the fighting pit. */
   evening?: EveningHandlers;
+  /** A move on the device that keeps a chest shut in an old place. */
+  onDevice?: (move: PuzzleMove) => Promise<string>;
+  onDig?: (map: string, x: number, y: number) => Promise<string>;
+  onNemesis?: (what: "ask" | "call_out") => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
@@ -394,6 +404,11 @@ export function PlayScreen({
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onDo={async (what) => { const said = await onNemesis(what); if (what === "call_out") onCloseUtilityDrawer(); return said; }}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {onDig && <TreasureMaps charts={detail.charts ?? []} onDig={onDig} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           <OldPlaces places={detail.delve?.places ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />
           {evening && detail.evening && <EveningPanel evening={detail.evening}
@@ -542,7 +557,10 @@ export function PlayScreen({
               onAct={onSubmitCombatAction} />
           </>) : (<>
             {detail.delve?.map && <DelveMap map={detail.delve.map} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-              onSay={(words) => void onSubmitAction(words)} />}
+              onSay={(words) => void onSubmitAction(words)}>
+              {onDevice && detail.delve.map.puzzle && <PuzzleCard key={`${detail.delve.map.title}-${detail.delve.map.room}`} puzzle={detail.delve.map.puzzle} onAct={onDevice}
+                disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            </DelveMap>}
             <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />

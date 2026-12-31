@@ -41,6 +41,7 @@ class Room:
     )
     trap: str = ""
     chest: str = ""  # what the treasure is in
+    puzzle: str = ""  # the kind of device that keeps it shut (puzzles.py)
     ways: list[Way] = field(default_factory=list)
 
     def way(self, side: str) -> Way | None:
@@ -141,6 +142,8 @@ def draw(seed: str, theme_key: str, title: str, size: str) -> Plan:
         room.ways.sort(key=lambda way: list(SIDES).index(way.side))
 
     _fill(rooms, theme, heart, on_the_way, dice)
+    # Dice of their own, so that every place drawn before there were devices is still the same place.
+    _seal(rooms, heart, random.Random(f"{seed}:{title}:devices"))
     return Plan(theme, title, size, tuple(rooms), heart)
 
 
@@ -183,6 +186,31 @@ def _fill(
         strict=False,
     ):
         room.trap = trap
+
+
+CHESTS = (
+    "a coffer let into the wall",
+    "a stone chest with no lid to be seen",
+    "an iron door the size of a book",
+    "a chest behind a grille",
+)
+
+
+def _seal(rooms: list[Room], heart: int, dice: random.Random) -> None:
+    """One room in every place, and two in a great one, where a device keeps the treasure shut."""
+    from dndllm26.game.delves.puzzles import KINDS
+
+    fits = [
+        room for room in rooms
+        if room.id not in (0, heart) and room.holds != "foes" and (room.holds != "someone" or room.chest)
+    ]  # fmt: skip
+    fits = fits or [room for room in rooms if room.holds == "someone"]
+    dice.shuffle(fits)
+    fits.sort(key=lambda room: not room.chest)
+    kinds = dice.sample(KINDS, len(KINDS))
+    for room, kind in zip(fits[: 2 if len(rooms) >= SIZES["great"] else 1], kinds, strict=False):
+        room.puzzle = kind
+        room.chest = room.chest or dice.choice(CHESTS)
 
 
 def route(

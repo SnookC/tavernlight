@@ -105,6 +105,10 @@ class Run:
     moods: dict[int, str] = field(default_factory=dict)
     tries: dict[str, int] = field(default_factory=dict)
     searched: set[int] = field(default_factory=set)
+    devices: dict[int, list[dict[str, Any]]] = field(
+        default_factory=dict
+    )  # what was done with them
+    unsealed: set[int] = field(default_factory=set)
     notes: list[tuple[int, str]] = field(default_factory=list)
     won: bool = False
     over: bool = False
@@ -194,6 +198,10 @@ def _fold(session: Session, rows: list[tuple[int, dict[str, Any]]]) -> Run | Non
             run.searched.add(room)
         elif what == "mood":
             run.moods[room] = one["mood"]
+        elif what == "device":
+            run.devices.setdefault(room, []).append(one)
+        elif what == "unsealed":
+            run.unsealed.add(room)
         elif what == "try":
             run.tries[one["at"]] = run.tries.get(one["at"], 0) + 1
         elif what == "note":
@@ -327,6 +335,8 @@ def _kept(session: Session, campaign_id: int, title: str) -> list[dict[str, Any]
             *({"what": "spotted", "room": one} for one in sorted(run.spotted)),
             *({"what": "sprung", "room": one} for one in sorted(run.sprung)),
             *({"what": "searched", "room": one} for one in sorted(run.searched)),
+            *({"what": "unsealed", "room": one} for one in sorted(run.unsealed)),
+            *(facts for done in run.devices.values() for facts in done),
         ]
     return []
 
@@ -631,8 +641,15 @@ def open_by_magic(session: Session, campaign_id: int, action: str) -> bool:
     if run is None:
         return False
     shut = [way for way in run.room.ways if run.known(way) and run.shut(way)]
-    meant = _way_meant(run, _aside(action).casefold())
+    said = _aside(action).casefold()
+    meant = _way_meant(run, said)
     way = meant if meant in shut else shut[0] if shut else None
+    at_the_chest = bool(re.search(r"\b(?:chest|coffer|device|grille|strongbox)\b", said))
+    if way is None or (at_the_chest and meant is None):
+        from dndllm26.game.delves.sealed import by_magic
+
+        if by_magic(session, campaign_id, run):
+            return True
     if way is None:
         return False
     _at_the_door(session, campaign_id, run, way, True)
@@ -830,8 +847,7 @@ def dark_in_there(session: Session, campaign_id: int) -> bool | None:
 def treasure(session: Session, campaign_id: int, action: str) -> list[str]:
     """What the chest in this room holds, when the move goes for it; [] when it doesn't, or when
     whoever lives here has something to say about it first. No commit."""
-    from dndllm26.game.finds import contents, opens
-    from dndllm26.game.hoard import pick_treasure
+    from dndllm26.game.finds import opens
     from dndllm26.game.traps import looks_for_one
 
     run = current(session, campaign_id)
@@ -844,13 +860,25 @@ def treasure(session: Session, campaign_id: int, action: str) -> list[str]:
     if run.dwells() and run.mood() not in {"asleep", "unaware"}:
         _write(session, campaign_id, "mood", room=room.id, mood="attack")
         return []
+    if room.puzzle and room.id not in run.unsealed:
+        _note(session, campaign_id, f"{room.chest[:1].upper() + room.chest[1:]} doesn't open: the device holds it.")  # fmt: skip
+        return []
+    return chest_holds(session, campaign_id, run)
+
+
+def chest_holds(session: Session, campaign_id: int, run: Run) -> list[str]:
+    """What lies in the chest of this room, the same whenever it's opened."""
+    from dndllm26.game.charts import used
+    from dndllm26.game.finds import contents, with_a_map
+    from dndllm26.game.hoard import pick_treasure
+
     party = _party(session, campaign_id)
     level = max((one.level for one in party), default=1)
-    dice = random.Random(f"{campaign_id}:{run.plan.title}:{room.id}:chest")
+    dice = random.Random(f"{campaign_id}:{run.plan.title}:{run.room.id}:chest")
     found = contents(level, party, dice, small=False)
-    if room.holds == "heart":
+    if run.room.holds == "heart":
         found += [pick_treasure(party, dice)]
-    return list(dict.fromkeys(found))
+    return with_a_map(list(dict.fromkeys(found)), dice, used(session, campaign_id))
 
 
 def lines(session: Session, campaign_id: int) -> str:
@@ -873,6 +901,10 @@ def lines(session: Session, campaign_id: int) -> str:
         )
     else:
         told.append("There's no treasure in this room.")
+    if room.puzzle:
+        from dndllm26.game.delves.sealed import line_for
+
+        told.append(line_for(session, campaign_id, run))
     if room.secret and not any("only you knew" in text for _id, text in run.notes):
         told.append(f"Only you know, until the hero finds it out: {room.secret}")
     told += [text for id_, text in run.notes if _since_told(session, campaign_id, id_)]
@@ -933,12 +965,15 @@ def view(session: Session, campaign_id: int) -> dict[str, Any]:
         }
         for room in run.plan.rooms if room.id in run.seen | glimpsed
     ]  # fmt: skip
-    chest = run.room.chest if run.room.chest and not chest_open(session, campaign_id, run) else ""
+    from dndllm26.game.delves.sealed import card
+
+    device = card(session, campaign_id, run)
+    chest = "" if device or chest_open(session, campaign_id, run) else run.room.chest
     return {
         "places": [],
         "map": {
             "title": run.plan.title, "scene": _LOOKS_LIKE[run.plan.theme.key], "rooms": rooms, "ways": ways, "exits": exits, "room": run.room.name,
-            "chest": chest, "won": run.won, "out": bool(run.at == 0 or route(run.plan, run.at, 0, run.seen, run.barred())),
+            "chest": chest, "puzzle": device, "won": run.won, "out": bool(run.at == 0 or route(run.plan, run.at, 0, run.seen, run.barred())),
         },
     }  # fmt: skip
 

@@ -19,6 +19,7 @@ from sqlmodel import Session
 
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character
+from dndllm26.game import charts
 from dndllm26.game.dice import RandomSource
 from dndllm26.game.evening.common import (
     LATE,
@@ -28,6 +29,7 @@ from dndllm26.game.evening.common import (
     d,
     every,
     hero_of,
+    into_the_pack,
     keep,
     latest,
     tell,
@@ -280,6 +282,10 @@ def _settle(session: Session, campaign_id: int, hero: Character, state: dict[str
         text += f" You win {won:,} gp."
         if not state["left"][who]:
             text += f" {BY_KEY[who].name} turns out an empty purse, and goes home."
+            if random.random() < charts.LEFT_AT_THE_TABLE:
+                chart = charts.new_map(session, campaign_id, random.Random())
+                into_the_pack(hero, chart)
+                text += f" An old {chart} stays behind on the table, for the last of the debt."
             keep(session, campaign_id, AWAY, {
                 "key": who, "until": int(state["day"]) + STAYS_AWAY, "why": "empty",
             })  # fmt: skip

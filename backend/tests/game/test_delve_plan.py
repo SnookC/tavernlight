@@ -55,7 +55,7 @@ def test_what_waits_there() -> None:
         assert rooms[plan.heart].holds == "heart" and rooms[plan.heart].chest
         assert sum(room.holds == "foes" for room in rooms) >= 1
         assert sum(room.holds == "someone" for room in rooms) == 1
-        assert 2 <= sum(bool(room.chest) for room in rooms) <= 3
+        assert 2 <= sum(bool(room.chest) for room in rooms) <= 3 + (plan.size == "great")
         assert 1 <= sum(bool(room.trap) for room in rooms) <= 2
         assert all(
             room.mood in {"asleep", "busy", "attack", "talking"}

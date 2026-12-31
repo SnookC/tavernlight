@@ -33,6 +33,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game import nemesis
 from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
@@ -383,6 +384,8 @@ def build_campaign_context(
             wayside=wayside_line(session, campaign_id),
             pit=_pit_line(session, campaign_id),
             feast=_feast_line(session, campaign_id),
+            chart=_chart_line(session, campaign_id),
+            nemesis=nemesis.line_for(session, campaign_id),
             pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
@@ -411,6 +414,18 @@ def build_campaign_context(
         chronicle=tuple(_chronicle(session, campaign_id)[-GM_CHRONICLE_ENTRIES:]),
     )
     return _below(session, campaign_id, context)
+
+
+def _chart_line(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.charts import line_for
+
+    return line_for(session, campaign_id)
+
+
+def _charts(session: Session, campaign_id: int) -> list[dict[str, object]]:
+    from dndllm26.game.charts import view
+
+    return view(session, campaign_id)
 
 
 def _evening(session: Session, campaign_id: int) -> dict[str, object]:
@@ -735,6 +750,8 @@ def _foe_returns(session: Session, campaign_id: int) -> str:
 
     if wings := comes_today(session, campaign_id, current_time(session, campaign_id)[0]):
         return wings
+    if theirs := nemesis.comes_today(session, campaign_id, current_time(session, campaign_id)[0]):
+        return theirs
     days = int(match.group(1)) if (match := re.match(r"(\d+) day", passed)) else 1
     day, _time = current_time(session, campaign_id)
     return foe_returns(campaign_id, day, days, tuple(foes_at_large(session, campaign_id)))
@@ -850,6 +867,8 @@ def campaign_detail(
         "ending": _ending(session, campaign_id),
         "delve": _delve(session, campaign_id),
         "evening": _evening(session, campaign_id),
+        "charts": _charts(session, campaign_id),
+        "nemesis": nemesis.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),

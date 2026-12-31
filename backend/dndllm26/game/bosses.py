@@ -83,11 +83,12 @@ def foe_save_bonus(foe: Combatant, ability: str | None = None) -> int:
     """The foe's saving-throw bonus: from its stat block for that ability when given, else a
     rough overall figure."""
     key = _key(foe)
+    will = int(json.loads(foe.resources_json or "{}").get("will") or 0)  # nemesis.py
     if ability in ABILITIES and key in FOE_SAVES:
-        return FOE_SAVES[key][ABILITIES.index(ability)]
+        return FOE_SAVES[key][ABILITIES.index(ability)] + will
     if key in MONSTERS:  # no ability named: the middle of its six
-        return sorted(MONSTERS[key].saves)[3]
-    return SAVE_BONUS.get(key, 1)
+        return sorted(MONSTERS[key].saves)[3] + will
+    return SAVE_BONUS.get(key, 1) + will
 
 
 MAGIC_RESISTANT = keys_where("magic_resist")

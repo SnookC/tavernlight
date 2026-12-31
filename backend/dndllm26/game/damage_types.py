@@ -77,6 +77,19 @@ def submerged(wet: bool) -> Iterator[None]:
         _WET.reset(token)
 
 
+_WARDS: ContextVar[dict[str, tuple[str, ...]] | None] = ContextVar("wards", default=None)
+
+
+@contextmanager
+def warding(wards: dict[str, tuple[str, ...]]) -> Iterator[None]:
+    """While a round is played with somebody in it who has come prepared (nemesis.py)."""
+    token = _WARDS.set(wards)
+    try:
+        yield
+    finally:
+        _WARDS.reset(token)
+
+
 def temper(key: str, damage: int, types: tuple[str, ...]) -> tuple[int, str]:
     """The damage that gets through, and one of '', 'immune', 'resists', 'vulnerable'."""
     if damage <= 0 or not types:
@@ -84,6 +97,7 @@ def temper(key: str, damage: int, types: tuple[str, ...]) -> tuple[int, str]:
     immune, tough, weak = immune_to(key), resists(key), weak_to(key)
     if _WET.get() and "fire" not in tough:
         tough = (*tough, "fire")
+    tough = (*tough, *(_WARDS.get() or {}).get(key, ()))
     through = 0
     for index, kind in enumerate(types):
         share = damage // len(types) + (index < damage % len(types))

@@ -222,6 +222,15 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Somebody remembers you",
+    points: [
+      "A foe who can think and gets away may hold a grudge: one who ran from you, one who saw you run, or one who beat you. They get a name and a card in the Journal. If nobody has got away for a long while, somebody you killed may turn out to have had a sister.",
+      "They learn from every fight with you. A charm against your fire, heavier armour, poison on the blade: the card says what to expect. They grow with you, and every few days they do something about it, such as hiring people, buying a weapon with magic in it, or writing you a letter.",
+      "Some days they come for you. You can also go to them: ask in town where they are (once a day, DC 13), go there, and call them out.",
+      "Kill them, take them prisoner or talk them out of it, and it's settled, which is worth a milestone. A prison holds them for a month or so, once."
+    ]
+  },
+  {
     title: "Old places",
     points: [
       "Your Journal lists three dungeons that people speak of. Press Set out, or write that you go there. Others come up after a fortnight, and a place you leave unfinished is still there when you come back, as you left it.",
@@ -229,7 +238,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "A locked way wants its lock picked (Dexterity) or to be broken down (Strength), at DC 15, or Knock. The way to the heart of the place is never locked: what is locked or hidden is something extra. Breaking doors down makes noise, and whoever sleeps next door wakes up.",
       "Search a room for hidden doors, and for traps in the rooms beyond. Sharp eyes (your passive Perception) may see a trap in time by themselves.",
       "Some who live there are asleep, some are busy and will talk, and some attack at sight. Sneaking past, talking and fighting all count. The master of the place, in its last room, always speaks first: two good arguments win them over, two bad ones end their patience.",
+      "One chest or two in every old place are held shut by a device: a stone face with a riddle, levers, dials, scales, statues or a floor of signs. You solve it yourself, on its card. Your hero can study it once for a hint (DC 12), or break it open (Athletics, DC 20). Too many mistakes, or a failed blow, and its trap goes off. Then it sets itself anew.",
+      "A riddle can also be answered in the story: \"It's an echo!\", I tell the face.",
       "Dealing with the master, one way or the other, is worth a milestone, and the best of the treasure is in their room. Leaving is always possible, by the way you came.",
+    ]
+  },
+  {
+    title: "Treasure maps",
+    points: [
+      "Now and then there's an old map under the gold in a chest, or somebody at the dice table pays with one. The Journal then has a panel for it.",
+      "The map shows a piece of country with a few landmarks, and there are clues in the margin. Exactly one square fits all of them. Work out which.",
+      "Press Go there, or write that you travel to the place. Once you're there, pick the square and dig. Three holes are a day's work."
     ]
   },
   {

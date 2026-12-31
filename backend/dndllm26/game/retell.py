@@ -37,7 +37,13 @@ SNAPSHOT_EVENT = "turn_snapshot"
 _KEPT: tuple[type[SQLModel], ...] = (
     Campaign, Character, Quest, NpcMemory, CampaignAdventure, WorldState, FallenHero,
 )  # fmt: skip
-_AT_PLAY = ("bones", "bout", "feast_contest")  # money and luck in evening/
+_AT_PLAY = (
+    "bones",
+    "bout",
+    "feast_contest",
+    "chart_hole",
+    "chart_found",
+)  # money and luck in evening/
 ROAD_NOTE = "Encounter check:"
 # The game rolls dice of its own: for a venture, a week's takings, a night in the wild, a potion.
 _DICE_SPOKE = re.compile(

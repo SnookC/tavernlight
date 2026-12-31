@@ -36,7 +36,7 @@ from dndllm26.game.catalog import (
     normalise_resources,
     proficiency_bonus,
 )
-from dndllm26.game import style
+from dndllm26.game import nemesis, style
 from dndllm26.game.feat_fights import (
     CHARGING,
     POISON_USES,
@@ -1491,6 +1491,10 @@ def start_encounter(
         enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
         enemy_keys = grown(session, campaign_id, enemy_keys, display_names)
         display_names = foe_names(session, campaign_id, enemy_keys, display_names)
+        enemy_keys, display_names, themselves = nemesis.musters(
+            session, campaign_id, enemy_keys, display_names
+        )
+        picked = picked or themselves
     keys = balanced_enemy_keys(session, campaign_id, enemy_keys, picked=picked)
     stand_in_for = (
         next((key for key in enemy_keys if key in ENEMIES), "")
@@ -1664,6 +1668,11 @@ def start_encounter(
     session.flush()
     if told := dive(session, encounter, _combatants(session, encounter.id)):
         _record_combat_events(session, campaign_id, encounter.id, told)
+    if ready := nemesis.takes_the_field(session, encounter, _combatants(session, encounter.id)):
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=" ".join(ready)))
+        _record_combat_events(session, campaign_id, encounter.id, ready)
+        if opening_events is not None:
+            opening_events.extend(ready)
     word = _measure(session, campaign_id, keys, stand_in_for, named, picked=picked)
     if word and not in_the_pit:  # the odds were on the board
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=word))
@@ -2368,7 +2377,8 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
     context = json.loads(pending.context_json)
     if context.get("applied"):
         return list(context.get("events", []))
-    with submerged(is_wet(_combatants(session, context["encounter_id"]))):
+    everyone = _combatants(session, context["encounter_id"])
+    with submerged(is_wet(everyone)), nemesis.on_their_guard(everyone):
         return _play_it_out(session, pending, context, roll)
 
 
@@ -2476,6 +2486,7 @@ def _play_it_out(
         ]
         if not pit.lost(session, encounter, events, how="left"):
             events.append(flee_line(actor.name, alone=not allies))
+            nemesis.after_the_fight(session, encounter, events)
         _clear_encounter_conditions(session, encounter)
     elif action_id == "flee":
         events.append(f"{actor.name} cannot find a safe route out.")
@@ -6585,6 +6596,7 @@ def _finish_victory(
     if style.is_true():
         _wake_downed_party(session, encounter, events)
     session.add(encounter)
+    nemesis.after_the_fight(session, encounter, events)
 
 
 def _weapon_mastery(
@@ -6697,10 +6709,13 @@ def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> lis
         return []
     if not style.is_true():
         _recover_party(session, encounter, events, "The party was overwhelmed.")
+        nemesis.after_the_fight(session, encounter, events)
         return []
     from dndllm26.game.fate import apply_defeat
 
-    return apply_defeat(session, encounter, events)
+    dead = apply_defeat(session, encounter, events)
+    nemesis.after_the_fight(session, encounter, events)
+    return dead
 
 
 # Each healing potion's action.
@@ -6941,6 +6956,7 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
         encounter.status = "fled"
         if not pit.lost(session, encounter, events, how="left"):
             events.append("The fighting breaks off.")
+            nemesis.after_the_fight(session, encounter, events)
         _clear_encounter_conditions(session, encounter)
         _wake_downed_party(session, encounter, events)
         session.add(encounter)
@@ -7034,6 +7050,7 @@ def _yield(session: Session, encounter: Encounter, actor: Combatant, events: lis
         facts = [item for item in json.loads(state.facts_json or "[]") if item != fact]
         state.facts_json = json.dumps([*facts, fact][-20:])
         session.add(state)
+    nemesis.after_the_fight(session, encounter, events)
 
 
 def _recover_party(session: Session, encounter: Encounter, events: list[str], reason: str) -> None:

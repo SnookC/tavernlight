@@ -161,6 +161,10 @@ export type CampaignDetail = {
   delve?: { places: OldPlace[]; map: DelveMapView | null } | null;
   /** What there is to do in town: a feast, the dice table, the fighting pit. */
   evening?: Evening;
+  /** Treasure maps in the pack. */
+  charts?: Chart[];
+  /** Somebody who got away, and holds a grudge. */
+  nemesis?: Nemesis | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -512,8 +516,35 @@ export type FightSummary = {
 /** An old place as far as the hero has explored it (backend: game/delves). */
 export type DelveRoom = { id: number; x: number; y: number; name: string; seen: boolean; here: boolean; heart: boolean; dangerous: boolean; way_in: boolean };
 export type DelveExit = { side: "north" | "east" | "south" | "west"; look: string; to: string; shut: string; say: string };
+export type Nemesis = {
+  name: string; first: string; kind: string; why: string; ended: "" | "slain" | "captured" | "truce";
+  learned: string[]; men: number; met: number; story: { day: number; text: string }[];
+  hideout: string; at_the_door: boolean; can_ask: boolean; say: string; settled: { name: string; how: string }[];
+};
+/** An old map with a cross missing: landmarks, clues, and the holes dug so far. */
+export type Chart = {
+  item: string; place: string; here: boolean; say: string; size: number; left: number;
+  marks: { kind: string; name: string; x: number; y: number }[]; clues: string[]; dug: [number, number][];
+};
+/** A device that keeps a chest shut, as far as it shows. Which of `shown` is there depends on its kind. */
+export type PuzzleView = {
+  kind: "riddle" | "levers" | "dials" | "scales" | "statues" | "floor";
+  title: string; ask: string; chest: string; attempt: number;
+  shown: {
+    text?: string; signs?: string[]; stones?: number[]; goal?: number; statues?: string[]; verse?: string[]; sides?: string[];
+    rows?: string[][]; words?: string[]; start?: boolean[]; dials?: number;
+  };
+  state: {
+    now: unknown; said: string; left: number;
+    past: { tried?: string | number[] | string[]; white?: number; grey?: number; said?: string; good?: number; sunk?: [number, number][] }[];
+  };
+  hint: string; can_hint: boolean; hint_skill: string; hint_dc: number; force_dc: number;
+  /** Somebody in the room is awake, and wouldn't stand by. */
+  watched?: boolean;
+};
 export type DelveMapView = {
   title: string; room: string; chest: string; won: boolean; out: boolean;
+  puzzle?: PuzzleView | null;
   /** A word for what it looks and sounds like: "crypt", "sea cavern", "lava". */
   scene?: string;
   rooms: DelveRoom[]; ways: { a: number; b: number; shut: boolean; kind: string }[]; exits: DelveExit[];

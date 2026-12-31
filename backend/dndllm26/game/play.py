@@ -397,7 +397,10 @@ def prepare_action(
         from dndllm26.game.delves import run as delves
         from dndllm26.game.progression import settled
 
-        stepped = delves.walk(session, campaign_id, action)
+        from dndllm26.game.delves.sealed import answer_in_words
+
+        answered = answer_in_words(session, campaign_id, action)
+        stepped = "answered" if answered else delves.walk(session, campaign_id, action)
         travels = (
             not delves.inside(session, campaign_id)
             and not delves.nearly_there(session, campaign_id, action)

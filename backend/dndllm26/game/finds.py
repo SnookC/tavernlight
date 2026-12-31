@@ -118,6 +118,13 @@ def contents(
     return list(dict.fromkeys(found))
 
 
+def with_a_map(found: list[str], dice: random.Random, gone: set[str]) -> list[str]:
+    """Now and then an old map lies under the gold. `gone`: places the party has a map of, or dug up."""
+    from dndllm26.game.charts import IN_A_CHEST, some_map
+
+    return [*found, some_map(dice, gone)] if dice.random() < IN_A_CHEST else found
+
+
 def _party(session: Session, campaign_id: int) -> list[Character]:
     return list(
         session.exec(
@@ -211,7 +218,12 @@ def lies_here(session: Session, campaign_id: int) -> list[str]:
     level = max((member.level for member in party), default=1)
     dice = random.Random(f"{campaign_id}:{place_key(place)}:{len(finds)}:find")
     small = any(day - one["day"] < SMALL_FOR for one in finds)
-    return contents(level, party, dice, small=small)
+    from dndllm26.game.charts import used
+
+    found = contents(level, party, dice, small=small)
+    # Dice of its own: what else is in the chest doesn't depend on whether there's a map.
+    lot = random.Random(f"{campaign_id}:{place_key(place)}:{len(finds)}:map")
+    return found if small else with_a_map(found, lot, used(session, campaign_id))
 
 
 def look_ahead(session: Session, campaign_id: int, action: str) -> None:
@@ -562,15 +574,24 @@ def _taken_by_the_scene(
     return [item for item in gained if item not in given]
 
 
+def lay_open(session: Session, campaign_id: int, items: Sequence[str], **more: Any) -> None:
+    """It lies open here, for the taking. No commit."""
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.clock import current_time
+    from dndllm26.game.places import place_key
+
+    add_event(session, campaign_id, FOUND, {
+        "items": list(items), "place": place_key(_place(session, campaign_id)),
+        "day": current_time(session, campaign_id)[0], "move": _moves(session, campaign_id), **more,
+    })  # fmt: skip
+    session.flush()
+
+
 def settle(
     session: Session, campaign_id: int, said: str, gained: Sequence[str], *, failed: bool, told: str = "",
 ) -> list[str]:  # fmt: skip
     """After a scene: a chest that was opened is written down, and what the scene says of its gold
     again isn't counted twice. Returns what the scene still gives. No commit."""
-    from dndllm26.game.campaigns import add_event
-    from dndllm26.game.clock import current_time
-    from dndllm26.game.places import place_key
-
     kept = list(gained)
     taken = session.exec(
         select(GameEvent)
@@ -587,12 +608,8 @@ def settle(
         kept = _taken_by_the_scene(session, campaign_id, kept, told)
     if failed or not inside:
         return kept
-    add_event(session, campaign_id, FOUND, {
-        "items": inside, "place": place_key(_place(session, campaign_id)),
-        "day": current_time(session, campaign_id)[0], "move": _moves(session, campaign_id),
-        **({"lair": lying["lair"], "owner": lying["owner"]} if lying.get("lair") else {}),
-    })  # fmt: skip
-    session.flush()
+    whose = {"lair": lying["lair"], "owner": lying["owner"]} if lying.get("lair") else {}
+    lay_open(session, campaign_id, inside, **whose)
     kept = [item for item in kept if not _is_treasure(item, inside)]
     aside = _aside(said)
     level = max((member.level for member in _party(session, campaign_id)), default=1)

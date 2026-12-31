@@ -154,3 +154,20 @@ def test_nobody_rolls_for_a_game_that_has_its_own_dice(settings):
                 decide_roll(NoModel(), context, "I sit down and gamble with the sailors.")
             )
             assert not decided.requires_roll and not decided.encounter_enemies
+
+
+def test_a_device_over_the_wire(settings):
+    from tests.game.test_puzzles import solution
+    from tests.game.test_sealed import stand_before
+
+    with TestClient(create_app(settings)) as client:
+        with Session(_engine(client)) as session:
+            campaign_id, device = stand_before(session, "scales")
+        shown = client.get(f"/api/campaigns/{campaign_id}").json()["delve"]["map"]["puzzle"]
+        assert shown["shown"]["goal"] == device.facts["goal"]
+        url = f"/api/campaigns/{campaign_id}/device"
+        assert client.post(url, json={"do": "move", "move": [999]}).status_code == 422
+        said = client.post(url, json={"do": "move", "move": solution(device)[0]})
+        assert said.status_code == 200 and "opens" in said.json()["note"]
+        detail = client.get(f"/api/campaigns/{campaign_id}").json()
+        assert detail["delve"]["map"]["puzzle"] is None and detail["find"]["items"]

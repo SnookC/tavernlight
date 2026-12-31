@@ -14,7 +14,7 @@ export function twoLines(name: string): string[] {
 }
 
 /** The old place as far as the hero has walked it: rooms seen, ways found, and what is still a question mark. */
-export function DelveMap({ map, disabled, onSay }: { map: DelveMapView; disabled: boolean; onSay: (words: string) => void }) {
+export function DelveMap({ map, disabled, onSay, children }: { map: DelveMapView; disabled: boolean; onSay: (words: string) => void; children?: ReactNode }) {
   const left = Math.min(...map.rooms.map((room) => room.x)), top = Math.min(...map.rooms.map((room) => room.y));
   const right = Math.max(...map.rooms.map((room) => room.x)), bottom = Math.max(...map.rooms.map((room) => room.y));
   const width = (right - left + 1) * (WIDE + GAP_X) + 8, height = (bottom - top + 1) * (HIGH + GAP_Y) + 8;
@@ -33,6 +33,7 @@ export function DelveMap({ map, disabled, onSay }: { map: DelveMapView; disabled
   return (
     <section className="delve" aria-label={`The map of ${map.title}`}>
       <header><MapIcon size={16} aria-hidden="true" /><h3>{map.title}</h3><small>{map.room}{map.won ? " · its heart is yours" : ""}</small></header>
+      {children}
       <div className="delve-map">
         <svg viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width }} role="group" aria-label="Rooms">
           {map.ways.map((way) => {

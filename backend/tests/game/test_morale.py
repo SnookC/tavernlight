@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Character, Combatant, Hero
 from dndllm26.game.campaigns import create_campaign
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
 from dndllm26.game.combat import check_morale, start_encounter
+
+
+@pytest.fixture(autouse=True)
+def nobody_strikes_at_their_backs(monkeypatch):
+    """A parting blow kills a runner now and then: test_feat_acts.py is about that."""
+    monkeypatch.setattr("dndllm26.game.combat.parting_shots", lambda *_: [])
 
 
 class Die:

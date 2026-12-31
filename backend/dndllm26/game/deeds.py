@@ -41,6 +41,9 @@ class Stats:
     purses_emptied: int = 0
     contests_won: int = 0
     old_places: int = 0
+    devices_solved: int = 0
+    chests_dug_up: int = 0
+    scores_settled: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -145,6 +148,30 @@ DEEDS: tuple[Deed, ...] = (
         "Beat the masters of 10 old places.",
         lambda s: s.old_places >= 10,
     ),
+    Deed(
+        "riddle_me_this",
+        "Riddle Me This",
+        "Solve a device in an old place.",
+        lambda s: s.devices_solved >= 1,
+    ),
+    Deed(
+        "clockwork_mind",
+        "A Mind Like Clockwork",
+        "Solve 5 devices in old places.",
+        lambda s: s.devices_solved >= 5,
+    ),
+    Deed(
+        "x_marks",
+        "X Marks the Spot",
+        "Dig up a buried chest.",
+        lambda s: s.chests_dug_up >= 1,
+    ),
+    Deed(
+        "old_score",
+        "An Old Score",
+        "Settle it with somebody who got away.",
+        lambda s: s.scores_settled >= 1,
+    ),
     Deed("hearth", "Hearth and Home", "Found a bastion of your own.", lambda s: s.has_bastion),
     Deed("rich", "Well Off", "Have 1,000 gp to your name.", lambda s: s.fortune >= 1_000),
     Deed(
@@ -221,7 +248,15 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         select(GameEvent.event_type, GameEvent.payload_json).where(
             GameEvent.campaign_id == campaign_id,
             col(GameEvent.event_type).in_(
-                ["bout_over", "bout_title", "bones_away", "feast_won", "delve"]
+                [
+                    "bout_over",
+                    "bout_title",
+                    "bones_away",
+                    "feast_won",
+                    "delve",
+                    "chart_found",
+                    "nemesis",
+                ]
             ),
         )
     ).all():
@@ -231,6 +266,12 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
         purses_emptied=sum(one.get("why") == "empty" for one in kept.get("bones_away", [])),
         contests_won=len(kept.get("feast_won", [])),
+        scores_settled=sum(one.get("what") == "ended" for one in kept.get("nemesis", [])),
+        chests_dug_up=len(kept.get("chart_found", [])),
+        devices_solved=sum(
+            one.get("what") == "unsealed" and one.get("how") == "solved"
+            for one in kept.get("delve", [])
+        ),
         old_places=sum(one.get("what") == "won" for one in kept.get("delve", [])),
         fights_won=tally["fights_won"],
         foes=foes,

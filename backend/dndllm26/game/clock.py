@@ -77,6 +77,9 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
         from dndllm26.game.progression import drop_errands
 
         drop_errands(session, campaign_id)
+        from dndllm26.game.nemesis import days_go_by
+
+        days_go_by(session, campaign_id, before, day)
         from dndllm26.game.evening.feasts import announce
 
         announce(session, campaign_id)

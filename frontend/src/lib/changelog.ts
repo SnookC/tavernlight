@@ -3,6 +3,34 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.46.0",
+    title: "Somebody Remembers You",
+    items: [
+      "Somebody remembers you: when a leader or a named enemy gets away from you, or you run from them, they may make it personal. A new card in the Journal shows who it is, what they've learned and what they've done since.",
+      "They learn from how you fight. Burn them, and next time they wear a charm against fire. Hit them too easily, and they've bought better armour. Charm them, and they've had their will hardened. Others put poison on their blade, or stop letting you surprise them.",
+      "They keep busy between meetings: hiring men, putting a price on your head, buying drinks for everybody who ever saw you fight, having a magic weapon made with your name on it, and writing you letters. And one day they're on the road, waiting.",
+      "You don't have to wait for them. Ask around in town where they are (Investigation, Persuasion or Intimidation, DC 13, once a day), go there, and call them out. Sometimes they write and tell you themselves.",
+      "It ends when you end it: with the sword, by handing them over, or by talking it out in the fight. Whoever is only locked up may be out again after a month. Whoever you kill may have a sister.",
+      "Settling an old score is a milestone, and there's a deed for it: An Old Score.",
+      "If your nemesis kills your hero, the story says so by name, and whoever comes after inherits the quarrel.",
+      "The game master is told who they are and what they've done, so that they turn up in talk and rumours, too.",
+      "Fixed: a named enemy who came back sometimes had a new name in the fight.",
+      "1.45.0 (Riddles and Maps) comes in the same update: its list is below this one."
+    ]
+  },
+  {
+    version: "1.45.0",
+    title: "Riddles and Maps",
+    items: [
+      "Devices in the old places. One chest or two in every dungeon are held shut by something you solve yourself, with your own head: a stone face with a riddle, six levers, four dials, a pair of scales, four statues, or a floor of signs. Thirty-six riddles, all made for this game.",
+      "Your hero can study a device once for a hint, or take a hammer to it. Too many mistakes, or a blow that doesn't break it, and its trap goes off. Then it sets itself anew, and it isn't the same as before. Knock works too, and whoever solves one unaided gets Heroic Inspiration.",
+      "A riddle can also be answered in the story, in your own words.",
+      "Treasure maps. Now and then there's an old map under the gold in a chest, or somebody at the dice table pays with one. It's drawn for you, with landmarks and clues in the margin, and exactly one square fits all of them. Go there and dig: three holes are a day's work.",
+      "The Game Master describes the devices and the country on the map, and leaves the solving to you.",
+      "Three new deeds: Riddle Me This, A Mind Like Clockwork, and X Marks the Spot."
+    ]
+  },
+  {
     version: "1.44.0",
     title: "An Evening in Town",
     items: [

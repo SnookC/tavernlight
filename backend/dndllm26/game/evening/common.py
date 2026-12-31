@@ -78,6 +78,13 @@ def coins(hero: Character, gold: int) -> None:
     )
 
 
+def into_the_pack(hero: Character, item: str) -> None:
+    hero.inventory_json = json.dumps(
+        apply_inventory_changes(json.loads(hero.inventory_json or "[]"), [item], []),
+        ensure_ascii=False,
+    )
+
+
 def tell(session: Session, campaign_id: int, line: str) -> None:
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
 
