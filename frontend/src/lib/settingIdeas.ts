@@ -25,5 +25,15 @@ export const SETTING_IDEAS: SettingIdea[] = [
   { title: "The Last Bridge", tone: "hopeful, against-the-odds heroics",
     setting: "A river town holding the only bridge left against an advancing horde; refugees pour in and the walls are old." },
   { title: "Embers of the Old Empire", tone: "epic, sweeping adventure",
-    setting: "Ruins of a fallen empire whose magic still hums in the stones; a new lord wants it back, and the heroes found the first key." }
+    setting: "Ruins of a fallen empire whose magic still hums in the stones; a new lord wants it back, and the heroes found the first key." },
+  { title: "The Laughing Cure", tone: "darkly funny, humane and unsettling",
+    setting: "A crowded port whose poor quarter has begun to laugh and can't stop; the gates are shut, and somebody is selling a cure by the bottle." },
+  { title: "The Seventh Course", tone: "elegant, poisonous and quick",
+    setting: "A snowed-in castle on the night of a treaty banquet: two old enemies at one table, seven courses, and one of the dishes is meant to kill." },
+  { title: "The White Silence", tone: "vast, cold and quietly heroic",
+    setting: "The last harbour before the ice, where a ship lost for forty years has been seen again, with lamps burning in her cabin windows." },
+  { title: "The City Under Glass", tone: "hot, clever and treacherous",
+    setting: "A desert where a star once fell and melted the dunes; under the glass lies the trapped city of a queen with a sense of humour." },
+  { title: "The Wyrm's Ledger", tone: "grand, sly and full of money",
+    setting: "A rich mountain republic where every coin was borrowed from the same very old and very polite dragon, and she has just called in the loan." }
 ];

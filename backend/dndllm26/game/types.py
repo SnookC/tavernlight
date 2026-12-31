@@ -83,6 +83,9 @@ class WorldSnapshot:
     treasure_ideas: tuple[str, ...] = ()
     magic_at_work: tuple[str, ...] = ()
     just_cast: tuple[str, ...] = ()
+    just_dosed: str = ""  # a poison used with this move (venoms.py)
+    trap_told: str = ""  # a needle in the lock: found, sprung, or not there (traps.py)
+    milking: str = ""  # what a dead creature may give up: "wyvern poison"
     just_sold: tuple[str, ...] = ()  # goods and coin the game has moved for this move
     just_played: str = ""  # a rest or a day's work the move asked for, already played
     bastion: str = ""

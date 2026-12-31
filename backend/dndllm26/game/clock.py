@@ -64,6 +64,10 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
         from dndllm26.game.owing import come_for_it
 
         come_for_it(session, campaign_id, day)
+        from dndllm26.game.plagues import dawns, wears_off
+
+        dawns(session, campaign_id, before, day)
+        wears_off(session, campaign_id, day)
         from dndllm26.game.lairs import it_stirs
 
         it_stirs(session, campaign_id, day)
@@ -89,6 +93,9 @@ def advance_clock(session: Session, campaign_id: int, time_of_day: str) -> None:
         new_day_without_rest(session, campaign_id, day, day + 1)
         day += 1
     _set(session, campaign_id, day, time)
+    from dndllm26.game.open_air import out_in_it
+
+    out_in_it(session, campaign_id)
 
 
 _WHEN = tuple(
@@ -165,6 +172,9 @@ def day_wears_on(session: Session, campaign_id: int) -> str:
         return ""
     later = TIMES[TIMES.index(now) + 1]
     _set(session, campaign_id, day, later)
+    from dndllm26.game.open_air import out_in_it
+
+    out_in_it(session, campaign_id)
     return later
 
 

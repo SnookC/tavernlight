@@ -469,6 +469,23 @@ def prepare_action(
                 exclude_turn_id=player_turn.id,
             )  # fmt: skip
             context = replace(context, world=replace(context.world, just_played=carried_off))
+        from dndllm26.game.venoms import harvest_ahead, harvesting, used_in_words
+
+        dosed = used_in_words(session, campaign_id, action)
+        refused = harvest_ahead(session, campaign_id, action)
+        from dndllm26.game.plagues import in_the_filth, ointment
+
+        salved = ointment(session, campaign_id, action)
+        in_the_filth(session, campaign_id, action)
+        for said in filter(None, (dosed, salved)):
+            session.add(Turn(
+                campaign_id=campaign_id, action_request_id=request.id, speaker="System", content=said
+            ))  # fmt: skip
+        session.flush()
+        context = replace(context, world=replace(
+            context.world, just_dosed=dosed, milking=harvesting(session, campaign_id),
+            just_played=salved or refused or context.world.just_played,
+        ))  # fmt: skip
         from dndllm26.game.rest_words import rest_in_words
 
         if rested := rest_in_words(session, campaign_id, action):
@@ -666,6 +683,10 @@ def create_pending_roll(
         from dndllm26.game.armor import stealth_hindrance
 
         hindrance = stealth_hindrance(protagonist, decision.skill)
+    if hindrance is None and protagonist and not saving:
+        from dndllm26.game.open_air import hides_things
+
+        hindrance = hides_things(session, request.campaign_id, skill_name) or None
     if not saving:
         from dndllm26.game.influence import edge_from_feelings
 
@@ -1591,6 +1612,18 @@ def persist_narrative(
             failed="fail" in str(outcome or ""), told=dm_text,
         )),
     )  # fmt: skip
+    from dndllm26.game.venoms import settle_harvest
+
+    rolled = session.exec(
+        select(DiceRoll).where(DiceRoll.pending_roll_id == request.pending_roll_id)
+    ).first() if request.pending_roll_id else None  # fmt: skip
+    milked, drops = settle_harvest(
+        session, request.campaign_id, world_update.items_gained, str(outcome or ""),
+        (rolled.total - (rolled.dc or 0)) if rolled else 0,
+    )  # fmt: skip
+    world_update = replace(world_update, items_gained=tuple(milked))
+    if drops:
+        session.add(Turn(campaign_id=request.campaign_id, speaker="System", content=drops))
     _apply_inventory(session, request.campaign_id, world_update, dm_text)
     from dndllm26.game.offers import note_offers
 
@@ -1639,7 +1672,14 @@ def persist_narrative(
             asked.append(rolled.action_request_id)
         paid = cast_with(session, request.campaign_id, [one for one in asked if one])["spells"]
         spend_spells(session, request.campaign_id, world_update.spells_cast, paid)
-    apply_harm(session, request.campaign_id, world_update)
+    asked_for = (
+        session.get(PendingRoll, request.pending_roll_id) if request.pending_roll_id else None
+    )
+    saving = asked_for is not None and is_saving_throw(asked_for.ability, asked_for.skill)
+    apply_harm(
+        session, request.campaign_id, world_update,
+        saved=None if not saving else str(outcome or "").endswith("success"),
+    )  # fmt: skip
     apply_recruits(session, request.campaign_id, world_update)
     was = current_time(session, request.campaign_id)
     when = time_in_words(world_update.said) or world_update.time_of_day

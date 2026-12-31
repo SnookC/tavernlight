@@ -432,6 +432,8 @@ def rest_party(
     events: list[str] = []
     hungry: set[str] = set()
     from dndllm26.game.story_magic import eaten_at_rest, give_back, working
+    from dndllm26.game.exhaustion import exhaustion_level
+    from dndllm26.game.plagues import after_sleep, keeps_from_sleep, spreads
 
     fed = working(session, campaign_id, "create_food_and_water", "heroes_feast")
     if kind == "long" and not downtime and in_the_wild(session, campaign_id) and not fed:
@@ -454,7 +456,14 @@ def rest_party(
         )
         if kind == "long":
             character.max_hp += int(resources.pop("drained", 0) or 0)
-            character.current_hp = character.max_hp
+            before, tired_by = (
+                json.loads(character.conditions_json or "[]"),
+                exhaustion_level(character),
+            )
+            if keeps_from_sleep(character):
+                events.append(f"{character.name} tosses all night: sewer plague lets nothing heal.")
+            else:
+                character.current_hp = character.max_hp
             path = resources.get("subclass")
             refreshed = normalise_resources(
                 character.character_class, character.level, {"subclass": path} if path else {}
@@ -475,6 +484,7 @@ def rest_party(
             )
             # What a night's sleep doesn't take away: the hero's path and unspent increases.
             from dndllm26.game.crafting import KEPT as CRAFT_KEPT
+            from dndllm26.game.plagues import KEPT as PLAGUE_KEPT
 
             for kept in (
                 "background",
@@ -514,6 +524,7 @@ def rest_party(
                 "reactions_off",
                 *HOME_KEPT,
                 *CRAFT_KEPT,
+                *PLAGUE_KEPT,
                 "trades_picked",
             ):
                 if kept in resources:
@@ -654,6 +665,8 @@ def rest_party(
                     healing *= 2  # a periapt of wound closure
                 song = song_of_rest_roll() if bard_singer else 0
                 healing += song
+                if keeps_from_sleep(character):
+                    healing //= 2  # sewer plague
                 recovered = min(character.max_hp - character.current_hp, max(0, healing))
                 character.current_hp += recovered
                 resources["hit_dice"] = available - spent
@@ -678,6 +691,10 @@ def rest_party(
             character.resources_json = json.dumps(sheet)
         if kind == "long" and (vision := foresee(character)):
             events.append(vision)
+        if kind == "long":
+            events.extend(
+                after_sleep(session, campaign_id, character, before, tired_by, max(1, nights))
+            )
         session.add(character)
     events.extend(party_comforts(characters, kind))
     events.extend(celestial_comforts(characters))
@@ -695,6 +712,7 @@ def rest_party(
     if kind == "long":
         from dndllm26.game.clock import sleep_until_morning
 
+        spreads(session, campaign_id)
         sleep_until_morning(session, campaign_id)
     if not in_a_move:
         session.commit()

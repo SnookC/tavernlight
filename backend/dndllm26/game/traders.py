@@ -263,6 +263,8 @@ def sells(shop: Shop, item: str, shelf: str) -> bool:
     """Whether this shop has goods like these. A market or general store has everything."""
     if shelf == "Services":
         return "inn" in shop.kinds
+    if shelf == "Poisons":  # against the law, and under the counter (venoms.py)
+        return "shady" in shop.kinds
     if "general" in shop.kinds:
         return True
     return (

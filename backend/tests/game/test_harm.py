@@ -141,7 +141,7 @@ def test_a_natural_one_counts_twice_and_a_twenty_wakes_you(engine) -> None:
         campaign_id, hero = _party(session)
         hero.max_hp, hero.current_hp = 12, 2
         session.add(hero)
-        apply_harm(session, campaign_id, _update(harm=("Ash: 3 - poison needle",)), Dice(1, 20))
+        apply_harm(session, campaign_id, _update(harm=("Ash: 3 - a poisonous thorn",)), Dice(1, 20))
         session.refresh(hero)
         assert hero.current_hp == 1
         assert "Death saves: 1 fail (counts twice), 20 wakes." in " ".join(
@@ -253,7 +253,7 @@ def test_a_tiefling_takes_half_from_a_burn_and_a_dwarf_from_poison(engine) -> No
         assert any("resists fire" in note for note in _notes(session, campaign_id))
         hero.ancestry = "Dwarf"
         session.add(hero)
-        apply_harm(session, campaign_id, _update(harm=("Ash: 6 - a poisoned needle",)))
+        apply_harm(session, campaign_id, _update(harm=("Ash: 6 - a poisonous thorn",)))
         session.refresh(hero)
         assert hero.current_hp == 13
 

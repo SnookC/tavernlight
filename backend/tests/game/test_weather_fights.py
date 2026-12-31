@@ -10,7 +10,7 @@ from dndllm26.game.combat import enemy_target, weather_effects
 
 def test_weather_effects_outdoors_only() -> None:
     assert weather_effects("thick fog", "The King's Road") == {"fog"}
-    assert weather_effects("a thunderstorm", "Open Fields") == {"storm"}
+    assert weather_effects("a thunderstorm", "Open Fields") == {"storm", "rain"}
     assert weather_effects("a thunderstorm", "The Stonehill Inn") == set()
     assert weather_effects("thick fog", "Wave Echo Cave") == set()
     assert weather_effects("clear skies", "Fields") == set()
@@ -60,7 +60,7 @@ def test_a_storm_strengthens_call_lightning(engine, monkeypatch) -> None:
     from dndllm26.game.combat import start_encounter
     from tests.game.party import make_party
 
-    monkeypatch.setattr(combat, "_weather_today", lambda session, campaign_id: "a thunderstorm")
+    monkeypatch.setattr(combat, "sky_now", lambda session, campaign_id: "a thunderstorm")
     with Session(engine) as session:
         campaign_id = make_party(session, companions=0)
         state = session.exec(

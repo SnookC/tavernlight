@@ -394,6 +394,10 @@ def _cure(cast: Cast, ends: Sequence[str], *, one: bool) -> None:
         if held:
             friend.conditions_json = json.dumps([s for s in _states(friend) if s not in held])
             cast.lines.append(f"{friend.name} is no longer {' or '.join(held)}.")
+            from dndllm26.game.plagues import settle
+
+            if freed := settle(friend):
+                cast.lines.append(freed)
 
 
 def _worth_it(cast: Cast) -> None:

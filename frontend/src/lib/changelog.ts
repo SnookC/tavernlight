@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.39.0",
+    title: "Traps, Poisons and Plagues",
+    items: [
+      "Five new adventures, seventeen in all. The Laughing Cure: a plague and a swindle in a shut port (level 2). The Seventh Course: a murder mystery at one banquet table, and you are the taster (4). The White Silence: a ship lost in the ice for forty years, with her lamps still lit (6). The City Under Glass: a race through a dead queen's eight traps (9). The Wyrm's Ledger: a dragon's bank has called in every loan in the country (11).",
+      "Fourteen poisons. Serpent venom, assassin's blood, truth serum, wyvern and purple worm poison and the rest, at the book's prices and save DCs. Black markets sell them, and apothecaries do to those who know people. In a fight, coat your blade as a bonus action or blow a powder in a foe's face; in the story, slip one into a cup and the game rolls the save.",
+      "Milk a monster. With a poisoner's kit you can take the venom of a wyvern, spider, scorpion or serpent you've killed: a Nature check, DC 20. Fail badly and you poison yourself.",
+      "The book's eight traps. Poisoned darts, poisoned needles, hidden and spiked pits, falling nets, collapsing roofs, rolling stones and statues that breathe fire now have the 2024 saves and damage for your level. Evasion, Slow Fall, Feather Fall and resistances all count.",
+      "Needles in locks. One locked chest in four now hides a poisoned needle. Look for traps before you open it.",
+      "Three contagions. Cackle Fever, Sewer Plague and Sight Rot, as the book has them: caught in sewers, from rats' bites or bad water, showing days later, and fought off with saves, rest, ointment or Lesser Restoration.",
+      "Weather that matters. Strong winds spoil arrows and throws, heavy rain and wind put out torches, and heavy rain and sandstorms make things hard to spot. Frozen and scorched lands have their own weather, and hours in killing cold or heat bring exhaustion.",
+      "Savant wizards. Evokers, abjurers, diviners and illusionists get the free spells of their own school that the 2024 book gives them: two at level 3, and one with each new level of slots.",
+      "Rings count in the story. A ring or cloak that resists fire, cold or poison now halves that damage outside fights too. Before, only what your ancestry gave you did."
+    ]
+  },
+  {
     version: "1.38.0",
     title: "The Dragon's Share",
     items: [

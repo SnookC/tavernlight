@@ -18,7 +18,7 @@ export function useStories(load: () => Promise<ReadyStory[]> = loadStories, want
   return stories;
 }
 
-/** Twelve books to pick from. Says what each is about and nothing it hides. */
+/** Seventeen books to pick from. Says what each is about and nothing it hides. */
 export function StoryShelf({ stories, chosen, onChoose, playing }: {
   stories: ReadyStory[] | null;
   chosen: number | null;

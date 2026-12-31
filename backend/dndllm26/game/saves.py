@@ -15,6 +15,7 @@ from collections.abc import Iterable
 from dndllm26.db.models import Character
 from dndllm26.game.folk import born_resistances
 from dndllm26.game.catalog import CLASSES, proficiency_bonus
+from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.magic_items import immune, mastery, resisted, save_bonus, wears
 from dndllm26.game.scores import modifier
 
@@ -51,6 +52,37 @@ def aura_bonus(party: Iterable[Character]) -> int:
         ),
         default=0,
     )
+
+
+def story_save(
+    character: Character,
+    party: Iterable[Character],
+    ability: str,
+    cause: str = "",
+    dice: RandomSource | None = None,
+    *,
+    lifted: str = "",
+) -> tuple[int, str]:
+    """A saving throw outside a fight, all counted that a hero's sheet and gear have to say.
+    Returns the total and, if two dice were rolled, why (" (advantage: Dwarven Resilience)")."""
+    from dndllm26.game.ancestry import save_advantage
+    from dndllm26.game.exhaustion import exhaustion_penalty
+    from dndllm26.game.magic_items import save_bonus, save_edge
+
+    bonus = (
+        modifier(character, ability)
+        + save_bonus(character)
+        + (proficiency_bonus(character.level) if ability in trained_saves(character) else 0)
+        + aura_bonus(party)
+        - exhaustion_penalty(character)
+    )
+    edge = lifted or save_advantage(character.ancestry, ability, cause)
+    if not edge and "poison" in cause.casefold():
+        edge = save_edge(character, "poison")
+    if not edge and ability == "dexterity" and character.character_class == "Barbarian":
+        edge = "Danger Sense" if character.level >= DANGER_SENSE_LEVEL else ""
+    rolls = [roll_formula("1d20", random_source=dice).total for _die in range(2 if edge else 1)]
+    return max(rolls) + bonus, f" (advantage: {edge})" if edge else ""
 
 
 def _evasion_charges(character: Character) -> int:

@@ -30,6 +30,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Hit points and danger",
     points: [
       "Falls, traps, poison and fire hurt even outside fights; the game rolls the damage.",
+      "Traps are the 2024 book's: poisoned darts, a needle in a lock, pits, a falling net, a rolling stone, a collapsing roof and a statue that breathes fire, harder as you gain levels. One locked chest in four has a needle: look for traps first (DC 15), then disarm it.",
+      "Three contagions are about: Sewer Plague (sewers, and the bites of rats), Cackle Fever and Sight Rot. They show after a few days, and are fought off with Constitution saves. Three nights in bed give advantage. Lesser Restoration ends Sight Rot.",
+      "Frozen and scorched lands have weather of their own. Hours outdoors in killing cold mean a Constitution save (DC 10) or a level of exhaustion; in scorching heat too, unless somebody carries water. Heavy rain and sandstorms give disadvantage on Perception.",
       "At 0 HP you fall unconscious. A conscious companion may stabilise you; otherwise death saves decide: three successes and you wake with 1 HP, three failures and your hero dies.",
       "A cleric of level 5 (or paladin of level 9) can cast Revivify on someone who has only just died, once the fight is over and before you make another move. It costs a 3rd-level slot and a diamond or 300 gp.",
       "A temple can do it for longer. Raise Dead costs 2,500 gp (2,000 for the casting, 500 for the diamond) within ten days, and Resurrection 21,000 gp after that. In a town, you can pay it for a fallen friend. If it's your own hero who died, their people carry the body in and sell what they must of the businesses to pay for it. Whoever comes back has 1 HP and −4 on every d20 roll, one less after each long rest.",
@@ -69,7 +72,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Companions fight like their class. Barbarians rage, hurt fighters catch a Second Wind, clerics open with Bless, paladins smite big foes, and casters hit a crowd of three or more with their biggest area spell, once a fight, and spend one slot on their best single-target spell (Scorching Ray, Guiding Bolt and the like) against a big foe. Set a companion's Orders on their Party card to Hold their magic and they save their spell slots for later, healing only someone who falls.",
       "Once half of the enemies are down, the rest test their nerve once. If it breaks, they flee (people may surrender instead) and the fight is won. Mindless undead never run.",
       "You can flee too: it takes a successful roll.",
-      "Weather counts outdoors: in thick fog archers can't pick out your back line, and in a thunderstorm Call Lightning deals an extra d10.",
+      "Weather counts outdoors: in thick fog archers can't pick out your back line, and in a thunderstorm Call Lightning deals an extra d10. A strong wind gives disadvantage on arrows and throws, and heavy rain and wind put out torches (a lantern burns on).",
+      "Poisons are for sale under the counter: at an apothecary to those who know people (rogues, criminals, the poisoner's kit), and on any black market. Coat a blade (a bonus action) or blow a powder in a face, or slip one into a cup in the story. With a poisoner's kit you can milk a dead wyvern or spider (Nature, DC 20).",
       "Underground, or outdoors at night, someone needs a torch or lantern. Without one, heroes without darkvision fight blind: disadvantage on their attacks, and foes who see in the dark have advantage on them.",
       "Who you were born as counts, by the 2024 rules. Elves, tieflings, gnomes, dragonborn and goliaths also choose a lineage, a legacy, a dragon or a giant, which brings spells, a breath or a gift of its own. The first card on the Party sheet says what your folk can do and what's left of it today. In a fight, these show up as bonus actions, or under 'And also' when you attack; a few work by themselves (a goliath of stone shrugs off part of a heavy blow, a half-orc or an orc stays up on 1 HP once a day).",
       "Your background, not your ancestry, raises your abilities: +2 to one and +1 to another, or +1 to three. It also trains two skills and brings a feat.",
@@ -185,7 +189,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Adventures",
     points: [
-      "Twelve adventures come with the game, from level 1 to the end of an empire. Pick one when you start a campaign, or open the Journal and use Choose an adventure in a campaign you're already playing.",
+      "Seventeen adventures come with the game, from level 1 to the end of an empire. Pick one when you start a campaign, or open the Journal and use Choose an adventure in a campaign you're already playing.",
       "The GM knows the whole story and tells you only what your hero finds out. You can wander off, side with the wrong people or solve it your own way. Plot pull in the Journal sets how firmly you're steered back.",
       "Foes are matched to your party's strength, so any adventure works at any level. Each part you finish earns a milestone. If the GM hasn't noticed that a part is over, Is the story stuck? turns the page.",
       "A campaign can begin at any level up to 20, with the gold and magic items the rules give heroes of that level. Choose it beside your party.",

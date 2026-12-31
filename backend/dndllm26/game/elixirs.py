@@ -96,6 +96,10 @@ def spend_fight_elixirs(resources: dict[str, Any]) -> bool:
 def wear_off(character: Character) -> str:
     """An hour is up. Returns the line for the story, or ''."""
     resources = json.loads(character.resources_json or "{}")
+    if resources.pop("needled", False):  # a poisoned needle's hour
+        states = json.loads(character.conditions_json or "[]")
+        character.resources_json = json.dumps(resources)
+        character.conditions_json = json.dumps([one for one in states if one != "poisoned"])
     held = [str(name) for name in resources.pop(KEY, [])]
     if not held:
         return ""

@@ -13,7 +13,9 @@ from sqlmodel import Session, select
 from dndllm26.db.models import Character, Encounter, Turn
 from dndllm26.game.scores import modifier
 from dndllm26.game.dice import RandomSource, roll_formula
+from dndllm26.game.plagues import from_the_story, named_in
 from dndllm26.game.story_magic import catch_a_fall
+from dndllm26.game.traps import Trap, spring, trap_in
 from dndllm26.game.types import WorldUpdate
 
 CONDITIONS = frozenset(
@@ -188,12 +190,120 @@ def _courage(party: list[Character]) -> bool:
     )
 
 
+def _slowed(character: Character, amount: int, detail: str) -> tuple[int, str]:
+    """Slow Fall: a monk of level 4 takes five times their level off a fall."""
+    if character.character_class != "Monk" or character.level < 4 or not amount:
+        return amount, detail
+    less = 5 * character.level
+    return max(0, amount - less), f"{detail} (Slow Fall: {less} less)"
+
+
+def _worn_against(character: Character, cause: str) -> tuple[str, bool] | None:
+    """The kind of harm that a ring or a cloak keeps off its wearer, and whether all of it."""
+    from dndllm26.game.ancestry import _ELEMENT_WORDS
+    from dndllm26.game.magic_items import immune, resisted
+
+    whole, half = immune(character), resisted(character)
+    for kind in sorted(whole | half):
+        words = _ELEMENT_WORDS.get(kind)
+        if words and words.search(cause or ""):
+            return kind, kind in whole
+    return None
+
+
+def _suffer(
+    session: Session,
+    campaign_id: int,
+    character: Character,
+    party: list[Character],
+    amount: int,
+    detail: str,
+    cause: str,
+    dice: RandomSource | None,
+) -> str:
+    """The hit points go, and what follows if they were the last. Returns the line of the wound."""
+    from dndllm26.game.ancestry import stays_up
+
+    left = character.current_hp - amount
+    character.current_hp = max(0, left)
+    session.add(character)
+    line = (
+        f"{character.name} takes {amount} damage{detail}{', ' + cause if cause else ''}. "
+        f"HP {character.current_hp}/{character.max_hp}."
+    )
+    _note(session, campaign_id, line)
+    if left > 0:
+        return line
+    if -left < character.max_hp and stays_up(character):
+        session.add(character)
+        _note(
+            session,
+            campaign_id,
+            f"{character.name} refuses to fall and stays up with 1 HP (Relentless Endurance).",
+        )
+        return line
+    if -left >= character.max_hp:
+        from dndllm26.game.history import record_fallen
+
+        _note(session, campaign_id, f"The blow is too much: {character.name} dies instantly.")
+        record_fallen(session, character, f"Killed outright by {cause or 'a terrible blow'}.")
+        party.remove(character)
+        return line
+    _note(session, campaign_id, f"{character.name} falls unconscious.")
+    _dying(session, campaign_id, character, party, cause, dice)
+    if character.current_hp <= 0:
+        party.remove(character)
+    return line
+
+
+def hurt(
+    session: Session,
+    campaign_id: int,
+    character: Character,
+    party: list[Character],
+    trap: Trap,
+    dice: RandomSource | None = None,
+    *,
+    made: bool | None = None,
+) -> str:
+    """A trap of the book goes off under a hero: its save, its dice, and what else it does.
+    Returns the line. No commit."""
+    if trap.falls and (caught := catch_a_fall(session, campaign_id, party, character)):
+        _note(session, campaign_id, caught)
+        return caught
+    sprung = spring(trap, character, party, dice, made=made)
+    if sprung.dodged:
+        _note(session, campaign_id, sprung.dodged)
+        return sprung.dodged
+    if sprung.states:
+        _set_conditions(character, set(sprung.states), set())
+        if "poisoned" in sprung.states:  # for an hour
+            sheet = json.loads(character.resources_json or "{}")
+            character.resources_json = json.dumps({**sheet, "needled": True})
+        session.add(character)
+    amount, detail = sprung.amount, sprung.detail
+    if trap.falls:
+        amount, detail = _slowed(character, amount, detail)
+    marks = f" {character.name} is {' and '.join(sprung.states)}." if sprung.states else ""
+    if not any(trap.dice):
+        line = f"The {trap.name} comes down on {character.name}{detail}.{marks}"
+        _note(session, campaign_id, line)
+        return line
+    line = _suffer(session, campaign_id, character, party, amount, detail, trap.name, dice)
+    if marks and character.current_hp > 0:
+        _note(session, campaign_id, marks.strip())
+    return f"{line}{marks}"
+
+
 def apply_harm(
     session: Session,
     campaign_id: int,
     update: WorldUpdate,
     dice: RandomSource | None = None,
+    *,
+    saved: bool | None = None,
 ) -> None:
+    """`saved`: how the hero's own saving throw of this turn went, if there was one."""
     active = session.exec(
         select(Encounter.id).where(
             Encounter.campaign_id == campaign_id, Encounter.status == "active"
@@ -210,9 +320,12 @@ def apply_harm(
         name, _colon, condition = line.partition(":")
         condition = condition.strip(" .").casefold()
         character = _find(party, " ".join(name.split()))
+        gained = line in update.conditions_gained
+        if character is not None and gained and named_in(condition):
+            from_the_story(session, campaign_id, character, condition)
+            continue
         if character is None or condition not in CONDITIONS:
             continue
-        gained = line in update.conditions_gained
         if gained and condition == "frightened" and _courage(party):
             continue
         if condition == "exhausted":
@@ -262,56 +375,32 @@ def apply_harm(
         if parsed is None or character is None or character.current_hp <= 0:
             continue
         cause = parsed[2]
+        trap = trap_in(cause)
+        if trap is not None:
+            made = saved if character.role == "protagonist" else None
+            hurt(session, campaign_id, character, party, trap, dice, made=made)
+            continue
         if _FALL.search(cause) and (caught := catch_a_fall(session, campaign_id, party, character)):
             _note(session, campaign_id, caught)
             continue
         amount, detail = _roll(parsed[1], dice)
-        if (
-            _FALL.search(cause)
-            and character.character_class == "Monk"
-            and character.level >= 4
-            and amount
-        ):
-            amount = max(0, amount - 5 * character.level)
-            detail += f" (Slow Fall: {5 * character.level} less)"
+        if _FALL.search(cause):
+            amount, detail = _slowed(character, amount, detail)
             if not amount:
                 _note(
                     session, campaign_id, f"{character.name} lands on their feet, unhurt{detail}."
                 )
                 continue
-        from dndllm26.game.ancestry import resisted_element, stays_up
+        from dndllm26.game.ancestry import resisted_element
 
         if (element := resisted_element(character, cause)) and amount:
             amount //= 2
             detail += f" (halved: a {character.ancestry.lower()} resists {element})"
-        left = character.current_hp - amount
-        character.current_hp = max(0, left)
-        session.add(character)
-        _note(
-            session,
-            campaign_id,
-            f"{character.name} takes {amount} damage{detail}{', ' + cause if cause else ''}. "
-            f"HP {character.current_hp}/{character.max_hp}.",
-        )
-        if left > 0:
-            continue
-        if -left < character.max_hp and stays_up(character):
-            session.add(character)
-            _note(
-                session,
-                campaign_id,
-                f"{character.name} refuses to fall and stays up with 1 HP (Relentless Endurance).",
-            )
-            continue
-        if -left >= character.max_hp:
-            from dndllm26.game.history import record_fallen
-
-            _note(session, campaign_id, f"The blow is too much: {character.name} dies instantly.")
-            record_fallen(session, character, f"Killed outright by {cause or 'a terrible blow'}.")
-            party.remove(character)
-            continue
-        _note(session, campaign_id, f"{character.name} falls unconscious.")
-        _dying(session, campaign_id, character, party, cause, dice)
-        if character.current_hp <= 0:
-            party.remove(character)
+        elif amount and (gear := _worn_against(character, cause)):
+            kind, whole = gear
+            amount = 0 if whole else amount // 2
+            detail += f" (what they wear {'keeps out' if whole else 'halves'} {kind})"
+        _suffer(session, campaign_id, character, party, amount, detail, cause, dice)
+        if character.current_hp > 0:
+            from_the_story(session, campaign_id, character, cause)
     session.flush()

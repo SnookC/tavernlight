@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dndllm26.game.stories import (
     ashfall_road,
+    city_under_glass,
     clockwork_abbey,
     drowned_bell,
     embers_of_empire,
@@ -11,10 +12,14 @@ from dndllm26.game.stories import (
     green_king,
     hollow_crown,
     last_bridge,
+    laughing_cure,
     mire_of_whispers,
     pale_march,
     salt_and_lanterns,
+    seventh_course,
     shattered_gate,
+    white_silence,
+    wyrms_ledger,
 )
 from dndllm26.game.stories.shape import Story
 
@@ -22,13 +27,18 @@ STORIES: tuple[Story, ...] = (
     shattered_gate.STORY,
     salt_and_lanterns.STORY,
     mire_of_whispers.STORY,
+    laughing_cure.STORY,
     clockwork_abbey.STORY,
     ashfall_road.STORY,
+    seventh_course.STORY,
     pale_march.STORY,
     drowned_bell.STORY,
+    white_silence.STORY,
     gilded_bazaar.STORY,
     green_king.STORY,
+    city_under_glass.STORY,
     hollow_crown.STORY,
+    wyrms_ledger.STORY,
     last_bridge.STORY,
     embers_of_empire.STORY,
 )

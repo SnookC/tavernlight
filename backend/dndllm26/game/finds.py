@@ -22,6 +22,7 @@ from dndllm26.game.coins import _coin, _shares, purse_for
 from dndllm26.game.inventory import apply_inventory_changes, parse_entry
 
 FOUND, TAKEN, AHEAD = "treasure_found", "treasure_taken", "treasure_ahead"
+TRAP = "trap_ahead"
 AGAIN_AFTER = 30  # days before the same place can hold something again
 SMALL_FOR = 7  # days after a chest like that, others hold only what a pocket would
 LASTS = 6  # moves the hero can still say that they take it, wherever the story has gone since
@@ -211,7 +212,10 @@ def lies_here(session: Session, campaign_id: int) -> list[str]:
 
 def look_ahead(session: Session, campaign_id: int, action: str) -> None:
     """As the move comes in: what is in the chest it opens is settled before the GM says a word, so that
-    the telling, the card and the pack all have the same. No commit."""
+    the telling, the card and the pack all have the same. So is a trap in its lock. No commit."""
+    from dndllm26.game import traps
+    from dndllm26.game.places import place_key
+
     from dndllm26.game.campaigns import add_event
 
     from dndllm26.game import lairs
@@ -226,12 +230,23 @@ def look_ahead(session: Session, campaign_id: int, action: str) -> None:
             kind = "whole" if dead else "robbed"
             add_event(session, campaign_id, AHEAD, {"items": inside, "lair": kind, "owner": owner})
             return
-    if opens(action) and (inside := lies_here(session, campaign_id)):
+    looks = traps.looks_for_one(action)
+    if not (looks or opens(action)) or not (inside := lies_here(session, campaign_id)):
+        return
+    where = place_key(_place(session, campaign_id))
+    count = len(_events(session, campaign_id, FOUND))
+    if looks:
+        told = traps.lies_in_wait(campaign_id, where, count)
+    else:
+        told = traps.needle(session, campaign_id, action, where, count)
+        told = told and f"This has just happened as the hero opened it, tell it: {told}"
         add_event(session, campaign_id, AHEAD, {"items": inside})
+    if told:
+        add_event(session, campaign_id, TRAP, {"told": told})
 
 
-def _ahead(session: Session, campaign_id: int) -> dict[str, Any]:
-    seen = _events(session, campaign_id, AHEAD)
+def _ahead(session: Session, campaign_id: int, kind: str = AHEAD) -> dict[str, Any]:
+    seen = _events(session, campaign_id, kind)
     told = _events(session, campaign_id, "dm_response") if seen else []
     return seen[-1][1] if seen and (not told or seen[-1][0] > told[-1][0]) else {}
 
@@ -239,6 +254,11 @@ def _ahead(session: Session, campaign_id: int) -> dict[str, Any]:
 def ahead(session: Session, campaign_id: int) -> list[str]:
     """What the move that is being told now opens."""
     return list(_ahead(session, campaign_id).get("items", []))
+
+
+def trap_told(session: Session, campaign_id: int) -> str:
+    """What the GM must know of the trap in this chest's lock while this move is told."""
+    return str(_ahead(session, campaign_id, TRAP).get("told", ""))
 
 
 def _moves(session: Session, campaign_id: int) -> int:

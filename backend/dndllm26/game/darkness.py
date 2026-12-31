@@ -27,8 +27,14 @@ def is_dark(location: str, time_of_day: str) -> bool:
     return time_of_day == "night" and not INDOORS.search(location or "")
 
 
-def party_has_light(packs: Iterable[Iterable[str]]) -> bool:
-    return any(LIGHT.search(str(item)) for pack in packs for item in pack)
+def party_has_light(packs: Iterable[Iterable[str]], sky: Iterable[str] = ()) -> bool:
+    """`sky`: what the weather does (open_air.py). Heavy rain and strong wind put out a bare flame."""
+    from dndllm26.game.open_air import still_burns
+
+    felt = set(sky)
+    return any(
+        LIGHT.search(str(item)) and still_burns(str(item), felt) for pack in packs for item in pack
+    )
 
 
 def sees_in_dark(ancestry: str) -> bool:

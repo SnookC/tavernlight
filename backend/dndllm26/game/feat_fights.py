@@ -145,12 +145,19 @@ def after_hit(
         actor.conditions_json = json.dumps(
             [state for state in json.loads(actor.conditions_json) if state != "coated"]
         )
-        through, verdict = temper(key, roll_formula("1d4", random_source=dice).total, ("poison",))
-        hurt += through
-        events.append(
-            f"The poison does nothing to {target.name}." if verdict == "immune"
-            else f"The poison on the blade does {through} more."
-        )  # fmt: skip
+        from dndllm26.game.venoms import on_the_blade, takes_hold
+
+        if venom := on_the_blade(actor):
+            hurt += takes_hold(venom, target, events, dice)
+        else:
+            through, verdict = temper(
+                key, roll_formula("1d4", random_source=dice).total, ("poison",)
+            )
+            hurt += through
+            events.append(
+                f"The poison does nothing to {target.name}." if verdict == "immune"
+                else f"The poison on the blade does {through} more."
+            )  # fmt: skip
     if target.current_hp - hurt <= 0:
         return hurt
     if "slasher" in feats and grip.kind == "slashing" or "sentinel" in feats:

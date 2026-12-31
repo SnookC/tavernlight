@@ -47,7 +47,8 @@ from dndllm26.game.foes_at_large import fallen_foes, foes_at_large
 from dndllm26.game.dice_log import dice_log
 from dndllm26.game.skills import skill_sheet
 from dndllm26.game.bestiary import foes_faced
-from dndllm26.game.clock import clock_label, current_time, fresh_day, weather_for
+from dndllm26.game.clock import clock_label, current_time, fresh_day
+from dndllm26.game.open_air import sky_now
 from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, wanted_more
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
@@ -362,7 +363,7 @@ def build_campaign_context(
             camp_companion=camp_companion(session, campaign_id),
             foes_at_large=tuple(foes_at_large(session, campaign_id)),
             fallen_foes=tuple(fallen_foes(session, campaign_id)),
-            weather=weather_for(campaign_id, current_time(session, campaign_id)[0]),
+            weather=sky_now(session, campaign_id),
             avoid=avoided_topics(session, campaign_id),
             wanted_more=wanted_more(session, campaign_id),
             hero_goal=hero_goal(session, campaign_id),
@@ -837,7 +838,7 @@ def campaign_detail(
         "notes": player_notes(session, campaign_id),
         "clock": {
             **dict(zip(("day", "time"), current_time(session, campaign_id), strict=True)),
-            "weather": weather_for(campaign_id, current_time(session, campaign_id)[0]),
+            "weather": sky_now(session, campaign_id),
         },
         "campaign": campaign,
         "characters": characters,
@@ -936,13 +937,16 @@ def _find(session: Session, campaign_id: int) -> dict[str, Any] | None:
 
 
 def _finds(session: Session, campaign_id: int) -> dict[str, str]:
-    from dndllm26.game.finds import ahead, named, open_find
+    from dndllm26.game.finds import ahead, named, open_find, trap_told
+    from dndllm26.game.venoms import harvesting
 
     level = max((member.level for member in session.exec(
         select(Character).where(Character.campaign_id == campaign_id)).all()), default=1)  # fmt: skip
     return {
         "find_inside": named(ahead(session, campaign_id), level),
         "find_here": named(open_find(session, campaign_id), level),
+        "trap_told": trap_told(session, campaign_id),
+        "milking": harvesting(session, campaign_id),
     }
 
 

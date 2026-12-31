@@ -736,6 +736,8 @@ COMBAT_ACTIONS: dict[str, dict[str, Any]] = {
     },
     # Any other potion or oil: which one is in the roll's context (game/elixirs.py).
     "quaff": {"label": "Drink a Potion", "kind": "elixir", "target": "self"},
+    "venom_blade": {"label": "Poison the Blade", "kind": "venom", "target": "self"},
+    "venom_powder": {"label": "Blow a Powder", "kind": "venom", "target": "enemy"},
     "throw_acid": {
         "label": "Throw Acid",
         "kind": "auto_damage",

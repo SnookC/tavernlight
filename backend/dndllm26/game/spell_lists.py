@@ -319,9 +319,27 @@ def spellbook(character: Character) -> list[str]:
         for key in class_list("Wizard")
         if 0 < SPELLS[key].level <= top_level("Wizard", character.level) and key not in copied
     ]
-    return [
-        *_fill(sheet.get("spellbook", []), _spread(pool), book_size(character.level)), *copied
-    ]  # fmt: skip
+    school, free = savant_pages(character)
+    chosen = [key for key in dict.fromkeys(sheet.get("spellbook", [])) if key in pool]
+    own = [key for key in chosen if key in school][:free]
+    others = [key for key in pool if key not in own]
+    book = _fill(
+        [key for key in chosen if key not in own], _spread(others), book_size(character.level)
+    )
+    # The school's own pages, on top: the best of each level that the book doesn't have yet.
+    more = [key for key in others if key in school and key not in book]
+    return [*book, *_fill(own, [*own, *_spread(more)], free), *copied]
+
+
+def savant_pages(character: Character) -> tuple[frozenset[str], int]:
+    """The spells of a wizard's own school, and how many of them their book has for nothing."""
+    from dndllm26.game.savants import SCHOOLS, free_pages
+
+    path = str(_sheet(character).get("subclass") or "")
+    best = top_level("Wizard", character.level)
+    if character.character_class != "Wizard":
+        return frozenset(), 0
+    return SCHOOLS.get(path, frozenset()), free_pages(path, character.level, best)
 
 
 MAGICAL_SECRETS = 10
@@ -458,8 +476,12 @@ def set_spells(
     klass, sheet = magic_of(character), _sheet(character)
     on_class = set(open_list(character))
     lost = 0
+    school, free = savant_pages(character)
+    pages = book_size(character.level) + min(free, len(school & set(book or ())))
+    if book is not None and len(set(book)) > pages and free:
+        raise ValidationError("The pages that are left are for spells of your own school.")
     for field, wanted, size in (
-        ("spellbook", book, book_size(character.level)),
+        ("spellbook", book, pages),
         ("cantrips", cantrips, cantrip_places(character)),
         ("prepared", prepared, prepared_limit(klass, character.level)),
         ("arcana", arcana, len(ARCANUM_LEVELS)),
@@ -612,7 +634,7 @@ def spell_card(character: Character) -> dict[str, Any] | None:
             if SPELLS[key].reaction
         },
         "book": book,
-        "book_size": book_size(character.level) if wizard else 0,
+        "book_size": book_size(character.level) + savant_pages(character)[1] if wizard else 0,
         "book_chosen": [*sheet.get("spellbook", []), *copied],
         "scrolls": [
             {"key": key, "name": _name(key), "price": 50 * SPELLS[key].level}

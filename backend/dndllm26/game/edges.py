@@ -227,6 +227,7 @@ def swing_edges(
     melee: bool,
     ranged: bool = False,
     blurred: bool = False,
+    shot: bool = False,
 ) -> tuple[list[str], list[str]]:
     """What gives this attack advantage, and what gives it disadvantage, each named."""
     mine, theirs = conditions_of(actor), conditions_of(target)
@@ -268,6 +269,8 @@ def swing_edges(
         bad.append("Dodging")
     if blurred:
         bad.append("Blurred")
+    if shot and _sheet(actor).get("windy"):  # a weapon's shot or throw, not a spell
+        bad.append("Strong wind")
     if ranged and crowded(actor, everyone):
         bad.append("Shooting in melee")
     more, less = _path_edges(actor, target, everyone, mine, theirs)

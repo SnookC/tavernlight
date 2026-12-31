@@ -177,3 +177,28 @@ def test_a_wizard_copies_a_scroll_into_the_book(engine) -> None:
         session.refresh(wizard)
         assert "blink" not in spell_card(wizard)["book"] and "fails" in line
         assert "scroll of blink" not in wizard.inventory_json
+
+
+def test_a_savants_free_pages(engine) -> None:
+    from dndllm26.game.savants import SCHOOLS
+    from dndllm26.game.spell_lists import class_list, savant_pages, spellbook
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, klass="Wizard", level=5)
+        sheet = json.loads(hero.resources_json)
+        hero.resources_json = json.dumps({**sheet, "subclass": "", "spellbook": []})
+        plain = spellbook(hero)
+        hero.resources_json = json.dumps({**sheet, "subclass": "divination", "spellbook": []})
+        assert savant_pages(hero)[1] == 3
+        book = spellbook(hero)
+        assert len(plain) == 14 and book[:14] == plain and len(set(book)) == 17
+        assert set(book[14:]) <= SCHOOLS["divination"]
+        session.add(hero)
+        session.commit()
+        assert spell_card(hero)["book_size"] == 17
+        wrong = [key for key in class_list("Wizard") if 0 < EVERY_SPELL[key].level <= 3
+                 and key not in SCHOOLS["divination"]][:15]  # fmt: skip
+        with pytest.raises(ValidationError, match="own school"):
+            set_spells(session, cid, hero.id, book=wrong)
+        seen = set_spells(session, cid, hero.id, book=[*wrong[:14], "clairvoyance"])
+        assert "clairvoyance" in spellbook(seen) and set(wrong[:14]) <= set(spellbook(seen))

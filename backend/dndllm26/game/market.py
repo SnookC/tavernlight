@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 
 from sqlmodel import Session, select
 
@@ -26,6 +27,9 @@ from dndllm26.game import trade_goods
 from dndllm26.game.goods import CONTENTS, GOODS, USES, unpacked
 from dndllm26.game.trade_goods import trades_in_bulk
 from dndllm26.game.traders import Shop, buys, sells, shop_here
+from dndllm26.game.venoms import GOODS as VENOM_GOODS
+from dndllm26.game.venoms import SHADY, under_the_counter
+from dndllm26.game.venoms import USES as VENOM_USES
 
 # name as it goes in the pack, price in copper, shelf, how many come in one purchase
 STOCK: tuple[tuple[str, int, str, int], ...] = (
@@ -88,6 +92,7 @@ STOCK: tuple[tuple[str, int, str, int], ...] = (
     ("plate armor", 150000, "Armour", 1),
     ("a room at the inn", 50, "Services", 1),
     *GOODS,
+    *VENOM_GOODS,
 )
 # Bought for the party and used, not carried: a room makes tonight's long rest a safe one.
 SERVICES = frozenset({"a room at the inn"})
@@ -287,6 +292,8 @@ def market_status(session: Session, campaign_id: int) -> tuple[Shop | None, str]
         if "inn" in shop.kinds:  # it takes guests at any hour
             return Shop(shop.name, frozenset({"inn"}), False), ""
         return None, "The shops are shut for the night. Come back in the morning."
+    if under_the_counter(session, campaign_id, shop.kinds):
+        shop = replace(shop, kinds=shop.kinds | {SHADY})
     return shop, ""
 
 
@@ -692,7 +699,11 @@ def market_view(session: Session, campaign_id: int) -> dict[str, object]:
         + (on_the_shelf() if shop and buys(shop) else []),
         "notes": {name: describe(name) for name, *_rest in curios(session, campaign_id)}
         | {one.name: one.what for one in HIRED}
-        | {name: what for name, what in USES.items() if any(name == entry[0] for entry in goods)}
+        | {
+            name: what
+            for name, what in (USES | VENOM_USES).items()
+            if any(name == entry[0] for entry in goods)
+        }
         | {
             name: f"Holds: {', '.join(CONTENTS[name])}."
             for name, *_rest in goods

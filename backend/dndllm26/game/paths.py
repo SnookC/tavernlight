@@ -711,6 +711,8 @@ PATHS: dict[str, dict[str, Path]] = {
             "Evoker",
             "The biggest fire in the room.",
             (
+                (3, "Evocation Savant", "Two more evocation spells in your book for nothing, and one more with "
+                 "each new level of slots."),
                 (3, "Potent Cantrip", "Your cantrips do half damage even on a miss or a made "
                  "save."),
                 (6, "Sculpt Spells", "Your blasts bend around your friends, in the story as in a "
@@ -725,6 +727,8 @@ PATHS: dict[str, dict[str, Path]] = {
             "Abjurer",
             "Nothing gets through.",
             (
+                (3, "Abjuration Savant", "Two more abjuration spells in your book for nothing, and one more with "
+                 "each new level of slots."),
                 (3, "Arcane Ward", "A ward with twice your level + your Intelligence bonus in HP "
                  "takes damage for you. A long rest restores it, and each abjuration you cast "
                  "with a slot mends it by twice the slot's level."),
@@ -738,6 +742,8 @@ PATHS: dict[str, dict[str, Path]] = {
             "Diviner",
             "You saw this coming.",
             (
+                (3, "Divination Savant", "Two more divination spells in your book for nothing, and one more with "
+                 "each new level of slots."),
                 (3, "Portent", "Each long rest, two d20s show you the future. Use one in place of "
                  "your own roll in the dice window, or let one decide a foe's next save."),
                 (6, "Expert Divination", "Casting Mind Spike gives back a slot one level lower."),
@@ -750,6 +756,8 @@ PATHS: dict[str, dict[str, Path]] = {
             "Illusionist",
             "Real enough to hurt.",
             (
+                (3, "Illusion Savant", "Two more illusion spells in your book for nothing, and one more with "
+                 "each new level of slots."),
                 (3, "Improved Illusions", "Your illusions have sound and sight, and reach further, "
                  "in the story."),
                 (6, "Phantasmal Creatures", "Once a day a phantom beast fights at your side."),

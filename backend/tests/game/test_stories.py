@@ -50,8 +50,14 @@ def _update(part: str = "", on_plot: bool = False, **more):
 # --- The stories themselves -----------------------------------------------------------------------
 
 
-def test_twelve_stories_with_numbers_that_never_change() -> None:
-    assert [story.number for story in STORIES] == list(range(1, 13))
+def test_the_stories_have_numbers_that_never_change() -> None:
+    assert sorted(story.number for story in STORIES) == list(range(1, 18))
+    told = [story.title for story in sorted(STORIES, key=lambda one: one.number)]
+    assert told[:3] == ["The Shattered Gate", "Salt and Lanterns", "Mire of Whispers"]
+    assert told[7] == "The Gilded Bazaar" and told[12:] == [
+        "The Laughing Cure", "The Seventh Course", "The White Silence", "The City Under Glass",
+        "The Wyrm's Ledger",
+    ]  # fmt: skip
     assert STORIES[0].title == "The Shattered Gate" and story_of(-1) is STORIES[0]
     assert story_of(1) is None and story_of(-99) is None
     levels = [story.level for story in STORIES]
@@ -275,7 +281,7 @@ def test_the_guide_stays_a_sensible_length(engine) -> None:
 def test_through_the_api(settings) -> None:
     with TestClient(create_app(settings)) as client:
         listed = client.get("/api/stories").json()
-        assert len(listed) == 12 and "secrets" not in json.dumps(listed)
+        assert len(listed) == 17 and "secrets" not in json.dumps(listed)
         assert "Marrek" not in json.dumps(listed)
         hero = client.post("/api/heroes", json={"name": "Vex"}).json()
         made = client.post("/api/campaigns", json={

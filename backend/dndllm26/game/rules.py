@@ -524,6 +524,19 @@ def not_taken_after_all(action: str, context: CampaignContext) -> bool:
     return bool(rolls) and "Sleight of Hand" in rolls[-1] and ": failure" in rolls[-1]
 
 
+def _by_the_book_of_traps(
+    decision: RollDecisionOutput, action: str, context: CampaignContext
+) -> dict[str, object]:
+    """A trap has its numbers in the 2024 book: the save against it, and what finds or disarms it."""
+    from dndllm26.game.traps import book_check, book_save
+
+    if "sav" in f"{decision.ability} {decision.skill or ''}".casefold():
+        level = max((one.level for one in context.characters), default=1)
+        return book_save(f"{decision.reason} {decision.narration}", level)
+    last = next((one.content for one in reversed(context.turns) if one.speaker == "DM"), "")
+    return book_check(action, last)
+
+
 async def decide_roll(
     models: ModelService,
     context: CampaignContext,
@@ -538,6 +551,16 @@ async def decide_roll(
         or short_of_money(action, context)
     ):
         return fallback.model_copy(update={"requires_roll": False})
+    if context.world.milking:
+        from dndllm26.game.venoms import HARVEST_DC
+
+        return fallback.model_copy(
+            update={
+                "requires_roll": True, "ability": "Intelligence", "skill": "Nature", "dc": HARVEST_DC,
+                "reason": "Taking the venom without spilling it, or getting it in a cut", "narration": "",
+                "encounter_enemies": [], "encounter_names": [], "action_summary": "",
+            }
+        )  # fmt: skip
     if deal := bargain(action, context):
         return fallback.model_copy(
             update={
@@ -601,6 +624,8 @@ async def decide_roll(
         # What the referee called Intimidation may turn out to be a plain question.
         if normalised.requires_roll and _only_asks(normalised, action):
             normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and (trap := _by_the_book_of_traps(normalised, action, context)):
+        normalised = normalised.model_copy(update=trap)
     if style.is_true():
         if normalised.requires_roll:
             normalised = normalised.model_copy(update={"dc": book_dc(normalised, action)})

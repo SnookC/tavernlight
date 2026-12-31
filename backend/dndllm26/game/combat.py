@@ -71,6 +71,9 @@ from dndllm26.game.feat_acts import (
     swap_places,
 )
 from dndllm26.game.feats import feats_of, has_feat
+from dndllm26.game.venoms import VENOMS, coat, dose_named, takes_hold, venom_action
+from dndllm26.game.venoms import buttons as venom_buttons
+from dndllm26.game.venoms import fumes as choked
 from dndllm26.game.weapon_damage import Grip, weapon_roll
 from dndllm26.game.fighting_styles import (
     armor_bonus as style_armor_bonus,
@@ -123,6 +126,7 @@ from dndllm26.game.materials import MATERIALS, use_up
 from dndllm26.game.servants import bring_servants, count_servants, dismiss
 from dndllm26.game.staff_magic import staff_numbers, staff_ready, true_strike_edge
 from dndllm26.game.ancestry import relentless_endurance, save_advantage
+from dndllm26.game.open_air import about_us, sky_now
 from dndllm26.game.path_acts import (
     act as path_act,
     beast_of,
@@ -155,6 +159,7 @@ from dndllm26.game.caster_paths import (
 )
 from dndllm26.game.path_magic import after_healing, highest, mend_ward
 from dndllm26.game.path_pools import left, spend
+from dndllm26.game.plagues import LAUGH_DC, laughs
 from dndllm26.game.wild_shape import (
     FORMS,
     fighting_shapes,
@@ -1362,6 +1367,8 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
             if shape := next((one for one in legal_actions if one["id"] == "wild_shape"), None):
                 at = legal_actions.index(shape) + 1
                 legal_actions[at:at] = _other_shapes(character, shape)
+            if protagonist.current_hp > 0 and not beast:
+                legal_actions.extend(venom_buttons(character, protagonist, bonus_spent=bonus_spent))
             if protagonist.current_hp > 0:
                 spells = spell_options(character, protagonist, combatants, bonus_spent=bonus_spent)
                 for option in spells:
@@ -1586,19 +1593,23 @@ def start_encounter(
                 session.add(item)
     _mark_darkness(session, campaign_id, encounter)
     place = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
-    sky = weather_effects(
-        _weather_today(session, campaign_id), place.current_location if place else ""
-    )
+    sky = weather_effects(sky_now(session, campaign_id), place.current_location if place else "")
     for item in _combatants(session, encounter.id):
         rider = session.get(Character, item.character_id) if item.character_id else None
         if rider is not None and in_the_saddle(rider, place.current_location if place else ""):
             note(item, mounted=True)
             session.add(item)
-    if "storm" in sky:
+    if sky & {"storm", "wind"}:
         for item in _combatants(session, encounter.id):
             if item.side == "party":
                 charged = _resources_of(item)
-                charged["storm"] = True
+                charged.update(
+                    {
+                        key: True
+                        for key, felt in (("storm", "storm"), ("windy", "wind"))
+                        if felt in sky
+                    }
+                )
                 item.resources_json = json.dumps(charged)
                 session.add(item)
     for index, key in enumerate(keys, start=1):
@@ -1622,7 +1633,11 @@ def start_encounter(
                 attack_bonus=enemy["attack"],
                 damage_formula=enemy["damage"],
                 resources_json=json.dumps(
-                    {"enemy_key": key, **({"fogbound": True} if "fog" in sky else {})}
+                    {
+                        "enemy_key": key,
+                        **({"fogbound": True} if "fog" in sky else {}),
+                        **({"windy": True} if "wind" in sky else {}),
+                    }
                 ),
                 conditions_json=json.dumps(["surprised"] if off_guard and key != "ettin" else []),
             )
@@ -1904,6 +1919,9 @@ def prepare_combat_action(
         if action_id == "weapon_attack" and "shape_strike" in legal:
             action_id = "shape_strike"
         target_id, stunt = stunt.target_id if stunt.does == "attack" else None, None
+    if stunt is not None and (dose := dose_named(stunt.words, legal)):
+        action_id, target_id = dose, target_id or stunt.target_id  # "I blow malice in his face"
+        stunt = None
     if action_id not in legal or (action_id == IMPROVISE and stunt is None):
         raise ValidationError("That action is not currently available.")
     actor = session.get(Combatant, protagonist_id)
@@ -1958,6 +1976,13 @@ def prepare_combat_action(
         session.add(character)
         action_id = wand_spell
         scroll_spell = wand_spell  # fired from an item: no slot, no bonus-action rules
+    if venom := venom_action(action_id):
+        from_item = {"venom": venom.name}
+        character.inventory_json = json.dumps(
+            apply_inventory_changes(json.loads(character.inventory_json or "[]"), [], [venom.name])
+        )
+        session.add(character)
+        action_id = "venom_blade" if venom.how == "injury" else "venom_powder"
     elixir = elixir_action(action_id)
     if elixir:
         from_item = {"elixir": elixir}
@@ -2384,6 +2409,17 @@ def apply_combat_roll(session: Session, pending_roll_id: int, roll: DiceRoll) ->
                 _recover_party(
                     session, encounter, events, "Defeat leaves a lasting wound and setback."
                 )
+    elif kind == "venom":
+        venom = VENOMS[str(context.get("venom"))]
+        if venom.how == "injury":
+            coat(actor, venom, events)
+        elif target is not None:
+            hurt = takes_hold(venom, target, events)
+            target.current_hp = max(0, target.current_hp - hurt)
+            target.defeated = target.current_hp == 0
+            if target.defeated:
+                events.append(f"{target.name} falls.")
+            session.add(target)
     elif kind == "elixir":
         _quaff(session, actor, str(context.get("elixir") or ""), events)
     elif kind == "path":
@@ -3120,7 +3156,10 @@ def _dark_and_unlit(session: Session, campaign_id: int, party: Sequence[Characte
     _day, time_of_day = current_time(session, campaign_id)
     return (
         is_dark(state.current_location if state else "", time_of_day)
-        and not party_has_light(json.loads(character.inventory_json or "[]") for character in party)
+        and not party_has_light(
+            (json.loads(character.inventory_json or "[]") for character in party),
+            about_us(session, campaign_id),
+        )
         and not has_light(session, campaign_id)
     )
 
@@ -3342,6 +3381,11 @@ def _run_automatic_turns(
                 continue
         if actor.side == "enemy" and not legendary:
             acted.add(actor.id or 0)
+            if choked(actor, events):
+                session.add(actor)
+                if _settle_if_decided(session, encounter, events):
+                    return
+                continue
             if foe_turn(scene, actor):
                 session.add_all(combatants)
                 if _settle_if_decided(session, encounter, events):
@@ -3528,6 +3572,7 @@ def _run_automatic_turns(
                 combatants,
                 melee=melee,
                 ranged=not melee,
+                shot=not melee,
                 blurred=target.id in blurred,
             )
             if actor.side == "enemy" and (
@@ -3731,6 +3776,8 @@ def _run_automatic_turns(
                         f"{target.name} twists aside and takes only half (Uncanny Dodge)."
                     )
                 if target.side == "party":
+                    if damage > 0:
+                        laughs(session, target, events)
                     _stays_up(session, target, events, scene)
                     concentration_check(
                         target, damage, _con_save(session, target), combatants, events
@@ -3865,9 +3912,17 @@ FROZEN_ROUNDS = 10  # a minute, by the book
 def lose_turn(
     session: Session, item: Combatant, events: list[str], *, dice: RandomSource | None = None
 ) -> bool:
-    """A paralyzed hero loses their turn, then makes a Constitution save to shake it off."""
-    if "paralyzed" not in _conditions(item) or item.current_hp <= 0:
+    """A paralyzed hero loses their turn, then makes a Constitution save to shake it off. So does one whom
+    Cackle Fever has set laughing."""
+    if item.current_hp <= 0 or not {"paralyzed", "laughing"} & set(_conditions(item)):
         return False
+    if "paralyzed" not in _conditions(item):
+        save = _save_total(*_hero_save(session, item, "constitution", ""), dice)
+        events.append(f"{item.name} is helpless with laughter, and the turn is lost.")
+        if save >= LAUGH_DC:
+            _remove_condition(item, "laughing")
+            events.append(f"{item.name} gets their breath back.")
+        return True
     held = _resources_of(item)
     rounds = int(held.get("paralyzed_rounds", 0)) + 1
     events.append(f"{item.name} can't move, and the turn is lost.")
@@ -4123,6 +4178,7 @@ BONUS_ACTIONS = frozenset(
         "drink_superior_potion",
         "drink_supreme_potion",
         "quaff",
+        "venom_blade",
         "pole_strike",
         "poison_blade",
         "coat_with_poison",
@@ -4164,6 +4220,8 @@ FIGHT_FLAGS = (
     "run_up",
     "lent_shape",
     "storm",
+    "windy",
+    "venom",
     "area_spell_used",
     "strike_spell_used",
     "dex_save",
@@ -4187,26 +4245,11 @@ FIGHT_FLAGS = (
 CARRIED_IN_FIGHT = frozenset({*FIGHT_FLAGS, "arcane_ward", "portents"})
 
 
-def _weather_today(session: Session, campaign_id: int) -> str:
-    from dndllm26.game.clock import current_time, weather_for
-
-    day, _time = current_time(session, campaign_id)
-    return weather_for(campaign_id, day)
-
-
 def weather_effects(weather: str, location: str) -> set[str]:
-    """Fog and storms only matter in the open air."""
-    from dndllm26.game.darkness import INDOORS, UNDERGROUND
+    """What the sky does to a fight. It only matters in the open air."""
+    from dndllm26.game.open_air import effects
 
-    if INDOORS.search(location or "") or UNDERGROUND.search(location or ""):
-        return set()
-    sky = (weather or "").casefold()
-    effects = set()
-    if "fog" in sky:
-        effects.add("fog")
-    if "storm" in sky or "thunder" in sky:
-        effects.add("storm")
-    return effects
+    return effects(weather, location)
 
 
 def _int_mod(session: Session, combatant: Combatant) -> int:
@@ -4299,7 +4342,8 @@ def _mark_darkness(session: Session, campaign_id: int, encounter: Encounter) -> 
     session.flush()
     party = [item for item in _combatants(session, encounter.id) if item.side == "party"]
     characters = [session.get(Character, item.character_id) for item in party if item.character_id]
-    if party_has_light(json.loads(c.inventory_json or "[]") for c in characters if c):
+    sky = about_us(session, campaign_id)
+    if party_has_light((json.loads(c.inventory_json or "[]") for c in characters if c), sky):
         return
     if has_light(session, campaign_id):
         return
@@ -4983,7 +5027,7 @@ def sneak_attack_ready(actor: Combatant, target: Combatant, everyone: Sequence[C
     """Sneak Attack needs advantage, or another standing hero in the front line beside the foe,
     and no disadvantage."""
     melee = strikes_up_close(actor)
-    good, bad = swing_edges(actor, target, everyone, melee=melee, ranged=not melee)
+    good, bad = swing_edges(actor, target, everyone, melee=melee, ranged=not melee, shot=not melee)
     if {"vexing", "steady"} & set(_conditions(actor)):
         good.append("Set up")
     if bad:
@@ -5059,7 +5103,12 @@ def extra_attack(
     target = first_target if first_target in foes else min(foes, key=lambda item: item.current_hp)
     melee = strikes_up_close(actor)
     good, bad = swing_edges(
-        actor, target, _combatants(session, encounter.id), melee=melee, ranged=not melee
+        actor,
+        target,
+        _combatants(session, encounter.id),
+        melee=melee,
+        ranged=not melee,
+        shot=not melee,
     )
     if advantage:
         good.append("Reckless")
@@ -5193,7 +5242,10 @@ def attack_edges(
         spell = again_action(action_id) or action_id
         melee = definition.get("range") != "any" or spell in HAND_SPELLS
     steady = aims_true(character, spell=action_id not in WEAPON_BLOWS and not smite_of(action_id))
-    good, bad = swing_edges(hero, target, everyone, melee=melee, ranged=not melee and not steady)
+    shot = not melee and bool(action_id in WEAPON_ATTACKS or smite_of(action_id))
+    good, bad = swing_edges(
+        hero, target, everyone, melee=melee, ranged=not melee and not steady, shot=shot
+    )
     if _innate(action_id, definition, hero):
         good.append("Innate Sorcery")
     if action_id in VEX_ATTACKS and "vexing" in _conditions(hero):
@@ -6466,8 +6518,10 @@ def _finish_victory(
     ]
     loot.collect_loot(session, encounter.campaign_id, fallen, events)
     from dndllm26.game.lairs import fell
+    from dndllm26.game.plagues import after_the_fight
 
     fell(session, encounter.campaign_id, fallen, events)
+    after_the_fight(session, encounter.campaign_id, fallen, heroes)
     _award_fight_deeds(session, encounter, events)
     _clear_encounter_conditions(session, encounter)
     if style.is_true():
