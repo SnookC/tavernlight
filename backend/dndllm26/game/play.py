@@ -361,6 +361,9 @@ def prepare_action(
         raise ConflictError(
             "You're in a fight. Pick an action, or write what you do under Try anything."
         )
+    from dndllm26.game.evening.bones import get_up
+
+    get_up(session, campaign_id)  # whoever does something else has left the dice table
 
     context = build_campaign_context(
         session,

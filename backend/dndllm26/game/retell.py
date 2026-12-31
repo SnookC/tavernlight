@@ -37,6 +37,7 @@ SNAPSHOT_EVENT = "turn_snapshot"
 _KEPT: tuple[type[SQLModel], ...] = (
     Campaign, Character, Quest, NpcMemory, CampaignAdventure, WorldState, FallenHero,
 )  # fmt: skip
+_AT_PLAY = ("bones", "bout", "feast_contest")  # money and luck in evening/
 ROAD_NOTE = "Encounter check:"
 # The game rolls dice of its own: for a venture, a week's takings, a night in the wild, a potion.
 _DICE_SPOKE = re.compile(
@@ -153,6 +154,13 @@ def _check(session: Session, campaign_id: int) -> tuple[GameEvent, dict, ActionR
         raise ConflictError("The dice were rolled in that scene, so it stands.")
     if request.status != "complete":
         raise ConflictError("That scene hasn't finished yet.")
+    if session.exec(
+        select(GameEvent.id).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.id > (event.id or 0),
+            col(GameEvent.event_type).in_(_AT_PLAY),
+        )
+    ).first():  # fmt: skip
+        raise ConflictError("The dice have been out in town since then, so that scene stands.")
     if _max_id(session, Encounter, campaign_id) != snap["max_encounter_id"]:
         raise ConflictError("A fight began in that scene, so it stands.")
     later = _later_turns(session, campaign_id, snap)

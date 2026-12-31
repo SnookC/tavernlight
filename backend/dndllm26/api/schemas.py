@@ -633,6 +633,7 @@ class CampaignDetailOut(BaseModel):
     jobs: dict[str, object] = {}
     ending: dict[str, bool] = {}
     delve: dict[str, object] | None = None
+    evening: dict[str, Any] = {}
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None

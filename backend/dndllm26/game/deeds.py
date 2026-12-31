@@ -36,6 +36,11 @@ class Stats:
     has_bastion: bool = False
     fortune: int = 0
     jobs_paid: int = 0
+    bouts_won: int = 0
+    champion: bool = False
+    purses_emptied: int = 0
+    contests_won: int = 0
+    old_places: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -101,6 +106,45 @@ DEEDS: tuple[Deed, ...] = (
         lambda s: s.gold_found >= 500,
     ),
     Deed("honest_work", "Honest Work", "Be paid for 5 jobs.", lambda s: s.jobs_paid >= 5),
+    Deed(
+        "sand", "Sand in Your Boots", "Win a bout in the fighting pit.", lambda s: s.bouts_won >= 1
+    ),
+    Deed(
+        "last_name",
+        "The Last Name on the Board",
+        "Be the champion of the fighting pit.",
+        lambda s: s.champion,
+    ),
+    Deed(
+        "cleaned_out",
+        "Cleaned Them Out",
+        "Win somebody's whole purse at dice.",
+        lambda s: s.purses_emptied >= 1,
+    ),
+    Deed(
+        "toast_of_the_town",
+        "Toast of the Town",
+        "Win a contest at a feast.",
+        lambda s: s.contests_won >= 1,
+    ),
+    Deed(
+        "all_the_feasts",
+        "Never Missed a Feast",
+        "Win contests at 5 feasts.",
+        lambda s: s.contests_won >= 5,
+    ),
+    Deed(
+        "down_and_back",
+        "Down and Back Again",
+        "Beat the master of an old place.",
+        lambda s: s.old_places >= 1,
+    ),
+    Deed(
+        "ten_old_places",
+        "Nothing Left to Haunt",
+        "Beat the masters of 10 old places.",
+        lambda s: s.old_places >= 10,
+    ),
     Deed("hearth", "Hearth and Home", "Found a bastion of your own.", lambda s: s.has_bastion),
     Deed("rich", "Well Off", "Have 1,000 gp to your name.", lambda s: s.fortune >= 1_000),
     Deed(
@@ -172,7 +216,22 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
     def count(statement) -> int:
         return int(session.exec(statement).one())
 
+    kept: dict[str, list[dict]] = {}
+    for kind, payload in session.exec(
+        select(GameEvent.event_type, GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id,
+            col(GameEvent.event_type).in_(
+                ["bout_over", "bout_title", "bones_away", "feast_won", "delve"]
+            ),
+        )
+    ).all():
+        kept.setdefault(kind, []).append(json.loads(payload or "{}"))
     return Stats(
+        bouts_won=sum(bool(one.get("won")) for one in kept.get("bout_over", [])),
+        champion=any(one.get("held") for one in kept.get("bout_title", [])),
+        purses_emptied=sum(one.get("why") == "empty" for one in kept.get("bones_away", [])),
+        contests_won=len(kept.get("feast_won", [])),
+        old_places=sum(one.get("what") == "won" for one in kept.get("delve", [])),
         fights_won=tally["fights_won"],
         foes=foes,
         natural_20s=tally["natural_20s"],

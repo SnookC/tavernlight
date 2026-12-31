@@ -2,7 +2,7 @@ import type { Combatant } from "../types";
 
 export type SceneTheme =
   | "forest" | "cave" | "dungeon" | "crypt" | "graveyard" | "town" | "tavern" | "road" | "swamp"
-  | "snow" | "desert" | "shore" | "ship" | "mountain" | "castle" | "fire" | "deep" | "library" | "sky";
+  | "snow" | "desert" | "shore" | "ship" | "mountain" | "castle" | "fire" | "deep" | "library" | "sky" | "pit";
 export type Weather = "rain" | "storm" | "snow" | "fog" | null;
 
 /** The same places that waters.py takes for "under water". */
@@ -12,6 +12,7 @@ export const underWater = (place: string): boolean => UNDER_WATER.test(place);
 /** What a place looks like, from the words in its name. The most telling words come first. */
 const THEMES: readonly (readonly [SceneTheme, RegExp])[] = [
   ["deep", UNDER_WATER],
+  ["pit", /\b(fighting pits?|pit fights?|arenas?|colosseum|amphitheat\w+|gladiat\w+)\b/],
   ["sky", /\b(airships?|skyships?|cloud (?:castle|city|palace|island)|(?:among|above|over) the clouds|floating (?:island|castle|city))\b/],
   ["fire", /\b(lava|volcan\w*|hell|infern\w*|abyss\w*|burning)\b/],
   ["snow", /\b(snow\w*|ice|icy|icewind|frost\w*|frozen|glacier|tundra|winter)\b/],

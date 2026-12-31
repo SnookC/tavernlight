@@ -26,7 +26,8 @@ const LOOKS: Record<SceneTheme, Look> = {
   fire: { sky: ["#3b1013", "#8d2d18"], ground: ["#4a2321", "#241013"], far: "#2a0d10", near: "#1c080b", detail: "#ff7a33" },
   deep: { sky: ["#2f8a9c", "#1d5f7d"], ground: ["#5d7f78", "#2c4a55"], far: "#1b5670", near: "#143f56", detail: "#3f9a78" },
   library: { sky: ["#3a2a26", "#4b372e"], ground: ["#5f4433", "#38271e"], far: "#2a1d19", near: "#1f1512", detail: "#8c6239" },
-  sky: { sky: ["#3f77b5", "#b9d6ea"], ground: ["#eef4fa", "#a9c0d8"], far: "#d5e4f1", near: "#c2d6e8", detail: "#ffffff" }
+  sky: { sky: ["#3f77b5", "#b9d6ea"], ground: ["#eef4fa", "#a9c0d8"], far: "#d5e4f1", near: "#c2d6e8", detail: "#ffffff" },
+  pit: { sky: ["#1c1420", "#3a2524"], ground: ["#cfa468", "#8a6233"], far: "#2c1d22", near: "#54331f", detail: "#e6c38a" }
 };
 const WALLED = new Set<SceneTheme>(["tavern", "castle", "dungeon", "crypt", "cave", "library"]);
 
@@ -177,7 +178,17 @@ export const BattleGround = memo(function BattleGround({ theme, place, dark, wea
     sky: () => <><circle cx={between(120, 480)} cy="26" r="17" fill="#fff7d6" opacity=".95" />
       {many(9, (i) => <g key={`c${i}`} fill={i % 2 ? look.far : look.near} opacity=".9">{many(4, (n) => <ellipse key={n} cx={i * 74 + n * 20 - 20} cy={HORIZON - 4 - (n % 2) * 9} rx={between(20, 34)} ry={between(10, 18)} />)}</g>)}
       {many(14, (i) => <ellipse key={`d${i}`} cx={between(0, W)} cy={between(HORIZON + 14, H)} rx={between(40, 100)} ry={between(5, 11)} fill={look.detail} opacity=".6" />)}
-      {many(4, (i) => { const x = between(40, W - 40), y = between(14, 60); return <path key={`v${i}`} stroke="#3b5479" strokeWidth="1.6" fill="none" d={`M${x} ${y}q5-6 9 0q5-6 9 0`} />; })}</>
+      {many(4, (i) => { const x = between(40, W - 40), y = between(14, 60); return <path key={`v${i}`} stroke="#3b5479" strokeWidth="1.6" fill="none" d={`M${x} ${y}q5-6 9 0q5-6 9 0`} />; })}</>,
+    pit: () => <>{many(3, (row) => <g key={`c${row}`}><rect x="0" y={10 + row * 22} width={W} height="24" fill={row % 2 ? "#241820" : look.far} />
+        {many(27 + row, (seat) => { const x = seat * (W / (26 + row)) + between(-6, 6), y = 25 + row * 22 - between(0, 5), size = 5.4 + row * 0.9, up = random() > 0.8;
+          return <g key={seat} fill={["#8c5a5f", "#5d6d8a", "#6f7d56", "#a07a48", "#76587f", "#4f6f70"][Math.floor(between(0, 6))]} opacity={0.6 + row * 0.16}>
+            <path d={`M${x - size * 1.5} ${y + 17}q0-12 ${size * 1.5}-12t${size * 1.5} 12z`} /><circle cx={x} cy={y} r={size} fill={["#caa07c", "#8f6a4c", "#e0bd9a", "#7d8f62"][Math.floor(between(0, 4))]} />
+            {up && <path d={`M${x + size} ${y + 7}l${size * 0.8}-${size * 2.8}`} stroke="#caa07c" strokeWidth="3" strokeLinecap="round" />}</g>; })}</g>)}
+      <rect x="0" y={HORIZON - 17} width={W} height="22" fill={look.near} />{many(26, (i) => <line key={`p${i}`} x1={i * 24} x2={i * 24} y1={HORIZON - 17} y2={HORIZON + 5} stroke="#000" strokeOpacity=".35" />)}
+      <rect x="0" y={HORIZON - 19} width={W} height="4" fill="#7a5130" />
+      <ellipse cx={W / 2} cy={HORIZON + 84} rx="268" ry="66" fill="none" stroke={look.detail} strokeWidth="5" opacity=".45" />
+      {many(26, (i) => <path key={`r${i}`} stroke="#6d4a24" strokeOpacity=".35" strokeWidth="2" strokeLinecap="round" fill="none" d={`M${between(20, W - 50)} ${between(HORIZON + 16, H - 8)}q${between(8, 18)}-4 ${between(20, 36)} 0`} />)}
+      {[84, 300, 516].map((x) => <g key={`l${x}`}><path stroke="#6b4a2b" strokeWidth="2" d={`M${x} 0v16`} />{flame(x, 26, `f${x}`)}</g>)}</>
   };
 
   return (

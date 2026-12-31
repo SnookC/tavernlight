@@ -159,6 +159,8 @@ export type CampaignDetail = {
   skill_sheets?: Record<string, { bonuses: Record<string, number>; expertise: string[] }>;
   /** The dungeon that is being explored, or the ones that people speak of. */
   delve?: { places: OldPlace[]; map: DelveMapView | null } | null;
+  /** What there is to do in town: a feast, the dice table, the fighting pit. */
+  evening?: Evening;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -483,6 +485,8 @@ export type Encounter = {
   id: number;
   name: string;
   status: "active" | "victory" | "defeat" | "fled";
+  /** What is at stake, when the fight is a bout in the pit. */
+  bout?: { name: string; rung: number; bet: number; purse: number; pays: number; won: boolean | null } | null;
   round_number: number;
   current_combatant_id: number | null;
   protagonist_combatant_id: number | null;
@@ -515,6 +519,36 @@ export type DelveMapView = {
   rooms: DelveRoom[]; ways: { a: number; b: number; shut: boolean; kind: string }[]; exits: DelveExit[];
 };
 export type OldPlace = { theme: string; title: string; size: string; length: string; rumour: string; begun: string; say: string };
+
+/** One game of Bones as the player sees it: their hand, and what shows of the other one. */
+export type BonesGame = {
+  with: string; name: string; stake: number; mine: number[]; total: number;
+  theirs: { count: number; showing: number; total: number | null; dice: number[] | null };
+  can: string[]; log: string[]; result: { won: boolean; gold: number; text: string } | null;
+};
+export type BonesTable = {
+  open: boolean; why: string; gold: number; stakes: number[]; net: number; games: number;
+  /** What an exact 21 pays on top of the stake, in hundredths. */
+  crown: number;
+  players: { key: string; name: string; role: string; says: string; purse: number }[];
+  game: BonesGame | null;
+};
+export type PitView = {
+  open: boolean; why: string; champion: boolean; beaten: number; bets: number[];
+  next: { rung: number; name: string; kind: string; line: string; purse: number; danger: string; pays: number; seconds: number; hurt: boolean } | null;
+  board: { rung: number; name: string; state: "beaten" | "next" | "below" | "ahead" }[];
+};
+export type Contest = { title: string; skill: string; bonus: number; what: string; stages: string[] };
+export type FeastView = {
+  here: boolean; prize: number; next: { name: string; days: number };
+  today: { name: string; kept: string; gift: string; keepsake: string; contests: Contest[] } | null;
+  contest: {
+    which: number; round: number; place: number | null; gold: number;
+    mine: { how: string; points: number; shown: string }[];
+    standing: { name: string; points: number; you: boolean }[];
+  } | null;
+};
+export type Evening = { here: boolean; late: boolean; nudge: string; feast: FeastView; bones: BonesTable; pit: PitView };
 
 export type Quest = {
   id: number;

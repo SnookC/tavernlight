@@ -2905,3 +2905,62 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .play.delving .scene-column > .delve { position: absolute; top: 0; right: 0; width: 478px; max-height: 100%; overflow: auto; }
   .play.delving .delve-map svg { max-height: 420px; }
 }
+
+/* An evening in town: the dice table, the fighting pit and the feasts. */
+.evening-panel strong svg { vertical-align: -2px; }
+.evening-panel .job-actions button, .bones-dialog .job-actions button, .feast-dialog .job-actions button { width: auto; }
+.evening-panel > button { width: 100%; }
+.bones-dialog, .pit-dialog, .feast-dialog { width: min(620px, 94vw); }
+.bones-dialog .job-actions { justify-content: space-between; }
+.bones-purse { margin: 0 0 10px; color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bones-felt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; margin: 0 0 12px; padding: 16px; border: 1px solid #1e6663; border-radius: 14px; background: radial-gradient(circle at 50% 30%, #1d4f4a, #11302e 75%); }
+.bones-hand { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+.die-face rect { fill: #f5e0dc; stroke: #11111b; stroke-width: 1.5; }
+.die-face circle { fill: #1e1e2e; }
+.die-face text { fill: var(--muted); font-size: 18px; font-weight: 800; }
+.die-face[data-hidden] rect { fill: #45322b; stroke: #8a6a55; }
+.die-face[data-fresh] { animation: die-lands .32s ease-out; }
+@keyframes die-lands { from { transform: translateY(-14px) rotate(-70deg); opacity: .2; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .die-face[data-fresh] { animation: none; } }
+.bones-total { display: grid; justify-items: end; margin: 0; }
+.bones-total span { color: #bfe3dd; font-size: 13px; }
+.bones-total b { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #f5e0dc; }
+.bones-total b[data-over] { color: #f38ba8; }
+.bones-log { grid-column: 1 / -1; max-height: 116px; overflow: auto; margin: 0; padding: 8px 12px; list-style: none; border-radius: 8px; background: rgba(17,17,27,.5); color: #d6ebe7; font-size: 14px; line-height: 1.45; }
+.bones-moves, .bones-faces { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.bones-moves button { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 40px; }
+.bones-faces button { width: auto; min-height: 0; padding: 4px; line-height: 0; }
+.bones-faces small { flex-basis: 100%; color: #d6ebe7; }
+.bones-result { margin: 0; font-weight: 700; line-height: 1.45; }
+.bones-result.won, .bones-result.lost { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(166,227,161,.12); color: var(--green); }
+.bones-result.lost { background: rgba(243,139,168,.1); color: var(--danger); }
+.bones-stakes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; padding: 8px 12px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.bones-stakes label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.bones-stakes input { width: auto; margin: 0; }
+.pit-crown { display: flex; align-items: center; gap: 8px; color: var(--gold); font-weight: 700; }
+.pit-next { display: grid; gap: 6px; margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--gold-deep); border-radius: 12px; background: linear-gradient(180deg, rgba(166,124,82,.22), rgba(69,50,43,.25)); }
+.pit-next h3, .pit-next p { margin: 0; line-height: 1.45; }
+.pit-next small { color: var(--muted); }
+.pit-next label { display: grid; grid-template-columns: auto minmax(8rem, 12rem); align-items: center; gap: 10px; }
+.pit-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 3px 16px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 14px; }
+.pit-board li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.pit-board span { width: 1.6em; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.pit-board small { margin-left: auto; color: var(--muted); }
+.pit-board [data-state="beaten"] { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--green); }
+.pit-board [data-state="beaten"] small { text-decoration: none; color: var(--green); }
+.pit-board [data-state="below"] { color: var(--muted); }
+.pit-board [data-state="next"] { color: var(--gold); font-weight: 700; }
+.feast-contest { display: grid; gap: 10px; margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+.feast-contest h3, .feast-contest p { margin: 0; line-height: 1.45; }
+.feast-standing, .feast-rounds { margin: 0; padding: 0; list-style: none; }
+.feast-standing li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.feast-standing [data-you] { color: var(--gold); font-weight: 700; }
+.feast-standing b { font-variant-numeric: tabular-nums; }
+.feast-rounds { color: var(--muted); font-size: 14px; }
+.feast-stage { display: grid; gap: 2px; }
+.feast-stage span { color: var(--muted); font-size: 13px; }
+.feast-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.feast-moves button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; height: auto; padding: 10px 12px; text-align: left; }
+.feast-moves span { display: grid; gap: 2px; }
+.feast-moves small { color: var(--muted); font-weight: 400; line-height: 1.35; }
+.bout-stakes { margin: 0; color: var(--gold); font-size: 14px; }

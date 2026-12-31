@@ -56,6 +56,7 @@ import { Languages, type LanguageSheet } from "./Languages";
 import { TakeAlive } from "./TakeAlive";
 import { DelveMap } from "./DelveMap";
 import { OldPlaces } from "./OldPlaces";
+import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
 import { WeaponPicker } from "./WeaponPicker";
@@ -98,7 +99,7 @@ import { LooseEnds } from "./LooseEnds";
 import { FindCard } from "./FindCard";
 import { OffersCard } from "./OffersCard";
 import { QuestClues, TruthsTold } from "./QuestClues";
-import { goldIn } from "../../lib/purse";
+import { gold, goldIn } from "../../lib/purse";
 import { BastionPanel } from "./BastionPanel";
 import type { BastionHandlers } from "./BastionDialog";
 import { MagicDialog, type CastRequest, type Caster } from "./MagicDialog";
@@ -152,6 +153,7 @@ export function PlayScreen({
   onTakeFind,
   onPutIn,
   riches,
+  evening,
   bench,
   market,
   magic,
@@ -241,6 +243,8 @@ export function PlayScreen({
   onPutIn?: (venture: string, gold: number) => Promise<string>;
   /** Businesses of the hero's own, and letters from the rich. */
   bench?: BenchApi;
+  /** The feast, the dice table and the fighting pit. */
+  evening?: EveningHandlers;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
@@ -392,6 +396,9 @@ export function PlayScreen({
             onFollow={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           <OldPlaces places={detail.delve?.places ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />
+          {evening && detail.evening && <EveningPanel evening={detail.evening}
+            handlers={{ ...evening, fight: async (bet) => { const note = await evening.fight(bet); onCloseUtilityDrawer(); return note; } }}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
@@ -530,7 +537,7 @@ export function PlayScreen({
               classes={Object.fromEntries(detail.characters.map((character) => [character.id, character.character_class]))}
               portraits={Object.fromEntries(Object.entries(detail.portraits ?? {}).map(([id, version]) =>
                 [id, `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${version}`]))}
-              scene={{ place: detail.delve?.map?.scene ?? detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
+              scene={{ place: activeEncounter.bout ? "The fighting pit" : detail.delve?.map?.scene ?? detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
               onTakeAlive={(on) => patchJson(`/campaigns/${detail.campaign.id}/take-alive`, { on })}
               onAct={onSubmitCombatAction} />
           </>) : (<>
@@ -555,6 +562,8 @@ export function PlayScreen({
             {offers && <OffersCard key={detail.campaign.id} offers={detail.offers ?? []} onAccept={offers.accept} onHaggle={offers.haggle}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {riches && <LetterCard letter={detail.fortune?.letter} onAnswer={riches.writeBack}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {evening && detail.evening && <EveningNudge evening={detail.evening} handlers={evening}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             <WieldNudge move={state.action} onOpen={showParty} />
             {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (
@@ -1619,6 +1628,8 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
           {view === "map" ? "Show as a list" : "Show the map"}
         </button>
       </div>
+      {encounter.bout && <p className="bout-stakes">A bout to the knock-out: nobody dies here. The purse is {gold(encounter.bout.purse)}{encounter.bout.bet > 0
+        ? `, and you have ${gold(encounter.bout.bet)} on yourself, for ${gold(Math.floor(encounter.bout.bet * encounter.bout.pays / 100))} on top` : ""}.</p>}
       <div className="initiative-strip" aria-label="Initiative order">
         {encounter.combatants.map((combatant) => <span className={combatant.id === encounter.current_combatant_id ? "current" : ""}
           key={combatant.id}>{combatant.initiative} · {combatant.name}</span>)}
@@ -1691,13 +1702,17 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
       )}
       <FightActions encounter={encounter} disabled={disabled} targetId={targetId} allyTargetId={allyTargetId}
         heroLane={protagonist?.lane} pathName={ownPath} waiting={enemies.length > 0} onAct={onAct} />
-      {onTakeAlive && <TakeAlive key={encounter.id} wanted={encounter.take_alive ?? false} onChange={onTakeAlive} />}
+      {onTakeAlive && !encounter.bout && <TakeAlive key={encounter.id} wanted={encounter.take_alive ?? false} onChange={onTakeAlive} />}
     </section>
   );
 }
 
 export function EncounterOutcome({ encounter }: { encounter: Encounter }) {
-  const labels: Record<string, string> = {
+  const labels: Record<string, string> = encounter.bout ? {
+    victory: `You win the bout against ${encounter.bout.name}.`,
+    defeat: `The bout is ${encounter.bout.name}'s. Your things are where you left them.`,
+    fled: `You leave the ring to ${encounter.bout.name}.`
+  } : {
     victory: "Victory — the way forward is open.",
     defeat: "Defeat — the fight is lost.",
     fled: "Escaped — you got clear of the danger."

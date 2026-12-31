@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.44.0",
+    title: "An Evening in Town",
+    items: [
+      "An evening in town. A new panel in the Journal shows what there is to do: today's feast, the dice table and the fighting pit. Wait for the evening lets the day go by until the lamps are lit.",
+      "Bones, a dice game for real money. Three dice each, then one at a time, nearest to 21 without going over. Twelve regulars take turns at the table, each with a purse, a temper and something that gives them away. Read their face (Insight), raise and stare them down (Deception), or turn a die when nobody's looking (Sleight of Hand). Get caught cheating, and no table will have you for a week. And not everybody's dice are honest.",
+      "The fighting pit. Twenty names on a board, from the baker's boy to Thunder-on-the-Water. One bout an evening, for a purse and whatever you bet on yourself, and nobody dies in it: if you go down, you lose the bet and nothing else. Bring friends, and the other side brings friends too. Whoever beats the last name is the champion, and has a challenger every week.",
+      "Eighteen feasts a year, one every twenty days, in every town: Lantern Night, Fools' Market, the Blessing of the Beasts, the Wizards' Apology and more. Each has two contests of three rounds against three others, for a prize and a keepsake. Every skill in the book has its day twice a year.",
+      "The Game Master knows what day it is, who's fighting in the pit, and who its champion is. When you write that you want to play dice or look for a fight, the game shows you the table or the board, and nobody makes up who won.",
+      "Seven new deeds, for the pit, the dice, the feasts and the old places. And a battle background for the pit, with a crowd in it.",
+      "Fixed: after money has been won or lost in town, the last scene can't be taken back to undo it."
+    ]
+  },
+  {
     version: "1.43.0",
     title: "Old Places",
     items: [

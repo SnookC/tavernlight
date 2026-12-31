@@ -14,7 +14,8 @@ import type { BastionView, Bench, BenchApi, BenchRequest,
   RollResult,
   StoryHit,
   StreamDone,
-  TypedStreamEvent
+  TypedStreamEvent,
+  BonesTable, FeastView
 } from "../types";
 import { ApiError, deleteJson, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest, uploadFile } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -678,6 +679,22 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const evening = useMemo(() => campaignId ? {
+    bones: (move: { do: string; who?: string; stake?: number; face?: number }) => postJson<BonesTable>(`/campaigns/${campaignId}/bones`, move),
+    contest: (contest: number, how: "steady" | "all_out") => postJson<FeastView>(`/campaigns/${campaignId}/feast`, { contest, how }),
+    fight: async (bet: number) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/pit`, { bet });
+      await refreshDetail(campaignId);
+      return note;
+    },
+    wait: async () => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/evening/wait`, {});
+      await refreshDetail(campaignId);
+      return note;
+    },
+    done: async () => { await refreshDetail(campaignId); }
+  } : undefined, [campaignId, refreshDetail]);
+
   const riches = useMemo(() => campaignId ? {
     business: async (what: string, holding: string, name = "") => {
       const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/holdings`, name ? { what, holding, name } : { what, holding });
@@ -940,6 +957,7 @@ export function useCampaignPlay(
     takeFind,
     putIn,
     riches,
+    evening,
     bench,
     magic,
     loadHealing,

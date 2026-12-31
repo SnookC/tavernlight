@@ -122,6 +122,7 @@ from dndllm26.game.gear_fights import (
 )
 from dndllm26.game.gear_fights import flags as gear_notes
 from dndllm26.game.delves import run as delves
+from dndllm26.game.evening import pit
 from dndllm26.game.waters import dive, is_wet
 from dndllm26.game.mercy import alive_wanted, fate_of, note_the_sleepers, stayed
 from dndllm26.game.guards import globed, new_round, out_of_reach, spared
@@ -1083,7 +1084,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
                     for item in combatants
                 ):
                     continue
-                if action_id == "surrender" and not _all_people(combatants):
+                if (
+                    action_id == "surrender" and not _all_people(combatants)
+                    and not pit.bout_of(session, encounter)
+                ):  # fmt: skip
                     continue
                 if action_id == "grapple" and not any(
                     item.side == "enemy"
@@ -1416,6 +1420,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
     return {
         "log": [line[:220] for line in log[-300:]],
         "take_alive": alive_wanted(session, campaign_id),
+        "bout": pit.card(session, encounter),
         "moved_on": encounter.status != "active" and _moved_on(session, encounter),
         "danger": danger,
         "summary": summary,
@@ -1521,6 +1526,8 @@ def start_encounter(
     session.flush()
     if encounter.id is None:
         raise RuntimeError("Encounter id was not generated")
+    in_the_pit = pit.called(session, campaign_id)
+    pit.bell(session, encounter)
     delves.fight_begins(session, campaign_id, encounter.id, theirs=bool(there))
     rng = FIGHT_DICE or SystemRandom()
     characters = session.exec(
@@ -1592,7 +1599,7 @@ def start_encounter(
         if master is not None:
             bring_beast(session, encounter, master, item)
     bring_servants(session, campaign_id, encounter, _combatants(session, encounter.id))
-    off_guard = _party_snuck_up(session, campaign_id)
+    off_guard = not in_the_pit and _party_snuck_up(session, campaign_id)
     if off_guard:
         session.flush()
         for item in _combatants(session, encounter.id):
@@ -1658,7 +1665,7 @@ def start_encounter(
     if told := dive(session, encounter, _combatants(session, encounter.id)):
         _record_combat_events(session, campaign_id, encounter.id, told)
     word = _measure(session, campaign_id, keys, stand_in_for, named, picked=picked)
-    if word:
+    if word and not in_the_pit:  # the odds were on the board
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=word))
         if opening_events is not None:
             opening_events.append(word)
@@ -2467,7 +2474,8 @@ def _play_it_out(
             for item in _combatants(session, encounter.id)
             if item.side == "party" and item.id != actor.id
         ]
-        events.append(flee_line(actor.name, alone=not allies))
+        if not pit.lost(session, encounter, events, how="left"):
+            events.append(flee_line(actor.name, alone=not allies))
         _clear_encounter_conditions(session, encounter)
     elif action_id == "flee":
         events.append(f"{actor.name} cannot find a safe route out.")
@@ -6499,6 +6507,8 @@ def _try_stabilize(
 def _kill(session: Session, encounter: Encounter, combatant: Combatant, events: list[str]) -> None:
     from dndllm26.game.history import record_fallen
 
+    if pit.carried_out(session, encounter, combatant, events):
+        return
     foes = sorted(
         {item.name for item in _combatants(session, encounter.id) if item.side == "enemy"}
     )
@@ -6555,6 +6565,13 @@ def _finish_victory(
         and item.defeated
         and not json.loads(item.resources_json or "{}").get("fled")
     ]
+    foes = [item for item in _combatants(session, encounter.id) if item.side == "enemy"]
+    if pit.won(session, encounter, foes, events):
+        _award_fight_deeds(session, encounter, events)
+        _clear_encounter_conditions(session, encounter)
+        _wake_downed_party(session, encounter, events)
+        session.add(encounter)
+        return
     loot.collect_loot(session, encounter.campaign_id, fallen, events)
     note_the_sleepers(session, encounter.campaign_id, _combatants(session, encounter.id))
     delves.crown(session, encounter.campaign_id)
@@ -6675,6 +6692,9 @@ def _award_fight_deeds(session: Session, encounter: Encounter, events: list[str]
 
 def lose_fight(session: Session, encounter: Encounter, events: list[str]) -> list[int]:
     """The whole party is down. Returns ids of characters who died."""
+    if pit.lost(session, encounter, events):
+        _clear_encounter_conditions(session, encounter)
+        return []
     if not style.is_true():
         _recover_party(session, encounter, events, "The party was overwhelmed.")
         return []
@@ -6860,7 +6880,7 @@ def _settle_if_decided(session: Session, encounter: Encounter, events: list[str]
         return True
     if not any(
         item.side == "party" and not item.defeated and item.current_hp > 0 for item in combatants
-    ):
+    ) or pit.hero_is_down(session, encounter, combatants):
         lose_fight(session, encounter, events)
         return True
     return False
@@ -6919,7 +6939,8 @@ def _resolve_without_hero(session: Session, encounter: Encounter, events: list[s
         encounter.round_number += 1
     if not _settle_if_decided(session, encounter, events):
         encounter.status = "fled"
-        events.append("The fighting breaks off.")
+        if not pit.lost(session, encounter, events, how="left"):
+            events.append("The fighting breaks off.")
         _clear_encounter_conditions(session, encounter)
         _wake_downed_party(session, encounter, events)
         session.add(encounter)
@@ -6987,6 +7008,9 @@ def _all_people(combatants: Sequence[Combatant]) -> bool:
 
 def _yield(session: Session, encounter: Encounter, actor: Combatant, events: list[str]) -> None:
     """The party throws down its weapons: the fight ends and they are taken captive, unhurt."""
+    if pit.lost(session, encounter, events, how="tap"):
+        _clear_encounter_conditions(session, encounter)
+        return
     foes = [
         item.name
         for item in _combatants(session, encounter.id)
@@ -7414,6 +7438,8 @@ def _killed_outright(
 
     if not style.is_true() or target.defeated:
         return  # the easy style keeps its knock-outs
+    if pit.carried_out(session, encounter, target, events):
+        return
     target.defeated = True
     target.current_hp = 0
     session.add(target)

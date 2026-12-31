@@ -12,3 +12,6 @@ export function goldIn(inventoryJson: string | undefined): number {
   } catch { return 0; }
   return Math.floor(copper / 100);
 }
+
+/** "1,250 gp" */
+export const gold = (amount: number): string => `${amount.toLocaleString("en-US")} gp`;

@@ -83,6 +83,9 @@ class WorldSnapshot:
     delve_shut: tuple[tuple[str, str, str], ...] = ()  # (side, look, "locked" or "stuck")
     delve_searched: bool = False
     wandering: str = ""  # who or what the trouble on the road is
+    pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
+    feast: str = ""  # today's feast in town, or tomorrow's
+    pit: str = ""  # a bout in the fighting pit that's on, or the title the hero holds there
     avoid: str = ""
     wanted_more: str = ""
     hero_goal: str = ""

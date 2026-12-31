@@ -544,6 +544,7 @@ async def decide_roll(
 ) -> RollDecisionOutput:
     fallback = fallback_roll_decision(action, context.world.npcs)
     from dndllm26.game.delves.checks import book_of_doors
+    from dndllm26.game.evening.town import pastime_line
 
     if (door := book_of_doors(action, context)) is not None:
         return fallback.model_copy(update={
@@ -553,6 +554,7 @@ async def decide_roll(
     days_gone = context.world.time_passed and long_move(action)[1]  # the days had their own check
     if (
         days_gone
+        or pastime_line(action, context.world.pastimes)  # those have dice of their own
         or plainly_safe(action, context)
         or price_paid(action, context)
         or short_of_money(action, context)

@@ -381,6 +381,9 @@ def build_campaign_context(
             trouble=trouble_pending(session, campaign_id),
             wandering=whom_they_meet(session, campaign_id),
             wayside=wayside_line(session, campaign_id),
+            pit=_pit_line(session, campaign_id),
+            feast=_feast_line(session, campaign_id),
+            pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
@@ -408,6 +411,30 @@ def build_campaign_context(
         chronicle=tuple(_chronicle(session, campaign_id)[-GM_CHRONICLE_ENTRIES:]),
     )
     return _below(session, campaign_id, context)
+
+
+def _evening(session: Session, campaign_id: int) -> dict[str, object]:
+    from dndllm26.game.evening.town import evening_view
+
+    return evening_view(session, campaign_id)
+
+
+def _pastimes(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.evening.town import when
+
+    return when(session, campaign_id)
+
+
+def _feast_line(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.evening.feasts import line_for
+
+    return line_for(session, campaign_id)
+
+
+def _pit_line(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.evening.pit import line_for
+
+    return line_for(session, campaign_id)
 
 
 def _old_places(session: Session, campaign_id: int) -> list[str]:
@@ -822,6 +849,7 @@ def campaign_detail(
         "stands": _why_it_stands(session, campaign_id),
         "ending": _ending(session, campaign_id),
         "delve": _delve(session, campaign_id),
+        "evening": _evening(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),

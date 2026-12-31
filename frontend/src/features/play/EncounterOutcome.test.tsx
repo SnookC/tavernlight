@@ -34,3 +34,10 @@ test("older fights without a summary still show the banner", () => {
   render(<EncounterOutcome encounter={base} />);
   expect(screen.queryByLabelText("Fight summary")).toBeNull();
 });
+
+test("a bout is won or lost in words of its own", () => {
+  const bout = { name: "Lump", rung: 10, bet: 5, purse: 150, pays: 100, won: false };
+  render(<EncounterOutcome encounter={{ ...base, status: "defeat", bout }} />);
+  expect(screen.getByText(/The bout is Lump's/)).toBeInTheDocument();
+  expect(screen.queryByText(/the fight is lost/i)).toBeNull();
+});

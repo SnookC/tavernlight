@@ -15,7 +15,7 @@ describe("sceneTheme", () => {
     ["Sword Coast beach", "shore"], ["The old crypt", "crypt"], ["Castle throne room", "castle"],
     ["Dungeon cell", "dungeon"], ["High mountain ledge", "mountain"], ["Graveyard", "graveyard"],
     ["The lava forge", "fire"], ["The sea floor off Gull Point", "deep"], ["Beneath the waves", "deep"], ["The underwater temple", "deep"],
-    ["The Drowned Lantern Inn", "tavern"], ["The great library", "library"], ["Deck of the airship Merry Anne", "sky"], ["Lantern Gate", "town"], ["", "road"], ["Somewhere odd", "road"]
+    ["The Drowned Lantern Inn", "tavern"], ["The great library", "library"], ["The fighting pit", "pit"], ["The arena of Vael", "pit"], ["Deck of the airship Merry Anne", "sky"], ["Lantern Gate", "town"], ["", "road"], ["Somewhere odd", "road"]
   ])("%s looks like %s", (place, theme) => {
     expect(sceneTheme(place)).toBe(theme);
   });

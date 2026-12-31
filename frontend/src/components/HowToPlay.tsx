@@ -211,6 +211,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "An evening in town",
+    points: [
+      "Your Journal has a panel for what there is to do in town. The dice table and the fighting pit open in the evening; Wait for the evening lets the day go by.",
+      "Bones, the dice game: three dice each, then one more at a time, and whoever is nearest to 21 without going over takes the stakes. They roll first, under a cup, with one die showing. A tie is theirs, and an exact 21 pays you half as much again.",
+      "Played plainly, the table wins a little in the long run. What tips it is reading a face (Insight), a raise that drives them out (Deception), or turning a die (Sleight of Hand). That last one is cheating: whoever is caught loses the stake and is barred for a week.",
+      "Everybody brings a purse. Win all of it, and they go home and stay away for a fortnight.",
+      "The pit has twenty names on its board, and one bout an evening. You start with the first who's a match for you, and you may bet on yourself. Nobody dies in the pit: if you go down, you lose your bet, and come round with 1 hit point and all your things. Beat the last name, and you're the champion, with a challenger every week.",
+      "Every twenty days there's a feast, in every town. Each has two contests, and you may enter one: three rounds against three others. Each round you go steadily, or all out: the better of two dice, but a 1, 2 or 3 on either loses the round."
+    ]
+  },
+  {
     title: "Old places",
     points: [
       "Your Journal lists three dungeons that people speak of. Press Set out, or write that you go there. Others come up after a fortnight, and a place you leave unfinished is still there when you come back, as you left it.",
