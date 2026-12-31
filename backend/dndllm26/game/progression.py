@@ -70,7 +70,7 @@ def ability_increase_levels(character_class: str) -> frozenset[int]:
     return ABILITY_INCREASE_LEVELS | EXTRA_INCREASE_LEVELS.get(character_class, frozenset())
 
 
-def _require_idle(session: Session, campaign_id: int) -> None:
+def _require_idle(session: Session, campaign_id: int, *, running: bool = False) -> None:
     if (
         session.exec(
             select(ActionRequest.id)
@@ -86,6 +86,10 @@ def _require_idle(session: Session, campaign_id: int) -> None:
         is not None
     ):
         raise ConflictError("Finish the current turn before changing party progression.")
+    from dndllm26.game.chase import pressing
+
+    if not running and (why := pressing(session, campaign_id)):
+        raise ConflictError(why)
 
 
 SAFE_PLACES = (

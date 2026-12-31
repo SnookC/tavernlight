@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from dndllm26.api.deps import AppResources, get_resources, get_session
-from dndllm26.game import bonds, charts, nemesis, spirits
+from dndllm26.game import bonds, charts, chase, nemesis, spirits
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
 
@@ -68,6 +68,23 @@ def stand_by_them(
     return _seen_by_the_blade(
         session, campaign_id, {"note": bonds.go(session, campaign_id, payload.who, payload.way)}
     )
+
+
+class ChaseRequest(BaseModel):
+    """One move in a chase."""
+
+    do: Literal[
+        "start", "first", "second", "round", "dash", "twice", "cut", "shoot", "friend", "shout", "drop", "mount",
+        "hide", "stand", "stop",
+    ]  # fmt: skip
+    who: int = 0
+
+
+@router.post("/chase")
+def run_after_them(
+    campaign_id: int, payload: ChaseRequest, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    return chase.go(session, campaign_id, payload.do, who=payload.who)
 
 
 class WordsRequest(BaseModel):

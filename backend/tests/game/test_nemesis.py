@@ -143,11 +143,21 @@ def test_they_come_back_stronger_and_prepared(engine) -> None:
 def test_a_death_ends_it_with_a_milestone(engine) -> None:
     with Session(engine) as session:
         campaign_id, grudge = made(session)
+        _set(session, campaign_id, 8, "morning")
         events = ends(session, fight(session, campaign_id, ["bandit"], [grudge.name]), "dead")
         assert any("is dead. It took two fights" in one for one in events)
         assert nemesis.current(session, campaign_id) is None
         told = " ".join(one.content for one in session.exec(select(Turn)).all())
         assert "old score is settled" in told
+        assert nemesis.view(session, campaign_id)["ended"] == "slain"
+
+
+def test_run_down_on_the_same_day_it_is_no_milestone(engine) -> None:
+    with Session(engine) as session:
+        campaign_id, grudge = made(session)
+        ends(session, fight(session, campaign_id, ["bandit"], [grudge.name]), "dead")
+        told = " ".join(one.content for one in session.exec(select(Turn)).all())
+        assert "old score is settled" not in told
         assert nemesis.view(session, campaign_id)["ended"] == "slain"
 
 

@@ -357,7 +357,7 @@ def _over(session: Session, campaign_id: int, grudge: Grudge, how: str, events: 
     _tell(session, campaign_id, line)
     rule_fact(session, campaign_id, line)
     campaign = session.get(Campaign, campaign_id)
-    if campaign is not None:
+    if campaign is not None and _day(session, campaign_id) > grudge.made:  # an old one, that is
         award_milestone(session, campaign, f"An old score is settled: {grudge.name}.")
     award_deeds(session, campaign_id)
 

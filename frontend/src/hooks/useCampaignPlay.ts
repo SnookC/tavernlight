@@ -700,6 +700,12 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const runAfter = useCallback(async (move: string, who: number): Promise<void> => {
+    if (!campaignId) return;
+    await postJson(`/campaigns/${campaignId}/chase`, { do: move, who });
+    await refreshDetail(campaignId);
+  }, [campaignId, refreshDetail]);
+
   const standBy = useCallback(async (who: number, way: number): Promise<string> => {
     if (!campaignId) return "";
     const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/bond`, { who, way });
@@ -997,6 +1003,7 @@ export function useCampaignPlay(
     dig,
     oldScore,
     standBy,
+    runAfter,
     talkToBlade,
     bench,
     magic,

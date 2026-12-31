@@ -638,6 +638,7 @@ class CampaignDetailOut(BaseModel):
     nemesis: dict[str, Any] | None = None
     spirit: dict[str, Any] | None = None
     bonds: list[dict[str, Any]] = []
+    chase: dict[str, Any] | None = None
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None

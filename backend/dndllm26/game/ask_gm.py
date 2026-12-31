@@ -52,7 +52,9 @@ RULES = (
     "Companions have a Loyalty score (at most the highest Charisma in the party, half that to begin with; at 0 they "
     "leave). By the fire they tell their story in three parts, and then ask the hero to come along to a place: the "
     "Journal has it. A weapon with a mind of its own likes some deeds and hates others; cross it and it takes a "
-    "Charisma save (DC 12 + its Charisma modifier) or its magic is gone until it has been pleased again."
+    "Charisma save (DC 12 + its Charisma modifier) or its magic is gone until it has been pleased again. "
+    "When somebody runs from a fight there can be a chase: a Dash a round, free 3 + Constitution modifier times, and "
+    "a DC 10 Constitution save or a level of exhaustion for each one after that."
 )
 
 

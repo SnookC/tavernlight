@@ -167,6 +167,7 @@ export type CampaignDetail = {
   nemesis?: Nemesis | null;
   spirit?: Spirit | null;
   bonds?: Bond[];
+  chase?: Chase | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -527,6 +528,12 @@ export type Nemesis = {
 export type Spirit = {
   name: string; weapon: string; plus: number; wants: string; likes: string[]; hates: string[]; voice: string; manner: string; mood: string; sulks: boolean;
   points: number; next: number; story: { day: number; text: string }[]; talk: { you: string; it: string }[];
+};
+/** Somebody runs, and somebody runs after them. */
+export type Chase = {
+  stage: "offer" | "run"; mode: "hunter" | "quarry"; who: string; key: string; hero: string; klass: string; ground: "town" | "wild";
+  gap: number; far: number; round: number; rounds: number; hp: number; max_hp: number; hurdle: string; log: string[];
+  choices: { do: string; who: number; label: string; how: string }[];
 };
 /** Somebody who travels along: their loyalty, what they've told, and what they've asked for. */
 export type Bond = {

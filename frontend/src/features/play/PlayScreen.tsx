@@ -61,6 +61,7 @@ import { TreasureMaps } from "./TreasureMaps";
 import { NemesisPanel } from "./NemesisPanel";
 import { BondMoment, BondsPanel } from "./BondsPanel";
 import { SpiritPanel } from "./SpiritPanel";
+import { ChaseCard } from "./ChaseCard";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -163,6 +164,7 @@ export function PlayScreen({
   onDig,
   onNemesis,
   onBond,
+  onChase,
   onTalk,
   bench,
   market,
@@ -260,6 +262,7 @@ export function PlayScreen({
   onDig?: (map: string, x: number, y: number) => Promise<string>;
   onNemesis?: (what: "ask" | "call_out") => Promise<string>;
   onBond?: (who: number, way: number) => Promise<string>;
+  onChase?: (move: string, who: number) => Promise<void>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -378,6 +381,7 @@ export function PlayScreen({
 
   const view = revealedView(state, detail.turns);
   const activeEncounter = detail.encounter?.status === "active" ? detail.encounter : null;
+  const running = Boolean(onChase) && detail?.chase?.stage === "run"; // nothing else matters just now
   const openingGenerating = state.streaming && state.retry?.kind === "opening";
   const openingReady = detail.opening.status === "complete";
   const partyPanel = (
@@ -571,14 +575,16 @@ export function PlayScreen({
               {onDevice && detail.delve.map.puzzle && <PuzzleCard key={`${detail.delve.map.title}-${detail.delve.map.room}`} puzzle={detail.delve.map.puzzle} onAct={onDevice}
                 disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             </DelveMap>}
-            <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
-              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-              onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />
+            {onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
+              : <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
+                disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+                onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />}
           </>))}
-          {openingReady && !detail.needs_successor && !activeEncounter && detail.encounter && !detail.encounter.moved_on && (
+          {openingReady && !detail.needs_successor && !activeEncounter && !running && detail.encounter && !detail.encounter.moved_on && (
             <EncounterOutcome encounter={detail.encounter} />
           )}
-          {openingReady && !detail.needs_successor && !activeEncounter && (
+          {openingReady && !detail.needs_successor && !activeEncounter && !running && (
             <>{detail.adventure?.finished && onTakeUpStory && !state.streaming && !state.pendingRoll && (
               <div className="rest-nudge" role="note">
                 <span>{detail.adventure.book} has been told. Carry on as you like, or begin another adventure with the same hero.</span>
@@ -610,7 +616,7 @@ export function PlayScreen({
             <RestNudge move={state.action} onRest={async (kind, dice) => { await onRest(kind, dice); onSetAction(""); }}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(mutationPending)} /></>
           )}
-          {openingReady && !detail.needs_successor && !activeEncounter && (
+          {openingReady && !detail.needs_successor && !activeEncounter && !running && (
             <ActionComposer
               inputRef={actionInput}
               action={state.action}

@@ -46,6 +46,8 @@ class Stats:
     scores_settled: int = 0
     stood_by: int = 0
     blade_devoted: bool = False
+    run_down: int = 0
+    clean_away: int = 0
 
     @property
     def foes_total(self) -> int:
@@ -180,6 +182,13 @@ DEEDS: tuple[Deed, ...] = (
         "Go with a companion to the place that they spoke of.",
         lambda s: s.stood_by >= 1,
     ),
+    Deed("long_legs", "Long Legs", "Run somebody down in a chase.", lambda s: s.run_down >= 1),
+    Deed(
+        "clean_away",
+        "Clean Away",
+        "Get away from somebody who chases you.",
+        lambda s: s.clean_away >= 1,
+    ),
     Deed(
         "of_one_mind",
         "Of One Mind",
@@ -271,6 +280,7 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
                     "chart_found",
                     "nemesis",
                     "bond_done",
+                    "chase_over",
                     "spirit",
                 ]
             ),
@@ -282,6 +292,11 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
         purses_emptied=sum(one.get("why") == "empty" for one in kept.get("bones_away", [])),
         contests_won=len(kept.get("feast_won", [])),
+        run_down=sum(
+            one.get("mode") == "hunter" and one.get("how") in {"caught", "brought down"}
+            for one in kept.get("chase_over", [])
+        ),
+        clean_away=sum(one.get("how") == "escaped" for one in kept.get("chase_over", [])),
         stood_by=len(kept.get("bond_done", [])),
         blade_devoted=any(one.get("what") == "grew" for one in kept.get("spirit", [])),
         scores_settled=sum(one.get("what") == "ended" for one in kept.get("nemesis", [])),

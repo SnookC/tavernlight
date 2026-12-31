@@ -44,6 +44,7 @@ _AT_PLAY = (
     "chart_hole",
     "chart_found",
     "bond_done",
+    "chase_over",
 )  # money and luck in evening/
 ROAD_NOTE = "Encounter check:"
 # The game rolls dice of its own: for a venture, a week's takings, a night in the wild, a potion.

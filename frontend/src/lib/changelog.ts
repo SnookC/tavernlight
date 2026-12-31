@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.48.0",
+    title: "After Them!",
+    items: [
+      "After them! When a foe runs from a fight, you can run after them now, by the chase rules of the Dungeon Master's Guide. A card shows the two of you, the feet between you and what you can do each round.",
+      "And when you run, somebody may come after you: 1 time in 3, and always when they hold a grudge. Get 200 feet ahead, hide, or turn and fight.",
+      "You have breath for 3 Dashes and your Constitution modifier. After that each one takes a Constitution save, or it costs a level of exhaustion. It's the same for them, so a chase is won by whoever lasts.",
+      "29 things in the way, in the streets and in the wild: a cart that backs out of a gateway, a funeral, a wild sow with six little ones, and geese. Each can be taken in two ways, or you go round and lose ground.",
+      "Take a short cut, loose an arrow or a fire bolt on the run, shout “Stop, thief!”, send a companion round the other side, or get on your horse. Rogues and monks run three times their speed.",
+      "Catch them and the fight goes on, with the wounds that they ran with. Lose them and they're gone, and they may remember you.",
+      "Three new adventures, which makes twenty. The Night Mail (level 2): ninety miles, one night, and a pardon that has to be there by sunrise. The Troll's Advocate (level 6): you're defending a very polite troll who says that he did it. A Vacancy in Hell (level 13): you've inherited a duchy, and the last duke can't have died.",
+      "Two new deeds: Long Legs and Clean Away.",
+      "Changed: settling an old score is worth a milestone only when it's an old one. Running somebody down on the same day doesn't count as that."
+    ]
+  },
+  {
     version: "1.47.0",
     title: "Somebody to Go With",
     items: [

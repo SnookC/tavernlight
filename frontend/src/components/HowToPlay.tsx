@@ -222,6 +222,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Chases",
+    points: [
+      "When a foe runs from a fight, you can go after them. When you run, somebody may come after you: 1 time in 3, and always if they hold a grudge.",
+      "Every round you both run. A Dash is twice your speed, and you have breath for 3 of them, and one more for every point of your Constitution modifier. After that each one takes a DC 10 Constitution save, or it costs a level of exhaustion. The same goes for them.",
+      "Half the time there's something in the way. Take it in one of two ways, or go round and lose 10 feet.",
+      "Short cuts, a companion who goes round the other side, a shout for help in town, an arrow: all of them can win you ground, or lose you some. If you're the one who runs, pull something down behind you, or hide once you have a lead of 60 feet. Out in the open, a horse of your own is worth a great deal.",
+      "Catch them and it's a fight again, with the wounds that they ran with. At 240 feet they're gone. When you're 200 feet ahead, you are."
+    ]
+  },
+  {
     title: "The people with you",
     points: [
       "Companions have a Loyalty score, on their card in the Journal. It starts at half the highest Charisma in the party and can't go above it. Stand by them and it rises; run while they're on the ground, or leave them waiting for weeks, and it falls. At 0, they go.",

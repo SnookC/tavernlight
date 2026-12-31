@@ -3069,3 +3069,21 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .spirit-ways ul { display: grid; gap: 4px; margin: 8px 0 0; padding-left: 20px; line-height: 1.45; }
 .spirit-ways li::marker { content: "+  "; color: #a6e3a1; }
 .spirit-ways li[data-crosses]::marker { content: "−  "; color: #f38ba8; }
+.chase-card { display: grid; gap: 10px; margin: 0 0 14px; padding: 16px; border: 1px solid rgba(250,179,135,.6); border-radius: 12px; background: rgba(250,179,135,.07); }
+.chase-card[data-mode="quarry"] { border-color: rgba(243,139,168,.65); background: rgba(243,139,168,.08); }
+.chase-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.chase-card > header strong { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.chase-gap { font-size: 24px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chase-gap small { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400; }
+.chase-track { position: relative; height: 62px; border-bottom: 2px dashed rgba(205,214,244,.25); overflow: hidden; }
+.chase-runner { position: absolute; bottom: 8px; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -22px; border: 2px solid; border-radius: 50%; background: radial-gradient(circle, #313244, #11111b); transition: left .6s ease; }
+.chase-runner i { width: 28px; height: 28px; mask-size: contain; -webkit-mask-size: contain; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-position: center; -webkit-mask-position: center; }
+.chase-end { position: absolute; right: 0; bottom: 6px; color: var(--muted); font-size: 12px; }
+.chase-round { margin: 0; color: var(--muted); font-size: 13px; }
+.chase-log { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.chase-log li:last-child { color: var(--text); }
+.chase-hurdle { margin: 0; font-size: 16px; font-weight: 600; }
+.chase-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.chase-moves button { display: grid; justify-content: start; justify-items: start; align-content: start; gap: 2px; width: 100%; padding: 10px 12px; text-align: left; white-space: normal; }
+.chase-moves button small { color: var(--muted); font-weight: 400; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .chase-runner { transition: none; } }

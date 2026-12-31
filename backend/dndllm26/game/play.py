@@ -272,6 +272,15 @@ def _given_dice(formula: str, values: Sequence[int], use_inspiration: bool) -> _
     return _GivenDice([int(value) for value in values])
 
 
+def _not_while_hunted(session: Session, campaign_id: int) -> None:
+    """Somebody is right behind the hero: first things first. Whoever the hero was after is gone, though."""
+    from dndllm26.game import chase
+
+    if why := chase.pressing(session, campaign_id):
+        raise ConflictError(why)
+    chase.let_go(session, campaign_id)
+
+
 def prepare_action(
     session: Session,
     *,
@@ -361,6 +370,7 @@ def prepare_action(
         raise ConflictError(
             "You're in a fight. Pick an action, or write what you do under Try anything."
         )
+    _not_while_hunted(session, campaign_id)
     from dndllm26.game.evening.bones import get_up
 
     get_up(session, campaign_id)  # whoever does something else has left the dice table

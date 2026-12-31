@@ -50,6 +50,9 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
     time_passes(session, campaign_id)
     session.flush()
     if day > before:
+        from dndllm26.game.chase import let_go
+
+        let_go(session, campaign_id)  # whoever ran yesterday is over the hills
         from dndllm26.game.bastions.house import days_pass
 
         days_pass(session, campaign_id, day)

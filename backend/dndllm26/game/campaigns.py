@@ -33,7 +33,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
-from dndllm26.game import bonds, nemesis, spirits
+from dndllm26.game import bonds, chase, nemesis, spirits
 from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
@@ -873,6 +873,7 @@ def campaign_detail(
         "nemesis": nemesis.view(session, campaign_id),
         "spirit": spirits.view(session, campaign_id),
         "bonds": bonds.view(session, campaign_id),
+        "chase": chase.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
