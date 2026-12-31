@@ -231,3 +231,97 @@ def test_a_disarmed_trap_stays_disarmed() -> None:
     assert not _made_safe(check, "I pick the lock of the harbor office.", safe)  # type: ignore[arg-type]
     lost = after(("Player", said), ("Roll", won.replace("success", "failure")), ("DM", "Click."))
     assert not _made_safe(check, lid, lost) and not _made_safe(check, lid, after(("Player", lid)))  # type: ignore[arg-type]
+
+
+def test_loading_salt_takes_nothing_from_the_chest(engine) -> None:
+    with Session(engine) as session:
+        cid, hero = _in_the_chamber(session)
+        _scene(session, cid, "I open the chest.", OPENED)
+        inside = open_find(session, cid)
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        state.current_location = "The Spice Exchange"
+        session.add(state)
+        session.commit()
+        for number, move in enumerate(
+            (
+                "Tam Weir gets 1,600 gold: load salt on my barges again.",
+                "I put thirty gold in the poor box.",
+            )
+        ):
+            _scene(session, cid, move, "Very well.", place="The Spice Exchange")
+            assert open_find(session, cid) == inside, number
+        _scene(session, cid, "I go back and take everything from the chest.", "It's still there.")
+        assert open_find(session, cid) == [] and inside[1] in _pack(session, hero)
+
+
+def test_the_part_of_a_move_that_takes_something() -> None:
+    from dndllm26.game.finds import _taking
+
+    assert (
+        _taking("I put the gold in my bag. And the gems. Then we leave.")
+        == "I put the gold in my bag. And the gems. Then we leave."
+    )
+    assert "1,600" not in _taking("Tam Weir gets 1,600 gold: load salt on my barges again.")
+
+
+def test_an_older_chest_waits_where_it_was_left(engine) -> None:
+    """Cora left 74,000 gp on a wreck, found 2,000 elsewhere, and came back to a chest full of nothing."""
+    with Session(engine) as session:
+        cid, hero = _in_the_chamber(session)
+        _scene(session, cid, "I open the first chest.", OPENED)
+        left = open_find(session, cid)
+        take(session, cid, left[1:]) if left[1:] else None
+        coins = left[0]
+        _scene(session, cid, "I walk to the old mill.", "The mill is a ruin. In the cellar stands a small chest, "
+               "hidden and forgotten.", place="Old mill")  # fmt: skip
+        _scene(session, cid, "I open the small chest.", "It creaks open.", place="Old mill")
+        few = open_find(session, cid)
+        assert few and few != [coins]
+        take(session, cid)
+        assert open_find(session, cid) == []
+        for number in range(8):
+            _scene(session, cid, f"I wait, {number}.", "Nothing happens.", place="Old mill")
+        _scene(session, cid, "I walk back to the tunnel.", "The chests stand as you left them.")
+        assert open_find(session, cid) == [coins]
+        ready = _scene(
+            session,
+            cid,
+            "I open the chest and load all the gold that is left into my cart.",
+            "You do.",
+        )
+        assert ready.request_id and open_find(session, cid) == []
+        session.refresh(hero)
+        assert [_coin(one) for one in _pack(session, hero) if _coin(one)][0][1] > _coin(coins)[1]
+
+
+def test_an_open_chest_and_a_boat_at_the_docks_need_no_dice() -> None:
+    from types import SimpleNamespace
+
+    from dndllm26.game.rules import _in_plain_sight, _lid_is_up
+    from dndllm26.game.schemas import RollDecisionOutput
+    from dndllm26.game.types import TurnSnapshot
+
+    check = RollDecisionOutput(
+        requires_roll=True, ability="Intelligence", skill="Investigation", dc=15
+    )
+
+    def at(here: str = "", *turns: tuple[str, str], trouble: str = "") -> SimpleNamespace:
+        return SimpleNamespace(
+            world=SimpleNamespace(find_here=here, trouble=trouble),
+            turns=tuple(TurnSnapshot(who, what) for who, what in turns),
+        )
+
+    lid = "I open the chest and load all the silver that is left into the boat."
+    assert _lid_is_up(check, lid, at("74,000 gp"))  # type: ignore[arg-type]
+    assert _lid_is_up(check, lid, at("", ("System", "Cora takes 74,000 gp."), ("Player", lid)))  # type: ignore[arg-type]
+    assert not _lid_is_up(check, lid, at())  # type: ignore[arg-type]
+    boat = "I walk to the docks and look for a boat to the wreck, where the rest of the silver is."
+    assert _in_plain_sight(check, boat, at())  # type: ignore[arg-type]
+    assert _in_plain_sight(check, "I look around for a room for the night.", at())  # type: ignore[arg-type]
+    for other in (
+        "I look for a hidden boat under the pier.",
+        "I look for the secret door to the shop.",
+        "I search the room for clues.",
+        "I sneak along the docks and look for a boat to steal.",
+    ):
+        assert not _in_plain_sight(check, other, at()), other  # type: ignore[arg-type]

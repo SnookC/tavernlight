@@ -63,12 +63,19 @@ _NEXT_DEAL = re.compile(
 )
 
 
+# "I put thirty thousand in The Flying Barrel, if I may sit in it once": good manners are no condition.
+_BY_YOUR_LEAVE = re.compile(
+    r",? (?:if (?:i (?:may|might|can)|you(?: don't mind|'ll let me|'d let me| allow| please| like)|that's (?:all right|ok(?:ay)?|fine)|"
+    r"it's (?:all right|no trouble))\b[^.!?;,]*)", re.I,
+)  # fmt: skip
+
+
 def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Do what the move says, when it's a thing the panels do. Returns what the GM should know of
     it, or "". No commit of its own."""
     # What is said is a sentence of its own: 'I leave him until tomorrow: "Tam, load my barges!"'
     said = re.sub(r"[:,]?\s+[\"“](?=\S)", ". ", action.replace("’", "'"))
-    said = re.sub(r"[\"“”]", " ", said)
+    said = _BY_YOUR_LEAVE.sub("", re.sub(r"[\"“”]", " ", said))
     lines: list[str] = []
     spent: list[int] = []
     refused: list[tuple[int, str]] = []
@@ -273,8 +280,11 @@ def into_ventures(
 
     if holds_back(said):
         return [item for item in lost if _coin(item) is None]
-    if not re.search(r"\b(?:venture|plan|share|invest\w*|stake|scheme|voyage|caravan|cargo|profits?|"
-                     r"partners?|back(?:ing)? you)\b", said, re.I):  # fmt: skip
+    open_ = _open_to_money(session, campaign_id)
+    by_name = any(one["title"].casefold().removeprefix("the ") in said.casefold() for one in open_)
+    if not by_name and not re.search(
+        r"\b(?:venture|plan|share|invest\w*|stake|scheme|voyage|caravan|cargo|profits?|"
+        r"partners?|back(?:ing)? you)\b", said, re.I):  # fmt: skip
         return lost
     kept = []
     for item in lost:

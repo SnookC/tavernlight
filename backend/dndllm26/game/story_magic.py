@@ -53,6 +53,7 @@ class Cast:
     resisted: bool = False
     item: str = ""  # the magic item that casts it
     dc: int = 0  # the item's own save DC
+    shape: str = ""  # what somebody is turned into (story_shapes.py)
 
     @property
     def spell(self) -> Spell:
@@ -134,12 +135,13 @@ def _is_on(entry: dict[str, Any], character: Character) -> bool:
 
 
 def _in_beasts_shape(session: Session, campaign_id: int) -> list[dict[str, str]]:
+    from dndllm26.game.story_shapes import worn
     from dndllm26.game.wild_shape import SHAPE, STORY, story_shape
 
     return [
         {"key": SHAPE, "name": f"Wild Shape: {form.name}", "caster": one.name, "caster_id": str(one.id), "on": "",
          "ends": "for hours" if _sheet(one)[STORY].get("spans", 1) > 1 else "for up to an hour or two", "held": ""}
-        for one in _party(session, campaign_id) if (form := story_shape(one))
+        for one in _party(session, campaign_id) if (form := story_shape(one)) and not worn(_sheet(one))
     ]  # fmt: skip
 
 
@@ -186,6 +188,11 @@ def _forget(caster: Character, keep) -> list[str]:
     if gone:
         sheet[AT_WORK] = [entry for entry in entries if keep(entry)]
         _write(caster, sheet)
+        from dndllm26.game.story_shapes import LENDS, ends_for
+
+        for entry in gone:
+            if entry["key"] in LENDS:
+                ends_for(caster, entry["on"])
     return [EVERY_SPELL[entry["key"]].name for entry in gone if entry["key"] in EVERY_SPELL]
 
 
@@ -541,7 +548,7 @@ def _resist(cast: Cast, dice: RandomSource | None) -> None:
 def _keep(session: Session, campaign_id: int, cast: Cast) -> None:
     """Write down what lasts, letting go of whatever the caster was concentrating on."""
     span = getattr(cast.spell, "span", "") or ("hour" if cast.key in IN_THE_STORY else "")
-    if cast.key in {"dispel_magic", "true_polymorph"}:
+    if cast.key in {"dispel_magic", "true_polymorph"} and not cast.shape:
         span = ""  # done, and nothing to keep up
     now = _now(session, campaign_id)
     from dndllm26.game.servants import RAISED, STEED, raised_by
@@ -593,14 +600,20 @@ def _carry_out(
         _astray(cast, dice)
     if used:
         cast.price = f"{cast.price}, and {used}" if cast.price else used
-    if cast.spell.save and cast.key in STORY:
+    if cast.spell.save and (cast.key in STORY or cast.key == "polymorph") and not cast.shape:
         _resist(cast, dice)
+    if cast.shape:
+        from dndllm26.game.story_shapes import put_on
+
+        if cast.spell.focus and (ended := _forget(cast.caster, lambda one: not one.get("focus"))):
+            cast.lines.append(f"{cast.caster.name} lets go of {ended[0]}.")
+        put_on(cast)
     _done_now(session, cast, dice)
     _keep(session, campaign_id, cast)
     for one in {id(one): one for one in (cast.caster, *cast.on)}.values():
         session.add(one)
     whom = [one for one in cast.on if one is not cast.caster]
-    aimed = f" on {_named(whom)}" if _who(cast.key) == "ally" and whom else ""
+    aimed = f" on {_named(whom)}" if (_who(cast.key) == "ally" or cast.shape) and whom else ""
     price = f" ({cast.price})" if cast.price else ""
     line = " ".join([f"{cast.caster.name} casts {cast.spell.name}{aimed}{price}.", *cast.lines])
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
@@ -721,7 +734,40 @@ def asked_for(party: list[Character], action: str) -> list[tuple[Character, str,
         caster = _who_casts(action[: match.start()], party)
         if caster is not None and named[0] not in {key for _who, key, _rest in found}:
             found.append((caster, named[0], after[named[1] :]))
-    return (found or items_used(party, action))[:2]
+    return (found or _changes_shape(party, action) or items_used(party, action))[:2]
+
+
+_AS_A_VERB = re.compile(r"\b(?P<verb>poly-?morph|shape-?change)(?:s|ing)?\b(?P<rest>[^.!?]*)", re.I)
+
+
+def _changes_shape(party: list[Character], action: str) -> list[tuple[Character, str, str]]:
+    """ "I polymorph Brom into a hawk", "I shapechange into a troll", and a wizard's "I turn into a cat"."""
+    from dndllm26.game.wild_shape import _BECOMES, _which
+
+    if match := _AS_A_VERB.search(action):
+        key = "polymorph" if match["verb"].casefold().startswith("poly") else "shapechange"
+        caster = _who_casts(action[: match.start()], party)
+        if caster is None or not re.search(r"\b(?:in ?to|on)\b", match["rest"]):
+            return []
+        if (
+            key == "polymorph"
+            and key not in castable(caster)
+            and "true_polymorph" in castable(caster)
+        ):
+            key = "true_polymorph"
+        return [(caster, key, match["rest"])]
+    hero, found = _hero(party), _BECOMES.search(action)
+    if (
+        hero is None
+        or found is None
+        or hero.character_class == "Druid"
+        or action.rstrip().endswith("?")
+    ):
+        return []
+    what = found["what"] or found["other"] or ""
+    if not _which(what) or "polymorph" not in castable(hero):
+        return []
+    return [(hero, "polymorph", f" myself into a {what}")]
 
 
 _USES = (
@@ -776,6 +822,8 @@ def cast_in_words(
     dice: RandomSource | None = None,
 ) -> tuple[str, ...]:  # fmt: skip
     """Cast what the player's move says is cast. Returns what the GM has to honour."""
+    from dndllm26.game.story_shapes import LENDS, shape_asked, whom
+
     party = _party(session, campaign_id)
     told, keys = [], []
     for caster, key, rest in asked_for(party, action):
@@ -790,6 +838,9 @@ def cast_in_words(
         )  # fmt: skip
         cast = Cast(caster, key, _targets(party, caster, key, _on_whom(party, caster, rest)),
                     ritual, choice=ability if key == "enhance_ability" else "")  # fmt: skip
+        if key in LENDS and (shape := shape_asked(session, campaign_id, key, rest)):
+            if on := whom(key, caster, party, _on_whom(party, caster, rest), rest):
+                cast.shape, cast.on = shape, on
         try:
             with session.begin_nested():
                 line = _carry_out(session, campaign_id, cast, None, dice)
@@ -946,7 +997,9 @@ _IN_A_FIGHT = {"invisibility": "invisible", "fly": "flying"}
 def into_the_fight(session: Session, campaign_id: int, fighters: Sequence[Any]) -> list[str]:
     """What the party had going as the fight begins: invisibility and flight come along, held as in
     any fight. Anything else that took concentration is let go."""
+    from dndllm26.game.borrowed import FROM_PARENT
     from dndllm26.game.spell_states import add_state, sheet_of, write
+    from dndllm26.game.story_shapes import LENDS, worn
 
     by_hero = {item.character_id: item for item in fighters if item.character_id}
     said = []
@@ -956,6 +1009,11 @@ def into_the_fight(session: Session, campaign_id: int, fighters: Sequence[Any]) 
             continue
         name, state = EVERY_SPELL[entry["key"]].name, _IN_A_FIGHT.get(entry["key"])
         friends = [by_hero[one] for one in entry["on"] if one in by_hero]
+        if entry["key"] in LENDS and any(worn(sheet_of(one)) for one in friends):
+            write(caster, {**sheet_of(caster), "concentrating": {
+                "label": name, "condition": "polymorphed", "targets": [one.id for one in friends],
+                "spell": FROM_PARENT[entry["key"]]}})  # fmt: skip
+            continue
         if state and friends:
             for friend in friends:
                 add_state(friend, state)

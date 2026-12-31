@@ -311,6 +311,20 @@ from dndllm26.game.wondrous import (
     wands_in_pack,
 )
 from dndllm26.game.book_2024 import blast_save, drops, rider_of, sickens, sting_of
+from dndllm26.game.borrowed import (
+    AS_A_BEAST,
+    TAUGHT_BY,
+    another_round,
+    body_save,
+    keeps_magic,
+    lent,
+    shape_blurb,
+    take_off,
+    takes_turn,
+    worn_through,
+)
+from dndllm26.game.borrowed import PREFIX as INTO
+from dndllm26.game.borrowed import parent as parent_spell
 from dndllm26.game.bosses import (
     SPELL_SAVE_ABILITY,
     foes_saving_for_half,
@@ -1031,6 +1045,10 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
             beast = form_of(protagonist)
             if beast:
                 action_ids = [one for one in action_ids if one not in NEEDS_HANDS]
+            if (
+                lent(protagonist) and protagonist.current_hp > 0
+            ):  # no weapon, no tricks of the trade
+                action_ids = list(AS_A_BEAST)
             if protagonist.current_hp > 0 and not beast:
                 action_ids += [
                     f"{SCROLL_PREFIX}{spell}"
@@ -1347,7 +1365,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
             if protagonist.current_hp > 0:
                 spells = spell_options(character, protagonist, combatants, bonus_spent=bonus_spent)
                 for option in spells:
-                    definition = COMBAT_ACTIONS[str(option["id"])]
+                    definition = COMBAT_ACTIONS.get(str(option["id"]), {})
                     option.update(
                         _edges_for(
                             str(option["id"]), definition, character, protagonist, combatants
@@ -1880,6 +1898,8 @@ def prepare_combat_action(
     if stunt is not None and stunt.does in {"attack", "run"}:
         # "I stab it" is a blow, whatever box it was typed in.
         action_id = "weapon_attack" if stunt.does == "attack" else "flee"
+        if action_id == "weapon_attack" and "shape_strike" in legal:
+            action_id = "shape_strike"
         target_id, stunt = stunt.target_id if stunt.does == "attack" else None, None
     if action_id not in legal or (action_id == IMPROVISE and stunt is None):
         raise ValidationError("That action is not currently available.")
@@ -1909,6 +1929,9 @@ def prepare_combat_action(
     if action_id.startswith(SHAPE_PREFIX):
         from_item = {"shape": action_id.removeprefix(SHAPE_PREFIX)}
         action_id = "wild_shape"
+    if action_id.startswith(INTO):
+        action_id, _, shape = action_id.removeprefix(INTO).partition(":")
+        from_item = {"shape": shape}
     if wand_spell:
         spark = castings(character).get(wand_spell)
         if not spark:
@@ -2054,7 +2077,9 @@ def prepare_combat_action(
     if paid:
         upcast = pay(character, resources, action_id, slot_level)
         slot = SPELLS[action_id].level + upcast
-        if action_id not in arcana(character) and recalls(character, slot, roll_formula):
+        if parent_spell(action_id) not in arcana(character) and recalls(
+            character, slot, roll_formula
+        ):
             resources["spell_slots"][str(slot)] = (
                 int(resources["spell_slots"].get(str(slot), 0)) + 1
             )
@@ -2084,7 +2109,7 @@ def prepare_combat_action(
     resources.update(
         {flag: value for flag, value in _resources_of(actor).items() if flag in CARRIED_IN_FIGHT}
     )
-    if paid and action_id not in arcana(character):
+    if paid and parent_spell(action_id) not in arcana(character):
         resources[SLOT_SPENT] = True
     if smite_of(action_id) and SPELLS[action_id].level and (
         not SPELLS[action_id].power or SPELLS[action_id].bonus
@@ -2967,7 +2992,7 @@ def reaches_back(actor: Combatant, character: Character, action_id: str) -> bool
     """A blow that gets past the front line: a thrown blade of thought, a fist of the elements, a
     beast with wings."""
     if form := form_of(actor):
-        return form.flies and action_id == "weapon_attack"
+        return form.flies and action_id in {"weapon_attack", "shape_strike"}
     if "attuned" in _conditions(actor):
         return action_id == "flurry_of_blows" or (
             action_id == "weapon_attack" and not weapon_of(character)[0]
@@ -3055,13 +3080,13 @@ def _move_button(
     """A path's move as a button for the fight panel."""
     move, entry = MOVES[key], COMBAT_ACTIONS[key]
     bonus = key in BONUS_MOVES
-    text = move.blurb
+    text = shape_blurb(key, hero) or move.blurb
     dice = move_dice(key, character, hero)
     if key in SNEAK_ATTACKS:
         text = f"{attack_damage_formula(key, _weapon_formula(hero), character.level)} · {text}"
     elif key in STRIKES:
         text = f"{_weapon_formula(hero)} damage · {text}"
-    elif dice and key != "warrior_of_the_gods":
+    elif dice and key not in {"warrior_of_the_gods", "shape_strike"}:
         text += f" ({dice})"
     only = _openings(hero, combatants) if key in SNEAK_ATTACKS else fitting(key, hero, combatants)
     only = _within_reach(key, entry, character, hero, combatants, only)
@@ -3130,12 +3155,13 @@ def _cast_by_hero(
             attack=context.get("item_attack"), roll=roll_formula,
         )  # fmt: skip
         c.item, c.own_dice = str(context.get("item") or ""), str(context.get("item_dice") or "")
+        c.shape = str(context.get("shape") or "")
     spell = SPELLS[key]
     if spell.dice and "d20" not in roll.formula:
         c.faces = [int(value) for value in json.loads(roll.rolls_json)]
     slotless = any(context.get(way) for way in ("scroll", "wand", "free"))
     if spell.level and not standing and not slotless and character is not None:
-        c.slot = 0 if key in arcana(character) else spell.level + c.extra
+        c.slot = 0 if parent_spell(key) in arcana(character) else spell.level + c.extra
     landed: bool | None = None
     if spell.does == "attack":
         landed = roll.outcome == "success"
@@ -3398,6 +3424,12 @@ def _run_automatic_turns(
         else:
             target = holder or enemy_target(actor, party)
         if not target:
+            continue
+        if actor.side == "party" and not legendary and lent(actor):
+            takes_turn(scene, actor, target)
+            session.add_all(combatants)
+            if _settle_if_decided(session, encounter, events):
+                return
             continue
         if actor.side == "party" and not legendary:
             companion_potion(session, actor, events)  # a bonus action: the turn goes on
@@ -3796,6 +3828,7 @@ def _run_automatic_turns(
     hero_turn(scene, protagonist)
     for item in combatants:
         new_turn(item)
+        another_round(item)
         if "heroic" in _conditions(item):
             give_vigor(item, int((holds(item).get("heroic") or {}).get("amount", 1)))
     fresh = _resources_of(protagonist)
@@ -4124,6 +4157,7 @@ FIGHT_FLAGS = (
     "wild_ac",
     "wild_form",
     "run_up",
+    "lent_shape",
     "storm",
     "area_spell_used",
     "strike_spell_used",
@@ -4436,6 +4470,7 @@ def ward_absorb(target: Combatant, damage: int, events: list[str]) -> int:
     if cushioned:
         target.resources_json = json.dumps(resources)
         events.append(f"{target.name}'s temporary hit points soak up {cushioned}.")
+        worn_through(target, events)
     return damage
 
 
@@ -4767,6 +4802,8 @@ def _reaction_slot(
     """A hero with this reaction spell ready, a slot for it, and their reaction left."""
     character = session.get(Character, item.character_id) if item.character_id else None
     if character is None or (item.id or 0) in used or item.current_hp <= 0:
+        return None
+    if not keeps_magic(item):
         return None
     sheet = _resources_of(item)
     if spell in reactions_off(sheet) or spell not in spells_of(character):
@@ -5320,6 +5357,10 @@ def _end_concentration(
                 by = (holds(item).get(state) or {}).get("by")
                 if state and by in {None, caster.id}:
                     _remove_condition(item, state)
+    if held.get("spell") in TAUGHT_BY:
+        for item in everyone:
+            if (lent(item) or {}).get("by") == caster.id:
+                take_off(item, events)
     if held.get("spell"):
         end_standing(caster, str(held["spell"]))
         dismiss(caster, str(held["spell"]), everyone, events)
@@ -5333,6 +5374,8 @@ def _con_save(session: Session, combatant: Combatant) -> int:
     character = session.get(Character, combatant.character_id) if combatant.character_id else None
     if character is None:
         return 0
+    if (borrowed := body_save(combatant)) is not None:
+        return borrowed
     bonus = score_modifier(character, "constitution") + save_bonus(character)
     if "constitution" in trained_saves(character):
         bonus += proficiency_bonus(character.level)
@@ -6288,6 +6331,7 @@ def _clear_encounter_conditions(session: Session, encounter: Encounter) -> None:
     count_servants(session, _combatants(session, encounter.id))
     after_the_fight(session, _combatants(session, encounter.id))
     for combatant in _combatants(session, encounter.id):
+        take_off(combatant, [])
         held = _resources_of(combatant)
         passing = {"poisoned"} if held.get("sick_of") else set()
         remaining = [
@@ -6306,6 +6350,12 @@ def _clear_encounter_conditions(session: Session, encounter: Encounter) -> None:
             if character:
                 character.conditions_json = combatant.conditions_json
                 stored = json.loads(character.resources_json or "{}")
+                if stored.get("lent_shape") or (stored.get("beast") or {}).get("by"):
+                    for flag in (
+                        "temp_hp",
+                        "beast",
+                    ):  # a shape by a spell doesn't outlive the fight
+                        stored.pop(flag, None)
                 if any(
                     [
                         spend_fight_elixirs(stored),

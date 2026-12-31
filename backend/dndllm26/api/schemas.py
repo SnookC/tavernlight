@@ -591,6 +591,7 @@ class CampaignDetailOut(BaseModel):
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
     find: dict[str, Any] | None = None
+    stands: str = ""  # why the last move can't be taken back; empty when it can
     mysteries: list[dict[str, object]] = []
     fortune: dict[str, object] = {}
     rations: int = 0

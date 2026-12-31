@@ -177,6 +177,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Eldritch Knights and Arcane Tricksters cast wizard spells, chosen in the Spells list like any caster's.",
       "Wild Shape: a druid knows four beasts (six from level 4, eight from level 8), chosen on the Party sheet from 83, and may swap one after each long rest. In a fight you have the beast's armour and attacks, your own HP and some temporary HP on top; hands and most spells have to wait.",
       "It works in the story too: \"I turn into a rat and slip under the door.\" It takes a use and lasts half your level in hours, or until you say \"I change back\". Rats fit through holes, cats climb, hawks see everything, and you can still talk, which people find alarming.",
+      "Polymorph makes a beast of a friend, or of you: a giant ape at level 7, a tyrannosaurus at 8. The beast's hit points lie on top of your own, and when they are gone so is the spell. Nobody casts, speaks or uses class features in a borrowed shape. Shapechange takes any creature you have seen, dragons and their breath included, and leaves you your spells. In the story: \"I polymorph Brom into an elephant.\"",
       "A Diviner wakes with d20s already rolled. The dice window offers them in place of your own roll, and in a fight you can spring the lowest on a foe's next save.",
       "Wild Magic: a spell cast with a slot surges on a 20, or for certain after Tides of Chaos. Anything may happen."
     ]
@@ -242,9 +243,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "When the GM gets it wrong",
     points: [
-      "Tell it again (above the scene) retells the last scene if it came out badly. Scenes with dice rolls, a fight, or changes to items, health, level or quests stand as they are.",
+      "Tell it again (above the scene) retells the last scene if it came out badly. What the dice decided stands: a roll, a fight, a wound, how a venture went.",
       "With a note, beside Tell it again, lets you say what to do differently (\"Mara should be friendlier\", \"less gore\"). The GM follows it for that scene, unless it would break the rules, the dice or what's established.",
-      "Take back my move undoes your last move (same limits) and puts your words back in the box to change.",
+      "Take back my move undoes your last move and everything that came of it, coins and quests included (same limits), and puts your words back in the box to change. Use it when the game heard something you didn't mean.",
       "Try another opening: before your first move, the GM can start the adventure a different way.",
       "What the GM remembers: strike out a wrong fact, add a reminder, or pin up to five facts so they're never forgotten. You can also take a stray name off the People list.",
       "Ask the GM: out-of-character questions about what your hero would know or how a rule works. The story doesn't move.",

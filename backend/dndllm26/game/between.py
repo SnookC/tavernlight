@@ -167,11 +167,13 @@ TRADES: dict[str, tuple[str, int, Callable[[Character, dict[str, Any]], bool], T
 
 def _shapes(character: Character, sheet: dict[str, Any]) -> list[dict[str, str]]:
     """A druid's beasts, as buttons: they're good for more than fights."""
+    from dndllm26.game.beasts import shape_named
     from dndllm26.game.wild_shape import FORMS, STORY, can_become
 
     if held := sheet.get(STORY):
-        now = FORMS[held["form"]].name.lower() if held.get("form") in FORMS else "beast"
-        return [{"key": "unshape", "label": "Back to your own shape", "note": f"You are a {now}"}]
+        now = shape_named(str(held.get("form"))).name.lower()
+        return [{"key": "unshape", "label": "Back to your own shape",
+                 "note": f"You are {'an' if now[0] in 'aeiou' else 'a'} {now}"}]  # fmt: skip
     return [{"key": f"become_{key}", "label": f"Become a {FORMS[key].name.lower()}" if FORMS[key].name[0] not in "AEIOU"
              else f"Become an {FORMS[key].name.lower()}", "note": FORMS[key].moves, "group": "shape"}
             for key in can_become(character, sheet)]  # fmt: skip

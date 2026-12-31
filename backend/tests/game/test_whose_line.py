@@ -542,3 +542,27 @@ def test_nobody_promises_for_the_hero() -> None:
         "“I’ll go,” says Elan, and coughs.",
     )
     assert stop_where_the_hero_speaks(hers, move) == hers
+
+
+@pytest.mark.parametrize(
+    ("told", "mended"),
+    [
+        (
+            "“Tilly Copperpot's eyes widen in surprise, but she smiles warmly. I understand completely. Let me return "
+            "your gold.” She hands it back.",
+            "Tilly Copperpot's eyes widen in surprise, but she smiles warmly. “I understand completely. Let me return "
+            "your gold.” She hands it back.",
+        ),
+        (
+            "“Edric Voss emerges from a side room, his expression relieved. The house remains safe.” He counts out gold.",
+            "Edric Voss emerges from a side room, his expression relieved. “The house remains safe.” He counts out gold.",
+        ),
+        (
+            "“Brock Larkin wants it back,” she says. “He told me.”",
+            "“Brock Larkin wants it back,” she says. “He told me.”",
+        ),
+        ("“Cora Thistledown, I presume?”", "“Cora Thistledown, I presume?”"),
+    ],
+)
+def test_stage_directions_are_not_spoken(told: str, mended: str) -> None:
+    assert mend_quotes(told) == mended

@@ -13,6 +13,7 @@ from dndllm26.game.allies import call_fey, is_creature
 from dndllm26.game.caster_acts import CASTER_ACTS, caster_dice
 from dndllm26.game.caster_paths import STARS
 from dndllm26.game.class_acts import CLASS_ACTS, bends_free, class_dice, class_offers
+from dndllm26.game.borrowed import SHAPE_ACTS, shape_dice, shape_offers
 from dndllm26.game.feat_acts import FEAT_ACTS, feat_dice, feat_offers, in_need
 from dndllm26.game.feats import feats_of
 from dndllm26.game.folk import folk_of
@@ -208,6 +209,8 @@ def offered(
 ) -> bool:  # fmt: skip
     """Whether the move makes sense right now, and can be paid for."""
     move, sheet, states = MOVES[key], sheet_of(hero), conditions_of(hero)
+    if key in SHAPE_ACTS:
+        return shape_offers(key, hero) and fitting(key, hero, everyone) != []
     if WORKING.get(key) in states or fitting(key, hero, everyone) == []:
         return False
     if (key in STRIKES or key == "war_priest") and "wild_shape" in states:
@@ -326,6 +329,8 @@ def move_dice(
         return folk_dice(key, character)
     if key in FEAT_ACTS:
         return feat_dice(key, character, hero)
+    if key in SHAPE_ACTS:
+        return shape_dice(key, hero)
     if key == "warrior_of_the_gods":
         lost = hero.max_hp - hero.current_hp
         count = min(left(sheet_of(hero), character, "gods_dice"), max(1, -(-lost * 2 // 13)))
@@ -706,6 +711,7 @@ ACTS: dict[str, Any] = {
     **CLASS_ACTS,
     **FOLK_ACTS,
     **FEAT_ACTS,
+    **SHAPE_ACTS,
 }
 
 

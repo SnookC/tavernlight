@@ -20,12 +20,12 @@ from dndllm26.game.inventory import COIN_VALUES, parse_entry
 from dndllm26.game.paying import _sums
 
 _BUYS = re.compile(
-    r"\b(?:i|we|and|then|to|me)(?:'ll| will|'d like to| would like to| want to| wanna)? (?:\w+ly |also |then |just |even )?"
+    r"(?:\b(?:i|we|and|then|to|me)(?:'ll| will|'d like to| would like to| want to| wanna)?|,) (?:\w+ly |also |then |just |even )?"
     r"(?P<verb>buy|purchase|order|pay for|pick up|stock up on|get (?:myself|us|me|a|an|some))\b(?P<what>[^.!?;:]*)|"
     r"\b(?:i|we)'ll take (?P<takes>[^.!?;:]*)", re.I,
 )  # fmt: skip
 _SELLS = re.compile(
-    r"\b(?:i|we|and|then|to)(?:'ll| will|'d like to| would like to| want to)? (?:\w+ly |also |then |just )?"
+    r"(?:\b(?:i|we|and|then|to)(?:'ll| will|'d like to| would like to| want to)?|,) (?:\w+ly |also |then |just )?"
     r"sell\b(?P<what>[^.!?;:]*)", re.I,
 )  # fmt: skip
 _ASKS_PRICE = re.compile(
@@ -46,6 +46,8 @@ _PLAIN = re.compile(
     r"cheapest|warm|fresh|more|some|of)\s+)+",
     re.I,
 )
+# Only when the shop doesn't know it by its whole name: a "long rope" is a rope, a "short sword" isn't.
+_SIZE = re.compile(r"^(?:(?:long|short|strong|thick|big|small|large|little|spare|extra)\s+)+", re.I)
 _FEW = (
     (re.compile(r"^a couple (?:of )?", re.I), "2 "),
     (re.compile(r"^(?:a few|several) ", re.I), "3 "),
@@ -113,8 +115,11 @@ def _entry(session: Session, campaign_id: int, name: str) -> tuple[str, int, int
     """What a shop calls it, what the shelf asks for a bundle, and how many are in that."""
     from dndllm26.game.market import curios, stocked
 
-    entry = stocked(name) or next(
-        (one for one in curios(session, campaign_id) if one[0] == name.casefold()), None
+    entry = (
+        stocked(name)
+        or stocked(name.replace(" ", ""))
+        or next((one for one in curios(session, campaign_id) if one[0] == name.casefold()), None)
+        or stocked(_SIZE.sub("", name))
     )
     if entry is not None and entry[2] != "Services":
         return entry[0], entry[1], entry[3]

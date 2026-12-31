@@ -92,6 +92,7 @@ const EFFECTS: Record<string, string> = {
   nightmare: "Its worst fear hurts it each turn and spoils its attacks, until it saves.",
   petrifying: "Turning to stone: three failed saves and it's a statue.",
   phantom: "A nightmare claws at it each turn until it sees through it.",
+  polymorphed: "In a shape that a spell has lent: the creature's armour, attacks and body, its hit points on top, and your own mind.",
   raised: "Back from the dead: −4 to checks, saves and attacks at first, one less after each long rest.",
   rattled: "−1d4 to its next save.",
   retching: "Loses its next turn.",

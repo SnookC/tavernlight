@@ -477,6 +477,9 @@ def test_a_question_in_quotes_is_a_question() -> None:
     check = SimpleNamespace(skill="Persuasion", ability="Charisma", reason="")
     assert _only_asks(check, 'I climb up to Lena. "Who did he want to meet, Lena?"')
     assert not _only_asks(check, '"Will you come with me, Lena?"')
+    dragon = '"One more thing: did you ever see a dragon, or hear of one that sits on gold near here?" We row back.'
+    assert _only_asks(check, dragon)
+    assert not _only_asks(check, '"Do you know who I am? Pay me or I tell the guard!"')
 
 
 def test_nothing_was_taken_when_the_hand_was_seen() -> None:
@@ -634,3 +637,33 @@ def test_a_plain_question_needs_no_dice() -> None:
     assert not _only_asks(
         check, '"What if I told you the king sent me?" I lie, and lean on the door.'
     )
+
+
+def test_good_manners_are_no_condition(engine) -> None:
+    """Thirty thousand went to a gnome for a ride in her barrel, because of "if I may sit in it once"."""
+    from dndllm26.game.ventures import _offers
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, gold=1000, level=8, place="Grand Bazaar")
+        one = _offers(session, cid)[0]
+        _say(
+            session,
+            cid,
+            f'"Does it work, {one.who.split()[0]}?" I put 300 gold in {one.title}, if I may have a look at it once.',
+        )
+        assert [each["stake"] for each in at_work(session, cid)] == [300] and "700 gp" in _pack(
+            session, hero
+        )
+
+
+def test_coins_for_a_venture_by_name_are_a_stake(engine) -> None:
+    from dndllm26.game.ventures import _offers
+
+    with Session(engine) as session:
+        cid, _ = _hero(session, gold=1000, level=8, place="Grand Bazaar")
+        one = _offers(session, cid)[0]
+        said = f"I'd like to know more about {one.title}. Here are 300 gold."
+        assert (
+            deals.into_ventures(session, cid, said, f"{one.who} takes the coins.", ["300 gp"]) == []
+        )
+        assert [each["stake"] for each in at_work(session, cid)] == [300]

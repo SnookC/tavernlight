@@ -727,9 +727,32 @@ def _mend(paragraph: str, *, goes_on: bool) -> str:
     return paragraph
 
 
+# "Tilly Copperpot's eyes widen, but she smiles. I understand completely.": nobody says that of themselves.
+_STAGE = re.compile(
+    r"(?:Old |The )?[A-Z][\w-]+(?: [A-Z][\w-]+)*(?:"
+    r"['’]s (?:\w+ ){0,2}?(?:eyes|face|voice|expression|gaze|smile|brow|eyebrows?|hands?|shoulders|lips|tone|features)\b|"
+    r" (?:\w+ly )?(?:emerges|nods|smiles|leans|steps|sighs|pauses|shrugs|frowns|gestures|grins|glances|chuckles|hesitates)\b)"
+)
+
+
+def _out_of_quotes(paragraph: str) -> str:
+    """Stage directions that the model has put inside the quotation marks, taken out again."""
+    said = re.match(r"\s*([\"“])([^\"“”]+)([\"”])", paragraph)
+    if said is None or not _STAGE.match(said[2]):
+        return paragraph
+    sentences = _SENTENCE.split(said[2])
+    lead = next(
+        (at for at, one in enumerate(sentences) if not (_STAGE.match(one) or _TOLD.match(one))),
+        len(sentences),
+    )
+    told, spoken = " ".join(sentences[:lead]), " ".join(sentences[lead:])
+    kept = f"{told} {said[1]}{spoken}{said[3]}" if spoken else told
+    return kept + paragraph[said.end() :]
+
+
 def mend_quotes(text: str) -> str:
     """The model forgets a quotation mark now and then, and then nobody knows who is speaking."""
-    paragraphs = text.split("\n")
+    paragraphs = [_out_of_quotes(one) for one in text.split("\n")]
     mended = []
     for number, one in enumerate(paragraphs):
         following = next((later for later in paragraphs[number + 1 :] if later.strip()), "")

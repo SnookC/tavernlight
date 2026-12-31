@@ -248,3 +248,12 @@ def test_the_list_goes_by_level(engine) -> None:
             forms_for(hero)
         )
         assert "giant_shark" not in forms_for(hero)
+
+
+def test_a_giant_eagle_is_no_beast(engine) -> None:
+    from dndllm26.game.wild_shape import shape_in_words
+
+    with Session(engine) as session:
+        cid, hero = _druid(session, level=9)
+        told = shape_in_words(session, cid, "I turn into a giant eagle and fly over the wall.")
+        assert "is a celestial, and no beast" in told and story_shape(hero) is None

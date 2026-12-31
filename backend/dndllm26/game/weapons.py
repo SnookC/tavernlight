@@ -254,10 +254,16 @@ def proficient_with(character: Character, name: str) -> bool:
     from dndllm26.game.subclasses import subclass_of
 
     # Other casters know simple weapons; some of them learn the rest.
-    from dndllm26.game.path_choices import picked
+    from dndllm26.game.path_choices import picks
 
+    # Each choice is asked by name: Weapon Master's own list of weapons asks this very question.
     return subclass_of(character.resources_json) in {"war", "valor"} or any(
-        picked(character, order) for order in ("protector", "warden", "pact_of_the_blade")
+        order in picks(character, choice)
+        for choice, order in (
+            ("divine_order", "protector"),
+            ("primal_order", "warden"),
+            ("invocations", "pact_of_the_blade"),
+        )
     )
 
 

@@ -144,6 +144,8 @@ export type CampaignDetail = {
   offers?: Offer[];
   find?: Find | null;
   fortune?: Fortune;
+  /** Why the last move can't be taken back; empty when it can. */
+  stands?: string;
   /** Quests with something to find out: the clues so far, and the truth once it's over. */
   mysteries?: QuestMystery[];
   rations?: number;

@@ -441,6 +441,8 @@ STORY: dict[str, StorySpell] = {
 READY_MAGIC = ("mage_armor", "false_life", "death_ward", "aid", "lesser_restoration", "find_steed")
 # Fighting spells the GM narrates in the story: what they do there.
 IN_THE_STORY = {
+    "polymorph": "For up to an hour, while the caster concentrates, a creature is a beast no mightier than itself: its body, "
+    "its senses, no words and no spells, and its own mind. Somebody unwilling gets a Wisdom save.",
     "invisibility": "They vanish from sight for an hour, or until they attack or cast a spell.",
     "misty_step": "They step through silver mist to a spot in sight within 30 feet.",
     "find_steed": "A loyal spirit steed carries you, and fights beside you, until it falls. Cast it again to have it back.",

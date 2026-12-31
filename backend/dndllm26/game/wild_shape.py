@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError
 from dndllm26.db.models import Character, Combatant, Turn
-from dndllm26.game.beasts import BEASTS, Beast
+from dndllm26.game.beasts import BEASTS, Beast, shape_named
 from dndllm26.game.edges import conditions_of
 from dndllm26.game.scores import modifier
 from dndllm26.game.spell_effects import give_vigor
@@ -106,7 +106,7 @@ def form_of(item: Combatant) -> Form | None:
     """The beast this fighter is right now, or None. Saves from before 1.7 only say 'wolf'."""
     if not shaped(item):
         return None
-    return FORMS.get(str(sheet_of(item).get(FORM)), FORMS["wolf"])
+    return shape_named(str(sheet_of(item).get(FORM)))
 
 
 def take_shape(hero: Combatant, character: Character, key: str, events: list[str]) -> None:
@@ -126,6 +126,11 @@ def take_shape(hero: Combatant, character: Character, key: str, events: list[str
 
 
 def leave_shape(hero: Combatant, events: list[str]) -> None:
+    from dndllm26.game.borrowed import lent, take_off
+
+    if lent(hero):
+        take_off(hero, events)
+        return
     form = form_of(hero)
     if form is None:
         return
@@ -140,7 +145,10 @@ def leave_shape(hero: Combatant, events: list[str]) -> None:
 def can_cast(character: Character, spell: str) -> bool:
     """Whether a druid in beast form can cast this: the Moon's own spells, or all from level 18."""
     from dndllm26.game.spell_lists import always_ready
+    from dndllm26.game.story_shapes import worn
 
+    if held := worn(json.loads(character.resources_json or "{}")):
+        return held.get("spell") == "shapechange"
     if character.level >= SPEAKS_FROM:
         return True
     return is_moon(character) and spell in always_ready(character)
@@ -154,7 +162,7 @@ def story_shape(character: Character | None) -> Beast | None:
     if character is None or f'"{STORY}"' not in (character.resources_json or ""):
         return None
     held = json.loads(character.resources_json).get(STORY)
-    return FORMS.get(str(held.get("form"))) if isinstance(held, dict) else None
+    return shape_named(str(held.get("form"))) if isinstance(held, dict) else None
 
 
 def hours(character: Character) -> int:
@@ -191,8 +199,13 @@ def become(character: Character, sheet: dict[str, Any], key: str) -> str:
 
 
 def unshape(character: Character, sheet: dict[str, Any]) -> str:
+    from dndllm26.game.story_shapes import slips_off, worn
+
+    held = worn(sheet)
     if not sheet.pop(STORY, None):
         raise ConflictError(f"{character.name} is in their own shape already.")
+    if held:
+        slips_off(character, sheet, held)
     return f"{character.name} is back in their own shape."
 
 
@@ -204,7 +217,8 @@ def time_passes(session: Session, campaign_id: int) -> None:
         sheet = json.loads(druid.resources_json)
         sheet[STORY]["spans"] = int(sheet[STORY].get("spans", 1)) - 1
         if sheet[STORY]["spans"] <= 0:
-            sheet.pop(STORY)
+            if sheet.pop(STORY).get("by"):
+                sheet.pop("temp_hp", None)
             session.add(Turn(campaign_id=campaign_id, speaker="System",
                              content=f"The hours are up: {druid.name} is back in their own shape."))  # fmt: skip
         druid.resources_json = json.dumps(sheet)
@@ -217,12 +231,19 @@ def fights_as(fighters: Sequence[Combatant], find: Callable[[int], Character | N
     for item in fighters:
         druid = find(item.character_id) if item.character_id and item.side == "party" else None
         held = sheet_of(item).get(STORY)
-        if (
-            druid is None
-            or not isinstance(held, dict)
-            or held.get("form") not in FORMS
-            or shaped(item)
-        ):
+        if druid is None or not isinstance(held, dict) or shaped(item):
+            continue
+        if held.get("by"):
+            from dndllm26.game.borrowed import FROM_PARENT, put_on
+
+            caster = next((one for one in fighters if one.character_id == held["by"]), item)
+            put_on(item, str(held["form"]), FROM_PARENT[str(held["spell"])], caster)
+            form = shape_named(str(held["form"]))
+            said.append(
+                f"{item.name} is {'an' if form.name[0] in 'AEIOU' else 'a'} {form.name.lower()}."
+            )
+            continue
+        if held.get("form") not in FORMS:
             continue
         take_shape(item, druid, str(held["form"]), said)
         said[-1] = said[-1].replace(" becomes ", " is ", 1)
@@ -231,9 +252,13 @@ def fights_as(fighters: Sequence[Combatant], find: Callable[[int], Character | N
 
 def shape_line(character: Character) -> str:
     """For the GM: what the hero is just now, and what that means."""
+    from dndllm26.game.story_shapes import lent_line, worn
+
     form = story_shape(character)
     if form is None:
         return ""
+    if held := worn(json.loads(character.resources_json)):
+        return lent_line(character, held)
     hands = (
         ""
         if form.name in {"Ape", "Giant Ape", "Baboon"}
@@ -254,6 +279,7 @@ _BECOMES = re.compile(
     r"\b(?:i|we)\b(?:'ll| will)? (?:\w+ ){0,3}?(?:become(?= an? )|take (?:on )?the (?:shape|form) of|assume the (?:shape|form) of|wild ?shape:?) (?:an? )?"
     r"(?P<other>[a-z][a-z' -]{1,40})|\b(?:use )?wild ?shape:? (?:to become |into |as )?(?:an? )?(?P<third>[a-z][a-z' -]{1,40})", re.I,
 )  # fmt: skip
+_BY_A_SPELL = re.compile(r"\b(?:poly-?morph|shape-?change|animal shapes)", re.I)
 _BACK = re.compile(
     r"\b(?:turn|change|shift|transform|morph|melt)\w* back\b|\b(?:in|to|into|take|resume) my own (?:shape|form|body|self|skin)\b|"
     r"\bbecome myself\b|\b(?:drop|leave|shed|end) (?:the|my|this) (?:shape|form|wild ?shape|fur|feathers|beast)\b", re.I,
@@ -271,6 +297,25 @@ _ALSO_CALLED = {
     "gecko": "lizard", "bug": "spider", "insect": "spider", "wasp": "giant_wasp", "boa": "constrictor_snake",
     "python": "constrictor_snake", "sabre-toothed tiger": "sabre_tooth", "saber-toothed tiger": "sabre_tooth", "pig": "boar",
 }  # fmt: skip
+
+
+# Animals by name, and something else by the 2024 rules: no spell or druid makes one of anybody.
+NO_BEASTS = {
+    "giant eagle": "a celestial", "giant owl": "a celestial", "giant elk": "a celestial", "giant vulture": "a monstrosity",
+    "winter wolf": "a monstrosity", "worg": "a fey", "blink dog": "a fey", "pegasus": "a celestial",
+    "unicorn": "a celestial", "griffon": "a monstrosity", "hippogriff": "a monstrosity", "owlbear": "a monstrosity",
+    "dragon": "", "wyvern": "a dragon",
+}  # fmt: skip
+
+
+def no_beast(words: str) -> str:
+    """ "a giant eagle is a celestial, and no beast", when that is what somebody wants to be."""
+    said = " ".join(re.findall(r"[a-z'-]+", words.casefold()))[:40]
+    for name, kind in NO_BEASTS.items():
+        if re.match(rf"(?:(?:an?|the|my|huge|great|big|mighty|small|young|old) )*{name}\b", said):
+            what = f"{'an' if name[0] in 'aeiou' else 'a'} {name} is"
+            return f"{what} {kind}, and no beast" if kind else f"{what} no beast"
+    return ""
 
 
 def _which(words: str) -> str:
@@ -292,12 +337,19 @@ def shape_in_words(session: Session, campaign_id: int, action: str) -> str:
             Character.campaign_id == campaign_id, Character.role == "protagonist"
         )
     ).first()
-    if druid is None or druid.character_class != "Druid" or druid.level < 2 or "?" in said[-2:]:
+    if druid is None or "?" in said[-2:]:
         return ""
     sheet, line = json.loads(druid.resources_json or "{}"), ""
     if sheet.get(STORY) and _BACK.search(said):
         line = unshape(druid, sheet)
-    found = _BECOMES.search(said)
+    changes = (
+        druid.character_class == "Druid"
+        and druid.level >= 2
+        and not (sheet.get(STORY) or {}).get("by")
+    )
+    found = _BECOMES.search(said) if changes and not _BY_A_SPELL.search(said) else None
+    if found and (why := no_beast(found["what"] or found["other"] or found["third"] or "")):
+        return f"The hero tries to change shape, and nothing happens: {why}. Tell it as it is; they stay as they are."
     key = _which(found["what"] or found["other"] or found["third"] or "") if found else ""
     if key:
         if sheet.get(STORY) and sheet[STORY]["form"] == key:

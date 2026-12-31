@@ -581,6 +581,19 @@ SPELLS: dict[str, Spell] = {
     "storm_of_vengeance": _s("Storm of Vengeance", 9, "D", "save", "Thunder now; then acid rain, lightning, hail and "
                              "freezing wind, turn after turn.", "2d6", THUNDER, save=CON, half=False, catches=20,
                              focus=True, field="storm"),
+    # What the spells of changing shape do for a friend: borrowed.py. They are cast as the spells they
+    # are named after, by whoever has those ready.
+    "beast_friend": _s("Polymorph", 4, "", "ward", "A friend, or you, becomes a beast, with the beast's hit points "
+                       "on top. No spells and no words until they are used up.", who="ally", state="polymorphed",
+                       focus=True, power=True),
+    "wild_friends": _s("Animal Shapes", 8, "", "ward", "Friends who don't cast spells become beasts, with the "
+                       "beasts' hit points on top.", who="party", state="polymorphed", power=True),
+    "another_shape": _s("Shapechange", 9, "", "ward", "You become a creature you have seen, as strong as your own "
+                        "level, with its hit points on top. Your spells stay with you.", state="polymorphed",
+                        focus=True, power=True),
+    "any_friend": _s("True Polymorph", 9, "", "ward", "A friend, or you, becomes any creature of your level, with "
+                     "its hit points on top. No spells and no words meanwhile.", who="ally", state="polymorphed",
+                     focus=True, power=True),
     "true_polymorph": _s("True Polymorph", 9, "BKW", "save", "The foe is a sheep, or a teapot, until something hurts "
                          "it.", save=WIS, state="sheep", focus=True),
     "weird": _s("Weird", 9, "KW", "save", "Everyone's worst fear at once.", "10d10", MIND,

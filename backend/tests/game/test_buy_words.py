@@ -42,6 +42,11 @@ def _update(said: str, gained=(), lost=()) -> WorldUpdate:
         ("“I'll take the longsword,” I say, and smile.", {"longsword": 1}),
         ("I buy a few healing potions for the road.", {"healing potion": 3}),
         ("I order an explorer's pack.", {"bedroll": 1, "torch": 10, "rations": 10}),
+        (
+            "I hug Eli, buy a long rope and two lanterns, and walk up to the lighthouse.",
+            {"rope": 1, "hooded lantern": 2},
+        ),
+        ("I go in, buy a short sword, and leave.", {"shortsword": 1}),
         ("What does a rope cost? I want to buy one.", {}),
         ("Should I buy a rope?", {}),
         ("I buy the rope for 2 cp.", {}),  # that's haggling

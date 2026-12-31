@@ -778,6 +778,7 @@ def campaign_detail(
         "offers": _offers(session, campaign_id),
         "find": _find(session, campaign_id),
         "fortune": _fortune(session, campaign_id),
+        "stands": _why_it_stands(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
         "pinned_facts": _pins(session, campaign_id),
@@ -885,6 +886,12 @@ def _rumours(session: Session, campaign_id: int) -> list[str]:
     from dndllm26.game.rumours import current_rumours
 
     return current_rumours(session, campaign_id)
+
+
+def _why_it_stands(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.retell import why_it_stands
+
+    return why_it_stands(session, campaign_id)
 
 
 def _retell_note(session: Session, campaign_id: int) -> str:

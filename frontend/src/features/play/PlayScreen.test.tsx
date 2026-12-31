@@ -520,6 +520,19 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.queryByRole("button", { name: "Take back my move" })).toBeNull();
   });
 
+  test("a move that moved coins can be taken back, and one that the dice decided can't", () => {
+    const onTakeBack = vi.fn(async () => undefined);
+    const turn = (id: number, speaker: "Player" | "DM" | "System", content: string) =>
+      ({ id, campaign_id: 1, speaker, content, created_at: "2026-08-21T00:00:00Z" });
+    const paid = { ...detail, stands: "", turns: [
+      turn(1, "Player", "I pay her."), turn(2, "DM", "She nods."), turn(3, "System", "You hand over 30 gp.")] };
+    renderScreen(null, false, {}, null, paid, { onTakeBack });
+    expect(screen.getByRole("button", { name: "Take back my move" })).toBeTruthy();
+    cleanup();
+    renderScreen(null, false, {}, null, { ...paid, stands: "The dice have had their say in that scene, so it stands." }, { onTakeBack });
+    expect(screen.queryByRole("button", { name: "Take back my move" })).toBeNull();
+  });
+
   test("no retelling while the GM is still writing, or for the opening scene", () => {
     renderScreen(null, false, {}, null, detail, { onRetell: vi.fn() });
     expect(screen.queryByRole("button", { name: "Tell it again" })).toBeNull();

@@ -5,7 +5,8 @@ into forty rats.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import cache
 
 _SKILL = {
     "Perception": "sharp senses",
@@ -43,6 +44,13 @@ class Beast:
     scores: tuple[int, int, int] = (10, 10, 10)  # Strength, Dexterity, Constitution
     skills: dict[str, int] = field(default_factory=dict)
     traits: tuple[str, ...] = ()
+    rider: tuple[str, str] | None = None  # more with every hit: the dice, and what they deal
+    breath: tuple[str, int, int | None, str, str | None] | None = (
+        None  # dice, DC, recharge, how, lane
+    )
+    breath_kind: str = ""
+    breath_save: str = "dexterity"
+    hp: int = 0
 
     @property
     def flies(self) -> bool:
@@ -1263,3 +1271,80 @@ BEASTS: dict[str, Beast] = {
         skills={"Perception": 4},
     ),
 }
+
+# Their hit points: a spell that makes a beast of somebody lends them these.
+_HP = (
+    "baboon:3 badger:5 bat:1 cat:2 crab:3 deer:4 eagle:4 frog:1 giant_fire_beetle:4 goat:4 hawk:1 "
+    "hyena:5 jackal:3 lizard:2 owl:1 piranha:1 rat:1 raven:2 scorpion:1 seahorse:1 spider:1 "
+    "vulture:5 weasel:1 blood_hawk:7 camel:17 giant_crab:13 giant_rat:7 giant_weasel:9 mastiff:5 "
+    "mule:11 pony:11 venomous_snake:5 boar:13 constrictor_snake:13 draft_horse:15 elk:11 "
+    "giant_badger:15 giant_bat:22 giant_centipede:9 giant_frog:18 giant_lizard:19 "
+    "giant_venomous_snake:11 giant_wolf_spider:11 panther:13 pteranodon:13 riding_horse:13 "
+    "wolf:11 ape:19 black_bear:19 crocodile:13 giant_goat:19 giant_seahorse:16 giant_wasp:22 "
+    "reef_shark:22 warhorse:19 brown_bear:22 dire_wolf:22 giant_hyena:45 giant_octopus:45 "
+    "giant_spider:26 giant_toad:39 lion:22 tiger:30 allosaurus:51 giant_boar:42 "
+    "giant_constrictor_snake:60 hunter_shark:45 plesiosaurus:68 polar_bear:42 rhinoceros:45 "
+    "sabre_tooth:52 ankylosaurus:68 giant_scorpion:52 killer_whale:90 archelon:90 elephant:76 "
+    "hippopotamus:82 giant_crocodile:85 giant_shark:92 triceratops:114 mammoth:126 giant_ape:168 "
+    "tyrannosaurus_rex:136"
+)
+for _one in _HP.split():
+    _key, _, _many = _one.partition(":")
+    BEASTS[_key] = replace(BEASTS[_key], hp=int(_many))
+
+
+# --- Creatures that aren't beasts -----------------------------------------------------------------
+
+SEEN = "seen:"  # before the key of a creature out of the monsters' book
+_BLOWS = {
+    "giant": "bludgeoning",
+    "plant": "bludgeoning",
+    "elemental": "bludgeoning",
+    "ooze": "acid",
+}
+
+
+@cache
+def shape_named(key: str) -> Beast:
+    """The shape behind a key: a beast, or a creature somebody has seen, as a body to borrow."""
+    if not key.startswith(SEEN):
+        return BEASTS.get(key, BEASTS["wolf"])
+    from dndllm26.game.catalog import ENEMIES
+    from dndllm26.game.challenge import CHALLENGE
+    from dndllm26.game.combat import BLAST_ELEMENT, BLASTS
+    from dndllm26.game.monsters import MONSTERS, kind_of
+
+    name = key.removeprefix(SEEN)
+    if name not in ENEMIES:
+        return BEASTS["wolf"]
+    entry, monster = ENEMIES[name], MONSTERS.get(name)
+    kind = kind_of(name)
+    body = monster.saves if monster else (4, 1, 3)
+    blast = BLASTS.get(name)
+    return Beast(
+        str(entry["name"]),
+        CHALLENGE.get(name, 0),
+        "huge" if monster and monster.huge else "large" if monster and monster.great else "medium",
+        int(entry["ac"]),
+        int(entry["attack"]),
+        str(entry["damage"]).removeprefix("="),
+        _BLOWS.get(kind, "slashing"),
+        swings=int(entry.get("attacks", 1)),
+        venom=monster.toxin[0] if monster and monster.toxin else "",
+        grabs=bool(monster and monster.grabs),
+        topples=bool(monster and monster.drops),
+        pack=bool(monster and monster.pack),
+        fly=80 if kind == "dragon" or name in _WINGED else 0,
+        scores=(10 + 2 * body[0], 10 + 2 * body[1], 10 + 2 * body[2]),
+        rider=monster.rider if monster else None,
+        breath=blast[:5] if blast and kind != "humanoid" else None,
+        breath_kind=BLAST_ELEMENT.get(name, "fire"),
+        breath_save=monster.blast_save if monster else "dexterity",
+        hp=int(entry["hp"]),
+    )
+
+
+_WINGED = frozenset(
+    "wyvern manticore griffon hippogriff pegasus roc chimera couatl gargoyle harpy vrock deva planetar "
+    "solar balor pit_fiend erinyes horned_devil imp quasit succubus peryton stirge".split()
+)

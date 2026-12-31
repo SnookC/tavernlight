@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.37.0",
+    title: "Borrowed Shapes",
+    items: [
+      "Polymorph on your own side. In a fight there is a button for each beast worth being: a friend, or you, becomes a giant ape at level 7 or a tyrannosaurus rex at 8, with the beast's armour, its attacks, and all its hit points on top of your own. When those are gone the spell is over. Turning a foe into a sheep works as before.",
+      "Shapechange, True Polymorph and Animal Shapes work in fights too. Shapechange makes you any creature you have met, up to your own level: fight one dragon, and from then on you can be one, breath and all, and still cast your spells.",
+      "In the story: \"I polymorph Brom into an elephant\", \"I turn into a rat and slip under the door\". The shape lasts up to an hour, while the caster concentrates. The Game Master knows what such a body can do, and that it can't speak.",
+      "Take back is a real undo now. It puts back coins, quests, businesses, debts, days and people's feelings, along with the story. Only what the dice have decided stands: a roll, a fight, a wound. The button says why when it can't.",
+      "A chest you leave half full is still there when you come back, up to a month later. Before, finding a second treasure anywhere made the game forget the first.",
+      "Fewer needless dice: a boat at the docks, a room at the inn or a smith in town are found without a roll, and so is what's in a chest you've already opened.",
+      "Fixed: a caster with the Weapon Master feat (wizard, sorcerer, warlock, druid or bard) couldn't open their campaign at all.",
+      "Fixed: \"I put 30,000 gold into The Flying Barrel, if I may\" took the gold and gave you no stake. A polite word is no condition any more, and the name of the plan is enough.",
+      "Fixed: loading salt onto your barges took gold out of a chest across the town.",
+      "Fixed: the Game Master put his own words between quotation marks now and then, as if somebody had said them.",
+      "Fixed: \"I hug Eli, buy a long rope and two lanterns, and walk on\" bought nothing."
+    ]
+  },
+  {
     version: "1.36.0",
     title: "Fur and Feather",
     items: [

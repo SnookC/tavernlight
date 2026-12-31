@@ -80,6 +80,7 @@ class Casting:
     dealt: int = 0  # the damage that got through
     item: str = ""  # the magic item it is cast from
     own_dice: str = ""  # the weapon's own damage, for a sword that fights by itself
+    shape: str = ""  # what somebody is to be turned into
 
     def d(self, dice: str, rolled: int | None = None) -> int:
         """The spell's own dice: the player's roll if there was one, or all at their highest."""
@@ -716,6 +717,10 @@ def _vigor(c: Casting, target: Combatant | None) -> None:
 def _ward(c: Casting, target: Combatant | None) -> list[Combatant]:
     """A state laid with no roll: on friends, or a mark on a foe."""
     spell = c.spell
+    if spell.state == "polymorphed":
+        from dndllm26.game.borrowed import lend
+
+        return lend(c, target)
     if spell.who == "enemy":
         if target is None:
             return []

@@ -209,25 +209,39 @@ def _moves(session: Session, campaign_id: int) -> int:
     return len(_events(session, campaign_id, "player_action"))
 
 
-def open_find(session: Session, campaign_id: int) -> list[str]:
-    """What the hero has found and not taken yet, while it's still at hand."""
+def _open(session: Session, campaign_id: int) -> tuple[int, dict[str, Any], list[str]] | None:
+    """The find that is at hand, with what is left of it: one in this very place, however long ago it was
+    opened (a chest left on a wreck is still there next week), or else the last one, for a few moves."""
+    from dndllm26.game.clock import current_time
     from dndllm26.game.combat import active_encounter
     from dndllm26.game.places import place_key
 
     finds = _events(session, campaign_id, FOUND)
     if not finds or active_encounter(session, campaign_id):
-        return []
-    at, last = finds[-1]
-    here = place_key(_place(session, campaign_id)) == last["place"]
-    if not here and _moves(session, campaign_id) - last["move"] > LASTS:
-        return []
-    gone = [
-        item
-        for id_, one in _events(session, campaign_id, TAKEN)
-        if id_ > at
-        for item in one["items"]
-    ]
-    return [item for item in last["items"] if item not in gone]
+        return None
+    gone: dict[int, list[str]] = {}
+    for id_, one in _events(session, campaign_id, TAKEN):
+        # Before 1.37 what was taken was always of the last find.
+        of = one.get("find") or max((at for at, _find in finds if at < id_), default=0)
+        gone.setdefault(int(of), []).extend(one["items"])
+    here, day = place_key(_place(session, campaign_id)), current_time(session, campaign_id)[0]
+    moves = _moves(session, campaign_id)
+    in_reach = [
+        (at, one) for at, one in reversed(finds)
+        if one["place"] == here and day - one["day"] < AGAIN_AFTER
+    ]  # fmt: skip
+    if moves - finds[-1][1]["move"] <= LASTS:
+        in_reach.append(finds[-1])
+    for at, one in in_reach:
+        if left := [item for item in one["items"] if item not in gone.get(at, [])]:
+            return at, one, left
+    return None
+
+
+def open_find(session: Session, campaign_id: int) -> list[str]:
+    """What the hero has found and not taken yet, while it's still at hand."""
+    found = _open(session, campaign_id)
+    return found[2] if found else []
 
 
 def named(items: Iterable[str], level: int = 1) -> str:
@@ -278,11 +292,11 @@ def take(
     from dndllm26.game.progression import playable_campaign
 
     playable_campaign(session, campaign_id)
-    here = open_find(session, campaign_id)
-    chosen = [item for item in here if items is None or item in items]
+    found = _open(session, campaign_id)
+    chosen = [item for item in (found[2] if found else []) if items is None or item in items]
     party = _party(session, campaign_id)
     hero = next((member for member in party if member.role == "protagonist"), None)
-    if not chosen or hero is None:
+    if not chosen or hero is None or found is None:
         raise ConflictError("There's nothing left here to take.")
     mine = []
     for item in chosen:
@@ -296,7 +310,9 @@ def take(
         ensure_ascii=False,
     )
     session.add(hero)
-    add_event(session, campaign_id, TAKEN, {"items": chosen, "told": not in_words})
+    add_event(
+        session, campaign_id, TAKEN, {"items": chosen, "told": not in_words, "find": found[0]}
+    )
     line = f"{hero.name} takes {named(mine, hero.level)}."
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
     if not in_words:
@@ -321,13 +337,40 @@ def _meant(action: str, items: Sequence[str]) -> list[str]:
     return out
 
 
+_OF_THE_FIND = re.compile(
+    rf"\b(?:{CONTAINER}|treasure|loot|what (?:i|we) found|the find|the rest of it)\b", re.I
+)
+
+
+def _taking(action: str) -> str:
+    """The parts of a move in which something is taken, with what is added to them: "I put the gold in
+    my bag. And the gems." Not "Tam Weir gets 1,600 gold: load salt on my barges"."""
+    parts, on = [], False
+    for part in re.split(r"(?<=[.!?;:])\s+", _aside(action)):
+        on = bool(_TAKES.search(part)) or (
+            on and re.match(r"(?:and|also|plus|then)\b", part, re.I) is not None
+        )
+        if on:
+            parts.append(part)
+    return " ".join(parts)
+
+
+def _at_hand(session: Session, campaign_id: int) -> bool:
+    from dndllm26.game.places import place_key
+
+    found = _open(session, campaign_id)
+    return found is not None and place_key(_place(session, campaign_id)) == found[1]["place"]
+
+
 def take_in_words(session: Session, campaign_id: int, action: str) -> str:
     """ "I put it all in my bag": it's in the bag. Returns what the GM should know. No commit."""
-    said = _aside(action)
     here = open_find(session, campaign_id)
-    if not here or not _TAKES.search(said) or _NOT.search(said):
+    said = _taking(action) if here else ""
+    if not said or _NOT.search(said):
         return ""
-    chosen = _meant(action, here)
+    if not _at_hand(session, campaign_id) and not _OF_THE_FIND.search(said):
+        return ""  # in town by now, and loading salt for 1,600 gold: that's another matter
+    chosen = _meant(said, here)
     if not chosen and re.search(r"\b(?:it|them)\b", said, re.I):
         chosen = list(here)
     if not chosen:

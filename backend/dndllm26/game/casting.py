@@ -28,7 +28,13 @@ from dndllm26.game.spell_effects import (
     standing_foes,
     standing_spells,
 )
-from dndllm26.game.spell_lists import ARCANUM_USED, arcana, arcana_left, spells_of
+from dndllm26.game.spell_lists import (
+    ARCANUM_USED,
+    arcana,
+    arcana_left,
+    magic_known,
+    spells_of,
+)
 from dndllm26.game.spell_states import away, sheet_of, write
 from dndllm26.game.spells import AGAIN_PREFIX, SPELLS, again_action, cantrip_steps, is_bonus
 
@@ -120,13 +126,14 @@ def answered_prayers(character: Character) -> list[str]:
 
 def free_casting(character: Character, hero: Combatant, key: str) -> tuple[str, int, str] | None:
     """How the hero can cast this without a slot just now: (pool, how much, what to call it)."""
+    from dndllm26.game.borrowed import parent
     from dndllm26.game.path_magic import freely
 
-    sheet = sheet_of(hero)
+    sheet, level, key = sheet_of(hero), SPELLS[key].level, parent(key)
     if "intervening" in conditions_of(hero) and key in answered_prayers(character):
         return "", 0, "Free (Divine Intervention)"
     slots = normalise_resources(character.character_class, character.level, sheet)["spell_slots"]
-    has_slot = slot_for(slots, str(SPELLS[key].level)) is not None and not sheet.get(SLOT_SPENT)
+    has_slot = slot_for(slots, str(level)) is not None and not sheet.get(SLOT_SPENT)
     return freely(character, sheet, key, slot=has_slot)
 
 
@@ -238,17 +245,26 @@ def spell_options(
                 key, character.level, int(facts.get("extra", 0)), int(facts.get("mod", mod)),
                 again=True) or spell.text, "No slot needed", bonus)
         )  # fmt: skip
+    from dndllm26.game.borrowed import FROM_PARENT, TAUGHT_BY, keeps_magic, lent, parent
+    from dndllm26.game.borrowed import buttons as shape_buttons
     from dndllm26.game.wild_shape import can_cast, shaped
 
     beast, states = shaped(hero), conditions_of(hero)
+    if not keeps_magic(hero):  # a beast by somebody's Polymorph casts nothing
+        return []
     ready_now = spells_of(character)
+    if lent(hero) is None:
+        known = magic_known(character)
+        ready_now += [key for spell, key in FROM_PARENT.items() if spell in known]
     if "intervening" in states:
         ready_now = list(dict.fromkeys([*ready_now, *answered_prayers(character)]))
     for key in ready_now:
         spell = SPELLS[key]
         if not _worth_offering(key, character, hero, combatants):
             continue
-        if beast and (spell.does == "smite" or not can_cast(character, key)):
+        if beast and spell.does == "smite":
+            continue
+        if beast and lent(hero) is None and not can_cast(character, key):
             continue
         bonus = spell.bonus or (spell.does == "smite" and spell.level > 0) or "quickened" in states
         if bonus and bonus_spent:
@@ -258,7 +274,7 @@ def spell_options(
             if not only:
                 continue
         label, levels = "", []
-        if key in high:
+        if parent(key) in high:
             if spell.level not in ready:
                 continue
             label = "Mystic Arcanum · once a day"
@@ -278,10 +294,12 @@ def spell_options(
         extra = max(0, (levels[0] if levels else spell.level) - spell.level)
         targeted = spell.does in {"save", "attack", "bolt", "smite"} or spell.who == "enemy"
         all_standing = len(only) == len(standing_foes(combatants))
-        options.append(
-            _button(key, key, hero, combatants, None if all_standing or not targeted else only,
-                    spell_line(key, character.level, extra, mod), label or None, bonus, levels)
-        )  # fmt: skip
+        made = _button(key, key, hero, combatants, None if all_standing or not targeted else only,
+                       spell_line(key, character.level, extra, mod), label or None, bonus, levels)  # fmt: skip
+        if key in TAUGHT_BY:
+            options.extend(shape_buttons(made, key, character, hero, combatants))
+        else:
+            options.append(made)
     return options
 
 
@@ -326,7 +344,9 @@ def pay(
     spell = SPELLS[key]
     if not spell.level:
         return 0
-    if key in arcana(character):
+    from dndllm26.game.borrowed import parent
+
+    if parent(key) in arcana(character):
         used = list(resources.get(ARCANUM_USED, []))
         if spell.level in used:
             raise ValidationError("That spell is spent until a long rest.")

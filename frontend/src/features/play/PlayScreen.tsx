@@ -487,6 +487,7 @@ export function PlayScreen({
               streaming={state.streaming}
               turns={view.turns}
               onRetell={onRetell && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onRetell : undefined}
+              stands={detail.stands}
               onTakeBack={onTakeBack && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onTakeBack : undefined}
               onNewOpening={onNewOpening && !state.pendingRoll && !state.retry && mutationPending === null ? onNewOpening : undefined}
             />
@@ -724,6 +725,7 @@ function SceneViewport({
   streaming,
   turns,
   onRetell,
+  stands = "",
   onTakeBack,
   onNewOpening,
   recap
@@ -736,6 +738,8 @@ function SceneViewport({
   onRetell?: (note?: string) => Promise<void>;
   onTakeBack?: () => Promise<void>;
   onNewOpening?: () => Promise<void>;
+  /** Why the last move can't be taken back; empty when it can. */
+  stands?: string;
 }) {
   const onlyOpening = Boolean(onNewOpening) && !streaming && turns.some((turn) => turn.speaker === "DM")
     && !turns.some((turn) => turn.speaker === "Player");
@@ -743,8 +747,10 @@ function SceneViewport({
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState("");
   const lastTurn = turns[turns.length - 1];
-  // Only a scene that answered a move of yours (not the opening, not a roll) can be told again.
-  const answeredMove = !streaming && lastTurn?.speaker === "DM" && turns[turns.length - 2]?.speaker === "Player";
+  // Only a scene that answered a move of yours can be told again or taken back, and the dice always stand.
+  const lastMove = turns.map((turn) => turn.speaker).lastIndexOf("Player");
+  const answeredMove = !streaming && !stands && lastTurn?.speaker !== "Player" && lastMove >= 0
+    && turns.slice(lastMove).some((turn) => turn.speaker === "DM") && !turns.slice(lastMove).some((turn) => turn.speaker === "Roll");
   const canRetell = Boolean(onRetell) && answeredMove;
   const featured = streaming && draft ? { speaker: "DM", content: draft } : latestSceneTurn(turns);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -769,14 +775,14 @@ function SceneViewport({
         </div>}
         <div className="scene-actions">
           {canRetell && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
-            title="Didn't come out right? The GM tells this scene again. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+            title="Didn't come out right? The GM tells this scene again, and anything that changed in it is undone first. What the dice decided stands."
             onClick={async () => { setRetelling(true); try { await onRetell?.(); } finally { setRetelling(false); } }}>
             {retelling ? "Retelling..." : "Tell it again"}
           </button>}
           {canRetell && phase === "ready" && !noting && <button type="button" className="link-button retell-note-toggle"
             disabled={retelling} onClick={() => setNoting(true)}>With a note</button>}
           {onTakeBack && answeredMove && phase === "ready" && <button type="button" className="secondary retell-button" disabled={retelling}
-            title="Didn't mean that? Undo your last move and get it back in the box to change. Scenes with dice rolls, fights, or items, health or quests changing stand as they are."
+            title="Didn't mean that? Undo your last move, with everything it cost or brought, and get it back in the box to change. What the dice decided stands."
             onClick={async () => { setRetelling(true); try { await onTakeBack(); } finally { setRetelling(false); } }}>
             Take back my move
           </button>}

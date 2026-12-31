@@ -1,17 +1,20 @@
-"""Retell: the player asks the GM to tell the last scene again.
+"""Retell and take back: the player asks the GM to tell the last scene again, or didn't mean that move.
 
-Local models sometimes write a scene badly (the wrong voice, a muddle, the hero acting on their
-own). If nothing but the telling changed in that scene, it can be told again: the story, the
-GM's memory, people's feelings and the clock go back to how they were before the player's move,
-and the same move is sent again. A scene where dice were rolled, a fight began, a quest moved, or
-anyone's pack, health or level changed stands as it is: that would be a do-over, not a retelling.
+Local models sometimes write a scene badly, and sometimes the game hears a purchase, a gift or a
+quest where there was none. Everything goes back to how it was before the player's move: the story,
+the packs and the purse, quests, the GM's memory, people's feelings, the clock, whatever was put on the
+books. What stands is what the dice have said: a roll, a fight, a wound, a day of luck in business.
+Taking those back would be cheating, and not at anybody else's cost.
 """
 
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime
+from typing import Any
 
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, SQLModel, col, func, select
 
 from dndllm26.core.errors import ConflictError
 from dndllm26.db.models import (
@@ -20,6 +23,7 @@ from dndllm26.db.models import (
     CampaignAdventure,
     Character,
     Encounter,
+    FallenHero,
     GameEvent,
     NpcMemory,
     PendingRoll,
@@ -29,23 +33,16 @@ from dndllm26.db.models import (
 )
 
 SNAPSHOT_EVENT = "turn_snapshot"
-_WORLD_FIELDS = (
-    "current_location",
-    "active_objective",
-    "scene_summary",
-    "choices_json",
-    "facts_json",
-    "npcs_json",
-)
-_HERO_FIELDS = (
-    "inventory_json",
-    "current_hp",
-    "max_hp",
-    "level",
-    "conditions_json",
-    "resources_json",
-)
+# Whatever a move can change, beside the story and the events, which only grow.
+_KEPT: tuple[type[SQLModel], ...] = (
+    Campaign, Character, Quest, NpcMemory, CampaignAdventure, WorldState, FallenHero,
+)  # fmt: skip
 ROAD_NOTE = "Encounter check:"
+# The game rolls dice of its own: for a venture, a week's takings, a night in the wild, a potion.
+_DICE_SPOKE = re.compile(
+    r"\bd\d+: \d|\bon a d\d+\b|week's takings|\bhit (?:die|dice)\b|\brolls?\b|\bA good day at\b",
+    re.I,
+)
 
 
 def _max_id(session: Session, model, campaign_id: int) -> int:
@@ -54,33 +51,46 @@ def _max_id(session: Session, model, campaign_id: int) -> int:
     )
 
 
-def _heroes(session: Session, campaign_id: int) -> dict[str, dict]:
+def _rows(session: Session, model: Any, campaign_id: int) -> list[Any]:
+    key = model.id if model is Campaign else model.campaign_id
+    return list(session.exec(select(model).where(key == campaign_id)).all())
+
+
+def _columns(model: Any) -> list[str]:
+    return [column.key for column in model.__table__.columns]
+
+
+def _key(model: Any) -> str:
+    return next(column.key for column in model.__table__.primary_key.columns)
+
+
+def _dump(row: Any) -> dict[str, Any]:
+    values = {name: getattr(row, name) for name in _columns(type(row))}
     return {
-        str(hero.id): {field: getattr(hero, field) for field in _HERO_FIELDS}
-        for hero in session.exec(select(Character).where(Character.campaign_id == campaign_id))
+        name: value.isoformat() if isinstance(value, datetime) else value
+        for name, value in values.items()
     }
 
 
-def _progress(session: Session, campaign_id: int) -> list[int]:
-    campaign = session.get(Campaign, campaign_id)
-    adventure = session.get(CampaignAdventure, campaign_id)
-    return [
-        campaign.milestone_points if campaign else 0,
-        adventure.current_position if adventure else -1,
-    ]
+def _load(model: Any, data: dict[str, Any]) -> dict[str, Any]:
+    return {
+        name: datetime.fromisoformat(value) if name.endswith("_at") and value else value
+        for name, value in data.items()
+        if name in _columns(model)
+    }
 
 
 def snapshot_turn(session: Session, campaign_id: int, request_id: int) -> None:
     """Called as the player's move arrives, before anything of it is written."""
     from dndllm26.game.campaigns import add_event, get_or_create_world_state
 
-    state = get_or_create_world_state(session, campaign_id)
+    get_or_create_world_state(session, campaign_id)
     for older in session.exec(
         select(GameEvent).where(
             GameEvent.campaign_id == campaign_id, GameEvent.event_type == SNAPSHOT_EVENT
         )
     ).all():
-        session.delete(older)  # only the latest scene can be told again
+        session.delete(older)  # only the latest move can be taken back
     add_event(
         session,
         campaign_id,
@@ -89,19 +99,10 @@ def snapshot_turn(session: Session, campaign_id: int, request_id: int) -> None:
             "request_id": request_id,
             "max_turn_id": _max_id(session, Turn, campaign_id),
             "max_encounter_id": _max_id(session, Encounter, campaign_id),
-            "max_quest_id": _max_id(session, Quest, campaign_id),
-            "world": {field: getattr(state, field) for field in _WORLD_FIELDS},
-            "heroes": _heroes(session, campaign_id),
-            "progress": _progress(session, campaign_id),
-            "off_plot": adventure.turns_off_plot
-            if (adventure := session.get(CampaignAdventure, campaign_id))
-            else None,
-            "npcs": [
-                {"name": npc.name, "attitude": npc.attitude, "notes_json": npc.notes_json}
-                for npc in session.exec(
-                    select(NpcMemory).where(NpcMemory.campaign_id == campaign_id)
-                )
-            ],
+            "rows": {
+                model.__name__: [_dump(row) for row in _rows(session, model, campaign_id)]
+                for model in _KEPT
+            },
         },
         action_request_id=request_id,
     )
@@ -115,11 +116,28 @@ def _latest_snapshot(session: Session, campaign_id: int) -> tuple[GameEvent, dic
     ).first()
     if event is None:
         raise ConflictError("There's no move to tell again or take back yet.")
-    return event, json.loads(event.payload_json)
+    snap = json.loads(event.payload_json)
+    if "rows" not in snap:  # a snapshot from before 1.37
+        raise ConflictError("That move was made before the last update, so it stands.")
+    return event, snap
 
 
-def retell_last(session: Session, campaign_id: int) -> dict[str, str]:
-    """Undo the telling of the last scene and return the move to send again."""
+def _later_turns(session: Session, campaign_id: int, snap: dict) -> list[Turn]:
+    return list(session.exec(
+        select(Turn).where(Turn.campaign_id == campaign_id, Turn.id > snap["max_turn_id"])
+    ).all())  # fmt: skip
+
+
+def why_it_stands(session: Session, campaign_id: int) -> str:
+    """Why the last move can't be taken back, or "" when it can."""
+    try:
+        _check(session, campaign_id)
+    except ConflictError as no:
+        return no.message
+    return ""
+
+
+def _check(session: Session, campaign_id: int) -> tuple[GameEvent, dict, ActionRequest]:
     event, snap = _latest_snapshot(session, campaign_id)
     request = session.get(ActionRequest, int(snap["request_id"]))
     latest = session.exec(
@@ -137,53 +155,56 @@ def retell_last(session: Session, campaign_id: int) -> dict[str, str]:
         raise ConflictError("That scene hasn't finished yet.")
     if _max_id(session, Encounter, campaign_id) != snap["max_encounter_id"]:
         raise ConflictError("A fight began in that scene, so it stands.")
-    if (
-        _max_id(session, Quest, campaign_id) != snap["max_quest_id"]
-        or session.exec(
-            select(GameEvent.id).where(
-                GameEvent.campaign_id == campaign_id,
-                GameEvent.id > event.id,
-                col(GameEvent.event_type).in_(
-                    ["quest_completed", "quest_failed", "quest_started", "inspiration_awarded"]
-                ),
-            )
-        ).first()
-    ):
-        raise ConflictError("A quest or Inspiration changed in that scene, so it stands.")
-    later_turns = session.exec(
-        select(Turn).where(Turn.campaign_id == campaign_id, Turn.id > snap["max_turn_id"])
-    ).all()
-    if any(turn.speaker == "System" and turn.content.startswith(ROAD_NOTE) for turn in later_turns):
+    later = _later_turns(session, campaign_id, snap)
+    if any(turn.speaker == "System" and turn.content.startswith(ROAD_NOTE) for turn in later):
         raise ConflictError("The dice were rolled for trouble on the road, so that scene stands.")
-    if _heroes(session, campaign_id) != snap["heroes"] or _progress(session, campaign_id) != list(
-        snap["progress"]
+    if any(
+        turn.speaker == "Roll" or (turn.speaker == "System" and _DICE_SPOKE.search(turn.content))
+        for turn in later
     ):
-        raise ConflictError(
-            "Something already changed hands, health or level in that scene, so it stands."
-        )
-    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).one()
-    for field, value in snap["world"].items():
-        setattr(state, field, value)
-    session.add(state)
-    adventure = session.get(CampaignAdventure, campaign_id)
-    if adventure is not None and snap.get("off_plot") is not None:
-        adventure.turns_off_plot = int(snap["off_plot"])
-        session.add(adventure)
-    for npc in session.exec(select(NpcMemory).where(NpcMemory.campaign_id == campaign_id)).all():
-        session.delete(npc)
+        raise ConflictError("The dice have had their say in that scene, so it stands.")
+    then = {one["id"]: one["current_hp"] for one in snap["rows"]["Character"]}
+    if any(one.current_hp < then.get(one.id, 0) for one in _rows(session, Character, campaign_id)):
+        raise ConflictError("Somebody was hurt in that scene, so it stands.")
+    if len(_rows(session, FallenHero, campaign_id)) > len(snap["rows"]["FallenHero"]):
+        raise ConflictError("Somebody died in that scene, so it stands.")
+    return event, snap, request
+
+
+def _put_back(session: Session, campaign_id: int, model: Any, saved: list[dict[str, Any]]) -> None:
+    key = _key(model)
+    now = {getattr(row, key): row for row in _rows(session, model, campaign_id)}
+    for data in saved:
+        values = _load(model, data)
+        row = now.pop(values[key], None)
+        if row is None:
+            session.add(model(**values))
+            continue
+        for name, value in values.items():
+            if getattr(row, name) != value:
+                setattr(row, name, value)
+        session.add(row)
+    for extra in now.values():
+        session.delete(extra)
+
+
+def retell_last(session: Session, campaign_id: int) -> dict[str, str]:
+    """Undo the last move, and return it to be sent again or changed."""
+    event, snap, request = _check(session, campaign_id)
+    later = _later_turns(session, campaign_id, snap)
+    for model in _KEPT:
+        _put_back(session, campaign_id, model, snap["rows"][model.__name__])
     session.flush()
-    for npc in snap["npcs"]:
-        session.add(NpcMemory(campaign_id=campaign_id, **npc))
     action = request.action_text
     with session.no_autoflush:
         request.player_turn_id = request.dm_turn_id = None
         session.add(request)
         session.flush()
-        for later in session.exec(
+        for one in session.exec(
             select(GameEvent).where(GameEvent.campaign_id == campaign_id, GameEvent.id >= event.id)
         ).all():
-            session.delete(later)
-        for turn in later_turns:
+            session.delete(one)
+        for turn in later:
             session.delete(turn)
         session.flush()
         session.delete(request)

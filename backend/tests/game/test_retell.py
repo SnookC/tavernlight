@@ -1,4 +1,4 @@
-"""Retell: ask the GM to tell the last scene again, when nothing but the telling changed."""
+"""Retell and take back: everything but the dice can be undone."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError
-from dndllm26.db.models import ActionRequest, NpcMemory, Turn, WorldState
+from dndllm26.db.models import ActionRequest, Character, NpcMemory, Quest, Turn, WorldState
 from dndllm26.game.factions import faction_lines
-from dndllm26.game.retell import retell_last
+from dndllm26.game.retell import retell_last, why_it_stands
 from tests.game.test_gm_quests import _ready, _turn
 
 
@@ -50,12 +50,110 @@ def test_a_purely_narrative_scene_can_be_told_again(engine) -> None:
         assert _state(session, cid)[1][-1] == "The mill is quiet"
 
 
-def test_items_changing_hands_cannot_be_retold(engine) -> None:
+def test_what_changed_hands_goes_back_too(engine) -> None:
     with Session(engine) as session:
         cid = _ready(session)
-        _turn(session, cid, "i-0001", items_gained=("silver key",))
-        with pytest.raises(ConflictError, match="already"):
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).first()
+        assert hero
+        hero.inventory_json = json.dumps(["rope", "30000 gp"])
+        session.add(hero)
+        quest = Quest(campaign_id=cid, title="The Mill", objective="Look into it.", status="active")
+        session.add(quest)
+        session.commit()
+        _turn(session, cid, "i-0001", items_gained=("silver key",), items_lost=("30000 gp",),
+              quest_started="The Flying Barrel", quest_objective="Fly.")  # fmt: skip
+        quest.status = "complete"
+        session.add(quest)
+        session.commit()
+        assert why_it_stands(session, cid) == ""
+        assert retell_last(session, cid) == {"action": "Act."}
+        session.refresh(hero)
+        assert json.loads(hero.inventory_json) == ["rope", "30000 gp"]
+        quests = session.exec(select(Quest).where(Quest.campaign_id == cid)).all()
+        assert "The Flying Barrel" not in {one.title for one in quests}
+        assert next(one for one in quests if one.title == "The Mill").status == "active"
+
+
+def test_a_stake_in_a_venture_can_be_taken_back(engine) -> None:
+    from dndllm26.game.play import persist_narrative, prepare_action
+    from dndllm26.game.types import WorldUpdate
+    from dndllm26.game.ventures import _offers, at_work
+    from tests.game.test_fortunes import _rich
+
+    with Session(engine) as session:
+        cid, hero = _rich(session, "500 gp")
+        one = _offers(session, cid)[0]
+        move = f"I put 100 gold into {one.title}, {one.who}'s plan."
+        ready = prepare_action(session, campaign_id=cid, idempotency_key=move, action=move)
+        update = WorldUpdate(
+            location="Phandalin market square",
+            objective="",
+            summary="",
+            choices=("Go.",),
+            said=move,
+        )
+        persist_narrative(
+            session, request_id=ready.request_id, world_update=update, dm_text=f"{one.who} nods."
+        )
+        session.commit()
+        assert len(at_work(session, cid)) == 1
+        retell_last(session, cid)
+        session.refresh(hero)
+        assert at_work(session, cid) == [] and json.loads(hero.inventory_json) == ["500 gp"]
+
+
+@pytest.mark.parametrize(
+    ("line", "why"),
+    [
+        ("A letter from Tam Weir (d20: 20). Salt on Your Barges: 2,720 gp.", "dice have had"),
+        ("The week's takings from your 19 businesses: 11,038 gp.", "dice have had"),
+        ("Encounter check: 16 on a d20. The road is quiet.", "trouble on the road"),
+    ],
+)
+def test_what_the_dice_said_stands(engine, line: str, why: str) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _turn(session, cid, "d-0001")
+        session.add(Turn(campaign_id=cid, speaker="System", content=line))
+        session.commit()
+        assert why in why_it_stands(session, cid)
+        with pytest.raises(ConflictError, match=why):
             retell_last(session, cid)
+
+
+def test_a_wound_stands(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        _turn(session, cid, "w-0001")
+        hero = session.exec(select(Character).where(Character.campaign_id == cid)).first()
+        assert hero
+        hero.current_hp -= 1
+        session.add(hero)
+        session.commit()
+        with pytest.raises(ConflictError, match="hurt"):
+            retell_last(session, cid)
+
+
+def test_somebody_who_left_comes_back_as_they_were(engine) -> None:
+    with Session(engine) as session:
+        cid = _ready(session)
+        friend = Character(
+            campaign_id=cid, name="Dorn", level=14, max_hp=90, current_hp=80, strength=20
+        )
+        session.add(friend)
+        session.commit()
+        was = friend.id
+        _turn(session, cid, "c-0001")
+        session.delete(session.get(Character, was))
+        session.commit()
+        retell_last(session, cid)
+        back = session.get(Character, was)
+        assert back is not None and (back.name, back.level, back.strength, back.current_hp) == (
+            "Dorn",
+            14,
+            20,
+            80,
+        )
 
 
 def test_a_scene_with_a_dice_roll_cannot_be_retold(engine) -> None:

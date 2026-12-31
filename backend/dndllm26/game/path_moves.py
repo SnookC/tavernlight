@@ -41,6 +41,11 @@ def _points(count: int) -> tuple[tuple[str, int], ...]:
 
 
 MOVES: dict[str, Move] = {
+    # --- In a shape that a spell has lent -------------------------------------------------------
+    "shape_strike": _m("shape", 1, "Strike", "With everything this body has", "enemy", "action",
+                       far=False),
+    "shape_breath": _m("shape", 1, "Breath", "Breathe on the foes", "enemies", "action"),
+    "shape_off": _m("shape", 1, "Back to Your Own Shape", "The spell ends for you", pace="free"),
     # --- Feats --------------------------------------------------------------------------------
     "battle_medic": _m("healer", 1, "Battle Medic", "With a healer's kit: a friend spends a hit die "
                        "and recovers it plus your proficiency bonus", "ally", "action"),

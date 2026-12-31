@@ -261,6 +261,49 @@ def _made_safe(decision: RollDecisionOutput, action: str, context: CampaignConte
     return False
 
 
+def _lid_is_up(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """The chest has been open before, and what is in it is known: nobody rolls to empty it."""
+    from dndllm26.game.finds import opens
+
+    if (decision.skill or "").casefold() not in {
+        "sleight of hand",
+        "investigation",
+        "perception",
+        "",
+    }:
+        return False
+    just_taken = any(
+        turn.speaker == "System" and re.search(r"\btakes [\d,]+ [gsc]p\b", turn.content)
+        for turn in context.turns[-2:]
+    )
+    return opens(action) and (bool(context.world.find_here) or just_taken)
+
+
+# What a town has, and where everybody knows to look for it.
+_EVERYDAY = re.compile(
+    r"\b(?:look(?:s|ing)?(?: around)?|ask(?:s|ing)?(?: around)?|search(?:es|ing)?) (?:[\w']+ ){0,3}?for "
+    r"(?:an?|some|somebody with an?|someone with an?|the|my|our) (?:(?!secret|hidden|lost|stolen|missing|rare)[\w-]+ ){0,2}?"
+    r"(?:boats?|ship|ferry(?:man)?|captain|sailor|fisher(?:man|men)|carriage|coach|cart|wagon|horses?|stables?|inns?|tavern|rooms?|beds?|"
+    r"table|seat|bench|meal|food|breakfast|lunch|supper|drink|market|shops?|stall|smithy?|blacksmith|baker(?:y)?|tailor|healer|"
+    r"temple|shrine|bank|guild ?hall|town hall|harbou?r ?master|innkeeper|guide|well|bath(?:house)?)\b", re.I,
+)  # fmt: skip
+_NOT_EVERYDAY = re.compile(
+    r"\b(?:sneak\w*|hid(?:e|ing|den)|steal\w*|unseen|secretly|without being|clues?|tracks?|trap\w*|fast(?:est)?|chas\w*|"
+    r"escap\w*|cheap\w*|free|trust\w*|honest|dark|storm)\b", re.I,
+)  # fmt: skip
+
+
+def _in_plain_sight(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """ "I walk to the docks and look for a boat": there are boats at the docks."""
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
+    return (
+        (decision.skill or "").casefold() in {"investigation", "perception", "survival", "persuasion", ""}
+        and bool(_EVERYDAY.search(said))
+        and not _NOT_EVERYDAY.search(said)
+        and not context.world.trouble
+    )  # fmt: skip
+
+
 def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> bool:
     """A spell that's ready simply works: no Arcana check to cast it."""
     return bool(context.world.just_cast) and (decision.skill or "").casefold() in {
@@ -327,6 +370,15 @@ _A_QUESTION = re.compile(
 )
 
 
+# "Did you ever see a dragon, or hear of one that sits on gold?" What somebody has seen, they'll tell.
+_ASKS_WHAT_THEY_KNOW = re.compile(
+    r"\b(?:did you (?:ever )?(?:see|hear|meet|notice)|have you (?:ever )?(?:seen|heard|met|noticed)|"
+    r"do you (?:know|remember) (?:of|about|where|who|what|which|if|whether|any\w*|some\w*|the|a|an)|what do you know (?:of|about)|"
+    r"(?:is|are|was|were) there (?:an?|any|some|one)|who (?:is|was|lives|lived|owns|owned|built|buried|comes|came)|"
+    r"where (?:is|are|was|does|do|did))\b[^.!?]*\?", re.I,
+)  # fmt: skip
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
@@ -334,6 +386,12 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
         return True  # nobody needs winning over to show a visitor around
     if _WANTS_SOMETHING.search(action):
         return False
+    if (
+        skill == "persuasion"
+        and _ASKS_WHAT_THEY_KNOW.search(action)
+        and not _CHEATS_THEM.search(action)
+    ):
+        return True
     if skill == "persuasion" and _A_QUESTION.search(action) and not _AGAINST_THEM.search(action):
         return True  # "What's wrong at the pie shop? Tell me while I eat."
     asks = (action.rstrip("\"”’' ").endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
@@ -371,6 +429,10 @@ def _a_customer(decision: RollDecisionOutput, action: str) -> bool:
     )
 
 
+_CHEATS_THEM = re.compile(
+    r"\b(?:pay|raise|advance|lie|lying|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|blackmail\w*|steal\w*)\b",
+    re.I,
+)
 _AGAINST_THEM = re.compile(
     r"\b(?:pay|paid|gold|gp|coins?|money|raise|advance|more|extra|lie|lying|bluff\w*|trick\w*|"
     r"pretend\w*|threat\w*|demand\w*|blackmail\w*|steal\w*|keep)\b", re.I,
@@ -513,6 +575,10 @@ async def decide_roll(
     if normalised.requires_roll and _momentum(normalised, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _made_safe(normalised, action, context):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and (
+        _lid_is_up(normalised, action, context) or _in_plain_sight(normalised, action, context)
+    ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
