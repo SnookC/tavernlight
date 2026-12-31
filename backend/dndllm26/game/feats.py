@@ -622,7 +622,7 @@ def settle_origins(character: Character) -> bool:
     """Give a hero the feats their origin brings, once: the background's own, and for humans one
     to choose (Versatile) and a skill (Skillful). Companions choose for themselves. True if
     anything changed."""
-    from dndllm26.game.backgrounds import background_of
+    from dndllm26.game.backgrounds import background_of, own_feat
 
     sheet = _sheet(character)
     if ORIGIN_PICKS in sheet:
@@ -636,7 +636,7 @@ def settle_origins(character: Character) -> bool:
     if human and hero:
         sheet[SKILL_PICKS] = int(sheet.get(SKILL_PICKS, 0)) + 1
     character.resources_json = json.dumps(sheet)
-    given = BACKGROUND_FEATS.get(background_of(sheet) or "")
+    given = BACKGROUND_FEATS.get(background_of(sheet) or "") or own_feat(sheet)
     if given and given not in feats_of(sheet) and hero:
         _apply(character, given)
     if human and not hero:

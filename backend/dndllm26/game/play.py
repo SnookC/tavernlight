@@ -401,7 +401,14 @@ def prepare_action(
             )
             session.flush()
             met = whom_they_meet(session, campaign_id)
-            context = replace(context, world=replace(context.world, trouble=trouble, wandering=met))
+            from dndllm26.game.wayside import come_upon, last_note, wayside_line
+
+            note = last_note(session, campaign_id)
+            come_upon(session, campaign_id, action, trouble=trouble, note=note)
+            session.flush()
+            context = replace(context, world=replace(
+                context.world, trouble=trouble, wandering=met, wayside=wayside_line(session, campaign_id),
+            ))  # fmt: skip
         from dndllm26.game.wild_shape import shape_in_words
 
         if changed := shape_in_words(session, campaign_id, action):

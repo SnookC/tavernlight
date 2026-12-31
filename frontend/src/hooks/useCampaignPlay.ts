@@ -621,6 +621,16 @@ export function useCampaignPlay(
       await refreshDetail(campaignId);
       return note;
     },
+    hire: async (job: string) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/jobs/hire`, { job });
+      await refreshDetail(campaignId);
+      return note;
+    },
+    letGo: async (id: number) => {
+      const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/jobs/${id}/dismiss`, {});
+      await refreshDetail(campaignId);
+      return note;
+    },
     haggle: async (job: string) => {
       const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/jobs/haggle`, { job });
       await refreshDetail(campaignId);

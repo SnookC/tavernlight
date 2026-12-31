@@ -309,7 +309,12 @@ export type ModelSettings = {
   reindex_queued: number;
 };
 
+/** A background of the player's own making. */
+export type OwnPast = { name: string; abilities: string[]; skills: string[]; feat: string; tool: string };
+
 export type HeroPayload = {
+  /** With background "own". */
+  own_background?: OwnPast;
   /** An elf's, tiefling's, gnome's, dragonborn's or goliath's lineage. */
   lineage?: string;
   /** Where the background's points go on a new hero. */
@@ -567,6 +572,10 @@ export interface JobsView {
   taken: { title: string; who: string; pay: number; spot: string }[];
   /** Done, but the one who pays doesn't know it yet. */
   owed?: { title: string; who: string; pay: number }[];
+  /** Swords, scouts and healers for so much a day. */
+  hands?: { key: string; name: string; character_class: string; ancestry: string; role: string; says: string; quirk: string; wage: number }[];
+  hired?: { id: number; name: string; wage: number }[];
+  party_full?: boolean;
 }
 
 export interface BastionCard {

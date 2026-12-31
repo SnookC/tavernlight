@@ -60,6 +60,9 @@ def _set(session: Session, campaign_id: int, day: int, time: str) -> None:
         from dndllm26.game.proposals import collect_debts
 
         week_passes(session, campaign_id, before, day)
+        from dndllm26.game.hirelings import wages
+
+        wages(session, campaign_id, before, day)
         collect_debts(session, campaign_id, day)
         from dndllm26.game.owing import come_for_it
 

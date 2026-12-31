@@ -55,6 +55,9 @@ def give_item(
         raise ValidationError("Give at least one.")
     if _count(giver, item) < amount:
         raise ValidationError(f"{giver.name} doesn't have that many.")
+    from dndllm26.game.hirelings import not_theirs_to_give
+
+    not_theirs_to_give(giver, item, amount)
     entry = f"{amount} {item}"
     giver.inventory_json = json.dumps(
         apply_inventory_changes(json.loads(giver.inventory_json or "[]"), [], [entry])
@@ -89,6 +92,9 @@ def drop_item(
         raise ValidationError("Leave at least one.")
     if _count(hero, item) < amount:
         raise ValidationError(f"{hero.name} doesn't have that many.")
+    from dndllm26.game.hirelings import not_theirs_to_give
+
+    not_theirs_to_give(hero, item, amount)
     hero.inventory_json = json.dumps(
         apply_inventory_changes(json.loads(hero.inventory_json or "[]"), [], [f"{amount} {item}"])
     )

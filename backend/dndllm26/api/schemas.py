@@ -70,6 +70,36 @@ class CampaignUpdate(BaseModel):
         return value.strip() if value is not None else None
 
 
+class OwnBackground(BaseModel):
+    """A background of the player's own making: three abilities, an origin feat, two skills, a tool."""
+
+    name: str = Field(min_length=1, max_length=40)
+    abilities: list[str] = Field(min_length=3, max_length=3)
+    skills: list[str] = Field(min_length=2, max_length=2)
+    feat: str = Field(max_length=40)
+    tool: str = Field(default="", max_length=40)
+    summary: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def by_the_book(self) -> "OwnBackground":
+        from dndllm26.game.catalog import SKILL_ABILITIES
+        from dndllm26.game.crafting import TRADE
+        from dndllm26.game.feats import FEATS
+
+        self.name = " ".join(self.name.split())
+        if not self.name:
+            raise ValueError("Give the background a name.")
+        if len(set(self.abilities)) != 3 or not set(self.abilities) <= set(ABILITIES):
+            raise ValueError("Choose three different abilities.")
+        if len(set(self.skills)) != 2 or not set(self.skills) <= set(SKILL_ABILITIES):
+            raise ValueError("Choose two different skills.")
+        if self.feat not in FEATS or FEATS[self.feat].kind != "origin":
+            raise ValueError("Choose one of the origin feats.")
+        if self.tool not in {"", "thieves", *TRADE}:
+            raise ValueError("Choose one of the listed tools.")
+        return self
+
+
 class HeroCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     background: str | None = Field(default=None, max_length=40)
@@ -77,14 +107,15 @@ class HeroCreate(BaseModel):
     @field_validator("background")
     @classmethod
     def _known_background(cls, value: str | None) -> str | None:
-        from dndllm26.game.backgrounds import BACKGROUNDS
+        from dndllm26.game.backgrounds import BACKGROUNDS, OWN
 
         if value in (None, ""):
             return None
-        if value not in BACKGROUNDS:
+        if value not in BACKGROUNDS and value != OWN:
             raise ValueError("Choose one of the listed backgrounds.")
         return value
 
+    own_background: OwnBackground | None = None  # with background "own"
     ancestry: str = Field(default="Human", min_length=1, max_length=80)
     lineage: str | None = Field(default=None, max_length=40)  # an elf's, a tiefling's, a goliath's
     # Where the background's points go on a new hero: 2 and 1, or 1 to each of its three.

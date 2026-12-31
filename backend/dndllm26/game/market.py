@@ -523,6 +523,9 @@ def sell(
     )
     if held < quantity:
         raise ConflictError(f"{character.name} doesn't have {_label(name, quantity)} to sell.")
+    from dndllm26.game.hirelings import not_theirs_to_give
+
+    not_theirs_to_give(character, held_name, quantity)
     paid = sale_price(price, bundle, quantity)
     character.inventory_json = json.dumps(
         apply_inventory_changes(pack, _coins(paid), [_label(held_name, quantity)])

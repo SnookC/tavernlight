@@ -7,6 +7,7 @@ import type { Hero, HeroPayload } from "../../types";
 import { AbilityScores, type Scores } from "./AbilityScores";
 import { suggestName } from "../../lib/heroNames";
 import { BACKGROUNDS, FOLK } from "../../lib/folk";
+import { EMPTY_PAST, missing, OwnBackground } from "./OwnBackground";
 
 const EMPTY_HERO: HeroPayload = {
   name: "",
@@ -20,6 +21,10 @@ const abilityName = (key: string) => key[0]!.toUpperCase() + key.slice(1);
 
 function backgroundOf(resourcesJson: string): string {
   try { return String((JSON.parse(resourcesJson || "{}") as { background?: string }).background ?? ""); } catch { return ""; }
+}
+
+function ownPastOf(resourcesJson: string): HeroPayload["own_background"] {
+  try { return (JSON.parse(resourcesJson || "{}") as { own_past?: HeroPayload["own_background"] }).own_past; } catch { return undefined; }
 }
 
 function lineageOf(resourcesJson: string, choice: string | undefined): string {
@@ -82,6 +87,7 @@ export function HeroManager({
       character_class: hero.character_class,
       backstory: hero.backstory,
       background: backgroundOf(hero.resources_json) || undefined,
+      own_background: ownPastOf(hero.resources_json),
       lineage: lineageOf(hero.resources_json, FOLK.find((folk) => folk.name === hero.ancestry)?.choice?.label) || undefined,
       inventory: parseInventory(hero.inventory_json),
       strength: hero.strength,
@@ -101,7 +107,7 @@ export function HeroManager({
   }
 
   async function save() {
-    if (!draft.name.trim() || saving || (!editingId && scores === "incomplete")) return;
+    if (!draft.name.trim() || saving || unfinished) return;
     const payload: HeroPayload = {
       ...draft,
       ...(!editingId && scores && scores !== "incomplete" ? scores : {}),
@@ -126,7 +132,10 @@ export function HeroManager({
 
   const folk = FOLK.find((item) => item.name === draft.ancestry);
   const kind = folk?.choice?.options.find((option) => option.key === draft.lineage) ?? folk?.choice?.options[0];
+  const own = draft.background === "own" ? draft.own_background ?? EMPTY_PAST : undefined;
   const past = BACKGROUNDS.find((item) => item.key === draft.background);
+  const raised = past?.abilities ?? (own?.abilities.length === 3 ? own.abilities : undefined);
+  const unfinished = (!editingId && scores === "incomplete") || Boolean(own && missing(own));
   const spread = draft.raise_even ? "even" : draft.raise_two && draft.raise_one ? `${draft.raise_two} ${draft.raise_one}` : "";
 
   return (
@@ -211,23 +220,26 @@ export function HeroManager({
         <label>
           <span>Background</span>
           <select value={draft.background ?? ""} aria-describedby="background-note"
-            onChange={(event) => setDraft({ ...draft, background: event.target.value || undefined, raise_two: undefined, raise_one: undefined, raise_even: undefined })}>
+            onChange={(event) => setDraft({ ...draft, background: event.target.value || undefined, own_background: event.target.value === "own" ? draft.own_background ?? EMPTY_PAST : undefined,
+              raise_two: undefined, raise_one: undefined, raise_even: undefined })}>
             <option value="">None (+2 and +1 where your class needs them)</option>
             {BACKGROUNDS.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
+            <option value="own">Make your own…</option>
           </select>
           {past && <small className="pick-note" id="background-note">{past.summary} Skilled in {past.skills[0]} and {past.skills[1]}. Feat: {past.feat}.</small>}
         </label>
-        {!editingId && past && <label>
+        {own && <OwnBackground past={own} onChange={(next) => setDraft({ ...draft, own_background: next, raise_two: undefined, raise_one: undefined })} />}
+        {!editingId && raised && <label>
           <span>Ability increases</span>
           <select value={spread} onChange={(event) => {
             const [two, one] = event.target.value.split(" ");
             setDraft({ ...draft, raise_even: event.target.value === "even" || undefined, raise_two: one ? two : undefined, raise_one: one });
           }}>
             <option value="">+2 and +1 where a {draft.character_class.toLowerCase()} needs them</option>
-            {past.abilities.flatMap((two) => past.abilities.filter((one) => one !== two).map((one) => (
+            {raised.flatMap((two) => raised.filter((one) => one !== two).map((one) => (
               <option key={`${two} ${one}`} value={`${two} ${one}`}>+2 {abilityName(two)}, +1 {abilityName(one)}</option>
             )))}
-            <option value="even">+1 to {past.abilities.map(abilityName).join(", ")}</option>
+            <option value="even">+1 to {raised.map(abilityName).join(", ")}</option>
           </select>
         </label>}
         <label>
@@ -270,7 +282,7 @@ export function HeroManager({
           type="button"
           className="primary"
           onClick={save}
-          disabled={!draft.name.trim() || saving || (!editingId && scores === "incomplete")}
+          disabled={!draft.name.trim() || saving || unfinished}
         >
           <Save size={16} aria-hidden="true" /> {editingId ? "Save Hero" : "Add Hero"}
         </button>

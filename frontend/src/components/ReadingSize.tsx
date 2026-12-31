@@ -64,7 +64,7 @@ export function DiceSoundToggle() {
 export function AmbienceToggle() {
   const [on, setOn] = useState(ambienceOn);
   return (
-    <label className="dice-sound-toggle" title="Rain, wind, a crackling fire, crickets at night, drips in caves">
+    <label className="dice-sound-toggle" title="The weather, the sea, birds and crickets, a fire, a crowd, drips in caves, and drums under a fight">
       <input type="checkbox" checked={on} onChange={(event) => { setOn(event.target.checked); setAmbience(event.target.checked); }} />
       <span>Ambient sound</span>
     </label>

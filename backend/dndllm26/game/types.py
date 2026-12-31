@@ -74,6 +74,8 @@ class WorldSnapshot:
     foe_returns: str = ""
     weather: str = ""
     trouble: bool = False
+    beginning: str = ""  # the situation a new campaign opens with (beginnings.py)
+    wayside: str = ""  # what a quiet road has to show (wayside.py)
     wandering: str = ""  # who or what the trouble on the road is
     avoid: str = ""
     wanted_more: str = ""

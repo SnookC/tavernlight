@@ -403,6 +403,24 @@ def take_job(
     return take(session, campaign_id, payload.job)
 
 
+@router.post("/{campaign_id}/jobs/hire")
+def hire_somebody(
+    campaign_id: int, payload: JobRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    from dndllm26.game.hirelings import take_on
+
+    return take_on(session, campaign_id, payload.job)
+
+
+@router.post("/{campaign_id}/jobs/{character_id}/dismiss")
+def let_somebody_go(
+    campaign_id: int, character_id: int, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    from dndllm26.game.hirelings import let_go
+
+    return let_go(session, campaign_id, character_id)
+
+
 @router.post("/{campaign_id}/jobs/haggle")
 def haggle_for_job(
     campaign_id: int, payload: JobRequest, session: Session = Depends(get_session)

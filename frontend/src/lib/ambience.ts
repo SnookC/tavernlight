@@ -1,18 +1,31 @@
 /**
- * Background sound for the scene: rain, thunder, wind, a crackling fire, crickets, cave drips.
+ * Background sound for the scene: weather, a crackling fire, crickets, cave drips, the sea, birdsong, frogs, the
+ * murmur of a crowd, a smith at work, temple bells, and drums while there's a fight.
  * Everything is made on the fly with Web Audio (no sound files), and it is off until switched on.
  */
 
-export type LayerKind = "rain" | "thunder" | "wind" | "fire" | "crickets" | "drips";
+export type LayerKind = "rain" | "thunder" | "wind" | "fire" | "crickets" | "drips" | "waves" | "birds" | "frogs" | "crowd" | "hammer" | "bells" | "drums";
 export type Layer = { kind: LayerKind; level: number };
-export type Scene = { weather: string; location: string; time: string };
+export type Scene = { weather: string; location: string; time: string; fight?: boolean };
 
 const STORAGE_KEY = "tavernlight.ambience";
 const UNDERGROUND = /\b(cave|caves|cavern|mine|mines|dungeon|crypt|tomb|catacombs?|sewers?|tunnels?|vault|underdark|cellar|barrow)\b/i;
 const HEARTH = /\b(inn|tavern|alehouse|hall|lodge|hearth|cottage|house|home|camp|campfire|cabin|keep|manor)\b/i;
 const INDOORS = /\b(inn|tavern|alehouse|hall|lodge|cottage|house|home|cabin|keep|manor|temple|shrine|chapel|church|library|shop|store|tower|castle|palace|abbey|monastery|guild|room|chamber)\b/i;
+const SEA = /\b(sea|ocean|coast|shore|beach|cove|harbou?r|docks?|quay|wharf|pier|cliffs?|lighthouse|ship|deck|aboard|bay|island)\b/i;
+const WOODS = /\b(forest|woods?|woodland|grove|orchard|garden|glade|thicket)\b/i;
+const MARSH = /\b(swamp|marsh|bog|fen|mire|reeds)\b/i;
+const BUSY = /\b(tavern|inn|alehouse|market|bazaar|fair|square|plaza|street|exchange|theat(?:er|re)|docks?|harbou?r)\b/i;
+const FORGE = /\b(smithy|forge|smith|foundry|armou?rer)\b/i;
+const HOLY = /\b(temple|chapel|church|cathedral|abbey|monastery|shrine)\b/i;
 
-export function ambienceLayers({ weather, location, time }: Scene): Layer[] {
+export function ambienceLayers(scene: Scene): Layer[] {
+  const layers = placeLayers(scene);
+  // Under a fight the place goes on, further away.
+  return scene.fight ? [...layers.map((layer) => ({ ...layer, level: Math.round(layer.level * 50) / 100 })), { kind: "drums", level: 0.8 }] : layers;
+}
+
+function placeLayers({ weather, location, time }: Scene): Layer[] {
   const sky = weather.toLowerCase();
   if (!sky && !location) return [];
   if (UNDERGROUND.test(location)) return [{ kind: "drips", level: 0.6 }];
@@ -20,10 +33,18 @@ export function ambienceLayers({ weather, location, time }: Scene): Layer[] {
   const layers: Layer[] = [];
   if (/rain|storm|drizzle/.test(sky)) layers.push({ kind: "rain", level: inside ? 0.35 : /heavy|storm/.test(sky) ? 1 : 0.7 });
   if (/storm|thunder/.test(sky) && !inside) layers.push({ kind: "thunder", level: 1 });
-  if (!inside && /wind|gale/.test(sky)) layers.push({ kind: "wind", level: /cold|biting|gale|strong/.test(sky) ? 1 : 0.6 });
+  if (!inside && /wind|gale|blizzard|sandstorm/.test(sky)) layers.push({ kind: "wind", level: /cold|biting|gale|strong|blizzard|sandstorm/.test(sky) ? 1 : 0.6 });
   if (!inside && /breeze/.test(sky)) layers.push({ kind: "wind", level: 0.4 });
-  if (!inside && /night|evening|dusk/.test(time) && !layers.length) layers.push({ kind: "crickets", level: 0.6 });
-  if (HEARTH.test(location)) layers.push({ kind: "fire", level: inside ? 0.7 : 0.5 });
+  const dark = /night|evening|dusk/.test(time);
+  const wild = !/snow|blizzard|killing cold|freezing|scorching|sandstorm|heavy rain|thunder/.test(sky);
+  if (!inside && SEA.test(location)) layers.push({ kind: "waves", level: 0.8 });
+  if (!inside && MARSH.test(location) && dark && wild) layers.push({ kind: "frogs", level: 0.6 });
+  if (!inside && dark && !layers.length) layers.push({ kind: "crickets", level: 0.6 });
+  if (!inside && !dark && wild && WOODS.test(location)) layers.push({ kind: "birds", level: 0.5 });
+  if (BUSY.test(location) && time !== "night" && time !== "dawn") layers.push({ kind: "crowd", level: inside ? 0.6 : 0.4 });
+  if (FORGE.test(location) && !dark) layers.push({ kind: "hammer", level: 0.4 });
+  if (HOLY.test(location)) layers.push({ kind: "bells", level: 0.4 });
+  if (HEARTH.test(location) || FORGE.test(location)) layers.push({ kind: "fire", level: inside ? 0.7 : 0.5 });
   return layers;
 }
 
@@ -142,7 +163,80 @@ export class AmbiencePlayer {
       oscillator.start(now);
       oscillator.stop(now + length + 0.05);
     };
-    if (kind === "rain" || kind === "wind") {
+    const later = (ms: number, what: () => void) => { window.setTimeout(() => { if (this.context === context) what(); }, ms); };
+    /** Noise through a band, swelling and falling: the sea, or many voices at once. */
+    const swelling = (frequency: number, width: number, level: number, rate: number, depth: number) => {
+      const source = this.noiseSource();
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = frequency;
+      filter.Q.value = width;
+      const body = context.createGain();
+      body.gain.value = level;
+      const lfo = context.createOscillator();
+      lfo.frequency.value = rate;
+      const swell = context.createGain();
+      swell.gain.value = depth;
+      lfo.connect(swell).connect(body.gain);
+      source.connect(filter).connect(body).connect(gain);
+      lfo.start();
+      source.start();
+      sources.push(lfo, source);
+    };
+    const chirp = (from: number, to: number, peak: number, length: number) => {
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      const now = context.currentTime;
+      oscillator.frequency.setValueAtTime(from, now);
+      oscillator.frequency.exponentialRampToValueAtTime(to, now + length);
+      envelope.gain.setValueAtTime(0, now);
+      envelope.gain.linearRampToValueAtTime(peak, now + length * 0.2);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + length);
+      oscillator.connect(envelope).connect(gain);
+      oscillator.start(now);
+      oscillator.stop(now + length + 0.05);
+    };
+    if (kind === "waves") {
+      swelling(420, 0.4, 0.5, 0.11, 0.4);
+      swelling(1600, 0.5, 0.12, 0.083, 0.11);
+    } else if (kind === "crowd") {
+      swelling(480, 1.6, 0.9, 0.37, 0.28);
+      swelling(820, 2.2, 0.55, 0.53, 0.25);
+      every(420, () => { if (Math.random() < 0.7) burst("bandpass", 350 + Math.random() * 900, 0.6 + Math.random() * 0.6, 0.05, 0.12 + Math.random() * 0.2); });
+      every(3000, () => { if (Math.random() < 0.3) tone(2100 + Math.random() * 900, 0.08, 0.25); }); // glass on glass
+    } else if (kind === "birds") {
+      every(1300, () => {
+        if (Math.random() > 0.55) return;
+        const pitch = 2300 + Math.random() * 1800;
+        const notes = 2 + Math.floor(Math.random() * 4);
+        for (let note = 0; note < notes; note += 1) later(note * (90 + Math.random() * 50), () => chirp(pitch, pitch * (0.8 + Math.random() * 0.5), 0.32, 0.08));
+      });
+    } else if (kind === "frogs") {
+      every(1500, () => {
+        if (Math.random() > 0.75) return;
+        const pitch = 180 + Math.random() * 260;
+        for (let croak = 0; croak < 2 + Math.floor(Math.random() * 3); croak += 1) later(croak * 190, () => chirp(pitch * 1.3, pitch, 0.4, 0.13));
+      });
+    } else if (kind === "hammer") {
+      every(1150, () => {
+        if (Math.random() < 0.25) return;
+        for (const [ring, loud] of [[1560, 0.3], [2730, 0.16], [4210, 0.08]] as const) tone(ring, loud, 0.5);
+      });
+    } else if (kind === "bells") {
+      every(6500, () => {
+        if (Math.random() < 0.45) return;
+        for (const [ring, loud, length] of [[330, 0.45, 4], [660, 0.24, 3], [792, 0.18, 2.4], [1320, 0.08, 1.4]] as const) tone(ring, loud, length);
+      });
+    } else if (kind === "drums") {
+      let beat = 0;
+      every(320, () => {
+        const loud = [1, 0, 0.45, 0, 0.8, 0, 0.45, 0.45][beat % 8]!;
+        beat += 1;
+        if (!loud) return;
+        chirp(95, 46, loud, 0.32);
+        burst("lowpass", 160, loud * 0.5, 0.004, 0.12);
+      });
+    } else if (kind === "rain" || kind === "wind") {
       const source = this.noiseSource();
       const filter = context.createBiquadFilter();
       filter.type = kind === "rain" ? "lowpass" : "bandpass";

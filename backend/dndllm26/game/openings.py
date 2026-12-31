@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timezone
 import json
 
@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
-from dndllm26.db.models import CampaignOpening, Turn, now_utc
+from dndllm26.db.models import CampaignOpening, Character, GameEvent, Turn, now_utc
 from dndllm26.game.campaigns import (
     add_event,
     build_campaign_context,
@@ -78,12 +78,40 @@ def prepare_opening(
     opening.updated_at = now_utc()
     session.add(opening)
     session.commit()
+    context = build_campaign_context(session, campaign_id, turn_limit=prompt_history_limit)
     return OpeningPreparation(
         opening.id,
         campaign_id,
         idempotency_key,
-        build_campaign_context(session, campaign_id, turn_limit=prompt_history_limit),
+        replace(
+            context,
+            world=replace(context.world, beginning=_beginning(session, campaign_id, context)),
+        ),
     )
+
+
+RESET = "opening_reset"
+
+
+def _beginning(session: Session, campaign_id: int, context: CampaignContext) -> str:
+    """The situation this campaign opens with; another one each time the opening is thrown away."""
+    from dndllm26.game.backgrounds import background_of
+    from dndllm26.game.beginnings import begins_with
+
+    tries = len(
+        session.exec(
+            select(GameEvent.id).where(
+                GameEvent.campaign_id == campaign_id, GameEvent.event_type == RESET
+            )
+        ).all()
+    )
+    hero = session.exec(
+        select(Character).where(
+            Character.campaign_id == campaign_id, Character.role == "protagonist"
+        )
+    ).first()
+    past = background_of(hero.resources_json) if hero else ""
+    return begins_with(context, tries, past or "")
 
 
 def fail_opening(
@@ -195,6 +223,7 @@ def reset_opening(session: Session, campaign_id: int) -> None:
     state.facts_json = "[]"
     state.npcs_json = "[]"
     session.add(state)
+    add_event(session, campaign_id, RESET, {})
     opening.status = "needed"
     opening.idempotency_key = None
     opening.updated_at = now_utc()

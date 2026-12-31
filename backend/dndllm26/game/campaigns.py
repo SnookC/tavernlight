@@ -39,6 +39,7 @@ from dndllm26.game.path_choices import path_card
 from dndllm26.game.story_magic import cast_with, described, magic_lines, magic_menu
 from dndllm26.game.spellcasting import feature_list, feature_summary, spell_summary
 from dndllm26.game.road import trouble_pending, whom_they_meet
+from dndllm26.game.wayside import wayside_line
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
 from dndllm26.game.camp import camp_companion
@@ -376,6 +377,7 @@ def build_campaign_context(
             ),
             trouble=trouble_pending(session, campaign_id),
             wandering=whom_they_meet(session, campaign_id),
+            wayside=wayside_line(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
@@ -466,10 +468,10 @@ def character_from_hero(hero: Hero, campaign_id: int, role: str) -> Character:
 
 def _with_the_past(items: list[str], resources_json: str) -> list[str]:
     """2024: a Criminal and a Wayfarer bring their own thieves' tools."""
-    from dndllm26.game.backgrounds import background_of
+    from dndllm26.game.backgrounds import background_of, own_tool
     from dndllm26.game.skills import TOOL_ITEMS, TOOL_PASTS
 
-    if background_of(resources_json) not in TOOL_PASTS:
+    if background_of(resources_json) not in TOOL_PASTS and own_tool(resources_json) != "thieves":
         return items
     has = any(tool in str(item).casefold() for item in items for tool in TOOL_ITEMS)
     return items if has else [*items, "thieves' tools"]
@@ -1140,9 +1142,10 @@ def _offers(session: Session, campaign_id: int) -> list[dict[str, object]]:
 
 
 def _jobs(session: Session, campaign_id: int) -> dict[str, object]:
+    from dndllm26.game.hirelings import hands_view
     from dndllm26.game.jobs import jobs_view
 
-    return jobs_view(session, campaign_id)
+    return {**jobs_view(session, campaign_id), **hands_view(session, campaign_id)}
 
 
 def _mysteries(session: Session, campaign_id: int) -> tuple[Mystery, ...]:

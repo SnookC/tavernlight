@@ -118,6 +118,36 @@ BACKGROUNDS: dict[str, dict[str, Any]] = {
 }
 
 
+OWN, OWN_PAST = "own", "own_past"  # a background of the player's own making (2024 Gameplay Toolbox)
+
+
+def _read(resources: dict[str, Any] | str | None) -> dict[str, Any]:
+    if isinstance(resources, str):
+        try:
+            resources = json.loads(resources or "{}")
+        except json.JSONDecodeError:
+            return {}
+    return resources if isinstance(resources, dict) else {}
+
+
+def past_info(resources: dict[str, Any] | str | None) -> dict[str, Any] | None:
+    """The hero's background, from the list or their own: its name, skills, abilities and summary."""
+    key, held = background_of(resources), _read(resources)
+    return held[OWN_PAST] if key == OWN else BACKGROUNDS[key] if key else None
+
+
+def own_feat(resources: dict[str, Any] | str | None) -> str:
+    """The origin feat of a background that the player has made."""
+    return str(_read(resources)[OWN_PAST]["feat"]) if background_of(resources) == OWN else ""
+
+
+def own_tool(resources: dict[str, Any] | str | None) -> str:
+    """Its tool: a trade of crafting.py, or "thieves"."""
+    return (
+        str(_read(resources)[OWN_PAST].get("tool", "")) if background_of(resources) == OWN else ""
+    )
+
+
 def raises_for(
     key: str | None,
     character_class: str,
@@ -125,12 +155,14 @@ def raises_for(
     two: str | None = None,
     one: str | None = None,
     even: bool = False,
+    own: dict[str, Any] | None = None,
 ) -> dict[str, int]:
     """What a background adds to a new hero's scores: 2 and 1, or 1 to each of its three. What the
     player left open goes where the class needs it most."""
     from dndllm26.game.catalog import ABILITIES, usual_raises
 
-    among = BACKGROUNDS[key]["abilities"] if key else list(ABILITIES)
+    past = own if key == OWN else BACKGROUNDS.get(key or "")
+    among = past["abilities"] if past else list(ABILITIES)
     if even and key:
         return {ability: 1 for ability in among}
     usual = usual_raises(character_class, among)
@@ -140,20 +172,22 @@ def raises_for(
 
 
 def background_of(resources: dict[str, Any] | str | None) -> str | None:
-    if isinstance(resources, str):
-        try:
-            resources = json.loads(resources or "{}")
-        except json.JSONDecodeError:
-            return None
-    value = (resources or {}).get("background")
+    held = _read(resources)
+    value = held.get("background")
+    if value == OWN:
+        return OWN if isinstance(held.get(OWN_PAST), dict) else None
     return str(value) if value in BACKGROUNDS else None
 
 
-def apply_background(sheet: dict[str, Any], key: str | None) -> dict[str, Any]:
+def apply_background(
+    sheet: dict[str, Any], key: str | None, own: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Add the background's skills to a freshly built sheet and note it in the resources."""
-    if not key:
+    info = own if key == OWN else BACKGROUNDS.get(key or "")
+    if not key or info is None:
         return sheet
-    info = BACKGROUNDS[key]
     sheet["skills"] = list(dict.fromkeys([*sheet["skills"], *info["skills"]]))
-    sheet["resources"] = {**sheet["resources"], "background": key}
+    sheet["resources"] = {
+        **sheet["resources"], "background": key, **({OWN_PAST: own} if key == OWN else {}),
+    }  # fmt: skip
     return sheet

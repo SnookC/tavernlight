@@ -11,7 +11,7 @@ from dndllm26.game.catalog import ability_modifier, proficiency_bonus
 from dndllm26.game.magic_items import worn_bonuses
 from dndllm26.game.scores import modifier, score
 from dndllm26.game.spellcasting import spell_summary
-from dndllm26.game.backgrounds import BACKGROUNDS, background_of
+from dndllm26.game.backgrounds import past_info
 from dndllm26.game.feats import feat_names
 from dndllm26.game.fighting_styles import STYLES, style_of
 from dndllm26.game.subclasses import subclass_name, subclass_of
@@ -66,8 +66,8 @@ def sheet_markdown(session: Session, character: Character) -> str:
         f"{character.ancestry} {character.character_class}, level {character.level}",
         "",
         *(
-            [f"- Background: {BACKGROUNDS[background_of(character.resources_json)]['name']}"]
-            if background_of(character.resources_json)
+            [f"- Background: {past['name']}"]
+            if (past := past_info(character.resources_json))
             else []
         ),
         *(

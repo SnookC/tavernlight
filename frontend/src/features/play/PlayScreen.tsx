@@ -87,6 +87,7 @@ import { AdventureRow } from "./AdventureRow";
 import { BusinessPanel, type BusinessAct } from "./BusinessPanel";
 import { FortunePanel } from "./FortunePanel";
 import { LetterCard } from "./LetterCard";
+import { HiredHands } from "./HiredHands";
 import { JobsPanel } from "./JobsPanel";
 import { LooseEnds } from "./LooseEnds";
 import { FindCard } from "./FindCard";
@@ -223,7 +224,10 @@ export function PlayScreen({
   onTurnThePage?: () => Promise<void>;
   onDowntime?: (activity: DowntimeActivity, days: number, topic: string) => Promise<void>;
   bastion?: BastionHandlers;
-  jobs?: { take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string> };
+  jobs?: {
+    take: (key: string) => Promise<string>; haggle: (key: string) => Promise<string>;
+    hire: (key: string) => Promise<string>; letGo: (id: number) => Promise<string>;
+  };
   onTakeFind?: (items: string[] | null) => Promise<string>;
   offers?: { accept: (item: string) => Promise<string>; haggle: (item: string) => Promise<string> };
   onPutIn?: (venture: string, gold: number) => Promise<string>;
@@ -299,7 +303,8 @@ export function PlayScreen({
   useAmbience({
     weather: detail?.clock?.weather ?? "",
     location: detail?.world_state.current_location ?? "",
-    time: detail?.clock?.time ?? ""
+    time: detail?.clock?.time ?? "",
+    fight: detail?.encounter?.status === "active"
   });
 
   function submit(event: FormEvent) {
@@ -377,6 +382,8 @@ export function PlayScreen({
           {jobs && detail.jobs && <JobsPanel jobs={detail.jobs} onTake={jobs.take} onHaggle={jobs.haggle}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onMove={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {jobs && detail.jobs && <HiredHands jobs={detail.jobs} onHire={jobs.hire} onLetGo={jobs.letGo}
+            disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
           {onPutIn && detail.fortune && <FortunePanel fortune={detail.fortune} onStake={onPutIn} onPayBack={riches?.payBack}
             purse={goldIn(detail.characters.find((character) => character.role === "protagonist")?.inventory_json)}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}

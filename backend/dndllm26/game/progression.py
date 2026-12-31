@@ -488,6 +488,8 @@ def rest_party(
 
             for kept in (
                 "background",
+                "own_past",
+                "hired",
                 "origin_picks",
                 "skill_picks",
                 "expertise_picks",

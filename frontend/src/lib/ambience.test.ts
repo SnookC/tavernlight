@@ -6,7 +6,7 @@ describe("ambienceLayers", () => {
     expect(ambienceLayers({ weather: "heavy rain", location: "The King's Road", time: "afternoon" }))
       .toEqual([{ kind: "rain", level: 1 }]);
     expect(ambienceLayers({ weather: "light rain", location: "The Stonehill Inn", time: "evening" }))
-      .toEqual([{ kind: "rain", level: 0.35 }, { kind: "fire", level: 0.7 }]);
+      .toEqual([{ kind: "rain", level: 0.35 }, { kind: "crowd", level: 0.6 }, { kind: "fire", level: 0.7 }]);
   });
 
   it("storms rumble, cold wind blows, fog and clear days stay quiet", () => {
@@ -24,6 +24,23 @@ describe("ambienceLayers", () => {
       .toEqual([{ kind: "crickets", level: 0.6 }, { kind: "fire", level: 0.5 }]);
     expect(ambienceLayers({ weather: "heavy rain", location: "Wave Echo Cave", time: "night" }))
       .toEqual([{ kind: "drips", level: 0.6 }]);
+  });
+
+  it("the sea, the woods, the marsh, a busy market and a smithy each have a sound", () => {
+    const kinds = (location: string, time = "morning", weather = "clear skies") => ambienceLayers({ weather, location, time }).map((layer) => layer.kind);
+    expect(kinds("The Cliffs above the bay")).toEqual(["waves"]);
+    expect(kinds("The old forest")).toEqual(["birds"]);
+    expect(kinds("The old forest", "morning", "a blizzard")).toEqual(["wind"]);
+    expect(kinds("The fen", "night")).toEqual(["frogs"]);
+    expect(kinds("The market square")).toEqual(["crowd"]);
+    expect(kinds("The market square", "night")).toEqual(["crickets"]);
+    expect(kinds("Harl's smithy")).toEqual(["hammer", "fire"]);
+    expect(kinds("The temple of the dawn")).toEqual(["bells"]);
+  });
+
+  it("drums while there's a fight, and the place further away", () => {
+    expect(ambienceLayers({ weather: "heavy rain", location: "The road", time: "noon", fight: true }))
+      .toEqual([{ kind: "rain", level: 0.5 }, { kind: "drums", level: 0.8 }]);
   });
 
   it("nothing when we don't know the weather", () => {

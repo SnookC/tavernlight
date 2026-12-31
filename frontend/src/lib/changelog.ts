@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.40.0",
+    title: "The Open Road",
+    items: [
+      "Hired hands. In any town your Journal now shows three people looking for work: a sellsword, a tracker, a mendicant priest, a hedge wizard. They join you for 2 gp a day per level, fight at your side, draw their wage each morning, and leave the day your purse is empty. Made for heroes who travel alone.",
+      "The road has something to show. One quiet journey in three now comes upon something: a girl who asks a toll of one good story, a gallows with a sign saying \"Back at noon\", a garden of glass flowers in the dunes. There are sixty of them, fitted to the land you're crossing, and none comes twice until you've seen them all.",
+      "New beginnings. A campaign of your own no longer opens in the same tavern: there are forty-four situations to start in the middle of, some made for a class or a background. A cell with the door open for a thief, a marked essay from a dead teacher for a wizard. Don't like it? New opening draws another.",
+      "Thirty new jobs, seventy-two in all. Milk a wyvern, find out why the bees have built a door, sit in for the second best swordsman in the province.",
+      "Make your own background, by the 2024 rules: a lighthouse keeper, a gravedigger, a failed prophet. Name it, then choose three abilities, two skills, an origin feat and a tool.",
+      "Buy your ability scores with 27 points when you make a hero, the third way the rule book gives besides the standard set and rolling.",
+      "The Game Master hears the news. When a venture pays off, a creditor calls or a fever breaks out between two scenes, the next scene shows it, with the right sums. Before, somebody could pay you 2,100 gp and then ask how they might help you.",
+      "The Game Master is told where the scene is, and to stay there unless you go somewhere. Small models liked to walk you off to places you hadn't asked for.",
+      "Ambient sound knows more places: waves by the sea, birds in the woods, frogs in the marsh, a murmuring crowd in taverns and markets, a hammer in the smithy, temple bells, and drums under a fight. Switch it on in Settings."
+    ]
+  },
+  {
     version: "1.39.0",
     title: "Traps, Poisons and Plagues",
     items: [

@@ -12,6 +12,8 @@ from dndllm26.db.models import Hero, now_utc
 from dndllm26.game.campaigns import seed_default_heroes
 from dndllm26.game.backgrounds import (
     BACKGROUNDS,
+    OWN,
+    OWN_PAST,
     apply_background,
     background_of,
     raises_for,
@@ -33,13 +35,16 @@ def list_heroes(session: Session = Depends(get_session)) -> list[Hero]:
 def create_hero(payload: HeroCreate, session: Session = Depends(get_session)) -> Hero:
     supplied = {ability: getattr(payload, ability) for ability in ABILITIES}
     custom = None if any(value is None for value in supplied.values()) else supplied
+    own = payload.own_background.model_dump() if payload.own_background else None
+    background = payload.background if payload.background != OWN or own else None
     raises = raises_for(
-        payload.background, payload.character_class,
-        two=payload.raise_two, one=payload.raise_one, even=payload.raise_even,
+        background, payload.character_class,
+        two=payload.raise_two, one=payload.raise_one, even=payload.raise_even, own=own,
     )  # fmt: skip
     sheet = apply_background(
         build_hero_sheet(payload.ancestry, payload.character_class, custom, raises=raises),
-        payload.background,
+        background,
+        own,
     )
     set_lineage(sheet["resources"], payload.ancestry, payload.lineage)
     hero = Hero(
@@ -76,6 +81,9 @@ def update_hero(
     # Leave out what wasn't sent (an edit that sends no scores keeps the hero's own).
     updates = {key: value for key, value in payload.model_dump().items() if value is not None}
     background = updates.pop("background", None) or background_of(hero.resources_json)
+    own = updates.pop("own_background", None) or json.loads(hero.resources_json or "{}").get(
+        OWN_PAST
+    )
     lineage = updates.pop("lineage", None) or chosen_lineage(hero.ancestry, hero.resources_json)
     for once in ("raise_two", "raise_one", "raise_even"):  # settled when the hero was made
         updates.pop(once, None)
@@ -102,9 +110,12 @@ def update_hero(
                 hero.ancestry,
                 hero.character_class,
                 scores,
-                raises=raises_for(background, hero.character_class) if scores is None else {},
+                raises=raises_for(background, hero.character_class, own=own)
+                if scores is None
+                else {},
             ),
             background,
+            own,
         )
         set_lineage(sheet["resources"], hero.ancestry, lineage)
         if rules_changed and not ability_changed:

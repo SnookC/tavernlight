@@ -105,7 +105,8 @@ def test_work_is_found_in_town_and_changes_with_the_days(engine) -> None:
         assert any(one["risk"] == "No fighting expected" for one in board["offers"])
         assert "twist" not in json.dumps(board) and "Only you know" not in json.dumps(board)
         assert jobs_view(session, cid) == board
-        assert campaign_detail(session, cid, turn_limit=5)["jobs"] == board
+        seen = campaign_detail(session, cid, turn_limit=5)["jobs"]
+        assert {key: seen[key] for key in board} == board
         _day(session, cid, 9)
         assert jobs_view(session, cid)["offers"] != board["offers"]
         _in(session, cid, "Deep Forest")

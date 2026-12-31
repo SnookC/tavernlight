@@ -274,11 +274,12 @@ TOOL_PASTS = frozenset({"criminal", "wayfarer"})  # 2024: these backgrounds brin
 
 
 def _knows_the_tools(character: Character) -> bool:
-    from dndllm26.game.backgrounds import background_of
+    from dndllm26.game.backgrounds import background_of, own_tool
 
     return (
         character.character_class in TOOL_TRAINED
         or background_of(character.resources_json) in TOOL_PASTS
+        or own_tool(character.resources_json) == "thieves"
     )
 
 

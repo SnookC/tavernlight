@@ -169,7 +169,7 @@ def _from_the_rest(character: Character, on_sheet: bool) -> list[str]:
     style = style_of(resources)
     if style in STYLES:
         features.append(f"{STYLES[style]['name']} style ({STYLES[style]['summary']})")
-    from dndllm26.game.backgrounds import BACKGROUNDS, background_of
+    from dndllm26.game.backgrounds import past_info
 
     from dndllm26.game.masteries import mastery_note
     from dndllm26.game.saves import passive_save_features
@@ -181,9 +181,9 @@ def _from_the_rest(character: Character, on_sheet: bool) -> list[str]:
 
     if expert := expertise_skills(character):
         features.append(f"Expertise (double proficiency): {', '.join(expert)}")
-    past = background_of(resources)
+    past = past_info(resources)
     if past:
-        features.append(f"background {BACKGROUNDS[past]['name']}")
+        features.append(f"background {past['name']}")
     taken = feat_names(resources)
     if taken:
         features.append(f"feats {', '.join(taken)}")

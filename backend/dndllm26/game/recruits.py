@@ -27,7 +27,7 @@ def _pick(word_list: list[str], options: dict[str, object], default: str) -> str
     return next((lookup[word] for word in word_list if word in lookup), default)
 
 
-def _note(session: Session, campaign_id: int, text: str) -> None:
+def tell(session: Session, campaign_id: int, text: str) -> None:
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=text))
 
 
@@ -54,16 +54,26 @@ def _join(session: Session, campaign: Campaign, line: str) -> None:
     words = [word.strip(",.").casefold() for word in rest.split()]
     ancestry = _pick(words, ANCESTRIES, "Human")
     character_class = _pick(words, CLASSES, "Fighter")
-    sheet = build_hero_sheet(ancestry, character_class)
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign.id)).first()
     where = state.current_location if state else "the road"
     reasons = json.loads(memory.notes_json or "[]")
     backstory = f"{memory.name} joined the party at {where}" + (
         f" after {reasons[-1]}." if reasons else "."
     )
+    enlist(session, campaign, memory.name, ancestry, character_class, backstory)
+    tell(
+        session, campaign.id or 0, f"{memory.name} ({ancestry} {character_class}) joins the party."
+    )
+
+
+def enlist(
+    session: Session, campaign: Campaign, name: str, ancestry: str, character_class: str, backstory: str,
+) -> Character:  # fmt: skip
+    """Somebody new in the party, at the party's level."""
+    sheet = build_hero_sheet(ancestry, character_class)
     recruit = Character(
         campaign_id=campaign.id or 0,
-        name=memory.name,
+        name=name,
         ancestry=ancestry,
         character_class=character_class,
         backstory=backstory[:2000],
@@ -88,12 +98,10 @@ def _join(session: Session, campaign: Campaign, line: str) -> None:
     from dndllm26.game.progression import apply_levels
 
     apply_levels(session, campaign)  # arrive at the party's level
-    _note(
-        session, campaign.id or 0, f"{memory.name} ({ancestry} {character_class}) joins the party."
-    )
+    return recruit
 
 
-def _leave(session: Session, campaign_id: int, name: str) -> None:
+def dismiss(session: Session, campaign_id: int, name: str) -> None:
     name = " ".join(name.split()).strip(" .").casefold()
     companion = next(
         (
@@ -109,13 +117,17 @@ def _leave(session: Session, campaign_id: int, name: str) -> None:
     )
     if companion is None:
         return
+    from dndllm26.game.hirelings import hand_back, wage_of
+
+    if wage_of(companion):
+        hand_back(session, campaign_id, companion)
     for combatant in session.exec(
         select(Combatant).where(Combatant.character_id == companion.id)
     ).all():
         combatant.character_id = None
         session.add(combatant)
     session.flush()
-    _note(session, campaign_id, f"{companion.name} leaves the party.")
+    tell(session, campaign_id, f"{companion.name} leaves the party.")
     session.delete(companion)
     session.flush()
 
@@ -132,6 +144,6 @@ def apply_recruits(session: Session, campaign_id: int, update: WorldUpdate) -> N
     if fighting is not None or campaign is None:
         return
     if update.companion_left:
-        _leave(session, campaign_id, update.companion_left)
+        dismiss(session, campaign_id, update.companion_left)
     if update.companion_joined:
         _join(session, campaign, update.companion_joined)

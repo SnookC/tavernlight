@@ -19,7 +19,7 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character
-from dndllm26.game.backgrounds import background_of
+from dndllm26.game.backgrounds import background_of, own_tool
 from dndllm26.game.feats import has_feat
 from dndllm26.game.inventory import apply_inventory_changes
 from dndllm26.game.market import STOCK, price_text, purse_copper
@@ -107,7 +107,7 @@ def trades(character: Character) -> list[str]:
     """What this hero can work at, keys of TRADE."""
     past = background_of(character.resources_json) or ""
     found = [
-        _PAST.get(past),
+        _PAST.get(past) or own_tool(character.resources_json),
         _CLASS.get(character.character_class),
         *_sheet(character).get(TRADES, []),
     ]
