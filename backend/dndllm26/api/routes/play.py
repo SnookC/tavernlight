@@ -71,7 +71,7 @@ from dndllm26.game.text import (
 from dndllm26.game.delves.told import true_to_the_room
 from dndllm26.game.finds import opens
 from dndllm26.game.lairs import plunders
-from dndllm26.game.no_magic import nothing_comes
+from dndllm26.game.no_magic import nobody_changed, nothing_comes
 from dndllm26.game.spoken import addressed_rightly
 from dndllm26.game.the_dead import names_of
 from dndllm26.game.weapons import weapon_in_hand
@@ -327,7 +327,7 @@ async def stream_action(
                     corrected = await told_afresh(
                         resources.models, system, prompt, corrected,
                         last_scenes(preparation.context), narration_style=resources.narration_style,
-                        action=preparation.action_text, dead=names_of(preparation.context.world.fallen_foes),
+                        action=preparation.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
                         inside=_under_the_lid(preparation.context, preparation.action_text),
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
@@ -337,6 +337,7 @@ async def stream_action(
                 )
                 corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
                 corrected = nothing_comes(corrected, preparation.context.world.just_cast)
+                corrected = nobody_changed(corrected, preparation.context.world.just_played)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
@@ -573,7 +574,7 @@ async def resolve_roll_stream(
                 dm_text = await told_afresh(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
-                    action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes),
+                    action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
                     inside=_under_the_lid(preparation.context, preparation.pending_roll.action_text)
                     if "success" in preparation.dice_roll.outcome else "",
                 )  # fmt: skip

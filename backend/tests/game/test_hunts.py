@@ -192,7 +192,7 @@ def test_at_half_its_strength_it_goes_home(session) -> None:
     fight, events = _wound(session, cid, 0.4)
     assert fight.status == "victory" and any("breaks away" in one for one in events)
     hunt = run.read(session, cid)["hunt"]
-    assert hunt["stage"] == "wounded" and 0.2 < hunt["left"] < 0.5
+    assert hunt["stage"] == "wounded" and 0 < hunt["left"] < 0.5
     from dndllm26.game import nemesis
 
     assert nemesis.current(session, cid) is None

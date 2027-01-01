@@ -274,3 +274,75 @@ def test_who_is_only_spoken_of_hasnt_been_met() -> None:
     told = '"I don’t know who sent the letter about Sabine Thorne, miss," Pim says.'
     assert not _met("Meet Sabine Thorne", told)
     assert _met("Meet Sabine Thorne", '"You came," says Sabine Thorne, and puts down the kite.')
+
+
+@pytest.mark.parametrize(
+    ("action", "fight"),
+    [
+        ("I hit the cultist with my quarterstaff", True),
+        ("I whack him with my staff", True),
+        ("I throw a dagger at the cultist who is coming at me", True),
+        ("I hit the road", False),
+        ("I hit the gong with my staff", False),
+        ("I want to hit him, but I don't", False),
+    ],
+)
+def test_the_blow_really_begins_the_fight(action: str, fight: bool) -> None:
+    """1.58 said that it did, and the last gate before the fight still said no."""
+    from dndllm26.game.combat import assess_combat
+
+    found = assess_combat(
+        action, model_enemy_keys=["cultist"], context_text="A cultist comes at you."
+    )
+    assert found.starts is fight
+
+
+def test_nobody_hears_you_where_nobody_is(engine) -> None:
+    from dndllm26.game.delves.told import RoomTold
+
+    with Session(engine) as session:
+        context = build_campaign_context(session, make_party(session, companions=0), turn_limit=3)
+    check = RollDecisionOutput(requires_roll=True, ability="Dexterity", skill="Stealth")
+    for alone in (True, False):
+        room = RoomTold("the Mirror Shop", "black glass", ("south",), True, alone=alone)
+        there = replace(context, world=replace(context.world, delve_room=room))
+        assert _no_call_for_it(check, "I sneak west through the door", there) is alone
+    assert not _no_call_for_it(check, "I sneak past the guard", context)
+
+
+def test_down_there_the_ideas_stay_about_the_room() -> None:
+    from dndllm26.game.text import fresh_choices
+
+    moves = ["Go east, through an arch.", "Search this room for anything hidden."]
+    told = fresh_choices([], [*moves, "Go back and try another way."], errands=moves, nobody=True)
+    assert told == moves
+
+
+def test_no_wings_before_level_8(engine) -> None:
+    from sqlmodel import select
+
+    from dndllm26.game.no_magic import nobody_changed
+    from dndllm26.game.wild_shape import shape_in_words, story_shape
+    from tests.game.test_crafting import _hero
+
+    with Session(engine) as session:
+        cid, hero = _hero(session, klass="Druid", level=2, prepared=[], copied=[])
+        told = shape_in_words(
+            session, cid, "I use Wild Shape to turn into a bird and fly around the lighthouse"
+        )
+        assert "come at level 8" in told and story_shape(hero) is None
+        session.commit()
+        shown = session.exec(
+            select(Turn.content).where(Turn.campaign_id == cid, Turn.speaker == "System")
+        ).all()
+        assert any("stays in their own shape" in one and "Known shapes" in one for one in shown)
+    scene = (
+        "You transform into a bird, your body shrinking and your wings unfurling as you take flight. From the air, you "
+        "notice a small cleft in the rocks. Tobiah Wren watches from the door. “You shouldn’t be doing that,” he mutters."
+    )
+    after = nobody_changed(scene, told)
+    assert after.startswith(
+        "You reach for the shape, and nothing happens: beasts with wings come at level 8."
+    )
+    assert "flight" not in after and "From the air" not in after and after.endswith("he mutters.")
+    assert nobody_changed(scene, "") == scene

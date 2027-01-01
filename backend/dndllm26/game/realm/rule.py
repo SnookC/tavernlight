@@ -17,6 +17,7 @@ from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Encounter
 from dndllm26.game.dice import RandomSource
 from dndllm26.game.evening.common import coins, hero_of, into_the_pack, keep, latest
+from dndllm26.game.realm import war
 from dndllm26.game.realm.lands import LAND, LANDS, RANKS, WORK, WORKS, Land, Rank
 from dndllm26.game.realm.petitions import PETITION, PETITIONS, Petition, So
 
@@ -237,6 +238,9 @@ def _a_week_goes_by(session: Session, campaign_id: int, state: dict[str, Any], d
     order = 0.2 if "order" in keeps and state["order"] < 6 else 0 if "order" in keeps else -0.12
     state["order"] = _clamp(state["order"] + order)
     _people(state, keeps)
+    for line in war.a_week(campaign_id, state, day):
+        _note(state, line)
+        news.append(line)
     if (work := state["building"]) is not None:
         work["left"] -= 1
         if work["left"] <= 0:
@@ -283,6 +287,8 @@ def _rises(session: Session, campaign_id: int, state: dict[str, Any], news: list
 
 def _who_comes(campaign_id: int, state: dict[str, Any], day: int, news: list[str]) -> None:
     """Somebody every week, unless somebody's still waiting. Whoever waits too long goes home, and tells everybody."""
+    if war.on(state):
+        return  # nobody brings a pig to a war
     card = state["card"]
     if card and not state["fight"]:
         crisis = bool(PETITION[card["key"]].low)
@@ -421,6 +427,12 @@ def _comes_of_it(session: Session, campaign_id: int, state: dict[str, Any], so: 
     return f" ({', '.join(told)}.)" if told else ""
 
 
+def among_their_own(session: Session, encounter: Encounter) -> bool:
+    """A fight in the hero's own land, over the land: somebody carries them home."""
+    state = latest(session, encounter.campaign_id, STATE)
+    return bool(state.get("fight")) and state["fight"].get("id") == encounter.id
+
+
 def _to_blows(session: Session, campaign_id: int, state: dict[str, Any], so: So, key: str, way: int) -> None:  # fmt: skip
     from dndllm26.game.combat import start_encounter
     from dndllm26.game.stories.shape import Foe, muster
@@ -441,6 +453,9 @@ def _count_the_fight(session: Session, campaign_id: int, state: dict[str, Any]) 
     step does that."""
     fight = session.get(Encounter, state["fight"]["id"])
     if fight is not None and fight.status == "active":
+        return
+    if state["fight"].get("war"):
+        war.after_the_fight(campaign_id, state, won=fight is not None and fight.status == "victory")
         return
     one = PETITION[state["fight"]["key"]]
     so = one.ways[state["fight"]["way"]].good
@@ -540,6 +555,8 @@ def give_back(session: Session, campaign_id: int) -> str:
     _mine(state)
     if state["fight"]:
         raise ConflictError("Not now.")
+    if war.on(state):
+        raise ConflictError("Not with an army in front of it. The crown would like it empty.")
     line = f"{hero.name} gives {name_of(state)} back to the crown, which sighs, and puts it on the pile."
     _tell(session, campaign_id, line)
     _put(session, campaign_id, {})
@@ -569,9 +586,10 @@ def line_for(session: Session, campaign_id: int) -> str:
     land = LAND[state["land"]]
     built = ", ".join(WORK[key].name[2:] for key in state["works"])
     return (
-        f"The hero holds {name_of(state)} and is its {title_of(state)}: {', '.join(one.name for one in land.villages)}; {state['folk']:,} people; the seat "
+        f"The hero holds {name_of(state)} and is its {title_of(state)}: {', '.join(one['name'] for one in war.villages(state))}; {state['folk']:,} people; the seat "
         f"is {land.seat}. There {mood(state)}.{f' Built there: {built}.' if built else ''} {land.neighbour} would like to have it. People who know it may use the "
         "title. Taxes, buildings and petitions are the game's: invent none of them, and no gold comes out of it in the story."
+        + war.line_for(state, _day(session, campaign_id))
     )
 
 
@@ -607,7 +625,8 @@ def view(session: Session, campaign_id: int) -> dict[str, Any] | None:
         "key": land.key, "name": name_of(state), "country": land.country, "seat": land.seat, "title": title_of(state), "style": state["style"],
         "season": season_of(day), "folk": state["folk"], "gold": state["gold"], "week": takings(state), "tax": state["tax"],
         "love": state["love"], "order": state["order"], "grain": state["grain"], "mood": _up(mood(state)),
-        "villages": [{"name": one.name, "what": one.what, "x": one.x, "y": one.y} for one in land.villages],
+        "villages": war.villages(state), "war": war.view(session, campaign_id, state, hero, day), "neighbor": land.neighbour,
+        "peace": max(0, (int(state.get("peace", 0)) - day + 6) // 7), "may_march": _may_march(state, day),
         "taxes": [{"key": key, "name": name, "note": note} for key, (name, _share, _love, note) in TAXES.items()],
         "works": [
             {
@@ -618,7 +637,7 @@ def view(session: Session, campaign_id: int) -> dict[str, Any] | None:
         "building": state["building"] and {**state["building"], "name": WORK[state["building"]["key"]].name},
         "next": after and {"title": after.she if state["style"] == "she" else after.he, "folk": after.folk, "works": after.works},
         "log": state["log"][-5:], "heard": state["heard"], "fight": bool(state["fight"]), "here": here,
-        "card": _card(state) if state["card"] and not state["fight"] else None,
+        "card": _card(state) if state["card"] and not state["fight"] and not war.on(state) else None,
     }, "purse": _purse(hero), "offers": []}  # fmt: skip
 
 
@@ -660,6 +679,11 @@ def told_of(session: Session, campaign_id: int) -> str:
     return (
         f"Their land: {name_of(state)}, {state['folk']:,} people, of which they are {title_of(state)}; {mood(state)}."
         + (f" They built {built[0].lower()}{built[1:]}." if built else "")
+        + "".join(
+            f" They beat {one['foe']} in a war about {one['why']}."
+            for one in state.get("won", [])
+            if one["how"] in {"won", "duel"}
+        )
     )
 
 
@@ -667,10 +691,93 @@ def ruled(session: Session, campaign_id: int) -> dict[str, int]:
     """For the deeds."""
     state = latest(session, campaign_id, STATE)
     if not state.get("land"):
-        return {"land": 0, "rank": 0, "works": 0, "heard": 0, "loved": 0}
+        return {
+            "land": 0,
+            "rank": 0,
+            "works": 0,
+            "heard": 0,
+            "loved": 0,
+            "battles": 0,
+            "letters": 0,
+            "taken": 0,
+        }
     return {
         "land": 1, "rank": state["rank"], "works": len(state["works"]), "heard": state["heard"], "loved": int(state["love"] >= 9.5),
+        "battles": sum(one["how"] == "won" for one in state.get("won", [])), "letters": sum(one["how"] == "talked" for one in state.get("won", [])),
+        "taken": int(state.get("taken", 0)),
     }  # fmt: skip
+
+
+# --- War ------------------------------------------------------------------------------------------------------
+
+
+def _may_march(state: dict[str, Any], day: int) -> bool:
+    """On one's own account: with a title, without a paper that says peace, and while there's somewhere to march to."""
+    return (
+        not war.on(state) and state["rank"] >= 1 and day >= int(state.get("peace", 0))
+        and int(state.get("taken", 0)) < len(war.THEIR_VILLAGES[state["land"]])
+    )  # fmt: skip
+
+
+def at_war(
+    session: Session, campaign_id: int, what: str, way: int, dice: RandomSource | None = None
+) -> str:
+    """Everything about a war goes through here: the letter, the four weeks, the day, and going home."""
+    hero = _ready(session, campaign_id)
+    state = read(session, campaign_id)
+    _mine(state)
+    day = _day(session, campaign_id)
+    if what == "declare":
+        if not _may_march(state, day):
+            raise ConflictError(
+                "There's a paper that says peace."
+                if day < int(state.get("peace", 0))
+                else "Not just now."
+            )
+        begun = war.begin(campaign_id, state, day, mine=True)
+        state["love"] = _clamp(state["love"] - 1)
+        line = f"You write to {war.foe_of(state).name}. It's a short letter, and it's about {begun['why']}. They've got {war.WEEKS} weeks, and so have you."
+    elif what == "reply":
+        line = war.reply(session, campaign_id, state, hero, way, dice)
+    elif what == "field":
+        line = war.take_the_field(campaign_id, state, season_of(day))
+    elif what == "act":
+        line = war.act(session, campaign_id, state, hero, way, dice)
+    elif what == "home":
+        result = (war.on(state) or {}).get("result")
+        line = war.home(campaign_id, state, hero)
+        _logged(session, campaign_id, "war", result=result)
+        if result == "won":
+            _a_milestone(session, campaign_id, f"The war with {state['won'][-1]['foe']} is won.")
+    elif what.startswith("prepare:"):
+        line = war.prepare(session, campaign_id, state, hero, what.partition(":")[2], dice)
+    else:
+        raise NotFoundError("Nobody wages war like that.")
+    _note(state, line)
+    _tell(session, campaign_id, line)
+    _put(session, campaign_id, state)
+    if what.startswith("prepare:"):
+        _a_week_at_home(session, campaign_id)
+    _deeds(session, campaign_id)
+    session.commit()
+    return line
+
+
+def _a_milestone(session: Session, campaign_id: int, why: str) -> None:
+    from dndllm26.db.models import Campaign
+    from dndllm26.game.progression import award_milestone
+
+    if (campaign := session.get(Campaign, campaign_id)) is not None:
+        award_milestone(session, campaign, why)
+
+
+def _a_week_at_home(session: Session, campaign_id: int) -> None:
+    from dndllm26.game.clock import sleep_until_morning
+    from dndllm26.game.progression import rest_party
+
+    rest_party(session, campaign_id, "long", 0, downtime=True, in_a_move=True, nights=7)
+    for _night in range(6):
+        sleep_until_morning(session, campaign_id)
 
 
 def go(session: Session, campaign_id: int, do: str, *, what: str = "", way: int = 0, gold: int = 0, dice: RandomSource | None = None) -> dict[str, Any]:  # fmt: skip
@@ -689,6 +796,8 @@ def go(session: Session, campaign_id: int, do: str, *, what: str = "", way: int 
         state = read(session, campaign_id)
         name = what if do == "name" else str(state.get("name") or "")
         return {"note": call_it(session, campaign_id, name, what if do == "style" else "")}
+    if do == "war":
+        return {"note": at_war(session, campaign_id, what, way, dice)}
     if do == "give_back":
         return {"note": give_back(session, campaign_id)}
     raise NotFoundError("Nobody rules like that.")

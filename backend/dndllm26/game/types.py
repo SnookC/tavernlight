@@ -72,6 +72,9 @@ class WorldSnapshot:
     camp_about: str = ""  # and what it is about
     foes_at_large: tuple[str, ...] = ()
     fallen_foes: tuple[str, ...] = ()
+    lying_here: tuple[
+        str, ...
+    ] = ()  # the nameless ones who fell where the party still is: "cultist"
     npc_feelings: tuple[str, ...] = ()
     who_is_who: tuple[tuple[str, str], ...] = ()  # (name, "he" or "she")
     factions: tuple[str, ...] = ()

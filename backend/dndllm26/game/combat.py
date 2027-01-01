@@ -864,10 +864,11 @@ def assess_combat(
     context_text: str = "",
 ) -> CombatAssessment:
     """Combine deterministic evidence with model hints; model output is never the sole gate."""
+    from dndllm26.game.schemas import a_blow_at_somebody
     from dndllm26.game.text import harmless_strike
 
     committed = (
-        _means_to_fight(action)
+        (_means_to_fight(action) or a_blow_at_somebody(action, tuple(known_npcs)))
         and not bool(_PREPARATORY_ACTION_RE.search(action))
         and not harmless_strike(action)
     )

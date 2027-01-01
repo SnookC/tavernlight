@@ -54,3 +54,26 @@ def nothing_comes(scene: str, just_cast: Sequence[str]) -> str:
             kept.append(sentence)
         scene = " ".join(kept) if said else f"{instead} {scene}"
     return scene
+
+
+_SAME_SHAPE = re.compile(r"The hero tries to change shape, and nothing happens: (?P<why>[^.]+)\.")
+_CHANGED = re.compile(
+    r"\byou(?:r)?\b[^.!?]*\b(?:transform\w*|turn(?:s|ed|ing)? into|becom\w*|shift\w*|morph\w*|shrink\w*|unfurl\w*|take (?:flight|wing|to the air|on the (?:shape|form))|"
+    r"soar\w*|fly|flies|flying|flight|(?:bird|cat|wolf|beast|animal|rat|new|small|feline|avian) (?:form|shape|body|eyes)|"
+    r"wings?|feathers?|beak|paws?|whiskers|claws|talons|snout|fur|tail)\b|\bfrom the air\b", re.I,
+)  # fmt: skip
+
+
+def nobody_changed(scene: str, just_played: str) -> str:
+    """The same for a druid who wants to be a bird before there are wings in it."""
+    refused = _SAME_SHAPE.search(just_played)
+    if refused is None or re.search(
+        r"\bnothing (?:comes|happens)|\byou (?:stay|remain)\b|\bunchanged\b", scene, re.I
+    ):
+        return scene
+    sentences = re.split(r"(?<=[.!?])(?<![.!?][\"”])\s+", scene)
+    told = [one for one in sentences if re.search(r"[\"“”]", one) or not _CHANGED.search(one)]
+    if len(told) == len(sentences):
+        return scene
+    why = refused["why"].strip()
+    return f"You reach for the shape, and nothing happens: {why}. {' '.join(told)}".strip()

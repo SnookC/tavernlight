@@ -757,6 +757,7 @@ async def analyse_world_update(
         scene="" if current.delve_room else dm_text,
         done=done,
         errands=[*_offered_here(current, dm_text), *_errands(current, hurt=_hurt(hero))],
+        nobody=current.delve_room is not None,
         # Nobody has gone anywhere: the galley they didn't search is still there.
         earlier=[]
         if extracted.location_changed or current.delve_room

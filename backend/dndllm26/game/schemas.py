@@ -253,7 +253,7 @@ _PEOPLE = frozenset(
 )
 
 
-def _a_blow_at_somebody(action: str, known_npcs: tuple[str, ...]) -> bool:
+def a_blow_at_somebody(action: str, known_npcs: tuple[str, ...]) -> bool:
     """ "I hit the cultist with my quarterstaff" is a fight, and "I hit the road" isn't."""
     from dndllm26.game.catalog import ENEMIES
 
@@ -301,7 +301,7 @@ def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> Rol
     )
     preparatory = ("look for an opening", "wait for an opening", "prepare", "ready")
     if (
-        (any(word in lower for word in combat_words) or _a_blow_at_somebody(action, known_npcs))
+        (any(word in lower for word in combat_words) or a_blow_at_somebody(action, known_npcs))
         and not any(phrase in lower for phrase in preparatory)
         and not harmless_strike(action)
     ):

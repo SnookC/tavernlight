@@ -169,7 +169,7 @@ def the_hunt(
 class RealmRequest(BaseModel):
     """Anything that whoever holds a land does with it."""
 
-    do: Literal["take", "answer", "build", "tax", "gold", "name", "style", "give_back"]
+    do: Literal["take", "answer", "build", "tax", "gold", "name", "style", "give_back", "war"]
     what: str = Field(default="", max_length=60)
     way: int = Field(default=0, ge=0, le=5)
     gold: int = Field(default=0, ge=-10_000_000, le=10_000_000)

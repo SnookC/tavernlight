@@ -1,4 +1,4 @@
-import { Coins, Crown, Hammer, Heart, Scale, Users, Wheat } from "lucide-react";
+import { Coins, Crown, Hammer, Heart, Scale, Swords, Users, Wheat } from "lucide-react";
 import { useState } from "react";
 import { PanelTitle } from "../../components/PanelTitle";
 import type { LandOffer, Realm, RealmHolding, RealmMove } from "../../types";
@@ -59,6 +59,7 @@ export function RealmPanel({ holding, spoken = "", disabled = false, onAct }: { 
   const [sum, setSum] = useState("");
   const [name, setName] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [marching, setMarching] = useState(false);
   const { land, offers, purse } = holding;
   const stop = disabled || busy;
   if (!land) return (
@@ -84,6 +85,7 @@ export function RealmPanel({ holding, spoken = "", disabled = false, onAct }: { 
       <p className="realm-mood">{land.mood}.</p>
       <p className="realm-sums"><span><Users size={14} aria-hidden="true" />{land.folk.toLocaleString("en-US")} people</span><span><Coins size={14} aria-hidden="true" />{gp(land.gold)} in the coffers, about {gp(land.week)} a week</span></p>
       {!land.here && <p className="panel-help">You're a long way from any messenger. Things can be settled when you're back among people.</p>}
+      {land.war && <p className="realm-war" style={{ "--foe": land.war.color } as React.CSSProperties}><Swords size={15} aria-hidden="true" /><span><strong>War with {land.war.short}</strong>, about {land.war.why}. {land.war.stage === "letter" ? "There's a letter to answer, beside the story." : land.war.stage === "ready" ? `They'll be here in ${land.war.weeks} ${land.war.weeks === 1 ? "week" : "weeks"}. What you do until then is beside the story.` : land.war.stage === "field" ? "They're here." : "It's over, and somebody has to count."}</span></p>}
       {land.here && <PetitionCard realm={land} disabled={disabled} onAct={onAct} />}
       {land.fight && <p className="panel-help">It has come to blows. What comes of it goes by who wins.</p>}
       <fieldset className="realm-tax" disabled={closed}><legend>Taxes</legend>{land.taxes.map((tax) => <button key={tax.key} type="button" className={tax.key === land.tax ? "primary" : "secondary"} aria-pressed={tax.key === land.tax} title={tax.note} onClick={() => void act({ do: "tax", what: tax.key })}>{tax.name}</button>)}</fieldset>
@@ -97,6 +99,10 @@ export function RealmPanel({ holding, spoken = "", disabled = false, onAct }: { 
       <ul className="realm-works">{open.map((work) => <li key={work.key}><div><strong>{work.name}</strong><small>{work.does}. {work.weeks} weeks.</small></div><button type="button" className="secondary" disabled={closed || Boolean(land.building) || land.gold < work.price || land.building?.key === work.key} aria-label={`Build ${work.name.toLowerCase()} for ${gp(work.price)}`} onClick={() => void act({ do: "build", what: work.key })}>{gp(work.price)}</button></li>)}</ul>
       {land.next && <p className="panel-help">{land.next.title}, with {land.next.folk.toLocaleString("en-US")} people and {land.next.works} things built.</p>}
       {land.log.length > 0 && <details className="realm-log"><summary>What's been going on</summary><ol className="chase-log">{land.log.map((line, index) => <li key={index}><Told>{line}</Told></li>)}</ol></details>}
+      {!land.war && Boolean(land.peace) && <p className="panel-help">There's a paper that says peace with {land.neighbor}, for {land.peace} more {land.peace === 1 ? "week" : "weeks"}.</p>}
+      {land.may_march && (marching
+        ? <p className="war-early">A letter to {land.neighbor}, about something small, and in four weeks a war. Love −1. <button type="button" className="secondary" disabled={closed} onClick={() => void act({ do: "war", what: "declare" }).then(() => setMarching(false))}>Send it</button> <button type="button" className="link-button" onClick={() => setMarching(false)}>No</button></p>
+        : <button type="button" className="link-button" disabled={closed} onClick={() => setMarching(true)}>Go to war with {land.neighbor}</button>)}
       <div className="realm-foot">
         {name === null ? <button type="button" className="link-button" disabled={closed} onClick={() => setName(land.name)}>Call it something else</button>
           : <form onSubmit={(event) => { event.preventDefault(); void act({ do: "name", what: name }).then((done) => { if (done) setName(null); }); }}><input value={name} maxLength={40} aria-label="The name of your land" onChange={(event) => setName(event.target.value)} /><button type="submit" className="secondary" disabled={closed}>Call it that</button></form>}

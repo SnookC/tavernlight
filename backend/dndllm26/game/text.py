@@ -1047,19 +1047,22 @@ def fresh_choices(
     done: list[str] | None = None,
     errands: list[str] | None = None,
     earlier: list[str] | None = None,
+    nobody: bool = False,
 ) -> list[str]:
     """Drop suggestions that repeat recent suggestions or things the player already did. When
     too few are left, top up first with ones offered before that the player hasn't `done`, then with
     ideas from the scene, then with what the hero has taken on (`errands`), then with what was on the
     buttons a moment ago and still waits to be done (`earlier`), then with general ones that fit the
-    scene (asking around only when someone is there)."""
+    scene (asking around only when someone is there). `nobody`: none of the general ones at all."""
     kept = [
         choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
     ]
     if (kept and len(kept) == len(choices)) or len(kept) >= minimum:
         return kept
     general = list(_FRESH_FALLBACKS)
-    if scene:
+    if nobody:  # down in an old place, with nobody to ask: what there is to do there has been said
+        general = []
+    elif scene:
         if not _PEOPLE_HERE.search(scene):
             general.remove(_NEEDS_PEOPLE)
         general.remove(_NEEDS_FAILURE)  # nothing says the last approach failed

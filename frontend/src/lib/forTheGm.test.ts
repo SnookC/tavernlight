@@ -14,7 +14,8 @@ describe("a question across the table", () => {
     "What does AC mean?",
     "Do I have any spells left?",
     "I'm new to this. What are hit dice?",
-    "Which skill do I roll for climbing?"
+    "Which skill do I roll for climbing?",
+    "The door is locked? Or smash the door? which is easier for me"
   ])("%s", (words) => expect(isForTheGm(words)).toBe(true));
 });
 

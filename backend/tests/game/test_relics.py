@@ -209,7 +209,9 @@ def test_a_staff_of_striking_spends_its_charges_only_on_a_hit(engine) -> None:
 
 def test_a_staff_blow_that_lands_is_paid_for_and_hurts(engine) -> None:
     with Session(engine) as session:
-        encounter, who = begin(session, ["hill_giant"], "staff of striking", level=9)
+        encounter, who = begin(
+            session, ["hill_giant"], "staff of striking", level=9, max_hp=500, current_hp=500
+        )
         events = _resolve(session, encounter, "wand_staff_strike", foe(session, encounter).id)
         assert any("(Striking Blow)" in line for line in events)
         session.refresh(who)

@@ -3348,3 +3348,50 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .rules-found p { margin: 0; color: var(--muted); }
 .rules-found small { color: var(--muted); }
 .rules-found small::after { content: " ·"; }
+
+/* War: a letter, four weeks, and a field. */
+.war-card { display: grid; gap: 10px; margin: 0 0 14px; padding: 16px; border: 1px solid rgba(243,139,168,.5); border-radius: 12px; background: rgba(243,139,168,.05); }
+.war-card header { display: grid; gap: 2px; }
+.war-card header small { color: var(--muted); }
+.war-card header strong { display: flex; align-items: center; gap: 8px; font-size: 19px; font-family: ui-serif, Georgia, serif; }
+.war-card > p { margin: 0; }
+.war-card > .link-button { justify-self: start; }
+.war-letter { position: relative; margin: 2px 0 6px; padding: 20px 22px 30px; color: #3a2a18; background: linear-gradient(160deg, #f6ecd0, #e5d2a4); border-radius: 4px; box-shadow: 0 8px 22px rgba(0,0,0,.35); font-family: ui-serif, Georgia, serif; font-size: 1.06rem; line-height: 1.6; }
+.war-letter p { margin: 0 0 10px; }
+.war-letter cite { font-style: italic; }
+.war-letter cite::before { content: "— "; }
+.war-seal { position: absolute; right: 24px; bottom: -12px; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, rgba(255,255,255,.35), transparent 42%), var(--foe); box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 0 0 5px rgba(0,0,0,.14); }
+.battle-field { margin: 0; }
+.battle-field svg { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.battle-field figcaption { margin-top: 5px; font-size: 0.82rem; color: var(--muted); }
+.war-side { transition: transform 900ms ease, opacity 900ms ease; }
+.war-flag { transform-box: fill-box; transform-origin: left center; animation: war-flag 3.4s ease-in-out infinite; }
+.war-here { animation: war-here 1.8s ease-in-out infinite; }
+@keyframes war-flag { 50% { transform: skewY(5deg) scaleX(.95); } }
+@keyframes war-here { 50% { opacity: .35; } }
+.war-drift { animation: war-drift 16s ease-in-out infinite alternate; }
+.war-arrows { animation: war-arrows 1.5s linear infinite; }
+.war-flame { transform-box: fill-box; transform-origin: center bottom; animation: war-flame .7s ease-in-out infinite alternate; }
+@keyframes war-drift { from { transform: translateX(-34px); } to { transform: translateX(38px); } }
+@keyframes war-arrows { from { transform: translate(40px, -120px); opacity: 0; } 30% { opacity: 1; } 85% { opacity: 1; } to { transform: translate(-24px, 76px); opacity: 0; } }
+@keyframes war-flame { to { transform: scale(1.06, .93); } }
+@media (prefers-reduced-motion: reduce) { .war-side { transition: none; } .war-flag, .war-here, .war-drift, .war-arrows, .war-flame { animation: none; } }
+.war-gauge { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted); }
+.war-gauge > div { position: relative; height: 12px; border-radius: 6px; background: rgba(205,214,244,.14); }
+.war-gauge i { position: absolute; top: 0; bottom: 0; }
+.war-gauge i.lost { left: 0; border-radius: 6px 0 0 6px; background: rgba(243,139,168,.45); }
+.war-gauge i.won { right: 0; border-radius: 0 6px 6px 0; background: rgba(166,227,161,.45); }
+.war-gauge b { position: absolute; top: -4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; border: 3px solid #1e1e2e; background: #f5d88a; transition: left 900ms ease; }
+.war-numbers { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.92rem; color: var(--muted); }
+.war-numbers span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.war-numbers b { color: var(--text); }
+.war-last { padding: 8px 12px; border-left: 3px solid var(--gold); border-radius: 4px; background: rgba(249,226,175,.06); color: var(--muted); }
+.war-measures { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.war-measures li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.war-measures li > div { display: grid; gap: 2px; }
+.war-measures li small { color: var(--muted); }
+.war-measures li[data-done] { opacity: .6; }
+.war-measures button { flex: none; max-width: 46%; padding: 6px 12px; font-size: 0.86rem; }
+.war-early { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.realm-war { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 12px; border-left: 4px solid var(--foe); border-radius: 6px; background: rgba(243,139,168,.07); }
+.realm-war svg { flex: none; margin-top: 3px; }

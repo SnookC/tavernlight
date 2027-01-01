@@ -91,6 +91,74 @@ def fallen_foes(session: Session, campaign_id: int, limit: int = 10) -> list[str
     return found[:limit]
 
 
+STILL_WARM = 6  # scenes
+
+
+def lying_here(session: Session, campaign_id: int) -> tuple[str, ...]:
+    """The nameless ones who fell in the last fight, while the party is still where it happened: a cultist who
+    was burned to death a minute ago doesn't look on with fear and resignation. Only where nobody of that
+    kind was spared or got away."""
+    from dndllm26.db.models import Turn
+    from dndllm26.game.places import same_place
+
+    last = session.exec(
+        select(Encounter)
+        .where(Encounter.campaign_id == campaign_id)
+        .order_by(col(Encounter.id).desc())
+    ).first()
+    if last is None or last.status != "victory":
+        return ()
+    scenes = session.exec(
+        select(Turn.id).where(
+            Turn.campaign_id == campaign_id,
+            Turn.speaker == "DM",
+            col(Turn.created_at) > last.updated_at,
+        )
+    ).all()
+    if len(scenes) > STILL_WARM or not _still_there(session, campaign_id, last, same_place):
+        return ()
+    dead, others = set(), set()
+    for foe in session.exec(
+        select(Combatant).where(Combatant.encounter_id == last.id, Combatant.side == "enemy")
+    ).all():
+        sheet = json.loads(foe.resources_json or "{}")
+        kind = _NUMBERED.sub("", foe.name).strip().casefold()
+        spared = (
+            sheet.get("fled")
+            or sheet.get("surrendered")
+            or sheet.get("knocked_out")
+            or sheet.get("talked_down")
+        )
+        if not _named(foe.name):
+            (others if spared or not foe.defeated else dead).add(kind)
+    return tuple(sorted(dead - others))
+
+
+def _still_there(session: Session, campaign_id: int, fight: Encounter, same_place: Any) -> bool:
+    """Nobody has gone anywhere since: not out of the room, in an old place, and not out of the place."""
+    from dndllm26.db.models import GameEvent
+
+    moved = session.exec(
+        select(GameEvent.event_type, GameEvent.payload_json)
+        .where(
+            GameEvent.campaign_id == campaign_id, col(GameEvent.created_at) > fight.updated_at,
+            col(GameEvent.event_type).in_(["choices_updated", "delve"]),
+        )
+    ).all()  # fmt: skip
+    places = [
+        str(json.loads(payload).get("location") or "")
+        for kind, payload in moved
+        if kind == "choices_updated"
+    ]
+    if any(
+        json.loads(payload).get("what") in {"at", "left"}
+        for kind, payload in moved
+        if kind == "delve"
+    ):
+        return False
+    return all(same_place(places[0], one) for one in places if one) if places else True
+
+
 def slain_names(session: Session, campaign_id: int) -> set[str]:
     return {
         line.rsplit(" (", 1)[0].casefold()

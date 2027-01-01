@@ -336,6 +336,9 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Three things matter, each from 0 to 10. Grain goes up in autumn and down in winter. Order slips by itself. Love has to be earned. Light taxes are liked, and heavy ones aren't.",
       "Every week somebody comes for a word with you. The card is on the main screen. There's always more than one way, and every one of them has its price. Whoever has waited for three weeks goes home and talks about it. When one of the three things is nearly gone, that's who comes next, and it won't wait.",
       "What's in the coffers pays for it. You can put gold in and take it out. Fifteen things can be built, one at a time: a granary for the winter, a watchtower for order, a road for the taxes, a statue for nothing at all. They're drawn on the map.",
+      "After some weeks your neighbor may write, and it's war. Answer the letter well, pay, meet their champion at noon, or get ready. There are four weeks, and time for one thing in each: call people up, drill them, hire soldiers, go and look, dig.",
+      "The day itself is five moments, and you can only be in one place at a time. What you do moves the line, and so do the numbers on both sides and how they feel about it. The light part of the bar is where you've won, the red part where they have. Some ways are only open if you've got them ready.",
+      "Win, and a village comes over to you. Lose, and it costs half the coffers and something that you've built. With a title you can also go to war yourself. The rules have nothing on armies: every roll is a check like any other, every fight a fight.",
       "With enough people and enough things built the holder of a land is a baron or a baroness, and then more than that. Messengers only find you where there are people."
     ]
   },

@@ -329,6 +329,51 @@ def _which(words: str) -> str:
     return min(found)[2] if found else ""
 
 
+# "I turn into a bird": not any beast of the book, and still it's plain what's meant.
+_A_KIND = re.compile(
+    r"^(?:(?:an?|the|some|little|small|big|tiny|huge|great|white|black) )*(?P<kind>birds?|fish|something (?:with wings|that (?:flies|can fly|swims)))\b",
+    re.I,
+)
+
+
+def _some_such(druid: Character, words: str) -> tuple[str, str]:
+    """(the shape that fits a mere "bird" or "fish", or why there's none)."""
+    found = _A_KIND.match(words.strip())
+    if found is None:
+        return "", ""
+    known = known_shapes(druid)
+    names = ", ".join(FORMS[one].name.lower() for one in known)
+    if re.search(r"bird|wings|fl(?:y|ies)", found["kind"], re.I):
+        if druid.level < FLIES_FROM:
+            return (
+                "",
+                f"beasts with wings come at level {FLIES_FROM}. The shapes they know: {names}.",
+            )
+        fits = next((one for one in known if FORMS[one].flies), "")
+    else:
+        fits = next((one for one in known if FORMS[one].swims), "")
+    return (
+        fits,
+        ""
+        if fits
+        else f"they know no such shape. The shapes they know: {names} (changed on the Party sheet).",
+    )
+
+
+def _stays_as_they_are(session: Session, campaign_id: int, druid: Character, why: str) -> str:
+    """For the player in so many words, and for the GM. No commit."""
+    shown = why.replace("The shapes they know", "Known shapes").rstrip(".")
+    session.add(
+        Turn(
+            campaign_id=campaign_id,
+            speaker="System",
+            content=f"{druid.name} stays in their own shape: {shown}.",
+        )
+    )
+    session.flush()
+    return f"The hero tries to change shape, and nothing happens: {why} Tell it as it is; they stay as they are."
+
+
 def shape_in_words(session: Session, campaign_id: int, action: str) -> str:
     """ "I turn into a rat and slip under the door." Returns what the GM should know. No commit."""
     said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
@@ -349,14 +394,19 @@ def shape_in_words(session: Session, campaign_id: int, action: str) -> str:
     )
     found = _BECOMES.search(said) if changes and not _BY_A_SPELL.search(said) else None
     if found and (why := no_beast(found["what"] or found["other"] or found["third"] or "")):
-        return f"The hero tries to change shape, and nothing happens: {why}. Tell it as it is; they stay as they are."
-    key = _which(found["what"] or found["other"] or found["third"] or "") if found else ""
+        return _stays_as_they_are(session, campaign_id, druid, f"{why}.")
+    wants = (found["what"] or found["other"] or found["third"] or "") if found else ""
+    key = _which(wants)
+    if found and not key:
+        key, why = _some_such(druid, wants)
+        if why:
+            return _stays_as_they_are(session, campaign_id, druid, why)
     if key:
         if sheet.get(STORY) and sheet[STORY]["form"] == key:
             return ""
         no = _why_not(druid, sheet, key)
         if no:
-            return f"The hero tries to change shape, and nothing happens: {no} Tell it as it is; they stay as they are."
+            return _stays_as_they_are(session, campaign_id, druid, no)
         if sheet.get(STORY):
             unshape(druid, sheet)
         line = become(druid, sheet, key)

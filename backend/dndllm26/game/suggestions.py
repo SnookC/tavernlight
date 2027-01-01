@@ -78,6 +78,7 @@ async def new_suggestions(session: Session, models: ModelService, campaign_id: i
     choices = fresh_choices(
         offered, recent, scene="" if world.delve_room else scene, minimum=3,
         errands=next_moves(world.delve_room) if world.delve_room else None,
+        nobody=world.delve_room is not None,
     )[:4]  # fmt: skip
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     if state is not None:

@@ -26,9 +26,13 @@ _CALLS_THEM_BACK = re.compile(
 )  # fmt: skip
 
 
-def names_of(fallen: Sequence[str]) -> tuple[str, ...]:
-    """Out of "Vessa (slain)" and "Rusk (captured)": only those who can't come back into a scene."""
-    return tuple(one.removesuffix(" (slain)") for one in fallen if one.endswith(" (slain)"))
+def names_of(fallen: Sequence[str], here: Sequence[str] = ()) -> tuple[str, ...]:
+    """Out of "Vessa (slain)" and "Rusk (captured)": only those who can't come back into a scene. `here`:
+    the kinds of the nameless ones who lie in this very place, as a scene calls them."""
+    return (
+        *(one.removesuffix(" (slain)") for one in fallen if one.endswith(" (slain)")),
+        *here, *(one.capitalize() for one in here),
+    )  # fmt: skip
 
 
 def _called(name: str) -> re.Pattern[str]:
@@ -52,8 +56,9 @@ def up_and_about(text: str, dead: Sequence[str], action: str = "") -> str:
 
 
 def hint(name: str) -> str:
+    name = f"the {name.lower()}" if name.islower() else name
     return (
-        f"\n\n{name} is dead. The body lies where it fell, and says and does nothing, now or later. Write this "
+        f"\n\n{name[:1].upper() + name[1:]} is dead. The body lies where it fell, and says and does nothing, now or later. Write this "
         f"scene without {name} in it, except as somebody who has died."
     )
 

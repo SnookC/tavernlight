@@ -826,7 +826,7 @@ Current location: {context.world.current_location}
 Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world)}
 {_magic_lines(context.world)}{"".join(f"{told}{chr(10)}" for told in (context.world.pit, context.world.feast, context.world.chart, context.world.nemesis, context.world.bonds, context.world.spirit, context.world.ship, context.world.journey, context.world.hunt, context.world.realm, context.world.elsewhere, context.world.crime) if told)}{_weather_line(context.world.weather, context.world.current_location)}{_trouble_line(context.world)}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
-{_over_line(context.world.over_now)}{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
+{_over_line(context.world.over_now)}{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}{_lying_line(context.world.lying_here)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
@@ -1362,6 +1362,12 @@ def _road_talk(context: CampaignContext, action: str) -> str:
         "conversation true to who they are: a joke, a worry, a memory, or a remark about the "
         "land or the last fight. Keep it short and don't let it stall the journey."
     )
+
+
+def _lying_line(here: Sequence[str]) -> str:
+    if not here:
+        return ""
+    return f"Dead on the floor here, since the fight: {', '.join(here)}. The dead say and do nothing.\n"
 
 
 def _fallen_line(foes: tuple[str, ...]) -> str:

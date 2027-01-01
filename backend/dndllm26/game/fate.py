@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Literal
 
 from sqlmodel import Session, select
@@ -150,6 +150,24 @@ def survives_death_saves(combatant: Combatant) -> bool:
     return combatant.death_successes >= 3
 
 
+def _carried_out(session: Session, combatants: Sequence[Combatant], events: list[str]) -> list[int]:
+    """In one's own land there's always somebody who takes one by the feet: no captivity, and nothing stolen."""
+    events.append("Your own people come and get you. Nobody's robbed, and nobody's left behind.")
+    for combatant in combatants:
+        character = (
+            session.get(Character, combatant.character_id) if combatant.character_id else None
+        )
+        if combatant.side != "party" or character is None:
+            continue
+        hurt = sorted({*json.loads(character.conditions_json), "wounded"} - {"unconscious"})
+        character.current_hp = combatant.current_hp = max(1, combatant.current_hp)
+        character.conditions_json = combatant.conditions_json = json.dumps(hurt)
+        combatant.death_successes = combatant.death_failures = 0
+        session.add_all([character, combatant])
+        events.append(f"{character.name} comes round on {character.current_hp} HP.")
+    return []
+
+
 def apply_defeat(session: Session, encounter: Encounter, events: list[str]) -> list[int]:
     """The party lost. Returns the ids of characters who died."""
     from dndllm26.game.combat import _clear_encounter_conditions, enemy_key
@@ -168,6 +186,10 @@ def apply_defeat(session: Session, encounter: Encounter, events: list[str]) -> l
     band = PLURAL[key]  # captors take you back to the rest of their kind
     encounter.status = "defeat"
     _clear_encounter_conditions(session, encounter)
+    from dndllm26.game.realm.rule import among_their_own
+
+    if among_their_own(session, encounter):
+        return _carried_out(session, combatants, events)
     events.append(
         {
             "killed": f"The {foes} {'finishes' if lone else 'finish'} off the fallen.",

@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.59.0",
+    title: "The Next Hill",
+    items: [
+      "War with the land next door. Once you've ruled for a while, the neighbor writes. You can write back very politely, send money, offer a duel at noon, or let them come. With a title you can also start one yourself: \"Go to war with …\" stands with the rest of your land.",
+      "Then there are four weeks to get ready, and eight things to do with them: call your people up, drill them, hire soldiers, lie in a ditch and count tents, ask for help, dig, feed everybody well, or put a word in the wrong ear. Some take a roll with your own skills. Unprepared you'll probably lose, and well prepared you'll probably win.",
+      "The day itself is five moments out of twenty-one, on a field that's drawn as it goes: fog, arrows, the bridge, their flag, a cook who'd like to know how many for supper. You can only be in one place. Some ways through are a roll, some are a real fight, and the line moves with what you do.",
+      "It counts afterward. A won war brings gold, a village that says it has always been yours, and about a year of peace. A lost one costs half the coffers, goodwill, and something you've built, but never the land itself. Your people, the chronicle and the storyteller remember either way.",
+      "\"I hit him\" starts a fight. The notes for the last version said so, and it wasn't true: one last check still said no. Now a blow at somebody who's standing there is a blow.",
+      "If you fall in your own land, your own people carry you home. Nobody locks you up or robs you in your own valley.",
+      "The nameless dead stay dead too. Two cultists whom you'd just killed used to be back for the next scene, unhurt.",
+      "\"I turn into a bird\" before level 8 says why not, and which shapes you do know. The storyteller no longer tells it as if it had worked.",
+      "Nobody rolls to sneak through a room where nobody is, and in empty old places the suggested actions are about the place, not about talking to people who aren't there."
+    ]
+  },
+  {
     version: "1.58.0",
     title: "Ask, and Be Told",
     items: [

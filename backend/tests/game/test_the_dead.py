@@ -102,3 +102,67 @@ def test_a_lid_that_is_up_is_up() -> None:
 def test_a_shut_chest_may_stay_shut() -> None:
     told = asyncio.run(told_afresh(Models(), "", "Go on.", SHUT, [], narration_style="focused"))
     assert told == SHUT
+
+
+def _fought(session, *foes: tuple[str, dict]) -> int:
+    import json
+    from datetime import timedelta
+
+    from dndllm26.db.models import Combatant, Encounter, now_utc
+    from tests.game.party import make_party
+
+    cid = make_party(session, companions=0)
+    past = now_utc() - timedelta(minutes=5)
+    fight = Encounter(campaign_id=cid, status="victory", created_at=past, updated_at=past)
+    session.add(fight)
+    session.flush()
+    for name, sheet in foes:
+        session.add(Combatant(
+            encounter_id=fight.id, name=name, side="enemy", initiative=1, armor_class=12, current_hp=0, max_hp=9,
+            defeated=True, resources_json=json.dumps(sheet),
+        ))  # fmt: skip
+    session.commit()
+    return cid
+
+
+def test_the_nameless_dead_lie_where_they_fell(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.db.models import Turn
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.foes_at_large import lying_here
+
+    with Session(engine) as session:
+        cid = _fought(
+            session,
+            ("Cultist 1", {}),
+            ("Cultist 2", {}),
+            ("Guard", {"surrendered": True}),
+            ("Captain Rusk", {}),
+        )
+        assert lying_here(session, cid) == ("cultist",)
+        told = "The cultist, on the floor, watches you with fear. “You shouldn't have come,” the cultist mutters."
+        assert up_and_about(told, names_of((), ("cultist",))) == "cultist"
+        assert not up_and_about(
+            "The cultist lies dead among the lamps.", names_of((), ("cultist",))
+        )
+        add_event(session, cid, "choices_updated", {"location": "The Cellar", "choices": []})
+        assert lying_here(session, cid) == ("cultist",)
+        add_event(session, cid, "choices_updated", {"location": "The Market", "choices": []})
+        assert lying_here(session, cid) == ()
+    with Session(engine) as session:
+        cid = _fought(session, ("Cultist", {}))
+        for number in range(7):
+            session.add(Turn(campaign_id=cid, speaker="DM", content=f"Scene {number}."))
+        session.commit()
+        assert lying_here(session, cid) == ()
+
+
+def test_a_kind_of_which_one_was_spared_may_speak(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.game.foes_at_large import lying_here
+
+    with Session(engine) as session:
+        cid = _fought(session, ("Cultist 1", {}), ("Cultist 2", {"knocked_out": True}))
+        assert lying_here(session, cid) == ()

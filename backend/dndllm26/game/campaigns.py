@@ -53,7 +53,7 @@ from dndllm26.game.aside import aside
 from dndllm26.game.camp import camp_companion, camp_scene
 from dndllm26.game.spoken import spoken_of
 from dndllm26.game.factions import faction_journal, faction_lines
-from dndllm26.game.foes_at_large import fallen_foes, foes_at_large
+from dndllm26.game.foes_at_large import fallen_foes, foes_at_large, lying_here
 from dndllm26.game.dice_log import dice_log
 from dndllm26.game.skills import skill_sheet
 from dndllm26.game.bestiary import foes_faced
@@ -388,6 +388,7 @@ def _context(
             **camp_scene(session, campaign_id, talker),
             foes_at_large=tuple(foes_at_large(session, campaign_id)),
             fallen_foes=tuple(fallen_foes(session, campaign_id)),
+            lying_here=lying_here(session, campaign_id),
             weather=sky_now(session, campaign_id),
             avoid=avoided_topics(session, campaign_id),
             wanted_more=wanted_more(session, campaign_id),

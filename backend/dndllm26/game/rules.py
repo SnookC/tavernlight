@@ -337,6 +337,10 @@ def _no_call_for_it(decision: RollDecisionOutput, action: str, context: Campaign
     said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
     if skill == "insight":
         return not _READS_THEM.search(action.replace("’", "'"))
+    if (
+        skill == "stealth"
+    ):  # there's nobody in the room to hear it, and a failed roll would bring somebody in
+        return context.world.delve_room is not None and context.world.delve_room.alone
     if skill not in {"investigation", "perception", "sleight of hand", "arcana", "history", ""}:
         return False
     last = " ".join(one.content for one in context.turns[-3:] if one.speaker in {"DM", "GM"})

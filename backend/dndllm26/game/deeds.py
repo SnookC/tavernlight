@@ -66,6 +66,9 @@ class Stats:
     land_works: int = 0
     petitions_heard: int = 0
     land_loved: bool = False
+    battles_won: int = 0
+    wars_written_off: int = 0
+    villages_won: int = 0
     beasts_left_lying: int = 0
     greatest_beast: int = 0
     best_trade: int = 0
@@ -285,6 +288,24 @@ DEEDS: tuple[Deed, ...] = (
         lambda s: s.land_works >= 15,
     ),
     Deed(
+        "the_field",
+        "Seven in the Morning",
+        "Win a war for a land of your own.",
+        lambda s: s.battles_won >= 1,
+    ),
+    Deed(
+        "framed",
+        "Then Has It Framed",
+        "Write a letter that's so good that there's no war.",
+        lambda s: s.wars_written_off >= 1,
+    ),
+    Deed(
+        "no_next_hill",
+        "No Next Hill",
+        "Have every village that your neighbor had.",
+        lambda s: s.villages_won >= 3,
+    ),
+    Deed(
         "through_fire",
         "Through Fire",
         "Be loved as well as a land can love anybody.",
@@ -464,6 +485,9 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         land_works=chair["works"],
         petitions_heard=chair["heard"],
         land_loved=bool(chair["loved"]),
+        battles_won=chair["battles"],
+        wars_written_off=chair["letters"],
+        villages_won=chair["taken"],
         beasts=prey["beasts"],
         beasts_left_lying=prey["left"],
         greatest_beast=prey["greatest"],

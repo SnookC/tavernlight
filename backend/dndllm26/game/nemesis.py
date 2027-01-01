@@ -251,8 +251,12 @@ def after_the_fight(session: Session, encounter: Encounter, events: list[str]) -
     from dndllm26.game.mercy import fate_of
 
     campaign_id = encounter.campaign_id
+    from dndllm26.game.realm.rule import among_their_own
+
     if bout_of(session, encounter) is not None or encounter.status == "active":
         return
+    if among_their_own(session, encounter):
+        return  # a soldier of the Duke's has the Duke to be angry with
     foes = [one for one in _combatants(session, encounter.id) if one.side == "enemy"]
     if any(json.loads(one.resources_json or "{}").get("hunt") for one in foes):
         return  # a beast with a name has a story of its own (hunts/)

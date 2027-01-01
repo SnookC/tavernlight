@@ -102,6 +102,11 @@ def _makes_no_sense(
         return True
     if (talk := _TALK.search(choice)) and not _ELSEWHERE.search(choice[: talk.start("who")]):
         to = talk["who"]
+        if any(
+            re.search(rf"^(?:the |that |this )?(?:\w+ )?{re.escape(kind)}s?\b", to, re.I)
+            for kind in world.lying_here
+        ):
+            return not re.search(r"\b(?:body|corpse|remains|spirit|ghost|bodies)\b", to, re.I)
         slain = _somebody(one for one in world.fallen_foes if one.endswith("(slain)"))
         for name in slain:
             if (at := _called(name).match(to)) and not _REMAINS.match(to[at.end() :].lstrip(" 's")):

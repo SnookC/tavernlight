@@ -68,6 +68,7 @@ import { CrimePanel, HeistCard } from "./CrimePanel";
 import { JourneyPanel, RoadCard } from "./JourneyPanel";
 import { HuntCard, HuntPanel } from "./HuntPanel";
 import { PetitionCard, RealmPanel } from "./RealmPanel";
+import { WarCard } from "./WarCard";
 import { TownPanel } from "./TownPanel";
 import { DoorPanel, WorldCard } from "./DoorPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
@@ -659,6 +660,7 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onDoor && detail.worlds?.visit && !activeEncounter && <WorldCard visit={detail.worlds.visit} onAct={onDoor}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {onRule && detail.realm?.land?.war && detail.realm.land.here && !activeEncounter && !running && <WarCard key={detail.realm.land.war.stage} realm={detail.realm.land} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onRule && detail.realm?.land?.card && detail.realm.land.here && !activeEncounter && !running && <PetitionCard realm={detail.realm.land} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onHunt && detail.hunt?.hunt && !activeEncounter && (detail.hunt.hunt.stage === "town"
               ? <div className="rest-nudge" role="note"><span>You're after {detail.hunt.hunt.name}.</span><button type="button" className="secondary" onClick={() => showPanel("hunts")}>What's known of it</button></div>
