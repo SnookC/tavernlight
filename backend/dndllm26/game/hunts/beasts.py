@@ -219,3 +219,13 @@ BEASTS = (
           "a splinter of its shell that nothing scratches", "Everybody waits for it to get up again. They wait all night. In the morning somebody, very carefully, starts on the barley."),
 )  # fmt: skip
 BEAST = {one.key: one for one in BEASTS}
+# Whose head it lifts. A beast is an it, to a hunter; some of them would have something to say about that.
+OWN = {
+    "margery": "her",
+    "clatter": "her",
+    "ladyship": "her",
+    "dusk": "her",
+    "silence": "her",
+    "iron": "his",
+    "under_ice": "his",
+}

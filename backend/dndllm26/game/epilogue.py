@@ -45,6 +45,7 @@ def _facts(session: Session, campaign: Campaign) -> str:
     from dndllm26.game.crime import trade
     from dndllm26.game.hunts import run as hunts
     from dndllm26.game.journeys import travel
+    from dndllm26.game.realm import rule as realm
     from dndllm26.game.ships import voyage
     from dndllm26.game.spirits import PURPOSES, current
 
@@ -89,6 +90,7 @@ def _facts(session: Session, campaign: Campaign) -> str:
         voyage.told_of(session, cid),
         travel.told_of(session, cid),
         hunts.told_of(session, cid),
+        realm.told_of(session, cid),
         trade.told_of(session, cid),
         f"What was left undone: {'; '.join(left)}" if left else "",
         f"Settled together, for good: {' '.join(together)}" if together else "",

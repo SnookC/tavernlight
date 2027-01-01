@@ -3219,3 +3219,55 @@ form.ship-name { grid-template-columns: minmax(0, 340px) auto; align-items: end;
 .hunt-note { opacity: .85; font-style: italic; }
 .hunt-eyes g { transition: opacity .8s ease; }
 @media (prefers-reduced-motion: reduce) { .hunt-eyes g { transition: none; } }
+
+/* A land of one's own */
+.realm-panel > p { margin: 0 0 8px; line-height: 1.45; }
+.realm-map { margin: 0 0 10px; }
+.realm-map svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.realm-map text { font: 600 29px var(--serif, Georgia, serif); fill: #33230f; paint-order: stroke; stroke: rgba(255,250,235,.85); stroke-width: 6px; stroke-linejoin: round; }
+.realm-map figcaption { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.realm-village { cursor: pointer; }
+.realm-village:focus-visible { outline: none; }
+.realm-village:focus-visible circle, .realm-village:hover circle, .realm-village[data-picked] circle { fill: rgba(255,250,235,.45); }
+.realm-meters { display: grid; gap: 6px; margin: 10px 0; }
+.realm-meter { display: grid; grid-template-columns: 82px minmax(0, 1fr) 22px; align-items: center; gap: 10px; font-size: 14px; }
+.realm-meter span { display: flex; align-items: center; gap: 6px; }
+.realm-meter > div { height: 8px; overflow: hidden; border-radius: 999px; background: var(--surface-0); }
+.realm-meter i { display: block; height: 100%; border-radius: inherit; background: #a6e3a1; transition: width .5s ease; }
+.realm-meter[data-low] i { background: #f38ba8; }
+.realm-meter b { text-align: right; font-variant-numeric: tabular-nums; }
+.realm-mood { color: var(--muted); font-family: var(--serif, Georgia, serif); font-style: italic; }
+.realm-sums { display: grid; gap: 4px; }
+.realm-sums span { display: flex; align-items: center; gap: 6px; }
+.realm-tax { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; padding: 0; border: 0; }
+.realm-tax legend { margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+.realm-tax button { width: 100%; min-height: 38px; padding: 6px 8px; }
+.realm-gold { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; margin: 10px 0; }
+.realm-gold label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.realm-gold input { width: 100%; min-width: 0; }
+.realm-panel h4 { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-size: 15px; }
+.realm-building { color: var(--gold); }
+.realm-works { display: grid; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.realm-works li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.realm-works small { display: block; color: var(--muted); line-height: 1.35; }
+.realm-works button { min-height: 34px; padding: 4px 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.realm-offer { display: grid; gap: 6px; margin-bottom: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.realm-offer header { display: flex; justify-content: space-between; gap: 10px; }
+.realm-offer header span { color: var(--gold); font-weight: 600; white-space: nowrap; }
+.realm-offer p { margin: 0; font-family: var(--serif, Georgia, serif); line-height: 1.5; }
+.realm-offer small { color: var(--muted); line-height: 1.4; }
+.realm-offer label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.realm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 13px; }
+.realm-foot form { display: flex; gap: 6px; }
+.realm-log summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.realm-log[open] summary { margin-bottom: 8px; }
+.petition-card { display: grid; gap: 8px; margin: 0 0 14px; padding: 16px; border: 1px solid rgba(203,166,247,.5); border-radius: 12px; background: rgba(203,166,247,.06); }
+.petition-card[data-crisis] { border-color: rgba(243,139,168,.65); background: rgba(243,139,168,.08); }
+.petition-card header { display: grid; gap: 2px; }
+.petition-card header small { color: var(--muted); }
+.petition-card header strong { font-size: 18px; }
+.petition-who { margin: 0; color: var(--muted); font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .realm-meter i { transition: none; } }
+
+.business-all { display: grid; gap: 6px; margin: 0 0 10px; }
+.business-all button { justify-self: start; }

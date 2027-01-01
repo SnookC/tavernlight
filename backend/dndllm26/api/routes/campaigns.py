@@ -504,6 +504,8 @@ def businesses(
     if payload.what == "rename":
         return {"note": holdings.rename(session, campaign_id, payload.holding, payload.name)}
     in_person = payload.what == "visit"
+    if not payload.holding and not in_person:
+        return {"note": holdings.mend_all(session, campaign_id)}
     return {"note": holdings.mend(session, campaign_id, payload.holding, in_person=in_person)}
 
 

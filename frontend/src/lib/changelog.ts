@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.55.0",
+    title: "A Chair of One's Own",
+    items: [
+      "A land of your own. From level 5 there are three to be had: marshes that the crown has given away four times already, five villages in the hills that haven't agreed since the flood, and the best nine villages between here and the sea, for 60,000 gp. Whoever owns the Valley has that one for nothing.",
+      "Each has a map, in the colours of the season, with its villages on it and everything that you've built.",
+      "Love, order and grain are what matters. Grain comes in with the autumn and goes with the winter, order slips by itself, and love has to be earned. Three kinds of taxes, and people have a view of each.",
+      "Every week somebody comes for a word with you: two women and one pig, a bridge troll with papers, twelve men in a hayloft, a dragon that wants a receipt. There are forty-five of them, each with three ways to answer, and none without a price. Some have a sequel. When something's nearly gone, that's who comes next, and it won't wait.",
+      "Fifteen things to build, from a granary to a playhouse, and a statue of you that does nothing whatever.",
+      "With enough people and enough built you're a baron or a baroness, and later a good deal more. Six new deeds. The land counts among your riches, and has its place in the last chapter.",
+      "With trouble at several of your businesses you can see to all of it with one button, and the ones that need you stand at the top of the list.",
+      "Beasts with a name: what's paid for one goes by how bad it is, also for a hero of the highest level. And Auntie Dusk lifts her head now, and not its."
+    ]
+  },
+  {
     version: "1.54.0",
     title: "Beasts With a Name",
     items: [

@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, NemesisMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, NemesisMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -66,6 +66,7 @@ import { ShipPanel, VoyageCard } from "./ShipPanel";
 import { CrimePanel, HeistCard } from "./CrimePanel";
 import { JourneyPanel, RoadCard } from "./JourneyPanel";
 import { HuntCard, HuntPanel } from "./HuntPanel";
+import { PetitionCard, RealmPanel } from "./RealmPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -173,6 +174,7 @@ export function PlayScreen({
   onCrime,
   onJourney,
   onHunt,
+  onRule,
   onTalk,
   bench,
   market,
@@ -275,6 +277,7 @@ export function PlayScreen({
   onCrime?: (move: CrimeMove) => Promise<string>;
   onJourney?: (move: JourneyMove) => Promise<string>;
   onHunt?: (move: HuntMove) => Promise<string>;
+  onRule?: (move: RealmMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -412,6 +415,7 @@ export function PlayScreen({
     ...(onListenRumours || detail.evening || detail.crime || detail.jobs ? [] : ["journal-town"]),
     ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
     ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
+    ...(detail.realm ? [] : ["journal-land"]),
     ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || detail.hunt || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
     ...(any(detail.foes_faced) || any(detail.foes_at_large) ? [] : ["journal-foes"])
   ];
@@ -461,6 +465,8 @@ export function PlayScreen({
           {bastion && detail.bastion && <BastionPanel card={detail.bastion} handlers={bastion}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
+          {onRule && detail.realm && <><h3 id="journal-land" className="journal-group">Your land</h3>
+            <RealmPanel holding={detail.realm} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} /></>}
           {!nothing.includes("journal-places") && <h3 id="journal-places" className="journal-group">Places</h3>}
           {onJourney && detail.journey && <JourneyPanel journey={detail.journey} onAct={onJourney} onGone={onCloseUtilityDrawer}
             disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
@@ -607,6 +613,7 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onJourney && detail.journey && (detail.journey.trip || detail.journey.at) && <RoadCard journey={detail.journey} onAct={onJourney}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {onRule && detail.realm?.land?.card && detail.realm.land.here && !activeEncounter && !running && <PetitionCard realm={detail.realm.land} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onHunt && detail.hunt?.hunt && !activeEncounter && (detail.hunt.hunt.stage === "town"
               ? <div className="rest-nudge" role="note"><span>You're after {detail.hunt.hunt.name}.</span><button type="button" className="secondary" onClick={() => showPanel("hunts")}>What's known of it</button></div>
               : <HuntCard hunt={detail.hunt.hunt} onAct={onHunt} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />)}
@@ -1361,7 +1368,7 @@ function KeepButton({ name, onKeep }: { name: string; onKeep: () => Promise<stri
 }
 
 const JOURNAL_SECTIONS: [string, string][] = [
-  ["journal-world", "World"], ["journal-town", "In town"], ["journal-people", "People"], ["journal-money", "Money"],
+  ["journal-world", "World"], ["journal-town", "In town"], ["journal-people", "People"], ["journal-money", "Money"], ["journal-land", "Land"],
   ["journal-places", "Places"], ["journal-table", "Your table"], ["journal-story", "Story"], ["journal-foes", "Foes"], ["journal-log", "Log"]
 ];
 

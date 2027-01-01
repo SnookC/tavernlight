@@ -642,6 +642,7 @@ class CampaignDetailOut(BaseModel):
     ship: dict[str, Any] | None = None
     journey: dict[str, Any] | None = None
     hunt: dict[str, Any] | None = None
+    realm: dict[str, Any] | None = None
     crime: dict[str, Any] | None = None
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}

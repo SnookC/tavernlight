@@ -58,6 +58,11 @@ class Stats:
     far_places: int = 0
     gifts: int = 0
     beasts: int = 0
+    holds_land: bool = False
+    land_rank: int = 0
+    land_works: int = 0
+    petitions_heard: int = 0
+    land_loved: bool = False
     beasts_left_lying: int = 0
     greatest_beast: int = 0
     best_trade: int = 0
@@ -232,6 +237,32 @@ DEEDS: tuple[Deed, ...] = (
         "Walk to all twelve of the far places.",
         lambda s: s.far_places >= 12,
     ),
+    Deed("the_chair", "The Chair", "Hold a land of your own.", lambda s: s.holds_land),
+    Deed("the_hat", "There's a Hat", "Be made a baron or a baroness.", lambda s: s.land_rank >= 1),
+    Deed(
+        "own_hand",
+        "In Their Own Hand",
+        "Be a prince or a princess, and have kings write to you.",
+        lambda s: s.land_rank >= 4,
+    ),
+    Deed(
+        "hat_in_hand",
+        "A Hat in Both Hands",
+        "Hear 20 people who wanted a word.",
+        lambda s: s.petitions_heard >= 20,
+    ),
+    Deed(
+        "nothing_left_to_build",
+        "Even the Statue",
+        "Build everything that can be built in a land.",
+        lambda s: s.land_works >= 15,
+    ),
+    Deed(
+        "through_fire",
+        "Through Fire",
+        "Be loved as well as a land can love anybody.",
+        lambda s: s.land_loved,
+    ),
     Deed(
         "notice_down",
         "Take the Notice Down",
@@ -377,7 +408,9 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         kept.setdefault(kind, []).append(json.loads(payload or "{}"))
     from dndllm26.game.hunts.run import hunted
 
-    prey = hunted(session, campaign_id)
+    from dndllm26.game.realm.rule import ruled
+
+    prey, chair = hunted(session, campaign_id), ruled(session, campaign_id)
     return Stats(
         bouts_won=sum(bool(one.get("won")) for one in kept.get("bout_over", [])),
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
@@ -394,6 +427,11 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
             {one["to"] for one in kept.get("journey_log", []) if one.get("what") == "arrived"}
         ),
         gifts=sum(one.get("what") == "given" for one in kept.get("journey_log", [])),
+        holds_land=bool(chair["land"]),
+        land_rank=chair["rank"],
+        land_works=chair["works"],
+        petitions_heard=chair["heard"],
+        land_loved=bool(chair["loved"]),
         beasts=prey["beasts"],
         beasts_left_lying=prey["left"],
         greatest_beast=prey["greatest"],

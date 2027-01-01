@@ -26,13 +26,15 @@ export function BusinessPanel({ holdings, disabled = false, onAct }: {
   };
   const off = disabled || busy;
   const { owned, for_sale: sale } = holdings;
+  const bad = owned.filter((one) => one.trouble); // what needs looking at comes first
   return (
     <section className="rail-panel business-panel">
       <PanelTitle id="business" icon={<Store size={16} aria-hidden="true" />}>Businesses</PanelTitle>
       {owned.length > 0 && <>
         <p className="panel-help">In an ordinary week they bring in {gold(holdings.weekly)}. A d20 for each says what kind of week it was.</p>
+        {bad.length > 1 && <p className="business-all">There's trouble at {bad.length} of them. <button type="button" className="secondary" disabled={off} onClick={() => void act("mend", "")}>See to all of it for {gold(bad.reduce((sum, one) => sum + one.mend, 0))}</button></p>}
         <ul className="job-list" aria-label="Businesses you own">
-          {owned.map((one) => <li key={one.key} className={one.trouble ? "taken trouble" : "taken"}>
+          {[...bad, ...owned.filter((one) => !one.trouble)].map((one) => <li key={one.key} className={one.trouble ? "taken trouble" : "taken"}>
             <strong>{one.title}</strong> <b>{gold(one.weekly)} a week</b>
             {one.trouble ? <p>Trouble: {one.trouble}. Nothing comes in until it's settled.</p> : <small>{one.who} runs it. Worth {gold(one.price)}.</small>}
             <span className="job-actions">

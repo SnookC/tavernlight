@@ -304,6 +304,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "A land of your own",
+    points: [
+      "From level 5 there are three lands to be had: one that the crown gives away, and has given away four times, one that costs 6,000 gp, and one that costs 60,000. The Journal has them under Land, whenever you're in town.",
+      "Three things matter, each from 0 to 10. Grain goes up in autumn and down in winter. Order slips by itself. Love has to be earned. Light taxes are liked, and heavy ones aren't.",
+      "Every week somebody comes for a word with you. The card is on the main screen. There's always more than one way, and every one of them has its price. Whoever has waited for three weeks goes home and talks about it. When one of the three things is nearly gone, that's who comes next, and it won't wait.",
+      "What's in the coffers pays for it. You can put gold in and take it out. Fifteen things can be built, one at a time: a granary for the winter, a watchtower for order, a road for the taxes, a statue for nothing at all. They're drawn on the map.",
+      "With enough people and enough things built the holder of a land is a baron or a baroness, and then more than that. Messengers only find you where there are people."
+    ]
+  },
+  {
     title: "Beasts with a name",
     points: [
       "The Journal has a board under Places, with notices for five beasts at a time. Each is a creature of the book that has grown old and set in its ways, and there's money on it. The board goes by what your party can face, and says so when something's beyond you.",

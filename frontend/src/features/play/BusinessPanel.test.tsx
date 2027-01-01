@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Holdings, RichLetter } from "../../types";
@@ -73,4 +73,14 @@ it("a letter stays sealed until you read it, and takes one answer", async () => 
   expect(onAnswer).toHaveBeenCalledWith("the Pell sisters", "loan");
   rerender(<LetterCard letter={null} onAnswer={onAnswer} />);
   expect(screen.queryByText(/A letter from/)).toBeNull();
+});
+
+it("sees to every trouble at once, and puts the troubled ones first", async () => {
+  const act = vi.fn().mockResolvedValue("Done.");
+  const one = { who: "Hob", weekly: 10, sells_for: 100 };
+  render(<BusinessPanel onAct={act} holdings={{ weekly: 30, for_sale: [], owned: [
+    { ...one, key: "a", title: "The Quiet Inn", price: 900, mend: 90, trouble: "" }, { ...one, key: "b", title: "The Baths", price: 500, mend: 50, trouble: "eggs" }, { ...one, key: "c", title: "The Brewery", price: 300, mend: 30, trouble: "sour" }] }} />);
+  expect(screen.getAllByRole("listitem")[0]!.textContent).toContain("The Baths");
+  fireEvent.click(screen.getByRole("button", { name: "See to all of it for 80 gp" }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith("mend", ""));
 });

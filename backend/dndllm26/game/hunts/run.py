@@ -21,7 +21,7 @@ from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Combatant, Encounter
 from dndllm26.game.dice import RandomSource, roll_formula
 from dndllm26.game.evening.common import coins, hero_of, into_the_pack, keep, latest
-from dndllm26.game.hunts.beasts import BEAST, BEASTS, EDGES, Beast
+from dndllm26.game.hunts.beasts import BEAST, BEASTS, EDGES, OWN, Beast
 from dndllm26.game.journeys.lands import LAND
 from dndllm26.game.journeys.travel import (
     _day,
@@ -174,7 +174,7 @@ def bounty(session: Session, campaign_id: int, beast: Beast) -> int:
 
     hero = hero_of(session, campaign_id)
     pay = PAY[min(20, max(1, hero.level if hero else 1)) - 1]
-    worse = min(1.6, max(0.6, _cost(beast) / _levels(session, campaign_id)))
+    worse = min(1.6, max(0.5, _share(beast, _levels(session, campaign_id))))
     return _round(3 * pay * worse)
 
 
@@ -499,7 +499,7 @@ def begin(session: Session, campaign_id: int) -> str:
     line = (
         f"{_up(beast.name)} turns round. There's nowhere left to go home to."
         if hunt["stage"] == "lair"
-        else f"Now. {_up(beast.name)} lifts its head."
+        else f"Now. {_up(beast.name)} lifts {OWN.get(beast.key, 'its')} head."
     )
     _tell(session, campaign_id, line)
     _note(hunt, line)
@@ -632,12 +632,14 @@ def breaks_away(session: Session, encounter: Encounter, events: list[str]) -> bo
         sheet = sheet_of(foe) | {"cornered": True}
         write(foe, sheet)
         session.add(foe)
-        events.append(f"{foe.name} turns to go, and the blow stops it. It'll have to be here.")
+        events.append(
+            f"{foe.name} turns to go, and gets nowhere: the blow holds. It'll have to be here."
+        )
         return False
     write(foe, sheet_of(foe) | {"fled": True})
     foe.defeated = True
     session.add(foe)
-    events.append(f"{foe.name} has had enough. It breaks away, and leaves a trail of blood that a child could follow.")  # fmt: skip
+    events.append(f"{foe.name} has had enough, breaks away, and leaves a trail of blood that a child could follow.")  # fmt: skip
     _finish_victory(session, encounter, events)
     return True
 

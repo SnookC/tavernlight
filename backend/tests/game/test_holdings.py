@@ -114,6 +114,26 @@ def test_trouble_stops_the_money_until_somebody_sees_to_it(engine) -> None:
         assert week_passes(session, cid, 21, 28, Dice(10)) != []
 
 
+def test_seven_troubles_and_one_purse(engine) -> None:
+    from dndllm26.game.holdings import TROUBLE, mend_all
+
+    with Session(engine) as session:
+        cid, hero = _rich(session, "10000 gp")
+        with pytest.raises(ConflictError, match="everywhere"):
+            mend_all(session, cid)
+        for _one in range(2):
+            buy(session, cid, next(one["key"] for one in holdings_view(session, cid)["for_sale"] if one["can"]))  # fmt: skip
+        mine = [one.key for one, _bad in owned(session, cid)]
+        for key in mine:
+            add_event(session, cid, TROUBLE, {"key": key})
+        session.commit()
+        before = _purse(hero)
+        prices = sum(one["mend"] for one in holdings_view(session, cid)["owned"])
+        assert "open again" in mend_all(session, cid)
+        assert _purse(hero) == before - prices
+        assert not any(bad for _one, bad in owned(session, cid))
+
+
 def test_trouble_seen_to_in_person_is_a_job(engine) -> None:
     with Session(engine) as session:
         cid, hero = _rich(session, "1000 gp")

@@ -172,6 +172,7 @@ export type CampaignDetail = {
   crime?: Crime | null;
   journey?: Journey | null;
   hunt?: Hunting | null;
+  realm?: RealmHolding | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -544,6 +545,17 @@ export type Journey = {
   at: { key: string; name: string; land: string; look: string; miles: number; open: boolean; won: boolean; rites: { label: string; how: string; can: boolean }[] } | null;
   places: FarPlace[]; why: string; rations: number; mouths: number; gold: number;
 };
+/** A land of the hero's own, or the ones that can be had. */
+export type LandOffer = { key: string; name: string; country: string; told: string; price: number; folk: number; villages: number; love: number; order: number; grain: number };
+export type Realm = {
+  key: string; name: string; country: string; seat: string; title: string; style: "he" | "she"; season: "spring" | "summer" | "autumn" | "winter"; folk: number; gold: number; week: number; tax: string;
+  love: number; order: number; grain: number; mood: string; villages: { name: string; what: string; x: number; y: number }[]; taxes: { key: string; name: string; note: string }[];
+  works: { key: string; name: string; does: string; price: number; weeks: number; stands: boolean }[]; building: { key: string; name: string; left: number; weeks: number } | null;
+  next: { title: string; folk: number; works: number } | null; log: string[]; heard: number; fight: boolean; here: boolean;
+  card: { title: string; who: string; told: string; crisis: boolean; ways: { label: string; how: string; can: boolean }[] } | null;
+};
+export type RealmHolding = { land: Realm | null; offers: LandOffer[]; purse: number };
+export type RealmMove = { do: "take" | "answer" | "build" | "tax" | "gold" | "name" | "style" | "give_back"; what?: string; way?: number; gold?: number };
 /** A beast that has a name: on the board, or out there with the party after it. */
 export type HuntNotice = { key: string; name: string; what: string; told: string; land: string; pay: number; match: "easy" | "fair" | "hard" | "beyond" };
 export type HuntMove = { do: "take" | "ask" | "set_out" | "step" | "ready" | "fight" | "follow" | "finish" | "give_up"; what?: string };

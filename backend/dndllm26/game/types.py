@@ -89,6 +89,7 @@ class WorldSnapshot:
     ship: str = ""  # the hero's ship, where she is, and that the game sails her
     journey: str = ""  # the road that the party is on, and that the game walks it
     hunt: str = ""  # the beast that they're after, and how near they are
+    realm: str = ""  # the land that the hero holds, and how it is there
     crime: str = ""  # how hard this town is looking for a burglar
     pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
     chart: str = ""  # the ground that a treasure map in the pack shows, while the party is there

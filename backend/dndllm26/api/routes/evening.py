@@ -13,6 +13,7 @@ from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
 from dndllm26.game.hunts import run as hunts
 from dndllm26.game.journeys import travel
+from dndllm26.game.realm import rule as realm
 from dndllm26.game.ships import voyage
 
 router = APIRouter(prefix="/campaigns/{campaign_id}", tags=["evening"])
@@ -162,6 +163,24 @@ def the_hunt(
     campaign_id: int, payload: HuntRequest, session: Session = Depends(get_session)
 ) -> dict[str, Any]:
     return hunts.go(session, campaign_id, payload.do, payload.what)
+
+
+class RealmRequest(BaseModel):
+    """Anything that whoever holds a land does with it."""
+
+    do: Literal["take", "answer", "build", "tax", "gold", "name", "style", "give_back"]
+    what: str = Field(default="", max_length=60)
+    way: int = Field(default=0, ge=0, le=5)
+    gold: int = Field(default=0, ge=-10_000_000, le=10_000_000)
+
+
+@router.post("/realm")
+def the_land(
+    campaign_id: int, payload: RealmRequest, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    return realm.go(
+        session, campaign_id, payload.do, what=payload.what, way=payload.way, gold=payload.gold
+    )
 
 
 class WordsRequest(BaseModel):

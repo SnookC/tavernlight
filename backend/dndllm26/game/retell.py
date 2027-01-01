@@ -48,6 +48,7 @@ _AT_PLAY = (
     "ship",
     "journey",
     "hunt",
+    "realm",
     "crime",
 )  # money and luck in evening/
 ROAD_NOTE = "Encounter check:"

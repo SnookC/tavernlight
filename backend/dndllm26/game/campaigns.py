@@ -37,6 +37,7 @@ from dndllm26.game import bonds, chase, nemesis, spirits
 from dndllm26.game.crime import trade
 from dndllm26.game.hunts import run as hunts
 from dndllm26.game.journeys import travel as journeys
+from dndllm26.game.realm import rule as realm
 from dndllm26.game.ships import voyage
 from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
@@ -402,6 +403,7 @@ def _context(
             ship=voyage.line_for(session, campaign_id),
             journey=journeys.line_for(session, campaign_id),
             hunt=hunts.line_for(session, campaign_id),
+            realm=realm.line_for(session, campaign_id),
             crime=trade.line_for(session, campaign_id),
             pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
@@ -901,6 +903,7 @@ def _detail(
         "ship": voyage.view(session, campaign_id),
         "journey": journeys.view(session, campaign_id),
         "hunt": hunts.view(session, campaign_id),
+        "realm": realm.view(session, campaign_id),
         "crime": trade.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),

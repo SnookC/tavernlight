@@ -733,6 +733,37 @@ def sell(session: Session, campaign_id: int, key: str) -> str:
     return line
 
 
+def mend_all(session: Session, campaign_id: int) -> str:
+    """Seven troubles, and one purse: the cheapest first, as far as the gold goes."""
+    hero = _ready(session, campaign_id)
+    from dndllm26.game.campaigns import add_event
+    from dndllm26.game.market import purse_copper
+
+    bad = sorted((one for one, trouble in owned(session, campaign_id) if trouble), key=lambda one: one.price)  # fmt: skip
+    if not bad:
+        raise ConflictError("All is well, everywhere.")
+    left, seen, spent = purse_copper(hero) // 100, [], 0
+    for one in bad:
+        cost = one.price // MEND
+        if spent + cost > left:
+            break
+        spent += cost
+        seen.append(one)
+        add_event(session, campaign_id, MENDED, {"key": one.key})
+    if not seen:
+        raise ConflictError("There isn't enough in the purse for the smallest of them.")
+    pay(hero, spent)
+    session.add(hero)
+    rest = f" The purse is empty before {bad[len(seen)].title} is seen to." if len(seen) < len(bad) else ""  # fmt: skip
+    what = seen[0].title if len(seen) == 1 else f"{len(seen)} of their businesses"
+    line = _say(
+        session, campaign_id,
+        f"{hero.name} sends {spent:,} gp and a good many sensible people to {what}. By evening {'it is' if len(seen) == 1 else 'they are'} open again.{rest}",
+    )  # fmt: skip
+    session.commit()
+    return line
+
+
 def mend(
     session: Session, campaign_id: int, key: str, *, in_person: bool, in_a_move: bool = False
 ) -> str:
