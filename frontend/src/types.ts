@@ -194,6 +194,7 @@ export type CampaignDetail = {
   spoken_of?: SpokenOf | "";
   /** Quests that went quiet: closed, but not failed. */
   quests_aside?: number[];
+  town?: TownSheet | null;
   rumours?: string[];
   armor?: Record<string, string>;
   untrained_weapons?: Record<string, string[]>;
@@ -214,6 +215,17 @@ export type CampaignDetail = {
 };
 
 export type PlotPull = "loose" | "normal" | "firm";
+
+/** One thing on the town's sheet. */
+export type TownPlace = {
+  key: string; name: string; kind: string; quarter: string; what: string; keeper: string;
+  busy: boolean; shut: boolean; here: boolean; new: boolean; mine: boolean; trouble: string; notes: string[];
+  /** The Journal panel that has more about it, and what the button says. */
+  panel: string; opens: string; say: string;
+};
+export type TownSheet = {
+  name: string; size: "village" | "town" | "city"; water: "" | "river" | "sea"; seed: number; hour: string; in_town: boolean; places: TownPlace[];
+};
 
 export type TravelMapData = {
   places: { name: string; visits: number; current: boolean }[];

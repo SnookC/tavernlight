@@ -665,6 +665,7 @@ class CampaignDetailOut(BaseModel):
     hero_goal: str = ""
     spoken_of: str = ""
     quests_aside: list[int] = []
+    town: dict[str, Any] | None = None
     rumours: list[str] = []
     features: dict[str, list[str]] = {}
     armor: dict[str, str] = {}

@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.57.0",
+    title: "Where Everything Is",
+    items: [
+      "The town on one sheet. The Journal draws your whole town now (under In town, or click on the place at the top of the screen): walls, streets, the sea if there is one, and every place that the story has named, by its name. Click on one to see what it's for, and Go there takes you. It's drawn from your own game, so nobody else has the same town.",
+      "What the story hasn't named yet has a name all the same, and somebody behind the counter: fifteen kinds of place, from the smithy to the graveyard. The storyteller has the same list, so the smithy's still the same smithy next month, and there's no second one round the corner.",
+      "It shows what's going on: where you are, what's busy at this hour, what's shut for the night, work on the notice board, a feast in the square, trouble at your businesses, where an old enemy is waiting, and who of yours lies in the graveyard. At night the lamps are lit.",
+      "In old places the scene and the map agree. The storyteller liked corridors: it told of one where the map had a balcony with a very long drop, and of a way north that wasn't there. Now the room you come into is always told, and ways that don't exist are left out.",
+      "People have heard of what you did, and not of what it's called. The storyteller used to get the titles of your deeds (\"There's a Hat\"), which said nothing to anybody. Now it hears that you killed a dragon, put an end to Vessa, hunted down Auntie Dusk, or are richer than anybody in history.",
+      "An old enemy has more to do with their days: fourteen new things to hear about them, and not the same one twice in two weeks. The next one to come for you isn't somebody's sister again. Three hired hands are the first, the second and the third, so that you know whom you're hitting.",
+      "What an enemy paid a fortune for was supposed to be a weapon with your name on it. It was a pair of boots. Now it's a weapon, one that you can use, and your name's on it.",
+      "No roll for being paid what you were promised: bringing somebody in and asking for the sum on the notice is no feat of Persuasion. Asking for more still is.",
+      "The book of your campaign begins its chapters with a capital letter, and your town has the name that the first page gave it."
+    ]
+  },
+  {
     version: "1.56.0",
     title: "It Wasn't There on Tuesday",
     items: [

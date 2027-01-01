@@ -61,6 +61,7 @@ from dndllm26.game.clock import clock_label, current_time, fresh_day
 from dndllm26.game.languages import card as languages_card, known
 from dndllm26.game.open_air import sky_now
 from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, wanted_more
+from dndllm26.game import townmap
 from dndllm26.game.places import gm_travel, travel_map
 from dndllm26.game.npc_memory import npc_feelings, npc_journal
 from dndllm26.game.checks import recent_failed_checks
@@ -376,6 +377,8 @@ def _context(
             who_is_who=_who_is_who(session, campaign_id, json.loads(state.npcs_json)),
             factions=faction_lines(session, campaign_id),
             places_visited=travel[0],
+            town_plan=townmap.for_the_gm(session, campaign_id),
+            town_people=townmap.keepers(session, campaign_id),
             roads=travel[1],
             clock=clock_label(session, campaign_id),
             new_day=fresh_day(session, campaign_id),
@@ -501,7 +504,7 @@ def _below(session: Session, campaign_id: int, context: CampaignContext) -> Camp
         return replace(context, world=replace(context.world, delve=told))
     return replace(
         context, adventure=None,
-        world=replace(context.world, delve=told, **delves.for_the_referee(session, campaign_id), weather="", trouble=False, wandering="", wayside="", rumours=(),
+        world=replace(context.world, delve=told, delve_room=delves.room_told(session, campaign_id), **delves.for_the_referee(session, campaign_id), weather="", trouble=False, wandering="", wayside="", rumours=(),
                       stalled=0, new_day=False, foe_returns="", beginning=""),
     )  # fmt: skip
 
@@ -964,6 +967,7 @@ def _detail(
         "wanted_more": wanted_more(session, campaign_id),
         "hero_goal": hero_goal(session, campaign_id),
         "quests_aside": aside(session, campaign_id),
+        "town": townmap.view(session, campaign_id),
         "spoken_of": next(
             (spoken_of(one.resources_json) for one in characters if one.role == "protagonist"), ""
         ),

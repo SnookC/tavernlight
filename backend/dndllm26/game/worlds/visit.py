@@ -396,14 +396,15 @@ def ask(session: Session, campaign_id: int, way: int, dice: RandomSource | None 
         raise ConflictError(f"That's {gift.marks} marks, and you have {visit['marks']}.")
     if gift.kind == "shop":
         visit["stage"], visit["shelf"] = "shop", _shelf(session, campaign_id)
-        line = f"{gift.label}. {gift.said}"
+        line = f"{gift.label}{'' if gift.label[-1:] in '?!.…' else '.'} {gift.said}"
         _tell(session, campaign_id, line)
         _note(visit, line)
         _put(session, campaign_id, state)
         session.commit()
         return line
     thing = _gift_for(session, campaign_id, world, gift)
-    line = f"“{gift.label}.” {gift.said} {_given(session, campaign_id, hero, thing)}"
+    asked = gift.label if gift.label[-1:] in "?!.…" else f"{gift.label}."
+    line = f"“{asked}” {gift.said} {_given(session, campaign_id, hero, thing)}"
     _tell(session, campaign_id, line)
     _logged(session, campaign_id, "given", world=world.key, kind=gift.kind)
     line += " " + _home(session, campaign_id, state, world, won=gift.kind, dice=dice)

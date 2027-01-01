@@ -3299,3 +3299,26 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .world-thread i[data-gone] { background: repeating-linear-gradient(90deg, rgba(205,214,244,.28) 0 5px, transparent 5px 11px); }
 .world-thread b { color: #f9e2af; font-size: 17px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .world-wheel { animation: none; } }
+
+/* The town on one sheet */
+.town-sheet { position: relative; overflow: hidden; border-radius: 10px; }
+.town-sheet svg { display: block; width: 100%; height: auto; }
+.town-spot { position: absolute; width: 6.6%; aspect-ratio: 1; min-width: 24px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); cursor: pointer; }
+.town-spot:hover { border-color: rgba(76, 52, 26, .65); background: rgba(255, 255, 255, .16); }
+.town-spot[aria-pressed="true"] { border-color: #8c2f1b; box-shadow: 0 0 0 2px rgba(255, 250, 235, .9); }
+.town-spot:focus-visible { outline: 3px solid var(--accent, #cba6f7); outline-offset: 2px; }
+.town-place { display: grid; gap: 5px; margin: 10px 0; }
+.town-place header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.town-place p { margin: 0; line-height: 1.45; }
+.town-place small { color: var(--muted); line-height: 1.4; }
+.town-place small[data-bad], .town-trouble { color: var(--danger, #f38ba8) !important; }
+.town-place .job-actions button { width: auto; }
+.town-panel > .link-button { display: block; width: auto; padding-left: 0; text-align: left; }
+.town-list { margin: 6px 0; }
+.town-list summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.town-list ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.town-list [aria-pressed="true"] { border-color: var(--accent, #cba6f7); }
+.town-name { display: flex; gap: 8px; }
+.town-name input { flex: 1; min-width: 0; }
+.fact-link { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.fact-link:hover { color: var(--accent, #cba6f7); }

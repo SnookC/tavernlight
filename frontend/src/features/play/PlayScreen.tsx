@@ -67,6 +67,7 @@ import { CrimePanel, HeistCard } from "./CrimePanel";
 import { JourneyPanel, RoadCard } from "./JourneyPanel";
 import { HuntCard, HuntPanel } from "./HuntPanel";
 import { PetitionCard, RealmPanel } from "./RealmPanel";
+import { TownPanel } from "./TownPanel";
 import { DoorPanel, WorldCard } from "./DoorPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
@@ -221,6 +222,7 @@ export function PlayScreen({
   onSetHeroGoal,
   onSetSpokenOf,
   onTakeUpQuest,
+  onNameTown,
   onSetNotes,
   onAskGm,
   onClearAsked,
@@ -324,6 +326,7 @@ export function PlayScreen({
   onSetWantedMore?: (text: string) => Promise<void>;
   onSetHeroGoal?: (text: string) => Promise<void>;
   onSetSpokenOf?: (word: string) => Promise<void>;
+  onNameTown?: (name: string) => Promise<string>;
   onTakeUpQuest?: (questId: number) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onAskGm?: (question: string) => Promise<void>;
@@ -420,7 +423,7 @@ export function PlayScreen({
   );
   const any = (many?: unknown[] | null) => (many?.length ?? 0) > 0;
   const nothing = [ // parts of the Journal with nothing in them just now
-    ...(onListenRumours || detail.evening || detail.crime || detail.jobs ? [] : ["journal-town"]),
+    ...(onListenRumours || detail.evening || detail.crime || detail.jobs || detail.town ? [] : ["journal-town"]),
     ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
     ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
     ...(detail.realm ? [] : ["journal-land"]),
@@ -440,6 +443,8 @@ export function PlayScreen({
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {!nothing.includes("journal-town") && <h3 id="journal-town" className="journal-group">In town</h3>}
+          {detail.town && <TownPanel town={detail.town} onName={onNameTown} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
+            onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
@@ -547,6 +552,11 @@ export function PlayScreen({
         onClose={() => { setShoppingHere(false); void market.done(); }} />}
       <GameHud
         detail={detail}
+        onShowTown={!detail.town || activeEncounter ? undefined : () => {
+          if (docks.journal || utilityDrawer === "journal") { showPanel("town"); return; }
+          if (docks.wide) docks.open("journal"); else onOpenJournal();
+          window.setTimeout(() => showPanel("town"), 120);
+        }}
         phase={state.phase}
         rollResult={view.rollResult}
         statusMessage={detail.needs_successor && state.phase === "ready" ? "The hero has fallen. The story waits." : state.statusMessage}
@@ -802,7 +812,10 @@ function GameHud({
   phase,
   rollResult,
   statusMessage,
+  onShowTown,
 }: {
+  /** Where you are, on the sheet of the town. */
+  onShowTown?: () => void;
   detail: CampaignDetail;
   phase: PlayState["phase"];
   rollResult: string;
@@ -828,7 +841,7 @@ function GameHud({
         <div>
           <MapPin size={16} aria-hidden="true" />
           <dt>Location</dt>
-          <dd>{detail.world_state.current_location}</dd>
+          <dd>{onShowTown ? <button type="button" className="fact-link" title="Show me on the map of the town" onClick={onShowTown}>{detail.world_state.current_location}</button> : detail.world_state.current_location}</dd>
         </div>
         {detail.clock && (
           <div>

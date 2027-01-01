@@ -737,6 +737,13 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const nameTown = useCallback(async (name: string): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/town`, { name });
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
   const steal = useCallback(async (move: CrimeMove): Promise<string> => {
     if (!campaignId) return "";
     const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/crime`, move);
@@ -1072,7 +1079,7 @@ export function useCampaignPlay(
     standBy,
     runAfter,
     sail,
-    steal, walk, hunt, rule, goThrough,
+    steal, walk, hunt, rule, goThrough, nameTown,
     talkToBlade,
     bench,
     magic,

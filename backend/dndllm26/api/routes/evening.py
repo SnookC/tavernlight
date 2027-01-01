@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from dndllm26.api.deps import AppResources, get_resources, get_session
-from dndllm26.game import bonds, charts, chase, nemesis, spirits
+from dndllm26.game import bonds, charts, chase, nemesis, spirits, townmap
 from dndllm26.game.crime import trade
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
@@ -274,3 +274,15 @@ def until_the_lamps_are_lit(
     campaign_id: int, session: Session = Depends(get_session)
 ) -> dict[str, str]:
     return {"note": town.wait_for_evening(session, campaign_id)}
+
+
+class TownRequest(BaseModel):
+    name: str = Field(default="", max_length=40)
+
+
+@router.post("/town")
+def the_town(
+    campaign_id: int, payload: TownRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """What the town is called, when the player says so."""
+    return {"note": townmap.call_it(session, campaign_id, payload.name)}

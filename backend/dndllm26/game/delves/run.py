@@ -17,6 +17,7 @@ from sqlmodel import Session, col, select
 
 from dndllm26.game.one_look import remembered
 from dndllm26.db.models import Campaign, Character, Encounter, GameEvent, Turn, WorldState
+from dndllm26.game.delves.told import RoomTold
 from dndllm26.game.delves.plan import BACK, SHUT, SIDES, Plan, Room, Way, draw, route
 from dndllm26.game.delves.themes import THEMES
 
@@ -924,6 +925,17 @@ def lines(session: Session, campaign_id: int) -> str:
             "Tell of the room in your own words, with whoever is in it, and name every way on with its side."
         )
     return " ".join(told)
+
+
+def room_told(session: Session, campaign_id: int) -> RoomTold | None:
+    """The room as it is, for putting the scene right afterwards."""
+    run = current(session, campaign_id)
+    if run is None:
+        return None
+    return RoomTold(
+        run.room.name, run.room.look, tuple(way.side for way in run.room.ways if run.known(way)),
+        _since_told(session, campaign_id, run.came),
+    )  # fmt: skip
 
 
 def for_the_referee(session: Session, campaign_id: int) -> dict[str, Any]:

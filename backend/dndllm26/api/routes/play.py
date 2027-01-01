@@ -68,6 +68,7 @@ from dndllm26.game.text import (
     trim_dm_text,
     without_echoes,
 )
+from dndllm26.game.delves.told import true_to_the_room
 from dndllm26.game.spoken import addressed_rightly
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
@@ -324,6 +325,7 @@ async def stream_action(
                 corrected = in_its_time(
                     corrected, preparation.action_text, preparation.context.world.clock
                 )
+                corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
@@ -567,6 +569,7 @@ async def resolve_roll_stream(
             corrected = in_its_time(
                 corrected, preparation.pending_roll.action_text, preparation.context.world.clock
             )
+            corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
             corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))

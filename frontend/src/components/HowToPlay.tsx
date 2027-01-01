@@ -304,6 +304,15 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "The town on one sheet",
+    points: [
+      "The Journal has the whole town, under In town: the inn, the smithy, the temple, the docks. What the story has named stands there by that name. What it hasn't named yet has a name all the same, and somebody behind the counter, and the storyteller knows them too. So the smithy's still the same smithy next month.",
+      "Click on a place to see what it's for, and Go there sends your move. A pin shows where you are. A glow means that there's a lot going on at this hour, and at night most shops are shut.",
+      "Your own businesses are on it, with a red mark where there's trouble. So are your bastion, work on the notice board, a feast in the square, the graveyard with your dead in it, and a door that wasn't there on Tuesday.",
+      "The place under Location, at the top of the screen, leads to it too. When the story has never said what the town is called, you can say so yourself."
+    ]
+  },
+  {
     title: "Doors to other worlds",
     points: [
       "From level 5 there's a door somewhere in town that wasn't there before. It stays for ten days, and then there's another one, somewhere else. The Journal has it under Places. There are eight, and the last of them opens at level 17. Whoever carries an amulet of the planes, a cubic gate or a well of many worlds can choose.",

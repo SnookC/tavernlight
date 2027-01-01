@@ -7,7 +7,7 @@ import json
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Campaign, Combatant, DiceRoll, Encounter, GameEvent, Quest, Turn
-from dndllm26.game.deeds import DEEDS, award_deeds, campaign_deeds, renown
+from dndllm26.game.deeds import DEEDS, award_deeds, campaign_deeds, earned_ids, renown
 
 
 def _campaign(session: Session) -> int:
@@ -62,7 +62,7 @@ def test_slaying_a_dragon_earns_first_blood_and_dragonslayer_once(engine) -> Non
         assert award_deeds(session, cid) == []
         turns = session.exec(select(Turn).where(Turn.campaign_id == cid)).all()
         assert any("Deed earned: Dragonslayer" in turn.content for turn in turns)
-        assert "Dragonslayer" in renown(session, cid)
+        assert "killed a dragon" in renown(session, cid)
 
 
 def test_fled_foes_and_lost_fights_do_not_count(engine) -> None:
@@ -126,12 +126,12 @@ def test_the_gm_hears_of_the_partys_renown(engine) -> None:
     with Session(engine) as session:
         cid = _ready(session)
         _, story = build_dm_prompt(build_campaign_context(session, cid, turn_limit=10), "Look.", [])
-        assert "renown" not in story
+        assert "may have heard of the hero" not in story
         _won(session, cid, "troll")
         award_deeds(session, cid)
         session.commit()
         _, story = build_dm_prompt(build_campaign_context(session, cid, turn_limit=10), "Look.", [])
-    assert "renown (deeds people may have heard of): First Blood, Troll-Burner" in story
+    assert "What people may have heard of the hero, who burned a troll." in story
 
 
 def test_winning_a_real_fight_announces_the_deed_in_the_fight_results(engine) -> None:
@@ -160,4 +160,4 @@ def test_finishing_quests_can_earn_word_kept(engine) -> None:
             session.flush()
             finish_quest(session, campaign, quest)
         session.flush()
-        assert "Word Kept" in renown(session, cid)
+        assert "word_kept" in earned_ids(session, cid)

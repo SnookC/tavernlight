@@ -99,7 +99,10 @@ def test_it_begins_with_the_name_and_a_step(crypt) -> None:
     told = delves.lines(session, cid)
     assert "headless angels" in told and "north, a low arch" in told and "out into the open" in told
     assert "has just come into the Way In" in told
+    room = delves.room_told(session, cid)
+    assert (room.name, room.fresh) == ("the Way In", True) and "north" in room.sides
     _told(session, cid)
+    assert not delves.room_told(session, cid).fresh
     assert "is in the Way In" in delves.lines(session, cid)
 
 

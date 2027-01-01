@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from dndllm26.game.delves.told import RoomTold
 from dndllm26.rag.store import LoreReference
 
 
@@ -63,6 +65,8 @@ class WorldSnapshot:
     quest_aims: tuple[str, ...] = ()  # the same ones, "title: what has to happen"
     over_now: tuple[str, ...] = ()  # the last few quests that were finished
     renown: str = ""
+    town_plan: str = ""  # what stands in town, by the names it always has
+    town_people: tuple[tuple[str, str], ...] = ()  # and who keeps it
     camp_companion: str = ""
     camp_where: str = ""  # where they are when they say it: by the fire, over breakfast
     camp_about: str = ""  # and what it is about
@@ -85,6 +89,7 @@ class WorldSnapshot:
     delve_step: str = ""  # what this move did there: "moved", "entered", "left", "shut" or "tries"
     delve_shut: tuple[tuple[str, str, str], ...] = ()  # (side, look, "locked" or "stuck")
     delve_searched: bool = False
+    delve_room: RoomTold | None = None  # the room itself, for putting the scene right
     wandering: str = ""  # who or what the trouble on the road is
     nemesis: str = ""  # who has a grudge against the hero, and what they've done lately
     spirit: str = ""  # the weapon that talks, what it wants, and its mood

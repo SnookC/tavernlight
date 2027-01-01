@@ -593,5 +593,7 @@ def campaign_deeds(session: Session, campaign_id: int) -> list[dict[str, object]
 
 
 def renown(session: Session, campaign_id: int) -> str:
-    """A line for the GM: what the party is known for, or empty."""
-    return ", ".join(BY_ID[deed].title for deed in earned_ids(session, campaign_id))
+    """A line for the GM: what the hero is known for, or empty."""
+    from dndllm26.game.renown import known_for
+
+    return "; ".join(known_for(session, campaign_id))

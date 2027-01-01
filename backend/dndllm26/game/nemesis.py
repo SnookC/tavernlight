@@ -365,13 +365,17 @@ def _over(session: Session, campaign_id: int, grudge: Grudge, how: str, events: 
     hero = _hero(session, campaign_id)
     if grudge.blade and how != "truce" and hero is not None:
         party = list(session.exec(select(Character).where(Character.campaign_id == campaign_id)).all())  # fmt: skip
-        prize = pick_treasure(party, random.Random(f"nemesis:{campaign_id}:{grudge.began}"))
+        dice = random.Random(f"nemesis:{campaign_id}:{grudge.began}")
+        blade = _their_blade(hero, party, dice)
+        prize = blade or pick_treasure(party, dice)
         hero.inventory_json = json.dumps(
             apply_inventory_changes(json.loads(hero.inventory_json or "[]"), [prize], []),
             ensure_ascii=False,
         )
         session.add(hero)
         line += f" What {grudge.first} paid a fortune for is yours now: {prize}."
+        if blade:
+            line += f" It has {hero.name.split()[0]}'s name on it already, very small."
     events.append(line)
     _tell(session, campaign_id, line)
     rule_fact(session, campaign_id, line)
@@ -379,6 +383,25 @@ def _over(session: Session, campaign_id: int, grudge: Grudge, how: str, events: 
     if campaign is not None and _day(session, campaign_id) > grudge.made:  # an old one, that is
         award_milestone(session, campaign, f"An old score is settled: {grudge.name}.")
     award_deeds(session, campaign_id)
+
+
+def _their_blade(hero: Character, party: Sequence[Character], dice: random.Random) -> str:
+    """The weapon they had made: one that the hero can use, since it was meant for the hero all along."""
+    from dndllm26.game.hoard import gear_for, rarity_for
+    from dndllm26.game.treasury import carried
+    from dndllm26.game.weapons import main_weapon
+
+    weapon = main_weapon(hero)[0]
+    if not weapon:
+        return ""
+    owned = {name for one in party for name, _count in carried(one)}
+    better = ("legendary", "very rare", "rare", "uncommon")
+    best = rarity_for(hero.level, dice)
+    for rarity in better[better.index(best) if best in better else -1 :]:
+        fits = [name for name in gear_for(hero, rarity) if weapon in name and name not in owned]
+        if fits:
+            return dice.choice(fits)
+    return ""
 
 
 def _times(grudge: Grudge) -> str:
@@ -437,22 +460,45 @@ def _scheme(session: Session, campaign_id: int, grudge: Grudge, hero: Character,
         do = "men"
     facts: dict[str, Any] = {}
     first, name = grudge.first, hero.name.split()[0]
+    told = {text for _day_, text in grudge.story}
+
+    def news(*ways: str) -> str:
+        """The first that they haven't heard yet, and any of them when they've heard them all."""
+        return next((one for one in ways if one not in told), None) or dice.choice(ways)
+
     if do == "men":
         facts["men"] = 1
-        line = f"Word from the road: {grudge.name} is hiring. The pay is good, and there's only one question: do you have a quarrel with {name}?"  # fmt: skip
+        line = news(
+            f"Word from the road: {grudge.name} is hiring. The pay is good, and there's only one question: do you have a quarrel with {name}?",
+            f"Word from a farrier: {grudge.name} came by for four new shoes, and there was somebody in the yard holding a second horse.",
+            f"Word from a cook: {grudge.name} orders supper for one more than last week, and it's a big one.",
+            f"Word from the barracks: somebody handed in the uniform this morning. {grudge.name} pays better.",
+        )  # fmt: skip
     elif do == "price":
         facts["men"] = 1
-        line = f"Word from the taverns: there's a price on {name}'s head, {25 * (hero.level + 1):,} gp of it, and {grudge.name} is good for the money."  # fmt: skip
+        line = news(
+            f"Word from the taverns: there's a price on {name}'s head, {25 * (hero.level + 1):,} gp of it, and {grudge.name} is good for the money.",
+            f"Word from the taverns: the price on {name}'s head has gone up, and somebody has drawn a picture. It's not a good likeness. {grudge.name} says it will be.",
+            f"Word from a moneylender: {grudge.name} has borrowed against the house. The reason's written down as “{name}”.",
+        )  # fmt: skip
     elif do == "asks":
         fresh = [one for one in _habits(hero) if one not in grudge.lessons]
         facts["lessons"] = fresh[:1]
-        line = f"Word from an innkeeper: somebody has bought a drink for everybody who ever saw {name} fight, and wrote it all down. It was {grudge.name}."  # fmt: skip
+        line = news(
+            f"Word from an innkeeper: somebody has bought a drink for everybody who ever saw {name} fight, and wrote it all down. It was {grudge.name}.",
+            f"Word from a fencing master: {grudge.name} takes lessons, and brings a straw man along. It has {name}'s hat on.",
+            f"Word from a child: a stranger gave it a penny to show how {name} walks. It was {grudge.name}. It was a whole penny.",
+        )  # fmt: skip
         if fresh:
             line += f" {first} {_lesson_line(fresh[0])}."
     elif do == "blade":
         line = f"Word from a smith: {grudge.name} has paid a fortune for a weapon with magic in it, and had {name}'s name scratched into it, very small."  # fmt: skip
     elif do == "burns":
-        line = f"Word from the last town: a house has burned down, and it belonged to somebody who spoke well of {name}. {grudge.name} was seen in the crowd, warming both hands."  # fmt: skip
+        line = news(
+            f"Word from the last town: a house has burned down, and it belonged to somebody who spoke well of {name}. {grudge.name} was seen in the crowd, warming both hands.",
+            f"Word from a carter: he told a funny story about {name}, and then he had no cart. {grudge.name} hadn't laughed.",
+            f"Word from a chapel: somebody has paid for {name}'s funeral, flowers included, and left the day open. It was {grudge.name}.",
+        )  # fmt: skip
     else:
         hideout = dice.choice(HIDEOUTS)
         facts["hideout"] = hideout
@@ -499,7 +545,8 @@ def _kin(
         return
     late = dead[-1]
     taken = {one.first for one in known}
-    tie = dice.choice(list(_TIES))
+    had = {tie for tie in _TIES if any(f"the {tie} of" in one.why for one in known)}
+    tie = dice.choice([one for one in _TIES if one not in had] or list(_TIES))
     fits = [one for one in NAMES if _TIES[tie] is None or (one in _HERS) is _TIES[tie]]
     first = dice.choice([one for one in fits if one not in taken] or fits)
     whom = re.sub(r"\s+\d+$", "", late.name)
@@ -747,7 +794,12 @@ def musters(
         for place, (key, name) in enumerate(zip(keys, names, strict=False))
         if place != at
     ]
-    rest = rest or [(man, f"{grudge.first}'s hired hand")] * grudge.men
+    hands = [
+        f"{grudge.first}'s {which} hired hand" for which in ("first", "second", "third", "fourth")
+    ]
+    rest = rest or [
+        (man, name) for name in (hands if grudge.men > 1 else [f"{grudge.first}'s hired hand"])[: grudge.men]
+    ]  # fmt: skip
     return (
         [stands_as(grudge, hero.level), *(key for key, _name in rest)],
         [grudge.name, *(name for _key, name in rest)],

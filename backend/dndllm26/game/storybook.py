@@ -135,6 +135,7 @@ def _title(chapter: Chapter, used: Counter) -> str:
     name = next((one for one in names if not used[one.casefold()]), names[0])
     used[name.casefold()] += 1
     times = used[name.casefold()]
+    name = name[:1].upper() + name[1:]
     return name if times == 1 else f"{name} {_roman(times)}"
 
 

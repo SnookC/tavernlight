@@ -458,6 +458,26 @@ _CHEATS = re.compile(
 )  # fmt: skip
 
 
+_DELIVERS = re.compile(
+    r"\b(?:bring\w*|brought|hand\w* (?:him|her|them|it|over|\w+ over)|deliver\w*|collect\w*|claim\w*|turn\w* (?:him|her|them) in|"
+    r"here(?:'s| is| are)|give (?:him|her|them))\b", re.I,
+)  # fmt: skip
+
+
+def _here_it_is(action: str, context: CampaignContext) -> bool:
+    """ "I bring Doctor Frost to Tobias Grey and collect the 12,800 gp": what was promised, for what was
+    asked. Half as much again is on the notice, for whoever comes in alive."""
+    if not _DELIVERS.search(action):
+        return False
+    for job in context.world.jobs:
+        who = job.partition(": ")[2].partition(",")[0].strip()
+        pay = re.search(r"pays the hero (?:exactly )?(\d+) gp", job)
+        if who and pay and re.search(rf"\b{re.escape(who)}\b", action, re.I):
+            sum_ = int(pay[1]) * 100
+            return set(_sums(action)) <= {sum_, sum_ + sum_ // 2}
+    return False
+
+
 def _with_the_employer(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
     """Talking over a job with whoever wants it done: they're on the hero's side in this, so there
     is nothing to win from them but better pay."""
@@ -469,7 +489,11 @@ def _with_the_employer(decision: RollDecisionOutput, action: str, context: Campa
         named, pay = set(_sums(action)), re.search(r"Pays ([\d,]+) gp", line)
         if pay and named <= {int(pay[1].replace(",", "")) * 100}:
             return True  # they want this done, at the pay they named: there's nobody to win over
-    if _AGAINST_THEM.search(action) and not _REPORTS.search(action):
+    if (
+        _AGAINST_THEM.search(action)
+        and not _REPORTS.search(action)
+        and not _here_it_is(action, context)
+    ):
         return False
     employers = [job.partition(": ")[2].partition(",")[0].strip() for job in context.world.jobs]
     return any(
