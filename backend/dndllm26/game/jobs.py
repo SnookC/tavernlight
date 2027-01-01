@@ -140,6 +140,11 @@ def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, A
             for one in chosen]  # fmt: skip
 
 
+def open_offers(session: Session, campaign_id: int) -> list[dict[str, Any]]:
+    """What's on the board, with where it is, which the player's view leaves out."""
+    return _board(session, campaign_id)
+
+
 def names_about(session: Session, campaign_id: int) -> set[str]:
     """Everybody who has work to give these days, or has given some."""
     return {

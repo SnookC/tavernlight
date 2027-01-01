@@ -235,6 +235,8 @@ export type TravelMapData = {
 export type TableTalk = {
   question: string;
   answer: string;
+  /** The rules that the question was about, as they stand. */
+  rules?: { title: string; text: string }[];
 };
 
 export type Faction = {

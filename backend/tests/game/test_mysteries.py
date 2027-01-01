@@ -242,7 +242,9 @@ def test_the_ideas_name_somebody_who_could_know(engine) -> None:
         session.commit()
         world = build_campaign_context(session, cid, turn_limit=5).world
         world = replace(world, npcs=("Lucan Bright, a playwright", "Marlon, a spice seller"))
-        assert "Ask Lucan Bright about “Investigate the ghost”." in _errands(world)
+        assert "Look for Lucan Bright and ask about “Investigate the ghost”." in _errands(world)
+        here = replace(world, scene_summary="Lucan Bright paces the stage.")
+        assert "Ask Lucan Bright about “Investigate the ghost”." in _errands(here)
 
 
 class _Settled:

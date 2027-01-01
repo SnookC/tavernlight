@@ -33,6 +33,7 @@ from dndllm26.game.story_magic import least_on, party_stealth
 from dndllm26.game.harm import apply_harm
 from dndllm26.game.coins import (
     _coin,
+    _numbers_in,
     count_coins,
     only_shown,
     gave_in_words,
@@ -932,6 +933,61 @@ def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str)
     ]
 
 
+_ABOUT_PAY = re.compile(
+    r"\b(?:pay\w*|paid|gold|coins?|money|reward\w*|collect\w*|earn\w*|wages?|jobs?|work\w*|sell\w*|sold|bring\w*|deliver\w*|"
+    r"owe\w*|bet\w*|win\w*|perform\w*|play\w*|gp|sp)\b", re.I,
+)  # fmt: skip
+_PAYS_OUT = re.compile(r"\b(?:hand\w*|giv\w+|gave|pay\w*|paid|count\w*|press\w*|drop\w*)\b", re.I)
+
+
+def _paid_already(
+    session: Session, campaign_id: int, gained: list[str], said: str, told: str
+) -> list[str]:
+    """The boy with the kite paid his twenty gold on the hill, and again at the quay when the hero had only come
+    for her supper. Coins that somebody hands over a second time, within ten moves and without having been
+    asked, are the same coins. Returns those."""
+    coins = [(item, coin) for item in gained if (coin := _coin(item)) and (coin[1] or 0) > 1]
+    if not coins or not told or _ABOUT_PAY.search(said) or _AGAIN.search(said):
+        return []
+    moves = session.exec(
+        select(GameEvent.id)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "player_action")
+        .order_by(GameEvent.id.desc())
+        .limit(10)
+    ).all()
+    had = {
+        coin
+        for payload in session.exec(
+            select(GameEvent.payload_json).where(
+                GameEvent.campaign_id == campaign_id,
+                GameEvent.event_type == "inventory_changed",
+                GameEvent.id > (moves[-1] if moves else 0),
+            )
+        ).all()
+        for item in json.loads(payload).get("gained", [])
+        if (coin := _coin(str(item)))
+    }
+    before = session.exec(
+        select(Turn.content)
+        .where(Turn.campaign_id == campaign_id, Turn.speaker == "DM", Turn.content != told)
+        .order_by(Turn.id.desc())
+        .limit(10)
+    ).all()
+
+    def payers(scene: str, amount: int) -> set[str]:
+        sentences = re.split(r"(?<=[.!?])[\"”]?\s+", scene)
+        if not any(amount in _numbers_in(one) and _PAYS_OUT.search(one) for one in sentences):
+            return set()
+        return set(re.findall(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b", scene))
+
+    return [
+        item
+        for item, (name, amount) in coins
+        if (name, amount) in had
+        and any(payers(told, amount or 0) & payers(scene, amount or 0) for scene in before)
+    ]
+
+
 def _plain_name(item: str) -> str:
     """ "the finely crafted Rapier (1)" -> "finely crafted rapier"."""
     return re.sub(r"^(?:an?|the|your) |\s*\(\d+\)$", "", item.casefold().strip()).strip()
@@ -1055,6 +1111,10 @@ def _apply_inventory(
     else:
         gained = [*gained, *_off_the_counter(session, campaign_id, gained, went, dm_text)]
     gained = _not_twice(session, campaign_id, gained, world_update.said)
+    if same := _paid_already(session, campaign_id, gained, world_update.said, dm_text):
+        gained = [item for item in gained if item not in same]
+        line = f"The {' and '.join(same)} are in the purse already, from before."
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
     gained, lost = without_settled(session, campaign_id, gained, list(world_update.items_lost))
     world_update = replace(world_update, items_gained=tuple(gained), items_lost=tuple(lost))
     hero = session.exec(
@@ -1290,7 +1350,49 @@ def _met(title: str, told: str) -> bool:
     if not found or not found["who"][:1].isupper():
         return False
     spoken = re.search(r"[\"“”]", told)
-    return bool(spoken and re.search(rf"\b{re.escape(found['who'])}\b", told, re.I))
+    # There in person: "I don't know who wrote of Sabine Thorne," says the cook's boy, and she's nowhere.
+    teller = re.sub(r"[\"“][^\"”]*[\"”]", " ", told)
+    name = re.escape(found["who"])
+    says_so = rf"\b(?:I['’]m|I am|name(?:['’]s| is)|call me|they call me) {name}\b"
+    return bool(
+        spoken and (re.search(rf"\b{name}\b", teller, re.I) or re.search(says_so, told, re.I))
+    )
+
+
+_GO_THERE = re.compile(
+    r"^(?P<how>meet|go|travel|head|return|walk|sail|ride|journey|get|reach|visit|make (?:my|your) way)\b(?P<rest>.+)$",
+    re.I,
+)
+_BY_THEN = re.compile(
+    r" (?:at|by|before|after|on|in the) (?:midnight|night|dusk|dawn|noon|sunset|sunrise|morning|evening|nightfall)\b.*$",
+    re.I,
+)
+_AT_THE_HOUR = (
+    (re.compile(r"\b(?:midnight|tonight|after dark|nightfall|at night)\b", re.I), ("night",)),
+    (re.compile(r"\b(?:dusk|sunset|evening)\b", re.I), ("evening", "night")),
+    (re.compile(r"\b(?:dawn|daybreak|sunrise|first light)\b", re.I), ("dawn", "morning")),
+    (re.compile(r"\b(?:noon|midday)\b", re.I), ("morning", "afternoon")),
+)
+
+
+def _been_there(quest: Quest, place: str, hour: str, told: str) -> bool:
+    """ "Meet at the old mill", at midnight: it's night, the hero's at the mill, and somebody is talking."""
+    from dndllm26.game.places import same_place
+
+    found = _GO_THERE.match(_BY_THEN.sub("", quest.title.strip(" .")))
+    there = re.split(r"\b(?:at|to)\b", found["rest"])[-1].strip() if found else ""
+    if not there or not place or not same_place(there, place):
+        return False
+    when = f"{quest.title} {quest.objective}"
+    if any(asked.search(when) and hour not in hours for asked, hours in _AT_THE_HOUR):
+        return False
+    if found["how"].casefold() == "meet":
+        return bool(re.search(r"[\"“]", told))
+    # "Visit the abbey and learn who rings the bell" isn't done at the gate.
+    return not re.search(
+        r"\b(?:and|find|learn|discover|bring|ask|speak|talk|get|see what|investigate|retrieve|recover|who|what|why)\b",
+        quest.objective, re.I,
+    )  # fmt: skip
 
 
 _TREASURE = re.compile(
@@ -1419,9 +1521,11 @@ def _track_quests(
     rich_now = bool(dm_text) and _just_counted(session, campaign_id, within=1)
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         rich = _just_counted(session, campaign_id, within=1)
+        hour = current_time(session, campaign_id)[1]
         met = next(
             (one.title for one in active
-             if _met(one.title, dm_text) or (rich and _dug_up(one.title, dm_text))), ""
+             if _met(one.title, dm_text) or (rich and _dug_up(one.title, dm_text))
+             or _been_there(one, world_update.location, hour, dm_text)), ""
         )  # fmt: skip
         from dndllm26.game.jobs import said_there
 

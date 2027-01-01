@@ -683,3 +683,44 @@ def test_one_handshake_closes_one_deal(engine) -> None:
         assert len(owned(session, cid)) == 1 and not open_jobs(session, cid)
         close_in_words(session, cid, "Deal!")
         assert [one["title"] for one in open_jobs(session, cid)] == [job["title"]]
+
+
+KITE = {
+    "key": "kite",
+    "title": "The Highest Kite",
+    "who": "Gil Merriweather",
+    "pitch": "It's on top of the Old Finger. It's red.",
+    "spot": "a rock spire above the sheep path",
+}
+
+
+@pytest.mark.parametrize(
+    ("move", "goes"),
+    [
+        ("Sure kid, I'll get your kite. Where is the Old Finger and how do I get up there?", True),
+        ("I go to the Old Finger and look up at it. Is anything up there?", True),
+        ("I head for the rock spire above the sheep path.", True),
+        ("Let me fetch the kite for you!", True),
+        ("Maybe I'll get your kite later.", False),
+        ("I'll get your kite for 30 gold.", False),
+        ("Can I get your kite?", False),
+        ("I go to the harbor office.", False),
+        ("I'll find the crew first.", False),
+    ],
+)
+def test_a_yes_without_the_word(move: str, goes: bool) -> None:
+    assert deals._goes_for_it(KITE, move) is goes
+
+
+def test_off_to_where_the_job_is_takes_it(engine) -> None:
+    from dndllm26.game.jobs import open_offers
+
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session, level=9)
+        one = open_offers(session, cid)[0]
+        session.add(
+            Turn(campaign_id=cid, speaker="DM", content=f'{one["who"]} explains: "{one["pitch"]}"')
+        )
+        session.commit()
+        _say(session, cid, f"I go to {one['spot']}.")
+        assert [each["title"] for each in open_jobs(session, cid)] == [one["title"]]

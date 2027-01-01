@@ -1,8 +1,16 @@
+import { useEffect, useId, useMemo, useState } from "react";
+import { getJson } from "../lib/api";
+import { lookUp, type Rule } from "../lib/lookUp";
+
+const loadRules = () => getJson<Rule[]>("/rules");
+
 const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "Taking a turn",
     points: [
       "Type what your hero does, or pick a suggested action and edit it. The GM describes what happens.",
+      "New to all this? Type your question where your moves go: \"How do I heal?\", \"Can I turn into a bird?\". The game asks whether it's for the GM, and the answer comes with the rule itself. The story doesn't move.",
+      "Any word you don't know can be looked up at the top of this guide. All of them together are at the bottom: The rules, word by word.",
       "Be specific: \"I ask the guard who passed through tonight\" works better than \"talk\".",
       "On a wide screen the Party and the Journal stay open beside the story; their buttons hide and show them. The square button at the top makes the game full-screen, and Esc or the same button brings it back."
     ]
@@ -415,16 +423,49 @@ const SECTIONS: { title: string; points: string[] }[] = [
   }
 ];
 
-/** A plain-words guide to how play works, for players new to D&D. */
-export function HowToPlay() {
+/** A plain-words guide to how play works, and every rule of the table to look up, for players new to D&D. */
+export function HowToPlay({ load = loadRules }: { load?: () => Promise<Rule[]> }) {
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [sought, setSought] = useState("");
+  const searchId = useId();
+  useEffect(() => {
+    let here = true;
+    load().then((all) => { if (here) setRules(all); }).catch(() => undefined); // without them, the guide is still a guide
+    return () => { here = false; };
+  }, [load]);
+  const found = useMemo(() => lookUp(sought, rules, SECTIONS), [sought, rules]);
+  const groups = [...new Set(rules.map((rule) => rule.group))];
   return (
     <div className="how-to-play">
-      {SECTIONS.map((section) => (
-        <section key={section.title}>
-          <h3>{section.title}</h3>
-          <ul>{section.points.map((point) => <li key={point}>{point}</li>)}</ul>
-        </section>
-      ))}
+      <div className="rule-search">
+        <label htmlFor={searchId}>Look up a rule</label>
+        <input id={searchId} type="search" value={sought} placeholder="advantage, hide, spell slot…" autoComplete="off"
+          onChange={(event) => setSought(event.target.value)} />
+      </div>
+      {found ? (
+        <div className="rules-found" aria-live="polite">
+          {found.rules.length + found.points.length === 0 && <p>Nothing under that word. You can also ask the GM: type your question where your moves go.</p>}
+          <dl>{found.rules.map((rule) => <div key={rule.title}><dt>{rule.title}</dt><dd>{rule.text}</dd></div>)}</dl>
+          {found.points.length > 0 && <h3>In this game</h3>}
+          <ul>{found.points.map((hit) => <li key={hit.point}><small>{hit.section}</small> {hit.point}</li>)}</ul>
+        </div>
+      ) : (<>
+        {SECTIONS.map((section) => (
+          <section key={section.title}>
+            <h3>{section.title}</h3>
+            <ul>{section.points.map((point) => <li key={point}>{point}</li>)}</ul>
+          </section>
+        ))}
+        {groups.length > 0 && <section>
+          <h3>The rules, word by word</h3>
+          {groups.map((group) => (
+            <details key={group}>
+              <summary>{group}</summary>
+              <dl>{rules.filter((rule) => rule.group === group).map((rule) => <div key={rule.title}><dt>{rule.title}</dt><dd>{rule.text}</dd></div>)}</dl>
+            </details>
+          ))}
+        </section>}
+      </>)}
     </div>
   );
 }

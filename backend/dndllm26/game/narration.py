@@ -19,6 +19,14 @@ from dndllm26.game.text import (
     runs_on,
     trim_dm_text,
 )
+from dndllm26.game.the_dead import (
+    hint,
+    hint_open,
+    let_them_lie,
+    lid_up,
+    stays_shut,
+    up_and_about,
+)
 from dndllm26.llm.client import ModelService
 
 logger = logging.getLogger(__name__)
@@ -126,11 +134,34 @@ async def _with_an_answer(
 
 async def told_afresh(
     models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
-    *, narration_style: str, action: str = "",
+    *, narration_style: str, action: str = "", dead: Sequence[str] = (),
+    inside: str = "",
 ) -> str:  # fmt: skip
     """A scene that is mostly a copy of the last one gets written once more, and so does one that broke
-    off after a few words, or that is over when the player's own lines are taken out of it."""
+    off after a few words, or that is over when the player's own lines are taken out of it, or that has
+    somebody up and about who was killed."""
     broke_off = len(draft.split()) < SHORTEST
+    if not broke_off and (name := up_and_about(draft, dead, action)):
+        logger.info("Somebody dead was up and about; asking for another scene.")
+        try:
+            again = await collect_dm_narration(
+                models, system, prompt + hint(name), narration_style=narration_style
+            )
+        except (ModelUnavailableError, ModelResponseError):
+            again = ""
+        draft = again if len(again.split()) >= SHORTEST else draft
+        draft = let_them_lie(draft, dead) if up_and_about(draft, dead, action) else draft
+        return lid_up(draft, inside) if inside and stays_shut(draft) else draft
+    if inside and not broke_off and stays_shut(draft):
+        logger.info("The chest is open and the scene says that it isn't; asking for another.")
+        try:
+            again = await collect_dm_narration(
+                models, system, prompt + hint_open(inside), narration_style=narration_style
+            )
+        except (ModelUnavailableError, ModelResponseError):
+            again = ""
+        draft = again if len(again.split()) >= SHORTEST else draft
+        return lid_up(draft, inside) if stays_shut(draft) else draft
     if not broke_off and _no_answer(draft, action):
         return await _with_an_answer(models, system, prompt, draft, action, narration_style)
     if not (broke_off or mostly_told_before(draft, told)):

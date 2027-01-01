@@ -265,6 +265,24 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(result.violations).toEqual([]);
   });
 
+  test("a question typed as a move waits for who it's meant for", () => {
+    const onSubmitAction = vi.fn(async () => undefined);
+    const asked = "Can I turn into a bird?";
+    renderScreen(null, false, { action: asked }, null, detail, { onSubmitAction, onAskGm: vi.fn(async () => "No.") });
+    fireEvent.click(screen.getByRole("button", { name: "Send action" }));
+    expect(onSubmitAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ask the GM" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Say it in the story" }));
+    expect(onSubmitAction).toHaveBeenCalledWith(asked);
+  });
+
+  test("a move is sent at once", () => {
+    const onSubmitAction = vi.fn(async () => undefined);
+    renderScreen(null, false, { action: "I climb the mast" }, null, detail, { onSubmitAction, onAskGm: vi.fn(async () => "No.") });
+    fireEvent.click(screen.getByRole("button", { name: "Send action" }));
+    expect(onSubmitAction).toHaveBeenCalledWith("I climb the mast");
+  });
+
   test("the full Journal, with every panel switched on, has no accessibility violations", async () => {
     const noop = vi.fn(async () => undefined);
     renderScreen(null, false, {}, "journal", {

@@ -427,9 +427,41 @@ def _promised_for_the_hero(paragraphs: list[str], action: str) -> bool:
     )  # fmt: skip
 
 
+# 'You shake your head. "I don't have anything, but I heard of the mill from Finnick."'
+_A_GESTURE_THEN_WORDS = re.compile(
+    rf"(?<=[.!?\"”]) (?P<you>You (?:\w+ly )?(?:shake|nod|hesitate|shrug|sigh|smile|pause|swallow|take|clear|meet|think|look|"
+    rf"blush|grin|raise|spread|lower|straighten|bow|step|frown|explain)\b[^.!?\"“”]{{0,90}}[.!?,:]) ?(?P<quote>{_QUOTE})"
+)
+_OF_ONESELF = re.compile(
+    r"^[\"“](?:(?:no|yes|well|oh|aye|sorry|yeah),? )?(?:I|I'm|I've|I'll|I'd|My|We|We're|We've)\b",
+    re.I,
+)
+_SAID_BY_ANOTHER = re.compile(
+    r"^\s*(?:(?:he|she|they)\b|(?:the |an? )?[\w'’-]+(?: [\w'’-]+){0,2} (?:says?|asks?|replies|answers?|adds|mutters|whispers|"
+    r"calls|murmurs|growls|warns|explains)\b|(?:says|asks|replies|answers|adds|mutters|whispers|calls|murmurs|growls) )",
+    re.I,
+)
+
+
+def _before_the_heros_answer(text: str, action: str) -> str:
+    """The scene up to where the GM makes the hero speak of themselves, whom nobody had asked to."""
+    for found in _A_GESTURE_THEN_WORDS.finditer(text):
+        quote = found["quote"]
+        plain = quote.replace("’", "'")
+        if not _OF_ONESELF.match(plain) or re.search(r"\byou(?:r|'\w+)?\b", plain, re.I):
+            continue  # "I can take you there": that's said to the hero
+        if _SAID_BY_ANOTHER.match(text[found.end() :]) or _spoken_by_player(quote, action):
+            continue
+        kept = text[: found.start()].strip()
+        if len(kept) >= 120:
+            return kept
+    return text
+
+
 def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
+    text = _before_the_heros_answer(text, action)
     paragraphs = [one for one in text.split("\n") if one.strip()]
     if paragraphs and _promised_for_the_hero(paragraphs, action):
         paragraphs = paragraphs[:-1]
@@ -1014,11 +1046,13 @@ def fresh_choices(
     scene: str = "",
     done: list[str] | None = None,
     errands: list[str] | None = None,
+    earlier: list[str] | None = None,
 ) -> list[str]:
     """Drop suggestions that repeat recent suggestions or things the player already did. When
     too few are left, top up first with ones offered before that the player hasn't `done`, then with
-    ideas from the scene, then with what the hero has taken on (`errands`), then with general ones
-    that fit the scene (asking around only when someone is there)."""
+    ideas from the scene, then with what the hero has taken on (`errands`), then with what was on the
+    buttons a moment ago and still waits to be done (`earlier`), then with general ones that fit the
+    scene (asking around only when someone is there)."""
     kept = [
         choice for choice in choices if not any(is_similar_choice(choice, old) for old in recent)
     ]
@@ -1045,6 +1079,16 @@ def fresh_choices(
     unused = [
         *(choice for choice in open_still if choice not in again),
         *fresh,
+        *(
+            spare
+            for spare in errands or []
+            if not any(is_similar_choice(spare, old) for old in recent)
+        ),
+        *(
+            idea
+            for idea in earlier or []
+            if not any(is_similar_choice(idea, old) for old in [*(done or []), *choices])
+        ),
         *(spare for spare in general if not any(is_similar_choice(spare, old) for old in recent)),
     ]
     # When everything has been offered lately: what was offered longest ago, not the first on the list.
@@ -1120,7 +1164,7 @@ def clean_roll_text(value: Any, fallback: str) -> str:
 # Things a hero can strike, kick or shoot at without starting a fight.
 _HARMLESS_STRIKE = re.compile(
     r"\b(?:strike|strikes|striking|kick|kicks|punch|punches|hit|hits|shoot|shoots|fire at|"
-    r"attack|attacks|smash|smashes|stab|stabs|slash|slashes)\s+"
+    r"attack|attacks|smash|smashes|stab|stabs|slash|slashes|whack|smack|bash|thump|beat|batter|club)\s+"
     r"(?:at\s+)?(?:a|an|the|my|his|her|its|their|this|that|some)?\s*(?:\w+\s+)?"
     r"(?:match|matches|gong|bell|drum|door|doors|dough|target|targets|apple|wall|lock|chest|"
     r"anvil|tree|rock|stone|ball|dummy|post|barrel|crate|window|flint|deal|bargain|pose|"

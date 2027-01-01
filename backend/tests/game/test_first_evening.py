@@ -465,7 +465,10 @@ def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
     assert _errands(camp, hurt=True)[0] == "Get somewhere safe and rest."
     pie = ("Mirabel Finch", "A Tooth in the Pie", "Mirabel Finch, a master cook, pays 290 gp.")
     town = replace(
-        camp, current_location="Grand Bazaar", work_on_offer=(pie,), trade_talk="Salt is dear."
+        camp,
+        current_location="Grand Bazaar",
+        work_on_offer=(pie,),
+        trade_talk="Trade goods here (dear: salt 1 gp).",
     )
     evening = replace(town, clock="Day 3, evening", troubled=("The Fruit Stall",), trade_talk="")
     assert _errands(evening)[2:] == [
@@ -479,6 +482,12 @@ def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
         "Talk the job over with Marta Quill.",
         "Ask what is cheap and what is dear today.",
     ]
+    ship = replace(
+        town,
+        current_location="The Patient Margit",
+        trade_talk="Trade goods at the Salt Market (dear: salt 1 gp).",
+    )
+    assert "Ask what is cheap and what is dear today." not in _errands(ship)
 
 
 OFFER = (

@@ -39,7 +39,8 @@ _SIDE = re.compile(r"\b(north|east|south|west)(?:ern|ward|wards)?\b", re.I)
 _OUT = re.compile(
     r"\b(?:leave|exit|escape|get out of|climb out of|flee)\b(?! (?:the |this )?(?:room|hall|chamber)\b)(?! (?:it|him|her|"
     r"them|that|everything|a|some|one)\b)|\b(?:go|head|walk|climb|run|get|step) (?:back )?(?:out|outside|home)\b|"
-    r"\bback (?:out|outside|to (?:town|the (?:surface|village|city|inn|road)))\b|\b(?:to|into) the (?:surface|daylight|open air)\b",
+    r"\bback (?:out|outside|to (?:town|the (?:surface|village|city|inn|road)))\b|\b(?:to|into) the (?:surface|daylight|open air)\b|"
+    r"\bout (?:into|in|to) the (?:open|air|fresh air|light|sun|night|rain|snow|street|world)\b|\bout of (?:here|there|this place)\b",
     re.I,
 )
 _BACK = re.compile(
@@ -384,6 +385,16 @@ def nearly_there(session: Session, campaign_id: int, action: str) -> bool:
 # --- Moving about ------------------------------------------------------------------------------------
 
 
+def opens_it(action: str, chest: str) -> bool:
+    """ "I open the brass case", and it's the brass case that stands here."""
+    from dndllm26.game.finds import opens
+
+    said = _aside(action).casefold()
+    if said.rstrip().endswith("?"):
+        return False
+    return bool(_OPENS_IT.search(said) and _words(chest) & _words(said)) or opens(action)
+
+
 def _words(text: str) -> set[str]:
     return {
         word
@@ -392,12 +403,45 @@ def _words(text: str) -> set[str]:
     }
 
 
+_PASSAGES = (
+    ("stair", r"stairs?|staircase|stairway|(?:the|these|those|up|down|stone|of) (?:\w+ )?steps|^steps|upstairs|downstairs"), ("ladder", r"ladder|rungs"),
+    ("door", r"doors?|doorway"), ("arch", r"arch(?:way)?"), ("gate", r"gates?|gateway|grille|portcullis"),
+    ("passage", r"passage(?:way)?|corridor|hall(?:way)?|gallery"), ("tunnel", r"tunnel|burrow|crawl ?way"),
+    ("hatch", r"hatch|trap ?door"), ("hole", r"hole|opening|gap|crack"), ("bridge", r"bridge|plank"),
+    ("curtain", r"curtain|drape"), ("rope", r"rope|chain"), ("shaft", r"shaft|chute|well"), ("path", r"path|track|trail"),
+)  # fmt: skip
+
+
+_ANY_PASSAGE = "|".join(names for _kind, names in _PASSAGES)
+_BESIDE = re.compile(
+    rf"\b(?:from|at|near|beside|against|behind|before|in front of) (?:the|this|that|an?) (?:\w+ ){{0,2}}?(?:{_ANY_PASSAGE})\b"
+)
+_ALONG_IT = re.compile(
+    rf"\b(?:through|up|down|into|along|over|across|take|follow|climb)\b[^.!?]*\b(?:{_ANY_PASSAGE})\b"
+)
+
+
+def _by_its_kind(here: Sequence[Way], said: str) -> Way | None:
+    """ "I go up the stairs", where one of the ways is a stair that goes round the inside of the wall, and no
+    other is."""
+    said = _BESIDE.sub(" ", said)  # two steps back from the arch aren't a step through it
+    for _kind, names in _PASSAGES:
+        if not re.search(rf"\b(?:{names})\b", said):
+            continue
+        such = [way for way in here if re.search(rf"\b(?:{names})\b", way.look.casefold())]
+        if len(such) == 1:
+            return such[0]
+    return None
+
+
 def _way_meant(run: Run, said: str) -> Way | None:
     """The way that the words point at: by its side, or by what it looks like."""
     here = [way for way in run.room.ways if run.known(way)]
     if side := _SIDE.search(said):
         return next((way for way in here if way.side == side[1].casefold()), None)
-    told = _words(said)
+    if way := _by_its_kind(here, said):
+        return way
+    told = _words(_BESIDE.sub(" ", said))
     alike = [way for way in here if len(_words(way.look) & told) >= min(2, len(_words(way.look)))]
     return alike[0] if len(alike) == 1 else None
 
@@ -417,13 +461,16 @@ def _goal(run: Run, said: str) -> int | None:
         return None
     if _BACK.search(said):
         return run.last if run.last != run.at else None
+    fresh = [
+        way
+        for way in run.room.ways
+        if run.known(way) and not run.shut(way) and way.to not in run.seen
+    ]
     if _ON.search(said):
-        fresh = [
-            way
-            for way in run.room.ways
-            if run.known(way) and not run.shut(way) and way.to not in run.seen
-        ]
         return fresh[0].to if fresh else None
+    # "I go through the door", where the map has an arch, and there's only the one way on.
+    if len(fresh) == 1 and _ALONG_IT.search(_BESIDE.sub(" ", said)):
+        return fresh[0].to
     return None
 
 
@@ -600,6 +647,13 @@ def after_check(session: Session, campaign_id: int, action: str, skill: str, *, 
     meant = _way_meant(run, said)
     way = meant if meant in shut else shut[0] if len(shut) == 1 else None
     if (
+        not won
+        and skill in {"acrobatics", "athletics"}
+        and _CROSSES.search(said)
+        and _fell_in(session, campaign_id, run)
+    ):
+        return
+    if (
         way
         and skill in {"athletics", "sleight of hand", "thieves' tools", ""}
         and _AT_A_DOOR.search(said)
@@ -618,6 +672,35 @@ def after_check(session: Session, campaign_id: int, action: str, skill: str, *, 
             )
     elif skill in _WINS_OVER and run.dwells() and run.mood() != "attack":
         _talk(session, campaign_id, run, won)
+
+
+_CROSSES = re.compile(
+    r"\b(?:jump\w*|leap\w*|hop\w*|vault\w*|cross\w*|across|over|around|past|edge|climb\w*|swing\w*|balanc\w*)\b",
+    re.I,
+)
+
+
+def _fell_in(session: Session, campaign_id: int, run: Run) -> bool:
+    """A pit that was seen in time is still a pit, for whoever jumps it and doesn't make it."""
+    from dndllm26.game.harm import hurt
+    from dndllm26.game.traps import TRAPS
+
+    room = run.room
+    if "pit" not in room.trap or room.id in run.sprung:
+        return False
+    trap = next(one for one in TRAPS if one.name == room.trap)
+    party = _party(session, campaign_id)
+    hero = next((one for one in party if one.role == "protagonist"), None)
+    if hero is None:
+        return False
+    _write(session, campaign_id, "sprung", room=room.id)
+    line = hurt(session, campaign_id, hero, party, trap)
+    _note(
+        session,
+        campaign_id,
+        f"The hero doesn't make it and goes into the pit. This has happened, tell it first: {line}",
+    )
+    return True
 
 
 def _at_the_door(session: Session, campaign_id: int, run: Run, way: Way, won: bool) -> None:
@@ -932,9 +1015,15 @@ def room_told(session: Session, campaign_id: int) -> RoomTold | None:
     run = current(session, campaign_id)
     if run is None:
         return None
+    room, ways = run.room, [way for way in run.room.ways if run.known(way)]
     return RoomTold(
-        run.room.name, run.room.look, tuple(way.side for way in run.room.ways if run.known(way)),
-        _since_told(session, campaign_id, run.came),
+        room.name, room.look, tuple(way.side for way in ways), _since_told(session, campaign_id, run.came),
+        ahead=tuple(
+            (way.side, way.look, way.kind if run.shut(way) else "")
+            for way in ways if run.plan.rooms[way.to].id not in run.seen
+        ),
+        chest=room.chest if room.chest and not chest_open(session, campaign_id, run) else "",
+        alone=not run.dwells(),
     )  # fmt: skip
 
 

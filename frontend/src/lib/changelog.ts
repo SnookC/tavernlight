@@ -3,6 +3,25 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.58.0",
+    title: "Ask, and Be Told",
+    items: [
+      "Ask, and be told. Type a question where your moves go, such as \"Can I turn into a bird?\" or \"How do I heal?\", and the game asks whether it's for the GM or for somebody in the story. The answer comes right there, and the story doesn't move. It works in a fight too.",
+      "The rule itself stands under the answer, by the 2024 book. The GM also has your hero's real powers in front of it now, and what comes at the next levels. It had told a level 1 druid that she could turn into an animal. She can't until level 2, and nothing with wings before level 8.",
+      "Look up a rule. How to play has a search at the top: type advantage, hide or spell slot and it says what that is in a few plain sentences. There are 117 of them, and the whole list is at the bottom.",
+      "Fewer rolls for nothing. Following somebody who leads the way isn't Stealth, saying yes to somebody who asked for help isn't Persuasion, walking through a door isn't Insight, and you can look into the sack in your hands or read a letter without dice. Snatching that sack from under somebody's nose does take a roll now, and \"I hit him\" begins a fight.",
+      "Work can be taken without the word yes: \"Sure, kid, I'll get your kite\", or setting out to where it is. Pay that the story promised you needs no Persuasion roll, and the same twenty gold pieces don't come three times.",
+      "When a talk goes round in circles and three moves have brought nothing, something gives. In a ready-made adventure, that's the next real lead, said aloud.",
+      "The scene ends where your hero would speak, also after \"You shake your head\". What your hero says is yours to say.",
+      "A spell that you don't have ready doesn't shimmer. The storyteller used to cast it anyway. Now nothing comes, and the scene says so.",
+      "The dead stay dead, and an open chest is open. A master of an old place whom you'd just killed used to get up in the next scene and go on threatening you.",
+      "Old places: \"I go up the stairs\" takes the stairs on the map, \"out into the open\" takes you out, and nobody finds the way back sealed when it isn't. No two doors in one room look the same. If you don't make the jump over a pit, you're in the pit.",
+      "Suggested actions fit the place and the hour. Ideas that you haven't tried come back before a bland one does, nobody sends you to meet someone where you already are, and there's no asking for market prices on a ghost ship.",
+      "A meeting that you've kept is done: \"Meet at the old mill\" leaves your list once you've been there and talked.",
+      "The town map knows what's yours: if you own a theater or a bank, that's the town's theater or bank. Your ships lie at the harbor, and your valley, hives and mines are outside the walls."
+    ]
+  },
+  {
     version: "1.57.0",
     title: "Where Everything Is",
     items: [

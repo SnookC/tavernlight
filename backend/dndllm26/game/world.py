@@ -128,6 +128,8 @@ def _real_reason(extracted: WorldUpdateOutput) -> str:
         )
         if value
     }
+    if not re.search(r"[a-z]{3}", reason, re.I):
+        return ""  # "," is no reason
     return "" if reason.casefold().strip(" .") in echoes else reason
 
 
@@ -317,6 +319,17 @@ _A_DEED = re.compile(
 )  # fmt: skip
 
 
+_AT_NIGHT = re.compile(r"\b(?:midnight|tonight|after dark|nightfall|at night)\b", re.I)
+
+
+def _already_there(title: str, current: WorldSnapshot) -> bool:
+    """ "Meet at the old mill", for a hero who stands in the old mill."""
+    from dndllm26.game.places import same_place
+
+    place = re.search(r"\b(?:at|to|visit|reach) (?P<place>[^.,;]{3,40})$", title.strip(" ."), re.I)
+    return bool(place) and same_place(place["place"], current.current_location)
+
+
 def _next_step(title: str, aim: str = "") -> str:
     """ "Investigate the boulder" is a next move as it stands, and so is seeing the magistrate. A "Spice
     Contract" isn't one, but what it's for is: "Secure a contract with the merchant"."""
@@ -332,8 +345,11 @@ def _next_step(title: str, aim: str = "") -> str:
 
 def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     """What the hero has taken on, as next moves: better than "follow a hunch"."""
+    from dndllm26.game.delves.told import next_moves
     from dndllm26.game.places import same_place
 
+    if current.delve_room is not None:
+        return next_moves(current.delve_room, hurt=hurt)
     moves = ["Get somewhere safe and rest."] if hurt else []
     last = []
     if current.find_here:
@@ -358,17 +374,28 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
         if title in current.quiet_quests:
             continue  # nobody has spoken of it in a long while
         if title and title not in worked_for and title != "Answer the opening call":
+            if _already_there(title, current):
+                continue
+            if _AT_NIGHT.search(f"{title} {aims.get(title, '')}") and re.search(
+                r"\b(?:dawn|morning|afternoon|evening)\b", current.clock
+            ):
+                moves.append("Find somewhere to wait until nightfall.")
+                continue
             who = _who_could_know(title, current)
             if who and who.split()[0] in title:
                 who = ""  # "Ask Anselm Grey about “Meet Anselm Grey”"
             moves.append(
-                f"Ask {who} about “{title}”." if who else _next_step(title, aims.get(title, ""))
+                _next_step(title, aims.get(title, ""))
+                if not who
+                else f"Ask {who} about “{title}”."
+                if who.split()[0] in current.scene_summary
+                else f"Look for {who} and ask about “{title}”."
             )
     moves += [f"Ask {who} about “{title}”." for who, title, _line in current.work_on_offer[:2]]
     moves += [f"See what is wrong at {place}." for place in current.troubled[:1]]
     if re.search(r"\b(?:evening|night)\b", current.clock) and current.work_on_offer:
         last.insert(0, "Find a bed for the night.")
-    if current.trade_talk:
+    if current.trade_talk.startswith("Trade goods here"):  # not on a ghost ship
         last.append("Ask what is cheap and what is dear today.")
     return moves + last
 
@@ -727,9 +754,13 @@ async def analyse_world_update(
     choices = fresh_choices(
         choices,
         recent,
-        scene=dm_text,
+        scene="" if current.delve_room else dm_text,
         done=done,
         errands=[*_offered_here(current, dm_text), *_errands(current, hurt=_hurt(hero))],
+        # Nobody has gone anywhere: the galley they didn't search is still there.
+        earlier=[]
+        if extracted.location_changed or current.delve_room
+        else sensible(current.choices, scene=dm_text, hero=hero, world=current),
     )
     if not choices:
         choices = ["Assess the immediate situation.", "Proceed cautiously."]

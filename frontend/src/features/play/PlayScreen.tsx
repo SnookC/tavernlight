@@ -40,6 +40,7 @@ import { RollResultCard } from "../../components/RollResultCard";
 import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, WorldMove, NemesisMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
+import { isForTheGm } from "../../lib/forTheGm";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
 import { milestoneLabel } from "../../lib/milestones";
 import { RecapCard } from "../../components/RecapCard";
@@ -75,6 +76,7 @@ import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
 import { WeaponPicker } from "./WeaponPicker";
 import { ForageNudge, MarketNudge, RestNudge, WieldNudge } from "./RestNudge";
 import { FoesPanel } from "./FoesPanel";
+import { AcrossTheTable, type HeldQuestion } from "./AcrossTheTable";
 import { AskGmPanel } from "./AskGmPanel";
 import { Portrait } from "./Portrait";
 import { API_BASE, patchJson } from "../../lib/api";
@@ -225,6 +227,7 @@ export function PlayScreen({
   onNameTown,
   onSetNotes,
   onAskGm,
+  onShowGuide,
   onClearAsked,
   onEditFacts,
   onAbandonQuest,
@@ -329,7 +332,9 @@ export function PlayScreen({
   onNameTown?: (name: string) => Promise<string>;
   onTakeUpQuest?: (questId: number) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
-  onAskGm?: (question: string) => Promise<void>;
+  /** Gives back the answer, or nothing when there was trouble. */
+  onAskGm?: (question: string) => Promise<string | void>;
+  onShowGuide?: () => void;
   onClearAsked?: () => Promise<void>;
   onEditFacts?: (change: { add?: string; remove?: string; pin?: string; unpin?: string }) => Promise<void>;
   onSearchStory?: (query: string) => Promise<StoryHit[]>;
@@ -353,6 +358,7 @@ export function PlayScreen({
 }) {
   const actionInput = useRef<HTMLTextAreaElement>(null);
   const [setAsideRollId, setSetAsideRollId] = useState<number | null>(null);
+  const [held, setHeld] = useState<HeldQuestion | null>(null);
   const [night, setNight] = useState<NightTally | null>(null);
   const [shoppingHere, setShoppingHere] = useState(false);
   const [choosingAdventure, setChoosingAdventure] = useState(false);
@@ -369,7 +375,15 @@ export function PlayScreen({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void onSubmitAction(state.action);
+    const words = state.action;
+    if (!forTheGm(words, () => void onSubmitAction(words))) void onSubmitAction(words);
+  }
+
+  /** A question of the player's own, typed where the moves go: held until they've said whom it's for. */
+  function forTheGm(words: string, say: () => void): boolean {
+    if (!onAskGm || !isForTheGm(words)) return false;
+    setHeld({ words, say });
+    return true;
   }
 
   if (!detail && state.phase === "loading") {
@@ -410,6 +424,11 @@ export function PlayScreen({
   const running = (Boolean(onChase) && detail?.chase?.stage === "run") || Boolean(onCrime && detail?.crime?.job); // nothing else matters just now
   const openingGenerating = state.streaming && state.retry?.kind === "opening";
   const openingReady = detail.opening.status === "complete";
+  const acrossTheTable = onAskGm && (
+    <AcrossTheTable held={held && (activeEncounter || held.words === state.action) ? held : null} talk={detail.table_talk} onAsk={onAskGm} onGuide={onShowGuide}
+      disabled={state.streaming || Boolean(state.pendingRoll)}
+      onSettled={(asked) => { setHeld(null); if (asked && !activeEncounter) { onSetAction(""); window.setTimeout(() => actionInput.current?.focus(), 0); } }} />
+  );
   const partyPanel = (
         <PartyPanel characters={detail.characters} fallen={detail.fallen ?? []}
           onSpendAbilityIncrease={onSpendAbilityIncrease} onDownloadSheet={onDownloadSheet} onKeep={ending?.keep}
@@ -552,7 +571,7 @@ export function PlayScreen({
         onClose={() => { setShoppingHere(false); void market.done(); }} />}
       <GameHud
         detail={detail}
-        onShowTown={!detail.town || activeEncounter ? undefined : () => {
+        onShowTown={!detail.town?.in_town || activeEncounter || detail.world_state.current_location === "Campaign opening" ? undefined : () => {
           if (docks.journal || utilityDrawer === "journal") { showPanel("town"); return; }
           if (docks.wide) docks.open("journal"); else onOpenJournal();
           window.setTimeout(() => showPanel("town"), 120);
@@ -615,6 +634,7 @@ export function PlayScreen({
               revive={onLoadRevive && onRevive ? { load: onLoadRevive, onRevive } : undefined} />
           )}
           {openingReady && !detail.needs_successor && (activeEncounter ? (<>
+            {acrossTheTable}
             <EncounterPanel encounter={activeEncounter} fightsWon={detail.tally?.fights_won ?? 0}
               pathName={detail.paths?.[String(detail.characters.find((character) => character.role === "protagonist")?.id)]?.name}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
@@ -623,7 +643,10 @@ export function PlayScreen({
                 [id, `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${version}`]))}
               scene={{ place: activeEncounter.bout ? "The fighting pit" : detail.delve?.map?.scene ?? detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
               onTakeAlive={(on) => patchJson(`/campaigns/${detail.campaign.id}/take-alive`, { on })}
-              onAct={onSubmitCombatAction} />
+              onAct={async (...act) => {
+                const words = act[6];
+                if (!words || !forTheGm(words, () => void onSubmitCombatAction(...act))) await onSubmitCombatAction(...act);
+              }} />
           </>) : (<>
             {detail.delve?.map && <DelveMap map={detail.delve.map} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               onSay={(words) => void onSubmitAction(words)}>
@@ -685,6 +708,7 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(mutationPending)} /></>
           )}
           {openingReady && !detail.needs_successor && !activeEncounter && !running && (
+            <>{acrossTheTable}
             <ActionComposer
               inputRef={actionInput}
               action={state.action}
@@ -696,7 +720,7 @@ export function PlayScreen({
               onSetAction={onSetAction}
               onSubmit={submit}
               onCancel={onCancel}
-            />
+            /></>
           )}
         </div>
         {docks.journal && <Dock title="Journal" eyebrow="World and story" side="right" onHide={() => docks.close("journal")}>{journalPanel}</Dock>}

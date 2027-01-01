@@ -518,7 +518,7 @@ def find_line(action: str, inside: str, here: str, *, failed: bool = False) -> s
             "names and with these sums. If the owner of the hoard is alive, more gold stays behind than they can carry, and a "
             "dragon always knows, to the coin, what it has: let the scene end with a hint of that."
         )
-    if inside and opens(action):
+    if inside:  # it's only known while this very move opens it, whatever the thing is called
         return (
             f"The hero gets it open, and this is in it, exactly, and nothing else of worth: {inside}. Name each of "
             "these once, by these names and with these sums. It lies there until the hero says that they take it. "

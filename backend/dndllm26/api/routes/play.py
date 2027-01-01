@@ -69,7 +69,11 @@ from dndllm26.game.text import (
     without_echoes,
 )
 from dndllm26.game.delves.told import true_to_the_room
+from dndllm26.game.finds import opens
+from dndllm26.game.lairs import plunders
+from dndllm26.game.no_magic import nothing_comes
 from dndllm26.game.spoken import addressed_rightly
+from dndllm26.game.the_dead import names_of
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
 
@@ -132,6 +136,11 @@ def _ancestry(context: CampaignContext) -> str:
     """The hero's folk, for whoever calls them by it; '' when there's company of another kind."""
     folk = {one.ancestry for one in context.characters}
     return folk.pop() if len(folk) == 1 else ""
+
+
+def _under_the_lid(context: CampaignContext, action: str) -> str:
+    """What is in the chest that this very move opens, or "". A dragon's hoard has no lid."""
+    return "" if plunders(action) and not opens(action) else context.world.find_inside
 
 
 def _spoken_of(context: CampaignContext) -> str:
@@ -318,7 +327,8 @@ async def stream_action(
                     corrected = await told_afresh(
                         resources.models, system, prompt, corrected,
                         last_scenes(preparation.context), narration_style=resources.narration_style,
-                        action=preparation.action_text,
+                        action=preparation.action_text, dead=names_of(preparation.context.world.fallen_foes),
+                        inside=_under_the_lid(preparation.context, preparation.action_text),
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
@@ -326,6 +336,7 @@ async def stream_action(
                     corrected, preparation.action_text, preparation.context.world.clock
                 )
                 corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
+                corrected = nothing_comes(corrected, preparation.context.world.just_cast)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
@@ -562,7 +573,9 @@ async def resolve_roll_stream(
                 dm_text = await told_afresh(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
-                    action=preparation.pending_roll.action_text,
+                    action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes),
+                    inside=_under_the_lid(preparation.context, preparation.pending_roll.action_text)
+                    if "success" in preparation.dice_roll.outcome else "",
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)

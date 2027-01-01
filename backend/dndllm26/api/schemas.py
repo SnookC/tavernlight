@@ -658,7 +658,7 @@ class CampaignDetailOut(BaseModel):
     fortune: dict[str, object] = {}
     rations: int = 0
     foraged_today: bool = False
-    table_talk: list[dict[str, str]] = []
+    table_talk: list[dict[str, Any]] = []
     pinned_facts: list[str] = []
     portraits: dict[str, int] = {}
     wanted_more: str = ""

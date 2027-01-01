@@ -2,11 +2,12 @@ import { useState } from "react";
 import { MessageCircleQuestion } from "lucide-react";
 import type { TableTalk } from "../../types";
 import { PanelTitle } from "../../components/PanelTitle";
+import { RulesSaid } from "./AcrossTheTable";
 
 /** Out-of-character questions for the GM: the story, the clock and the dice don't move. */
 export function AskGmPanel({ talk, onAsk, onClear }: {
   talk?: TableTalk[];
-  onAsk?: (question: string) => Promise<void>;
+  onAsk?: (question: string) => Promise<unknown>;
   onClear?: () => Promise<void>;
 }) {
   const [question, setQuestion] = useState("");
@@ -29,7 +30,7 @@ export function AskGmPanel({ talk, onAsk, onClear }: {
       <small>Out of character: what your hero would know, or how a rule works. The story won't move on.</small>
       {(talk ?? []).length > 0 && <ul className="table-talk" aria-label="Questions you've asked the GM">
         {(talk ?? []).map((entry, index) => (
-          <li key={`${index}-${entry.question}`}><strong>{entry.question}</strong><p>{entry.answer}</p></li>
+          <li key={`${index}-${entry.question}`}><strong>{entry.question}</strong><p>{entry.answer}</p><RulesSaid rules={entry.rules} /></li>
         ))}
       </ul>}
       {(talk ?? []).length > 0 && onClear && <button type="button" className="link-button" onClick={() => void onClear()}>Clear these</button>}

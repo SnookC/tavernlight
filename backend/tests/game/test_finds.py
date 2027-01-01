@@ -174,7 +174,6 @@ def test_a_lid_that_stays_shut_shows_nothing() -> None:
     move = "I pry the coffer open."
     assert "exactly" in find_line(move, "80 gp", "")
     assert find_line(move, "80 gp", "", failed=True) == ""
-    assert find_line("I walk on.", "80 gp", "") == ""
 
 
 def test_what_the_story_pockets_by_itself_is_what_lies_here(engine) -> None:

@@ -13,6 +13,7 @@ from sqlmodel import Session, col, select
 from dndllm26.core.errors import ConflictError, ModelResponseError, ModelUnavailableError
 from dndllm26.db.models import Turn, WorldState
 from dndllm26.game.campaigns import add_event, build_campaign_context
+from dndllm26.game.delves.told import next_moves
 from dndllm26.game.sensible import sensible
 from dndllm26.game.text import clean_choice_list, fresh_choices
 
@@ -74,7 +75,10 @@ async def new_suggestions(session: Session, models: ModelService, campaign_id: i
         offered = []
     hero = next((one for one in context.characters if one.role == "protagonist"), None)
     offered = sensible(offered, scene=scene, hero=hero, world=world)
-    choices = fresh_choices(offered, recent, scene=scene, minimum=3)[:4]
+    choices = fresh_choices(
+        offered, recent, scene="" if world.delve_room else scene, minimum=3,
+        errands=next_moves(world.delve_room) if world.delve_room else None,
+    )[:4]  # fmt: skip
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     if state is not None:
         state.choices_json = json.dumps(choices)

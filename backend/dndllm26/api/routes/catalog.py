@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from dndllm26.game.rule_words import all_of_them
 from dndllm26.game.action_help import all_action_help
 from dndllm26.game.feats import FEATS
 from dndllm26.game.fighting_styles import ONLY_FOR, STYLES
@@ -14,6 +15,12 @@ router = APIRouter(tags=["catalog"])
 def actions() -> dict[str, dict[str, str]]:
     """Plain-words help for every action and spell, for tooltips on the character sheet."""
     return all_action_help()
+
+
+@router.get("/rules")
+def rules() -> list[dict[str, str]]:
+    """The rules in plain words, for the guide's search."""
+    return all_of_them()
 
 
 @router.get("/subclasses")

@@ -401,8 +401,8 @@ JOBS: tuple[Job, ...] = (
         "the baron has survived his dinner", ("a manor with too many candles", "a hunting lodge deep in the woods"), (
             "The brother means to poison him with a slow powder, and the cook knows, and has been emptying it out.",
             "Nobody is poisoning him. He's been eating the wallpaper paste, for his nerves."), "", 0, who="m"),
-    Job("kite", "The Highest Kite", "a child with a jar of coppers",
-        "It's on top of the Old Finger. It's red. I've got forty-one coppers and a good knife.",
+    Job("kite", "The Highest Kite", "a child with a heavy jar",
+        "It's on top of the Old Finger. It's red. The whole street has put something in my jar, and there's a good knife in it too.",
         "the kite is in the child's hands", ("a rock spire above the sheep path", "the last standing tower of a burnt "
         "castle"), (
             "Something nests up there, and has lined the nest with the kite, and with three others.",
@@ -413,7 +413,7 @@ JOBS: tuple[Job, ...] = (
             "There's a hut halfway, with a fire, and a host who hasn't noticed that he froze years ago.",
             "Wolves follow the cart, but not to eat: they're keeping something else off it."), "wolves", who="m"),
     Job("gambler", "Win It Back", "a ruined gentleman",
-        "I lost my house at cards to a man who never blinks. Here's my last forty gold. You look as if you can lie.",
+        "I lost my house at cards to a man who never blinks. Here's the last of what I had. You look as if you can lie.",
         "the deed is back in the gentleman's hands", ("a card room behind a barber's", "a riverboat with blue lamps"), (
             "He never blinks since his eyes are glass. His dog tells him the cards, with its tail.",
             "The gentleman has lost that house before, to four people, and all of them are at the table."), "", 0, who="m"),

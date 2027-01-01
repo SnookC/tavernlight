@@ -92,7 +92,7 @@ def test_ask_route(settings) -> None:
         detail = client.get(f"/api/campaigns/{cid}").json()
     assert response.status_code == 200
     assert response.json() == {"answer": "Dusk, mostly."}
-    assert detail["table_talk"] == [{"question": "When?", "answer": "Dusk, mostly."}]
+    assert detail["table_talk"] == [{"question": "When?", "answer": "Dusk, mostly.", "rules": []}]
 
 
 def test_table_talk_can_be_cleared(engine) -> None:

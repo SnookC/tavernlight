@@ -9,11 +9,11 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ValidationError
-from dndllm26.db.models import Campaign, FallenHero, GameEvent, Turn, WorldState
+from dndllm26.db.models import Campaign, CampaignAdventure, FallenHero, GameEvent, Turn, WorldState
 from dndllm26.game import townmap
 from dndllm26.game.campaigns import add_event, build_campaign_context, campaign_detail
 from dndllm26.game.clock import _set
-from dndllm26.game.holdings import BOUGHT, TROUBLE
+from dndllm26.game.holdings import BOUGHT, HOLDINGS, RENAMED, TROUBLE
 from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.traders import _of_place
 from tests.game.party import protagonist
@@ -227,3 +227,31 @@ def test_the_detail_has_the_town(engine) -> None:
         keys = [one["key"] for one in drawn["places"]]
         assert len(keys) == len(set(keys))
         assert protagonist(session, cid)
+
+
+def test_the_theater_is_the_one_i_own(engine) -> None:
+    with Session(engine) as session:
+        cid = town(session, "Grand Bazaar", "Harbor")
+        names = ("The Gilded Mask Theater", "The Silver Fleet", "A Valley, with Everything in It")
+        for holding, title in zip(HOLDINGS, names, strict=False):
+            add_event(session, cid, BOUGHT, {"key": holding.key})
+            add_event(session, cid, RENAMED, {"key": holding.key, "title": title})
+        session.commit()
+        places = townmap.view(session, cid)["places"]
+        theaters = [one for one in places if one["kind"] == "theater"]
+        assert [one["name"] for one in theaters] == [names[0]] and theaters[0]["mine"]
+        quarter = {one["name"]: one["quarter"] for one in places if one["mine"]}
+        assert quarter == {names[0]: "heart", names[1]: "water", names[2]: "outside"}
+        assert f"the theater is {names[0]}" in townmap.for_the_gm(session, cid)
+
+
+def test_a_book_that_has_shown_no_town_has_no_map(engine) -> None:
+    with Session(engine) as session:
+        cid = town(session, setting="A harbor town in the fog.")
+        assert townmap.view(session, cid)["places"]
+        for event in session.exec(select(GameEvent).where(GameEvent.campaign_id == cid)).all():
+            if event.event_type == "choices_updated":
+                session.delete(event)
+        session.add(CampaignAdventure(campaign_id=cid, document_id=1))
+        session.commit()
+        assert townmap.view(session, cid) is None

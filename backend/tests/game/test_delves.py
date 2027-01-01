@@ -273,6 +273,10 @@ def test_the_way_out_and_back_again(crypt) -> None:
     _go(session, cid, "I go north")
     delves.after_check(session, cid, "I force the grille", "Athletics", won=True)
     _told(session, cid)
+    for words in (
+        "We go back south, down the stairs and out into the open.", "We get out of here.", "Out to the fresh air we go.",
+    ):  # fmt: skip
+        assert delves._OUT.search(words), words
     assert _go(session, cid, "I leave the crypt and go home") == "left"
     assert not delves.inside(session, cid) and "goes back the way it came" in delves.lines(
         session, cid
@@ -387,6 +391,9 @@ def test_the_chest_is_filled_once_and_guarded(crypt) -> None:
     finds.look_ahead(session, cid, "I open the stone chest")
     held = finds.ahead(session, cid)
     assert any("gp" in one for one in held) and len(held) >= 2
+    # The storyteller hears what's in it, whatever it's called: "a brass case for star charts".
+    assert "76 gp" in finds.find_line("I open the brass case.", "76 gp", "")
+    assert _asked(session, cid, "I open the stone chest") == {}  # nobody's left to mind: no check
     finds.settle(session, cid, "I open the stone chest", [], failed=False)
     assert delves.chest_open(session, cid, delves.current(session, cid))
     assert delves.treasure(session, cid, "I open the stone chest") == []
@@ -472,3 +479,55 @@ def test_a_new_hero_sets_out_with_the_pack_of_the_book() -> None:
         assert party_has_light([pack]) and any("rations" in one or "book" in one for one in pack), (
             name
         )
+
+
+@pytest.mark.parametrize(
+    ("words", "goes"),
+    [
+        ("I go through the arch", True),
+        ("I walk through the door", True),  # the only way on, whatever the teller called it
+        ("I go up the stairs carefully", True),
+        ("I take two steps back from the arch", False),
+        ("I follow the man's advice", False),
+        ("I run my hand over the wall", False),
+    ],
+)
+def test_a_way_is_known_by_what_it_is(crypt, words: str, goes: bool) -> None:
+    session, cid = crypt
+    _in(session, cid)
+    assert (_go(session, cid, words) == "moved") is goes
+
+
+def test_of_two_ways_the_one_that_is_named(crypt) -> None:
+    session, cid = crypt
+    _in(session, cid)
+    _go(session, cid, "I go north")
+    _told(session, cid)
+    assert _go(session, cid, "I go through the door") == "moved"
+    assert delves.current(session, cid).room.id == 4
+
+
+def test_whoever_doesnt_make_the_jump_is_in_the_pit(crypt, monkeypatch) -> None:
+    session, cid = crypt
+    hero = _eyes(session, cid, 30)
+    plan = _plan()
+    plan.rooms[1].trap = "hidden pit"
+    monkeypatch.setattr(delves, "draw", lambda *_a: plan)
+    _in(session, cid)
+    _go(session, cid, "I go north")
+    assert hero.current_hp == 60
+    delves.after_check(session, cid, "I jump over the pit", "Acrobatics", won=False)
+    assert hero.current_hp < 60 and "goes into the pit" in delves.lines(session, cid)
+    hurt = hero.current_hp
+    delves.after_check(session, cid, "I jump over the pit", "Acrobatics", won=False)
+    assert hero.current_hp == hurt
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_no_room_has_two_ways_that_look_the_same(seed: int) -> None:
+    from dndllm26.game.delves.plan import draw
+
+    for key in THEMES:
+        for room in draw(str(seed), key, "A Place", "great").rooms:
+            looks = [way.look for way in room.ways]
+            assert len(looks) == len(set(looks)) or len(looks) > 3

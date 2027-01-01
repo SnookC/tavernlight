@@ -312,6 +312,37 @@ def _in_plain_sight(decision: RollDecisionOutput, action: str, context: Campaign
     )  # fmt: skip
 
 
+_LOOKS_IN = re.compile(
+    r"\b(?:(?:look|peek|peer|glance|reach|feel)\w* (?:in(?:to|side)?|through)|open|empty|unpack|untie|tip out|check|read|unfold|unroll|examine|inspect|look at|study)\b"
+    r"(?: up| out)? (?:what's in(?:side)? )?(?:the|this|that|my|her|his|their|its|a) (?:[\w-]+ ){0,2}?"
+    r"(?P<what>sack|bag|pouch|purse|satchel|basket|parcel|package|bundle|envelope|letter|note|journal|diary|book|page|paper|scroll|map|jar|bucket|barrel)\b",
+    re.I,
+)  # fmt: skip
+_TAKES_MORE = re.compile(
+    r"\b(?:lock\w*|seal\w*|trap\w*|needle|hidden|secret|false bottom|cipher|code[ds]?|decipher\w*|decod\w*|translat\w*|runes?|"
+    r"strange (?:language|letters|script)|forg\w+|poison\w*|clues?|search\w*|sneak\w*|without (?:her|him|them|being|anyone|anybody)|unnoticed|quietly|secretly)\b",
+    re.I,
+)  # fmt: skip
+_READS_THEM = re.compile(
+    r"\b(?:l(?:ie|ies|ying|iar)|trust\w*|believ\w*|honest\w*|truth\w*|true|tell if|sense\w*|read (?:her|his|their|the)|stud(?:y|ies|ying)|hiding|hides?|"
+    r"really|mean(?:s|ing)?|motives?|intentions?|intent|feel\w*|seem\w*|nervous\w*|suspicio\w*|fishy|genuine\w*|sincer\w*|reaction|"
+    r"expression|face|eyes|body language|watch (?:her|him|them|his|their|for)|size (?:her|him|them) up|see (?:if|whether|through)|figure (?:her|him|them) out|"
+    r"wonder\w*|insight|up to|bluff\w*|pretend\w*|know(?:s)? more|scared|afraid|what (?:she|he|they) (?:wants?|thinks?|knows?))\b", re.I,
+)  # fmt: skip
+
+
+def _no_call_for_it(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """A look into the sack in one's hands, and an Insight check for walking through a door."""
+    skill = (decision.skill or "").casefold()
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
+    if skill == "insight":
+        return not _READS_THEM.search(action.replace("’", "'"))
+    if skill not in {"investigation", "perception", "sleight of hand", "arcana", "history", ""}:
+        return False
+    last = " ".join(one.content for one in context.turns[-3:] if one.speaker in {"DM", "GM"})
+    return bool(_LOOKS_IN.search(said)) and not _TAKES_MORE.search(f"{said} {last}")
+
+
 def _just_casting(decision: RollDecisionOutput, context: CampaignContext) -> bool:
     """A spell that's ready simply works: no Arcana check to cast it."""
     return bool(context.world.just_cast) and (decision.skill or "").casefold() in {
@@ -385,6 +416,58 @@ _ASKS_WHAT_THEY_KNOW = re.compile(
     r"(?:is|are|was|were) there (?:an?|any|some|one)|who (?:is|was|lives|lived|owns|owned|built|buried|comes|came)|"
     r"where (?:is|are|was|does|do|did))\b[^.!?]*\?", re.I,
 )  # fmt: skip
+
+
+_LEADS_ON = re.compile(
+    r"\b(?:follow me|come (?:with me|on|along|inside|in)|this way|after you|lead(?:s|ing)? (?:you|the way)|i(?:'ll| will) (?:lead|take|show|bring) you|"
+    r"(?:beckon|gestur|motion|nod|wav)\w*\b[^.!?]{0,40}\b(?:you|toward|towards|to follow|inside))\b", re.I,
+)  # fmt: skip
+_GOES_ALONG = re.compile(
+    r"\b(?:follow|go (?:with|along|after)|come (?:with|along)|walk (?:with|behind|beside))\b", re.I
+)
+_UNSEEN = re.compile(
+    r"\b(?:sneak\w*|hid(?:e|ing|den)|quiet\w*|silent\w*|unseen|unnoticed|secret\w*|shadow\w*|tail\w*|stealth\w*|creep\w*|tiptoe\w*|"
+    r"from a distance|at a distance|out of sight|without (?:\w+ ){0,3}(?:seeing|noticing|knowing|hearing|being))\b", re.I,
+)  # fmt: skip
+_ASKED_ALONG = re.compile(
+    r"\b(?:are you in|will you (?:help|come|join|do it)|can you (?:help|do it)|would you (?:help|come|join)|do we have a deal|"
+    r"what do you say|can (?:i|we) (?:count|rely) on you|are you (?:with us|willing|ready|up (?:for|to))|care to (?:join|help)|"
+    r"(?:we|i) need (?:your help|someone like you|you to))\b", re.I,
+)  # fmt: skip
+_SAYS_YES = re.compile(
+    r"\b(?:yes|yeah|yep|aye|sure|ok|okay|gladly|of course|deal|i'm in|count me in|i(?:'ll| will) (?:help|do it|come|join)|i agree|i accept)\b",
+    re.I,
+)
+
+
+def _invited(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """ "Are you in?" Yes. "Follow me." I follow her. Nobody has to be won over to what they've asked for,
+    and nobody sneaks after somebody who holds the door."""
+    skill = (decision.skill or "").casefold()
+    said = action.replace("’", "'")
+    # "I'll help": that's what they wanted, and nothing that the hero wants.
+    asks = re.sub(
+        r"\b(?:i|we)(?:'ll| will)? (?:gladly |happily )?(?:help|join|come with)(?: (?:you|them|her|him))?\b",
+        " ",
+        said,
+        flags=re.I,
+    )
+    last = next((one.content for one in reversed(context.turns) if one.speaker in {"DM", "GM"}), "")
+    last = last.replace("’", "'")
+    if skill == "stealth":
+        return bool(
+            _GOES_ALONG.search(said) and _LEADS_ON.search(last) and not _UNSEEN.search(said)
+        )
+    if skill in {"persuasion", "insight", "performance", ""}:
+        return bool(
+            _SAYS_YES.search(said)
+            and _ASKED_ALONG.search(last)
+            and not _WANTS_SOMETHING.search(asks)
+            and not _sums(said)
+            and not _AGAINST_THEM.search(said)
+            and not _CHEATS.search(said)
+        )
+    return False
 
 
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
@@ -478,6 +561,27 @@ def _here_it_is(action: str, context: CampaignContext) -> bool:
     return False
 
 
+_ONCE_ITS_DONE = re.compile(
+    r"\b(?:when|once|if|as soon as|after) (?:you|it|that|the)\b|\b(?:reward|promise\w*|pay you|you'll (?:get|have))\b",
+    re.I,
+)
+
+
+def _was_promised(action: str, context: CampaignContext) -> bool:
+    """The same, where nobody wrote it down as a job: "You'll get twenty gold pieces when you bring the kite",
+    said a few scenes ago, and here's the kite."""
+    asked = set(_sums(action))
+    if not asked or not _DELIVERS.search(action):
+        return False
+    for turn in context.turns[-12:]:
+        if turn.speaker not in {"DM", "GM"}:
+            continue
+        for said in re.split(r"(?<=[.!?])[\"”]?\s+", turn.content.replace("’", "'")):
+            if _ONCE_ITS_DONE.search(said) and asked <= set(_sums(said)):
+                return True
+    return False
+
+
 def _with_the_employer(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
     """Talking over a job with whoever wants it done: they're on the hero's side in this, so there
     is nothing to win from them but better pay."""
@@ -485,6 +589,8 @@ def _with_the_employer(decision: RollDecisionOutput, action: str, context: Campa
         return False
     if _CHEATS.search(action):
         return False
+    if _was_promised(action, context):
+        return True
     for _who, _title, line in meant(action, context.world.work_on_offer):
         named, pay = set(_sums(action)), re.search(r"Pays ([\d,]+) gp", line)
         if pay and named <= {int(pay[1].replace(",", "")) * 100}:
@@ -569,6 +675,24 @@ def _by_the_book_of_traps(
     return book_check(action, last)
 
 
+_AWAY = r"(?:run|bolt|flee|dash|sprint|leg it|make off|take off|get (?:out|away)|scarper|rush (?:off|out))"
+_SOMEBODYS = r"(?:him|her|them|[A-Z]\w+|(?:his|her|their|[A-Z]\w+'s) (?:hands?|belt|pockets?|grip|grasp|arms?|fingers|pack|bag|neck|lap))"
+_SNATCHES = re.compile(
+    rf"\b(?i:grab|snatch|swipe|seize|yank|rip|steal|nick|pinch|tear) (?!(?i:him|her|them|it all)\b)(?P<what>[^.!?,;]{{2,40}}?) "
+    rf"(?:(?i:from|out of|off|away from) {_SOMEBODYS}|(?i:and (?:i |then )?{_AWAY}))"
+)
+
+
+def _snatched(action: str, context: CampaignContext) -> str:
+    """What the hero makes off with under somebody's nose: a quick hand settles that, and not the teller's
+    good nature. "" when nobody's there to mind."""
+    found = _SNATCHES.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'")))
+    last = next((one.content for one in reversed(context.turns) if one.speaker in {"DM", "GM"}), "")
+    if found is None or not re.search(r"[\"“]", last):
+        return ""
+    return re.sub(r"^(?:my|our)\b.*$", "", found["what"].strip(), flags=re.I)
+
+
 async def decide_roll(
     models: ModelService,
     context: CampaignContext,
@@ -600,6 +724,14 @@ async def decide_roll(
                 "requires_roll": True, "ability": "Intelligence", "skill": "Nature", "dc": HARVEST_DC,
                 "reason": "Taking the venom without spilling it, or getting it in a cut", "narration": "",
                 "encounter_enemies": [], "encounter_names": [], "action_summary": "",
+            }
+        )  # fmt: skip
+    if what := _snatched(action, context):
+        return fallback.model_copy(
+            update={
+                "requires_roll": True, "ability": "Dexterity", "skill": "Sleight of Hand",
+                "dc": max(15, context.world.least_dc), "narration": "", "encounter_enemies": [], "encounter_names": [],
+                "reason": f"Having {what} before anybody can close a hand on it", "action_summary": "",
             }
         )  # fmt: skip
     if deal := bargain(action, context):
@@ -644,7 +776,11 @@ async def decide_roll(
         _lid_is_up(normalised, action, context) or _in_plain_sight(normalised, action, context)
     ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _no_call_for_it(normalised, action, context):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _invited(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _a_customer(normalised, action):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

@@ -8,7 +8,7 @@ from typing import Any
 
 from dndllm26.game.catalog import ability_modifier, proficiency_bonus
 from dndllm26.game.delves.plan import DC
-from dndllm26.game.delves.run import TRIES
+from dndllm26.game.delves.run import TRIES, opens_it
 from dndllm26.game.types import CampaignContext, CharacterSnapshot
 
 _QUIET = re.compile(
@@ -68,6 +68,9 @@ def book_of_doors(action: str, context: CampaignContext) -> dict[str, Any] | Non
     hero = next((one for one in context.characters if one.role == "protagonist"), None)
     if world.delve_step in {"moved", "entered", "left"}:
         return None if _QUIET.search(said) else {}
+    room = world.delve_room
+    if room is not None and room.chest and room.alone and opens_it(action, room.chest):
+        return {}  # nobody's looking, and it has no lock: then it's a lid
     way = _side(said, world.delve_shut) if TRIES.search(said) else None
     if way is not None:
         side, look, kind = way

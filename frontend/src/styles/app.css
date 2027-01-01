@@ -2415,7 +2415,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .ask-gm-panel textarea { width: 100%; padding: 8px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: var(--mantle); resize: vertical; }
 .table-talk { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: 260px; overflow-y: auto; }
 .table-talk li { padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
-.table-talk p { margin: 4px 0 0; color: var(--subtle); }
+.table-talk p { margin: 4px 0 0; color: var(--muted); }
 
 .gm-memory-panel { display: grid; gap: 8px; }
 .gm-memory-panel small, .gm-memory-panel .muted { color: var(--muted); margin: 0; }
@@ -3322,3 +3322,29 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .town-name input { flex: 1; min-width: 0; }
 .fact-link { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .fact-link:hover { color: var(--accent, #cba6f7); }
+
+/* A word across the table, between the player and the GM. */
+.across-the-table { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; padding: 9px 12px; border-left: 3px solid var(--gold); border-radius: 6px; background: rgba(249, 226, 175, 0.08); color: var(--text); font-size: 0.92rem; }
+.across-the-table > svg { flex: none; color: var(--gold); }
+.across-the-table > p { flex: 1 1 260px; margin: 0; }
+.across-the-table button:not(.icon-button, .link-button) { padding: 5px 12px; font-size: 0.85rem; }
+.across-the-table .ask-it { color: #1e1e2e; border: 0; border-radius: 8px; background: linear-gradient(145deg, var(--gold), var(--gold-deep)); font-weight: 600; }
+.across-the-table.answered { flex-wrap: nowrap; align-items: flex-start; max-height: 42vh; overflow-y: auto; }
+.across-the-table.answered > div { flex: 1; min-width: 0; }
+.across-the-table.answered p { margin: 4px 0 0; line-height: 1.5; }
+.across-the-table .link-button { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
+.rules-said { margin: 7px 0 0; padding: 7px 10px; list-style: none; display: grid; gap: 6px; border-radius: 6px; background: rgba(205, 214, 244, 0.05); font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
+.rules-said strong { color: var(--gold); }
+.rule-search { position: sticky; top: -18px; z-index: 1; display: grid; gap: 4px; margin-top: -18px; padding: 18px 0 10px; background: var(--mantle); }
+.rule-search label { font-size: 0.85rem; color: var(--muted); }
+.rule-search input { padding: 9px 11px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; background: rgba(205, 214, 244, 0.06); }
+.how-to-play dl { margin: 0; display: grid; gap: 9px; }
+.how-to-play dt { font-weight: 600; color: var(--text); }
+.how-to-play dd { margin: 2px 0 0; color: var(--muted); line-height: 1.5; }
+.how-to-play details { padding: 7px 0; border-top: 1px solid var(--line); }
+.how-to-play summary { cursor: pointer; }
+.how-to-play details[open] summary { margin-bottom: 8px; color: var(--gold); }
+.rules-found { display: grid; gap: 12px; }
+.rules-found p { margin: 0; color: var(--muted); }
+.rules-found small { color: var(--muted); }
+.rules-found small::after { content: " ·"; }

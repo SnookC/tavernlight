@@ -236,3 +236,23 @@ def test_people_keep_their_whole_name_in_an_idea() -> None:
     assert scene_ideas("Tam Weir nods briskly.") == ["Talk some more with Tam Weir."]
     assert scene_ideas("The merchant Jorin grins.") == ["Talk some more with Jorin."]
     assert scene_ideas("He nods. Then Old Marta says no.") == ["Talk some more with Old Marta."]
+
+
+def test_what_still_waits_comes_before_a_bland_idea() -> None:
+    """On the ghost ship: the galley and the hold hadn't been looked at, and the button said to ask
+    what was cheap today."""
+    galley, hold = "Search the galley.", "Check the cargo hold."
+    offered = ["Call out to the crew.", galley, hold]
+    result = fresh_choices(
+        ["Call out to the crew."], offered, done=["I call out to the crew."], earlier=offered,
+        scene="Nobody answers. The lantern swings.",
+    )  # fmt: skip
+    assert result[:2] == [galley, hold]
+
+
+def test_what_the_hero_has_taken_on_comes_before_what_was_offered() -> None:
+    result = fresh_choices(
+        [], ["Search the galley."], done=[], earlier=["Search the galley."],
+        errands=["Go to the lighthouse."], scene="Rain.",
+    )  # fmt: skip
+    assert result == ["Go to the lighthouse.", "Search the galley."]

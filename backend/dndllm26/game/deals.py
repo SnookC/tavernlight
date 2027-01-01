@@ -269,8 +269,43 @@ def _which_job(offers: Sequence[Mapping[str, Any]], move: str) -> str:
     return ""
 
 
+_PROMISES = re.compile(
+    r"\b(?:i'll|i will|we'll|we will|let me|i(?:'m| am) going to|i can|we can|leave (?:it|that|this) to (?:me|us)) "
+    r"(?:go (?:and )?|try to |gladly |happily )?(?:get|fetch|find|bring|save|rescue|stop|catch|kill|hunt|chase|clear|look (?:for|into)|"
+    r"see to|take care of|deal with|handle|help|guard|watch|carry|deliver|fix|mend|win|sort out|track|search|return)\b", re.I,
+)  # fmt: skip
+_SETS_OUT = re.compile(
+    r"\b(?:go|going|head|heading|set out|set off|walk|ride|climb|follow|travel|hurry|run|make (?:my|our) way)\b",
+    re.I,
+)
+_A_NAME = re.compile(r"(?<![.!?] )(?<!^)\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b")
+
+
+def _goes_for_it(offer: Mapping[str, Any], move: str) -> bool:
+    """ "Sure, kid, I'll get your kite", or off to where the kite is: a yes, without the word. Only to
+    somebody who has just put the work to the hero."""
+    about = {
+        one
+        for one in re.findall(r"[a-z]{4,}", str(offer["title"]).casefold())
+        if one not in _TITLES
+    }
+    places = [*_A_NAME.findall(str(offer.get("pitch", ""))), str(offer.get("spot", ""))]
+    for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“”]", " ", move.replace("’", "'"))):
+        if _UNSURE.search(sentence) or sentence.rstrip().endswith("?") or _sums(sentence):
+            continue
+        words = set(re.findall(r"[a-z]{4,}", sentence.casefold()))
+        if _PROMISES.search(sentence) and about & words:
+            return True
+        if _SETS_OUT.search(sentence) and any(
+            place and re.sub(r"^(?:the|an?) ", "", place).casefold() in sentence.casefold()
+            for place in places
+        ):
+            return True
+    return False
+
+
 def _job(session: Session, campaign_id: int, said: str, move: str) -> str:
-    from dndllm26.game.jobs import earlier, is_called, jobs_view, take_job
+    from dndllm26.game.jobs import earlier, is_called, jobs_view, open_offers, take_job
 
     offers = jobs_view(session, campaign_id)["offers"]
     late = earlier(session, campaign_id)
@@ -279,14 +314,16 @@ def _job(session: Session, campaign_id: int, said: str, move: str) -> str:
     if key := (_which_job(by_title, move) or _which_job(offers, move) or _which_job(late, move)):
         return str(take_job(session, campaign_id, key, in_a_move=True)["note"])
     plain = bool(_PLAIN_YES.search(said))
-    if not plain and not _YES.search(said):
-        return ""
+    yes = bool(_YES.search(said))
     # "Deal, I'll do it": to whoever made the offer in the last scene. A bare "yes" answers a question.
     told = _last_scene(session, campaign_id)
-    if plain and "?" not in told[-240:]:
-        return ""
     wanted = [one for one in offers if is_called(one["who"], told)]
     if len(wanted) != 1:
+        return ""
+    spots = {one["key"]: one.get("spot", "") for one in open_offers(session, campaign_id)}
+    if not _goes_for_it({**wanted[0], "spot": spots.get(wanted[0]["key"], "")}, move) and not (
+        yes or (plain and "?" in told[-240:])
+    ):
         return ""
     return str(take_job(session, campaign_id, wanted[0]["key"], in_a_move=True)["note"])
 

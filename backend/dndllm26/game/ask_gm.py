@@ -4,18 +4,20 @@ story, the clock or the dice. Nothing goes into the story; the exchange is kept 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlmodel import Session
 
 from dndllm26.core.errors import ValidationError
 from dndllm26.game.campaigns import add_event, build_campaign_context
+from dndllm26.game.rule_words import about, for_the_gm
 from dndllm26.game.types import CampaignContext
 
 if TYPE_CHECKING:
     from dndllm26.llm.client import ModelService
 
 MAX_QUESTION = 400
+PATH_LEVEL = 3
 ASK_SYSTEM = (
     "You are the game master of a solo tabletop fantasy game, answering the player's question "
     "out of character, across the table. You do not narrate, take actions for the hero or move "
@@ -78,8 +80,34 @@ def _party(context: CampaignContext) -> str:
     return "\n".join(lines)
 
 
+def _can_do(context: CampaignContext) -> str:
+    """What the hero's class gives at this level, and what it doesn't give yet. A model that's asked
+    whether a druid can turn into a bird says yes, whatever her level."""
+    from dndllm26.game.class_features import FEATURES
+
+    hero = next((one for one in context.characters if one.role == "protagonist"), None)
+    if hero is None or hero.character_class not in FEATURES:
+        return ""
+    features = FEATURES[hero.character_class]
+    now = list(dict.fromkeys(name for level, name, _text in features if level <= hero.level))
+    later: dict[int, list[str]] = {}
+    for level, name, _text in features:
+        if level > hero.level:
+            later.setdefault(level, []).append(name)
+    if hero.level < PATH_LEVEL:
+        later.setdefault(PATH_LEVEL, []).insert(0, "a path (subclass)")
+    soon = "; ".join(f"at level {at}: {', '.join(later[at])}" for at in sorted(later)[:4])
+    magic = f"\n{hero.name}'s magic and features: {hero.spells}" if hero.spells else ""
+    yet = f"\nCan't do yet, and would be wrong to promise: {soon}." if soon else ""
+    return (
+        f"\nWhat a level {hero.level} {hero.character_class} like {hero.name} can do.\n"
+        f"Can do now: {', '.join(now) or 'fight and talk'}.{magic}{yet}"
+    )
+
+
 def ask_prompt(context: CampaignContext, question: str) -> str:
     world = context.world
+    rule = for_the_gm(question)
     recent = "\n".join(
         f"{turn.speaker}: {' '.join(turn.content.split())[:400]}" for turn in context.turns[-8:]
     )
@@ -94,12 +122,13 @@ Established facts: {known}
 People and how they feel: {people}
 Groups and how they regard the hero: {groups}
 Party:
-{_party(context)}
+{_party(context)}{_can_do(context)}
 
 The story so far, most recent last:
 {recent or "(it has only just begun)"}
 
 {RULES}
+{rule}
 
 The player asks you, out of character: {question}
 
@@ -109,7 +138,7 @@ Never reveal hidden plans, secrets, traps or monster statistics the hero hasn't 
 decide what happens next: the story moves only when the player acts."""
 
 
-def table_talk(session: Session, campaign_id: int, limit: int = 5) -> list[dict[str, str]]:
+def table_talk(session: Session, campaign_id: int, limit: int = 5) -> list[dict[str, Any]]:
     """The last few questions and answers, oldest first."""
     import json
 
@@ -133,7 +162,11 @@ def table_talk(session: Session, campaign_id: int, limit: int = 5) -> list[dict[
         .limit(limit)
     ).all()
     return [
-        {"question": str(entry.get("question", "")), "answer": str(entry.get("answer", ""))}
+        {
+            "question": str(entry.get("question", "")),
+            "answer": str(entry.get("answer", "")),
+            "rules": entry.get("rules") or [],
+        }
         for entry in (json.loads(row) for row in reversed(rows))
     ]
 
@@ -156,6 +189,9 @@ async def ask_gm(session: Session, models: ModelService, campaign_id: int, quest
         num_predict=260,
     )
     answer = " ".join(answer.split()).strip().strip('"').strip()[:1500]
-    add_event(session, campaign_id, "table_talk", {"question": question, "answer": answer})
+    # The rule goes with the answer, word for word: the book is right even where the GM isn't.
+    rules = [{"title": one.title, "text": one.text} for one in about(question, most=2)]
+    told = {"question": question, "answer": answer, "rules": rules}
+    add_event(session, campaign_id, "table_talk", told)
     session.commit()
     return answer

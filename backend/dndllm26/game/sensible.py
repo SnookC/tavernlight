@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from dndllm26.game.delves.told import goes_somewhere
 from dndllm26.game.combat import normalise_npc_identity
 from dndllm26.game.spells import SPELLS
 from dndllm26.game.types import CharacterSnapshot, WorldSnapshot
@@ -145,6 +146,8 @@ def sensible(
     for raw in choices:
         choice = _YOU.sub("", raw.strip())
         choice = choice[:1].upper() + choice[1:]
+        if world.delve_room is not None and not goes_somewhere(choice, world.delve_room):
+            continue
         if choice and not _makes_no_sense(choice, here, hero, world):
             kept.append(choice)
     return kept

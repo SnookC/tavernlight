@@ -241,6 +241,47 @@ _FALLBACK_CHECKS: tuple[tuple[re.Pattern[str], str, str, int], ...] = tuple(
 )  # fmt: skip
 
 
+_BLOWS = re.compile(
+    r"\b(?:hit|whack|smack|bash|clobber|club|thump|beat(?: up)?|pummel|batter|smash|wallop|headbutt|bite|claw|cut down|run through|"
+    r"swing (?:my |the |a )?(?:[\w'-]+ ){0,2}at|lunge at|charge(?: at)?|hack at|lash out at|knock (?:out|down)|"
+    r"throw (?:my |the |a )?(?:[\w'-]+ )?(?:dagger|knife|axe|handaxe|hammer|spear|javelin|dart) at) "
+    r"(?P<whom>(?:the |this |that |a |an |my |his |her |one of the )?[\w'’-]+(?: [\w'’-]+){0,2})", re.I,
+)  # fmt: skip
+_PEOPLE = frozenset(
+    "man woman men women boy girl guy fellow guard guards soldier soldiers thug thugs thief thieves robber robbers captain "
+    "priest sailor sailors smuggler smugglers stranger creature monster monsters beast thing enemy enemies foe foes leader".split()
+)
+
+
+def _a_blow_at_somebody(action: str, known_npcs: tuple[str, ...]) -> bool:
+    """ "I hit the cultist with my quarterstaff" is a fight, and "I hit the road" isn't."""
+    from dndllm26.game.catalog import ENEMIES
+
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
+    if re.search(
+        r"\?\s*$|\b(?:if|could|should|would|might|pretend|don't|not|never|almost)\b", said, re.I
+    ):
+        return False
+    found = _BLOWS.search(said)
+    if found is None:
+        return False
+    whom = re.split(
+        r"\b(?:with|in|on|and|before|until|as|so|from|over)\b", found["whom"].casefold()
+    )[0]
+    words = set(re.findall(r"[a-z]{3,}", whom))
+    if words & {"him", "them"} or whom.strip() == "her":
+        return True
+    creatures = {stats["name"].casefold().split()[-1] for stats in ENEMIES.values()}
+    names = {
+        part
+        for npc in known_npcs
+        for part in re.findall(r"[a-z]{3,}", npc.split(",", 1)[0].casefold())
+    }
+    return any(
+        word in _PEOPLE | creatures | names or word.rstrip("s") in creatures for word in words
+    )
+
+
 def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> RollDecisionOutput:
     lower = action.casefold()
     combat_words = (
@@ -260,7 +301,7 @@ def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> Rol
     )
     preparatory = ("look for an opening", "wait for an opening", "prepare", "ready")
     if (
-        any(word in lower for word in combat_words)
+        (any(word in lower for word in combat_words) or _a_blow_at_somebody(action, known_npcs))
         and not any(phrase in lower for phrase in preparatory)
         and not harmless_strike(action)
     ):

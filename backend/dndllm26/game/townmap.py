@@ -134,8 +134,14 @@ _A_DOOR = re.compile(
 _OUTSIDE = re.compile(
     r"\b(?:farm|farmhouse|mill|tower|lighthouse|monastery|abbey|cottage|lodge|belfry|granary|cliffs?|gallows|"
     r"vineyard|manor|estate|orchard|castle|keep|ruins?|outskirts|weir|bridge|quarry|mine|cave|wreck(?:ed ship)?|"
-    r"camp|crossroads|ferry|hut|tombs?|crypt|windmill|watermill|meadow|pond)\b", re.I,
+    r"camp|crossroads|ferry|hut|tombs?|crypt|windmill|watermill|meadow|pond|valley|vale|shaft|hives|apiary|"
+    r"pastures?|fields|dam|hill|grove|salt ?works)\b", re.I,
 )  # fmt: skip
+# What lies at the quay when it isn't out.
+_AFLOAT = re.compile(r"\b(?:fleet|barges?|boats?|ships?|lighters|shipyard|shipping)\b", re.I)
+_SHIPS = frozenset(
+    {"ship", "barges", "fleet"}
+)  # by the business's key: "The Good Intention" doesn't say
 _FAR = re.compile(
     r"^(?:on the trail|the road|road|trail|behind a door|campaign opening|unknown)\b|, (?:in|behind|under|beyond) (?:the|a) |"
     r"\b(?:flats|desert|marsh(?:es)?|swamp|mountains?|forest|woods?|sea|island|glacier|plains?|hoard|city of)\b", re.I,
@@ -280,6 +286,12 @@ def _plan(session: Session, campaign_id: int) -> dict[str, Any] | None:
     first, doors, outside = _sorted_out(been, people)
     if not first and not doors and not _A_TOWN.search(setting):
         return None
+    mine = owned(session, campaign_id)[:MINE]
+    for place, _bad in mine:
+        # Whoever owns a theater owns the theater: there isn't a made-up one beside it.
+        kind = next((one for one, finds in _FINDS if finds.search(place.title)), None)
+        if kind and kind.key not in {*first, "harbor"} and not _FAR.search(place.title):
+            first[kind.key] = place.title
     # A book's adventure has its own town, with its own smith: only what the story has shown is drawn.
     booked = session.get(CampaignAdventure, campaign_id) is not None
     size = _size(setting, len(first) + len(doors))
@@ -302,7 +314,7 @@ def _plan(session: Session, campaign_id: int) -> dict[str, Any] | None:
             marks[kind.key] = made_up
     return {
         "size": size, "water": water, "setting": setting, "marks": marks, "known": set(first),
-        "doors": doors, "outside": outside, "mine": owned(session, campaign_id)[:MINE],
+        "doors": doors, "outside": outside, "mine": mine,
         "keepers": _keepers(campaign_id),
     }  # fmt: skip
 
@@ -393,6 +405,8 @@ def view(session: Session, campaign_id: int) -> dict[str, Any] | None:
         add("A door that wasn't there before", "gone", "heart", key=f"door:{world.key}", what=world.door,
             panel="worlds", opens="The door", say="")  # fmt: skip
         break  # a whole ring of them, for whoever has an amulet: one will do on a map
+    if all(one["kind"] == "gone" for one in found):
+        return None  # a ghost ship off some coast, in a book that has named no town yet
     return {
         "name": name_of(session, campaign_id, plan["setting"]), "size": plan["size"], "water": plan["water"],
         "seed": campaign_id, "hour": hour, "in_town": in_town, "places": found,
@@ -410,6 +424,12 @@ def _pin_what_is_mine(session: Session, campaign_id: int, plan: dict[str, Any], 
         spot = next((one for one in found if same_place(one["name"], place.title)), None)
         if spot is None:
             kind = next((one for one, finds in _FINDS if finds.search(place.title)), None)
+            if (
+                kind is None
+                and plan["water"]
+                and (place.key in _SHIPS or _AFLOAT.search(place.title))
+            ):
+                kind = KIND["harbor"]
             outside = bool(_OUTSIDE.search(place.title)) and kind is None
             spot = add(
                 place.title, kind.key if kind else "door",

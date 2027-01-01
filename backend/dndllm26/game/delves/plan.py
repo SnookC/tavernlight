@@ -96,6 +96,10 @@ def _steps(
     return far, before
 
 
+# For the second of two doors that are the same.
+MARKS = ("with a handprint on it", "with a draft under it", "that somebody has chalked a cross on")
+
+
 def draw(seed: str, theme_key: str, title: str, size: str) -> Plan:
     dice = random.Random(f"{seed}:{theme_key}:{title}:{size}")
     theme, count = THEMES[theme_key], SIZES[size]
@@ -117,7 +121,13 @@ def draw(seed: str, theme_key: str, title: str, size: str) -> Plan:
     ]  # fmt: skip
 
     def join(a: int, b: int, side: str, kind: str) -> None:
-        look = dice.choice(theme.ways if kind == "open" else theme.doors)
+        looks = theme.ways if kind == "open" else theme.doors
+        look = dice.choice(looks)
+        # Two doors with seven bolts in one room, and "the door with the bolts" is neither.
+        taken = {way.look for way in (*rooms[a].ways, *rooms[b].ways)}
+        others = (*looks[looks.index(look) :], *looks[: looks.index(look)])
+        marked = tuple(f"{look}, {mark}" for mark in MARKS)
+        look = next((one for one in (*others, *marked) if one not in taken), look)
         rooms[a].ways.append(Way(b, side, kind, look))
         rooms[b].ways.append(Way(a, BACK[side], kind, look))
 
