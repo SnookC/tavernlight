@@ -35,6 +35,7 @@ from dndllm26.db.models import (
 )
 from dndllm26.game import bonds, chase, nemesis, spirits
 from dndllm26.game.crime import trade
+from dndllm26.game.hunts import run as hunts
 from dndllm26.game.journeys import travel as journeys
 from dndllm26.game.ships import voyage
 from dndllm26.game.folk import folk_card
@@ -400,12 +401,14 @@ def _context(
             bonds=bonds.line_for(session, campaign_id),
             ship=voyage.line_for(session, campaign_id),
             journey=journeys.line_for(session, campaign_id),
+            hunt=hunts.line_for(session, campaign_id),
             crime=trade.line_for(session, campaign_id),
             pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
+            least_dc=_least_dc(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
             on_the_table=_on_the_table(session, campaign_id),
             quiet_quests=_quiet_quests(session, campaign_id),
@@ -897,6 +900,7 @@ def _detail(
         "chase": chase.view(session, campaign_id),
         "ship": voyage.view(session, campaign_id),
         "journey": journeys.view(session, campaign_id),
+        "hunt": hunts.view(session, campaign_id),
         "crime": trade.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
@@ -1295,6 +1299,12 @@ def _been_there(session: Session, campaign_id: int) -> tuple[str, ...]:
     from dndllm26.game.jobs import been_there
 
     return been_there(session, campaign_id)
+
+
+def _least_dc(session: Session, campaign_id: int) -> int:
+    from dndllm26.game.jobs import least_dc
+
+    return least_dc(session, campaign_id)
 
 
 def _jobs_for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:

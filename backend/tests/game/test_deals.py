@@ -667,3 +667,19 @@ def test_coins_for_a_venture_by_name_are_a_stake(engine) -> None:
             deals.into_ventures(session, cid, said, f"{one.who} takes the coins.", ["300 gp"]) == []
         )
         assert [each["stake"] for each in at_work(session, cid)] == [300]
+
+
+def test_one_handshake_closes_one_deal(engine) -> None:
+    """The harbour was bought with "Deal!", and the same "Deal!" took a job hunting a mad doctor."""
+    with Session(engine) as session:
+        cid, _hero_ = _hero(session)
+        job = jobs_view(session, cid)["offers"][0]
+        session.add(Turn(campaign_id=cid, speaker="DM", content=f"{job['who']} looks up. “Will you help me?”"))  # fmt: skip
+        session.commit()
+        place = holdings_view(session, cid)["for_sale"][0]
+        from dndllm26.game.deals import close_in_words
+
+        close_in_words(session, cid, f"I'll buy {place['title']} for {place['price']} gold. Deal!")
+        assert len(owned(session, cid)) == 1 and not open_jobs(session, cid)
+        close_in_words(session, cid, "Deal!")
+        assert [one["title"] for one in open_jobs(session, cid)] == [job["title"]]

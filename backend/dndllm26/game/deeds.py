@@ -57,6 +57,9 @@ class Stats:
     ports_seen: int = 0
     far_places: int = 0
     gifts: int = 0
+    beasts: int = 0
+    beasts_left_lying: int = 0
+    greatest_beast: int = 0
     best_trade: int = 0
 
     @property
@@ -229,6 +232,33 @@ DEEDS: tuple[Deed, ...] = (
         "Walk to all twelve of the far places.",
         lambda s: s.far_places >= 12,
     ),
+    Deed(
+        "notice_down",
+        "Take the Notice Down",
+        "Hunt down a beast that has a name.",
+        lambda s: s.beasts >= 1,
+    ),
+    Deed(
+        "room_on_the_board", "Room on the Board", "Hunt down five of them.", lambda s: s.beasts >= 5
+    ),
+    Deed(
+        "let_it_lie",
+        "Let It Lie",
+        "Leave one where it fell, and sit with it a while.",
+        lambda s: s.beasts_left_lying >= 1,
+    ),
+    Deed(
+        "not_this_year",
+        "Not This Year",
+        "Stand up to the End of the Harvest, and be there in the morning.",
+        lambda s: s.greatest_beast >= 40,
+    ),
+    Deed(
+        "only_the_pins",
+        "Nothing Left but the Pins",
+        "Hunt down every beast on the board.",
+        lambda s: s.beasts >= 19,
+    ),
     Deed("captain", "Captain", "Buy a ship of your own.", lambda s: s.ships_bought >= 1),
     Deed("good_trade", "Buy Low", "Make 1,000 gp on one cargo.", lambda s: s.best_trade >= 1000),
     Deed(
@@ -345,6 +375,9 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         )
     ).all():
         kept.setdefault(kind, []).append(json.loads(payload or "{}"))
+    from dndllm26.game.hunts.run import hunted
+
+    prey = hunted(session, campaign_id)
     return Stats(
         bouts_won=sum(bool(one.get("won")) for one in kept.get("bout_over", [])),
         champion=any(one.get("held") for one in kept.get("bout_title", [])),
@@ -361,6 +394,9 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
             {one["to"] for one in kept.get("journey_log", []) if one.get("what") == "arrived"}
         ),
         gifts=sum(one.get("what") == "given" for one in kept.get("journey_log", [])),
+        beasts=prey["beasts"],
+        beasts_left_lying=prey["left"],
+        greatest_beast=prey["greatest"],
         ports_seen=len(
             {one["port"] for one in kept.get("ship_log", []) if one.get("what") == "landed"}
             - {"home"}

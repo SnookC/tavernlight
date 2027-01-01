@@ -8,11 +8,12 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
-from dndllm26.db.models import Character, WorldState
+from dndllm26.db.models import Character, Turn, WorldState
 from dndllm26.game.clock import _set, current_time
 from dndllm26.game.hirelings import for_hire, hands_view, let_go, take_on, wage_of
 from dndllm26.game.inventory_moves import drop_item, give_item
 from dndllm26.game.market import purse_copper
+from tests.game.party import make_party
 from tests.game.test_crafting import _hero
 from tests.game.test_harm import _notes
 
@@ -122,3 +123,21 @@ def test_through_the_api(settings) -> None:
             409,
             422,
         )
+
+
+def test_a_fortnights_wages_are_one_line(engine) -> None:
+    from dndllm26.game.hirelings import _wages_told
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        for _day in range(13):
+            _wages_told(session, cid, "Linus", 40, 1)
+            session.flush()
+        _wages_told(session, cid, "Linus", 80, 2)
+        session.flush()
+        assert _notes(session, cid)[1:] == ["Wages for Linus, 15 days: 600 gp."]
+        session.add(Turn(campaign_id=cid, speaker="Player", content="I go on."))
+        session.flush()
+        _wages_told(session, cid, "Linus", 40, 1)
+        session.flush()
+        assert _notes(session, cid)[-1] == "Wages for Linus: 40 gp."

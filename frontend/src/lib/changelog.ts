@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.54.0",
+    title: "Beasts With a Name",
+    items: [
+      "Beasts with a name. The Journal has a board under Places with notices for five of them at a time, out of nineteen: an owlbear that knocks, a wyvern that steals bells, a hydra that people will keep helping, and, at the very end, the one that comes when the barns are full. Each is a creature of the book that has grown old, and there's money on it.",
+      "First you find out what it eats, what it minds and where it sleeps. Whoever knows what it minds takes away what makes it worse than its kind.",
+      "Then come the days on its trail. Follow the tracks, wait by the water, climb up and look, lay out bait. A bad day lets it know that it's hunted, and then it may come to you, by night, on ground that it has chosen.",
+      "Get there unseen and the ground is yours: a pit, nets, something in its food, a place out of the wind, or a barrier across its way home. At half its strength it breaks away and leaves a trail of blood, and in its lair it stays and fights.",
+      "Afterwards you choose whether it's made into something, sold whole, or left where it lies. Something of it goes on your wall. Five new deeds.",
+      "Paying for peace at somebody's door now makes peace, also when there's a market round the corner. The money used to go, and the grudge used to stay.",
+      "One handshake closes one deal. \"I'll buy the harbor. Deal!\" also took a job hunting a mad doctor. And whoever you've just paid doesn't ask to see the money first any more.",
+      "A road takes hours. Four roads in one night was a little quick.",
+      "At the place of a dangerous job no roll is an ordinary one: DC 20, and 25 where the stakes are a dragon's. Somebody beat one at chess, for 400,000 gp, with a DC of 15.",
+      "Wages for a fortnight are one line, and no longer fourteen."
+    ]
+  },
+  {
     version: "1.53.0",
     title: "Quicker on Its Feet",
     items: [

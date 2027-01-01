@@ -123,6 +123,7 @@ from dndllm26.game.gear_fights import (
 from dndllm26.game.gear_fights import flags as gear_notes
 from dndllm26.game.delves import run as delves
 from dndllm26.game.evening import pit
+from dndllm26.game.hunts import run as hunts
 from dndllm26.game.waters import dive, is_wet
 from dndllm26.game.mercy import alive_wanted, fate_of, note_the_sleepers, stayed
 from dndllm26.game.guards import globed, new_round, out_of_reach, spared
@@ -1487,6 +1488,8 @@ def start_encounter(
 
     if there := delves.dwellers(session, campaign_id):
         enemy_keys, display_names = there  # whoever lives in this room, and nobody else
+    elif prey := hunts.quarry(session, campaign_id):
+        enemy_keys, display_names = prey
     else:
         enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
         enemy_keys = grown(session, campaign_id, enemy_keys, display_names)
@@ -1603,7 +1606,9 @@ def start_encounter(
         if master is not None:
             bring_beast(session, encounter, master, item)
     bring_servants(session, campaign_id, encounter, _combatants(session, encounter.id))
-    off_guard = not in_the_pit and _party_snuck_up(session, campaign_id)
+    off_guard = not in_the_pit and (
+        _party_snuck_up(session, campaign_id) or hunts.lain_in_wait(session, campaign_id)
+    )
     if off_guard:
         session.flush()
         for item in _combatants(session, encounter.id):
@@ -1673,6 +1678,9 @@ def start_encounter(
         _record_combat_events(session, campaign_id, encounter.id, ready)
         if opening_events is not None:
             opening_events.extend(ready)
+    if ready := hunts.takes_the_field(session, encounter, _combatants(session, encounter.id)):
+        session.add(Turn(campaign_id=campaign_id, speaker="System", content=" ".join(ready)))
+        _record_combat_events(session, campaign_id, encounter.id, ready)
     word = _measure(session, campaign_id, keys, stand_in_for, named, picked=picked)
     if word and not in_the_pit:  # the odds were on the board
         session.add(Turn(campaign_id=campaign_id, speaker="System", content=word))
@@ -6788,6 +6796,8 @@ def check_morale(
     """Once half the enemy side has fallen, the rest test their nerve once. True if they fled."""
     if encounter.status != "active":
         return False
+    if hunts.breaks_away(session, encounter, events):
+        return True
     enemies = [item for item in _combatants(session, encounter.id) if item.side == "enemy"]
     standing = [item for item in enemies if not item.defeated]
     if len(enemies) < 2 or not standing or (len(enemies) - len(standing)) * 2 < len(enemies):

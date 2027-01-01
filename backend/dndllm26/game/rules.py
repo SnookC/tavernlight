@@ -203,6 +203,14 @@ def book_dc(decision: RollDecisionOutput, action: str) -> int:
     return decision.dc
 
 
+def dc_here(decision: RollDecisionOutput, action: str, context: CampaignContext) -> int:
+    """At the place of a dangerous job nothing is ordinary, except what the book has a number for."""
+    dc = book_dc(decision, action)
+    if (decision.skill or "").casefold() in {"stealth", "medicine"}:
+        return dc
+    return max(dc, context.world.least_dc)
+
+
 _ROLL_LINE = re.compile(
     r"^(?P<ability>[A-Za-z]+)(?: \((?P<skill>[^)]+)\))?:.*:\s*(?P<outcome>\w+)\s*$"
 )
@@ -637,7 +645,8 @@ async def decide_roll(
         normalised = normalised.model_copy(update=trap)
     if style.is_true():
         if normalised.requires_roll:
-            normalised = normalised.model_copy(update={"dc": book_dc(normalised, action)})
+            dc = dc_here(normalised, action, context)
+            normalised = normalised.model_copy(update={"dc": dc})
         normalised = _apply_true_gm(normalised, context)
     else:
         normalised = normalised.model_copy(update={"repeat_of_failed": False})

@@ -156,9 +156,10 @@ def time_in_words(action: str) -> str:
 WEARS_ON = 9  # moves in one time of day; going somewhere counts for three
 
 
-def day_wears_on(session: Session, campaign_id: int) -> str:
+def day_wears_on(session: Session, campaign_id: int, *, walked: bool = False) -> str:
     """Stories forget the time, and it stays morning for thirty moves. After enough of them the day
-    moves on by itself, as far as night; sleeping is the player's to choose. Returns the new time."""
+    moves on by itself, as far as night; sleeping is the player's to choose. A road takes hours, and so
+    the day moves on at once for whoever has `walked` one. Returns the new time."""
     day, now = current_time(session, campaign_id)
     if now == TIMES[-1]:
         return ""
@@ -182,7 +183,7 @@ def day_wears_on(session: Session, campaign_id: int) -> str:
     ]  # fmt: skip
     trips = sum(1 for before, after in zip(places, places[1:], strict=False) if before != after)
     moves = sum(1 for kind, _payload in events if kind == "player_action")
-    if moves + 2 * trips < WEARS_ON:
+    if moves + 2 * trips < WEARS_ON and not walked:
         return ""
     later = TIMES[TIMES.index(now) + 1]
     _set(session, campaign_id, day, later)

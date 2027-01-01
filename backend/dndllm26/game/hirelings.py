@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from typing import Any
 
 from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, ValidationError
-from dndllm26.db.models import Campaign, Character, FallenHero, NpcMemory
+from dndllm26.db.models import Campaign, Character, FallenHero, NpcMemory, Turn
 
 HIRED = "hired"  # in the sheet: {"wage": gp a day, "since": day}
 WAGE = 2  # gp a day for each level: somebody who can stand beside a hero of level 10 costs more than a porter
@@ -268,5 +269,28 @@ def wages(session: Session, campaign_id: int, before: int, day: int) -> None:
         paid.append(hand.name.split()[0])
         total += owed
     if paid:
-        tell(session, campaign_id, f"Wages for {' and '.join(paid)}: {total:,} gp.")
+        _wages_told(session, campaign_id, " and ".join(paid), total, day - before)
     session.flush()
+
+
+_WAGES = re.compile(r"^Wages for (?P<who>.+?)(?:, (?P<days>\d+) days)?: (?P<gold>[\d,]+) gp\.$")
+
+
+def _wages_told(session: Session, campaign_id: int, who: str, gold: int, days: int) -> None:
+    """A fortnight's wages are one line, and not fourteen."""
+    from dndllm26.game.recruits import tell
+
+    for turn in session.exec(
+        select(Turn).where(Turn.campaign_id == campaign_id).order_by(col(Turn.id).desc()).limit(40)
+    ).all():
+        if turn.speaker != "System":
+            break
+        said = _WAGES.match(turn.content)
+        if said and said["who"] == who:
+            days += int(said["days"] or 1)
+            gold += int(said["gold"].replace(",", ""))
+            turn.content = f"Wages for {who}, {days} days: {gold:,} gp."
+            session.add(turn)
+            return
+    many = f", {days} days" if days > 1 else ""
+    tell(session, campaign_id, f"Wages for {who}{many}: {gold:,} gp.")

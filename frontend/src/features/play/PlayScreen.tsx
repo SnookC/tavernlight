@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, NemesisMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, NemesisMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -65,6 +65,7 @@ import { ChaseCard } from "./ChaseCard";
 import { ShipPanel, VoyageCard } from "./ShipPanel";
 import { CrimePanel, HeistCard } from "./CrimePanel";
 import { JourneyPanel, RoadCard } from "./JourneyPanel";
+import { HuntCard, HuntPanel } from "./HuntPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -171,6 +172,7 @@ export function PlayScreen({
   onShip,
   onCrime,
   onJourney,
+  onHunt,
   onTalk,
   bench,
   market,
@@ -272,6 +274,7 @@ export function PlayScreen({
   onShip?: (move: ShipMove) => Promise<string>;
   onCrime?: (move: CrimeMove) => Promise<string>;
   onJourney?: (move: JourneyMove) => Promise<string>;
+  onHunt?: (move: HuntMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -409,7 +412,7 @@ export function PlayScreen({
     ...(onListenRumours || detail.evening || detail.crime || detail.jobs ? [] : ["journal-town"]),
     ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
     ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
-    ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
+    ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || detail.hunt || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
     ...(any(detail.foes_faced) || any(detail.foes_at_large) ? [] : ["journal-foes"])
   ];
   const journalPanel = (
@@ -460,6 +463,8 @@ export function PlayScreen({
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           {!nothing.includes("journal-places") && <h3 id="journal-places" className="journal-group">Places</h3>}
           {onJourney && detail.journey && <JourneyPanel journey={detail.journey} onAct={onJourney} onGone={onCloseUtilityDrawer}
+            disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
+          {onHunt && detail.hunt && <HuntPanel hunting={detail.hunt} onAct={onHunt} onGone={onCloseUtilityDrawer}
             disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
           {onDig && <TreasureMaps charts={detail.charts ?? []} onDig={onDig} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
@@ -602,6 +607,9 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onJourney && detail.journey && (detail.journey.trip || detail.journey.at) && <RoadCard journey={detail.journey} onAct={onJourney}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {onHunt && detail.hunt?.hunt && !activeEncounter && (detail.hunt.hunt.stage === "town"
+              ? <div className="rest-nudge" role="note"><span>You're after {detail.hunt.hunt.name}.</span><button type="button" className="secondary" onClick={() => showPanel("hunts")}>What's known of it</button></div>
+              : <HuntCard hunt={detail.hunt.hunt} onAct={onHunt} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />)}
             {onCrime && detail.crime?.job ? <HeistCard heist={detail.crime.job} onAct={onCrime}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
               : onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}

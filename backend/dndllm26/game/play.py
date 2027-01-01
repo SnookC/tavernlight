@@ -484,14 +484,16 @@ def prepare_action(
 
         from dndllm26.game.crafting import learn_in_words, make_in_words
 
-        from dndllm26.game.deals import close_in_words
+        from dndllm26.game.deals import close_in_words, peace_at_the_door
 
         from dndllm26.game.campaigns import as_if_in_town
         from dndllm26.game.hired_spells import hire_in_words
 
+        made = peace_at_the_door(session, campaign_id, action)
         with as_if_in_town(session, campaign_id, action, context.world.places_visited):
             made = (
-                learn_in_words(session, campaign_id, action)
+                made
+                or learn_in_words(session, campaign_id, action)
                 or make_in_words(session, campaign_id, action)
                 or hire_in_words(session, campaign_id, action)
             )
@@ -1766,7 +1768,10 @@ def persist_narrative(
     if when:
         advance_clock(session, request.campaign_id, when)
     if current_time(session, request.campaign_id) == was:
-        day_wears_on(session, request.campaign_id)
+        from dndllm26.game.road import walked_since
+
+        walked = walked_since(session, request.campaign_id, request.created_at)
+        day_wears_on(session, request.campaign_id, walked=walked)
     from dndllm26.game.fortunes import climb
 
     climb(session, request.campaign_id)

@@ -70,6 +70,21 @@ _BY_YOUR_LEAVE = re.compile(
 )  # fmt: skip
 
 
+def peace_at_the_door(session: Session, campaign_id: int, action: str) -> str:
+    """The price of peace, counted out where the one who hates the hero lives. It has to be asked there, and not
+    "as if in town" like every other deal. Returns the line for the GM, or "". No commit."""
+    from dndllm26.game.nemesis import peace_in_words
+    from dndllm26.game.no_thanks import holds_back, turns_down
+
+    said = action.replace("’", "'")
+    if holds_back(said) or turns_down(said):
+        return ""
+    line, gold = peace_in_words(session, campaign_id, said, _last_scene(session, campaign_id))
+    if line and gold:
+        _paid(session, campaign_id, gold)
+    return line
+
+
 def close_in_words(session: Session, campaign_id: int, action: str) -> str:
     """Do what the move says, when it's a thing the panels do. Returns what the GM should know of
     it, or "". No commit of its own."""
@@ -93,13 +108,9 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             lines.append(line)
             spent.append(gold)
             session.flush()
-        from dndllm26.game.nemesis import peace_in_words
         from dndllm26.game.ships.voyage import sell_in_words
 
-        line, gold = peace_in_words(session, campaign_id, said, _last_scene(session, campaign_id))
-        if line:
-            if gold:
-                _paid(session, campaign_id, gold)
+        if line := peace_at_the_door(session, campaign_id, action):
             return line
 
         line, gold = "", 0
@@ -120,7 +131,8 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             line = (
                 _venture(session, campaign_id, clause, spent, said, refused)
                 or _business(session, campaign_id, clause, spent, said)
-                or _job(session, campaign_id, clause, clause)
+                # "I'll buy the harbour. Deal!": that hand has been shaken, and isn't held out again for work.
+                or _job(session, campaign_id, "" if lines else clause, clause)
             )
         except AppError:
             continue  # too much, too late, too many: the GM talks it over
@@ -142,7 +154,8 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
         f"The move closes {'these deals' if several else 'a deal'}, and the game has written "
         f"{'them' if several else 'it'} down: {' '.join(lines)} Tell of {'each' if several else 'it'} in "
         "passing, with the same names and sums, and let whoever it was made with say one true and useful "
-        "thing about it. It is done: start no quest for it."
+        "thing about it. It was done before this scene begins: the money's been counted and the paper's signed, so nobody asks to see it, "
+        "haggles, or wants to think it over. Start no quest for it."
     ) + (f" {turned_away}" if turned_away else "")
 
 

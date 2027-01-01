@@ -110,3 +110,19 @@ def test_she_and_he(session) -> None:
     assert not is_she(kin)
     kin.why = "ran from you"
     assert not is_she(kin)
+
+
+def test_peace_is_made_at_her_door_though_the_market_is_near(session, monkeypatch) -> None:
+    """Played on the PC: the money went, and the game still thought that the hero stood at the market."""
+    from dndllm26.game import campaigns, plain_checks
+    from dndllm26.game.deals import peace_at_the_door
+
+    monkeypatch.setattr(plain_checks, "_d20", lambda *_: 19)
+    monkeypatch.setattr("dndllm26.game.places.lately", lambda *_: ["The Grand Bazaar, a market"])
+    cid = at_her_door(session)
+    said = (
+        "I give her the five hundred gold pieces and tell her that I'm truly sorry about her son."
+    )
+    with campaigns.as_if_in_town(session, cid, said, [], near=True) as there:
+        assert there and close_in_words(session, cid, said) == "", "nobody hates anybody there"
+    assert "lets it go" in peace_at_the_door(session, cid, said)

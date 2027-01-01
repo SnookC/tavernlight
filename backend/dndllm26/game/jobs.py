@@ -13,7 +13,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
-from dndllm26.db.models import Character, GameEvent, Quest, Turn
+from dndllm26.db.models import Character, GameEvent, Quest, Turn, WorldState
 from dndllm26.game.dice import RandomSource
 from dndllm26.game.job_list import BY_KEY, JOBS, MEN, WOMEN, Job
 from dndllm26.game.stories.shape import Foe, muster
@@ -685,6 +685,23 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"pays the hero exactly {one['pay']} gp when they meet."
         )
     return tuple(lines)
+
+
+def least_dc(session: Session, campaign_id: int) -> int:
+    """Where the hero stands at the place of a dangerous job, no roll is an ordinary one: 20 by the book for what's hard,
+    and 25 for what's very hard, when the stakes are a dragon's. 0 anywhere else."""
+    from dndllm26.game.places import same_place
+
+    jobs = open_jobs(session, campaign_id)
+    hero = _hero(_party(session, campaign_id)) if jobs else None
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first() if jobs else None  # fmt: skip
+    if hero is None or state is None:
+        return 0
+    fair = PAY[min(20, max(1, hero.level)) - 1]
+    here = [one for one in jobs if same_place(one["spot"], state.current_location)]
+    if any(one["pay"] >= 10 * fair and hero.level >= 11 for one in here):
+        return 25
+    return 20 if any(one.get("risk") == RISK[2][1] for one in here) else 0
 
 
 def foes_of_the_job(

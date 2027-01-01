@@ -171,6 +171,7 @@ export type CampaignDetail = {
   ship?: Ship | ShipYard | null;
   crime?: Crime | null;
   journey?: Journey | null;
+  hunt?: Hunting | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -543,6 +544,15 @@ export type Journey = {
   at: { key: string; name: string; land: string; look: string; miles: number; open: boolean; won: boolean; rites: { label: string; how: string; can: boolean }[] } | null;
   places: FarPlace[]; why: string; rations: number; mouths: number; gold: number;
 };
+/** A beast that has a name: on the board, or out there with the party after it. */
+export type HuntNotice = { key: string; name: string; what: string; told: string; land: string; pay: number; match: "easy" | "fair" | "hard" | "beyond" };
+export type HuntMove = { do: "take" | "ask" | "set_out" | "step" | "ready" | "fight" | "follow" | "finish" | "give_up"; what?: string };
+export type HuntChoice = { do: HuntMove["do"]; what: string; label: string; how: string; can: boolean; note: string };
+export type Hunt = HuntNotice & {
+  ground: string; stage: "town" | "trail" | "ground" | "wounded" | "lair" | "won"; near: number; need: number; wary: number; days: number; left: number; log: string[];
+  choices: HuntChoice[]; known: { key: string; title: string; text: string }[]; edge: string; rid: boolean; ready: { key: string; made: boolean; text: string }[]; fight: boolean;
+};
+export type Hunting = { hunt: Hunt | null; board: HuntNotice[]; wall: { name: string; trophy: string; how: string; day: number; days: number }[]; why: string; all: number; rations?: number; mouths?: number };
 export type JourneyMove = { do: "set_out" | "on" | "choose" | "ask" | "back"; what?: string; way?: number };
 export type Heist = {
   stage: "in" | "seen" | "court"; house: string; alarm: number; most: number; log: string[]; sack: string[]; zone: string; step: number; steps: number; told: string;

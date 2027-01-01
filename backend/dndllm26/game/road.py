@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import re
 
 from sqlmodel import Session, col, select
@@ -47,6 +48,19 @@ def check_note(roll: int, trouble: bool) -> str:
     if trouble:
         return f"{NOTE_PREFIX} {roll} on a d20. Trouble finds the party on the road."
     return f"{NOTE_PREFIX} {roll} on a d20. The road is quiet."
+
+
+def walked_since(session: Session, campaign_id: int, when: datetime) -> bool:
+    """Whether the party has been on the road since then: every road has its check."""
+    return (
+        session.exec(
+            select(Turn.id).where(
+                Turn.campaign_id == campaign_id, Turn.speaker == "System",
+                col(Turn.content).startswith(NOTE_PREFIX), Turn.created_at >= when,
+            )
+        ).first()
+        is not None
+    )  # fmt: skip
 
 
 def _trouble_note(session: Session, campaign_id: int) -> tuple[int, str]:

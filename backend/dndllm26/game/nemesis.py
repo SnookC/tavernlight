@@ -254,6 +254,8 @@ def after_the_fight(session: Session, encounter: Encounter, events: list[str]) -
     if bout_of(session, encounter) is not None or encounter.status == "active":
         return
     foes = [one for one in _combatants(session, encounter.id) if one.side == "enemy"]
+    if any(json.loads(one.resources_json or "{}").get("hunt") for one in foes):
+        return  # a beast with a name has a story of its own (hunts/)
     grudge = current(session, campaign_id)
     if grudge is not None:
         theirs = next((one for one in foes if one.name == grudge.name), None)

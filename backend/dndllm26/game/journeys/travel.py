@@ -84,9 +84,11 @@ def _moves_to(session: Session, campaign_id: int, place: str) -> None:
 
 @remembered
 def afoot(session: Session, campaign_id: int) -> bool:
-    """Out there: on the road, or at one of the far places."""
+    """Out there: on the road, at one of the far places, or on the trail of something."""
+    from dndllm26.game.hunts.run import out
+
     state = latest(session, campaign_id, STATE)
-    return bool(state.get("trip") or state.get("at"))
+    return bool(state.get("trip") or state.get("at")) or out(session, campaign_id)
 
 
 def place_out_there(session: Session, campaign_id: int) -> str:
@@ -94,7 +96,11 @@ def place_out_there(session: Session, campaign_id: int) -> str:
     state = read(session, campaign_id)
     if state["trip"]:
         return _road(WONDER[state["trip"]["to"]], state["trip"]["back"])
-    return _spot(WONDER[state["at"]]) if state["at"] else ""
+    if state["at"]:
+        return _spot(WONDER[state["at"]])
+    from dndllm26.game.hunts import run as hunts
+
+    return hunts.place_out_there(session, campaign_id)
 
 
 def _road(wonder: Wonder, back: bool) -> str:

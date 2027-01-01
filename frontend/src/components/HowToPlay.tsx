@@ -304,6 +304,17 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Beasts with a name",
+    points: [
+      "The Journal has a board under Places, with notices for five beasts at a time. Each is a creature of the book that has grown old and set in its ways, and there's money on it. The board goes by what your party can face, and says so when something's beyond you.",
+      "Each has something over its kind: a hide that nothing gets through, say, or a bite that goes bad. And each minds something. Find out what, and it loses what it has over the others. What it eats and where it sleeps are worth knowing too. You can ask for each of the three once a day, in town.",
+      "Out on its trail you try one thing a day. A good day brings you nearer. A bad one lets it know that you're there, and a beast that knows it's hunted may come to you by night, on ground that it has chosen.",
+      "Get there unseen and the ground is yours: a pit, nets, something in its food, a place out of the wind. There's time for three of those if it knows nothing of you, and for fewer if it does.",
+      "At half its strength it breaks away and goes home, unless it's held fast, or you've blocked the way. Follow the blood at once and it's as weak as you left it. Wait for the morning and you've both slept. In its lair it's cornered, and stays.",
+      "Afterwards you choose what becomes of it. Something of it goes on your wall either way, and the town pays what it promised."
+    ]
+  },
+  {
     title: "The other trade",
     points: [
       "Every town has a few houses that somebody might like to visit after dark: three a week. The Journal lists them under The other trade, with what they're worth.",

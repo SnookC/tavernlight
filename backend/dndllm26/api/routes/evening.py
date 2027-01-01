@@ -11,6 +11,7 @@ from dndllm26.game import bonds, charts, chase, nemesis, spirits
 from dndllm26.game.crime import trade
 from dndllm26.game.delves import sealed
 from dndllm26.game.evening import bones, feasts, pit, town
+from dndllm26.game.hunts import run as hunts
 from dndllm26.game.journeys import travel
 from dndllm26.game.ships import voyage
 
@@ -147,6 +148,20 @@ def the_road(
     campaign_id: int, payload: JourneyRequest, session: Session = Depends(get_session)
 ) -> dict[str, Any]:
     return travel.go(session, campaign_id, payload.do, what=payload.what, way=payload.way)
+
+
+class HuntRequest(BaseModel):
+    """A hunt, one step at a time: the notice, what's asked about it, the trail, the ground, the fight, and after."""
+
+    do: Literal["take", "ask", "set_out", "step", "ready", "fight", "follow", "finish", "give_up"]
+    what: str = Field(default="", max_length=20)
+
+
+@router.post("/hunt")
+def the_hunt(
+    campaign_id: int, payload: HuntRequest, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    return hunts.go(session, campaign_id, payload.do, payload.what)
 
 
 class WordsRequest(BaseModel):
