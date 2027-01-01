@@ -18,7 +18,7 @@ import certifi
 import httpx2 as httpx
 from pydantic import BaseModel, ValidationError
 
-from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
+from dndllm26.core.errors import AppError, ModelResponseError, ModelUnavailableError
 from dndllm26.core.settings import Settings
 from dndllm26.llm.script import clean_reply, slip
 from dndllm26.llm.providers import PRESETS, Endpoint, configuration, model_id
@@ -427,6 +427,27 @@ class ModelService:
             return int(data["eval_count"]) / (int(data["eval_duration"]) / 1e9) * 0.75
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
             return None
+
+    async def let_go(self, endpoint: Endpoint, *, patience: float = 15.0) -> None:
+        """Ask the Ollama at this address to take the game's own models off the graphics card. It would keep them
+        for ten minutes, and the same model twice doesn't fit. What other programs have loaded isn't touched."""
+        if endpoint.protocol != "ollama":
+            return
+        mine = {self.chat_model, self.utility_model} - {""}
+
+        async def held() -> set[str]:
+            told = await self._json(endpoint, "/api/ps", timeout=self.catalog_timeout)
+            loaded = (told.get("models") or []) if isinstance(told, dict) else []
+            return {str(one.get("model") or one.get("name") or "") for one in loaded if isinstance(one, dict)} & mine  # fmt: skip
+
+        try:
+            for model in await held():
+                await self._json(endpoint, "/api/generate", {"model": model, "keep_alive": 0}, timeout=patience)  # fmt: skip
+            async with asyncio.timeout(patience):
+                while await held():
+                    await asyncio.sleep(0.5)
+        except (AppError, TimeoutError):  # then it goes by itself, later
+            logger.info("The other engine didn't let go of its model")
 
     async def gpu_share(self) -> dict[str, int]:
         """How much of each loaded model sits on the graphics card, in percent (Ollama only).

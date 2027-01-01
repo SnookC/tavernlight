@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.62.1",
+    title: "Room on the Card",
+    items: [
+      "When the game switches from your own Ollama to its own storyteller, the old one now lets go of the graphics card first. Before, both could sit on it for up to ten minutes, and scenes came at a third of the speed.",
+      "Two campaigns deleted right after each other each keep their own backup. Before, the second backup could take the place of the first."
+    ]
+  },
+  {
     version: "1.62.0",
     title: "Who You Are",
     items: [

@@ -90,3 +90,25 @@ def test_a_backup_can_be_made_now_and_only_ten_are_kept(tmp_path: Path) -> None:
         backup_now(save, now=datetime(2026, 12, 23, 5, 0, second))
     kept = sorted((tmp_path / "backups").glob("tavernlight-saved-*.db"))
     assert len(kept) == 10 and kept[-1].name.endswith("050011.db")
+
+
+def test_two_in_the_same_second_are_two(tmp_path) -> None:
+    """Two campaigns deleted one right after the other: each has a backup from before it went."""
+    import sqlite3
+    from contextlib import closing
+    from datetime import datetime
+
+    from dndllm26.db.session import backup_now
+
+    save, when = tmp_path / "save.db", datetime(2027, 1, 1, 6, 33, 45)
+    with closing(sqlite3.connect(save)) as db:
+        db.execute("create table t (n int)")
+        db.execute("insert into t values (1)")
+        db.commit()
+        first = backup_now(save, now=when)
+        db.execute("delete from t")
+        db.commit()
+    second = backup_now(save, now=when)
+    assert first != second and sorted([first, second]) == [first, second]
+    with closing(sqlite3.connect(first)) as db:
+        assert db.execute("select count(*) from t").fetchone() == (1,)

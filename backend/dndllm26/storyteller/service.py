@@ -294,7 +294,10 @@ class Storyteller:
                 self._insists = False
             if self.engine.here:
                 self._say("wake", "Waking it")
+                before = self._models.endpoint
                 await self._wake()
+                if before.base_url != OWN:
+                    await self._models.let_go(before)
                 here = await self._here()
             for model in (choice.model, INDEX):
                 if model not in here:

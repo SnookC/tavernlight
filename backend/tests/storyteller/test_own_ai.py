@@ -44,6 +44,7 @@ class World:
             engines.FOR_AMD.name: box(**{"lib__ollama__rocm__amd.dll": "y"}),
         }
         self.break_off = 0  # how often a download breaks off in the middle
+        self.on_the_card: set[tuple[int, str]] = set()  # which engine has which model there
         self.sums = {name: hashlib.sha256(data).hexdigest() for name, data in self.boxes.items()}
 
     def github(self, request: httpx.Request) -> httpx.Response:
@@ -72,7 +73,16 @@ class World:
         path = request.url.path
         if path == "/api/tags":
             return httpx.Response(200, json={"models": [{"model": name} for name in self.models]})
+        port = request.url.port or 0
+        if path == "/api/ps":
+            held = [name for where, name in self.on_the_card if where == port]
+            return httpx.Response(200, json={"models": [{"model": name} for name in held]})
         body = json.loads(request.content)
+        if path == "/api/generate" and body.get("keep_alive") == 0:
+            self.on_the_card.discard((port, body["model"]))
+            return httpx.Response(200, json={"done": True, "done_reason": "unload"})
+        if path == "/api/chat":
+            self.on_the_card.add((port, body["model"]))
         if path == "/api/pull":
             self.models.append(body["model"] if ":" in body["model"] else body["model"] + ":latest")
             lines = [
@@ -273,8 +283,12 @@ def test_an_engine_of_its_own_beside_the_players(tmp_path, monkeypatch) -> None:
         teller, used = made(world, tmp_path, GEFORCE, monkeypatch)
         monkeypatch.setattr(engines, "installed_elsewhere", lambda: tmp_path / "theirs.exe")
         assert (await teller.view())["state"] == "ready"
+        # It has just told a scene, and keeps the model for ten minutes. So does somebody else's program.
+        world.on_the_card = {(11434, "qwen2.5:14b"), (11434, "somebody-elses:7b")}
         await teller.bring("big", own_engine=True)
         after = await done(teller)
+        assert (11434, "qwen2.5:14b") not in world.on_the_card, "two of them don't fit on a card"
+        assert (11434, "somebody-elses:7b") in world.on_the_card, "that one isn't ours"
         assert (
             after["state"] == "ready"
             and after["own"]
@@ -298,3 +312,22 @@ def test_nobody_brings_nine_gigabytes_twice(tmp_path, monkeypatch) -> None:
     assert engine.models == tmp_path / "home" / "models"
     (tmp_path / "theirs" / "manifests").mkdir(parents=True)
     assert engine.models == tmp_path / "theirs"
+
+
+def test_an_engine_that_wont_let_go_is_no_reason_to_stop(tmp_path, monkeypatch) -> None:
+    async def run() -> None:
+        world = World(awake=True, models=("qwen2.5:14b", "nomic-embed-text:latest"))
+        world.on_the_card = {(11434, "qwen2.5:14b")}
+        real = world.ollama
+
+        def stubborn(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/api/generate":
+                return httpx.Response(500, json={"error": "no"})
+            return real(request)
+
+        monkeypatch.setattr(world, "ollama", stubborn)
+        teller, _used = made(world, tmp_path, GEFORCE, monkeypatch)
+        await teller.bring("big", own_engine=True)
+        assert (await done(teller))["state"] == "ready"
+
+    asyncio.run(run())

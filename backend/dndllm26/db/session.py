@@ -89,7 +89,10 @@ def backup_now(path: Path, *, now=None) -> Path:
     folder = path.parent / "backups"
     folder.mkdir(exist_ok=True)
     stamp = (now or datetime.now()).strftime("%Y-%m-%d-%H%M%S")
-    target = folder / f"{path.stem}-saved-{stamp}.db"
+    target, again = folder / f"{path.stem}-saved-{stamp}.db", 1
+    while target.exists():  # two in the same second: neither takes the other's place
+        again += 1
+        target = folder / f"{path.stem}-saved-{stamp}_{again}.db"
     partial = target.with_suffix(".partial")
     with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(partial)) as copy:
         db.backup(copy)
