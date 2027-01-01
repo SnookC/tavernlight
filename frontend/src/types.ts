@@ -526,7 +526,9 @@ export type Nemesis = {
   name: string; first: string; kind: string; why: string; ended: "" | "slain" | "captured" | "truce";
   learned: string[]; men: number; met: number; story: { day: number; text: string }[];
   hideout: string; at_the_door: boolean; can_ask: boolean; say: string; settled: { name: string; how: string }[];
+  price?: number; listens?: boolean;
 };
+export type NemesisMove = "ask" | "call_out" | "pay" | "sorry";
 /** A weapon with a mind of its own. */
 export type Spirit = {
   name: string; weapon: string; plus: number; wants: string; likes: string[]; hates: string[]; voice: string; manner: string; mood: string; sulks: boolean;

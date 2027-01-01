@@ -72,11 +72,11 @@ def test_you_only_walk_through_what_you_know() -> None:
     assert DC == 15
 
 
-def test_the_ten_sorts_are_whole() -> None:
+def test_the_fourteen_sorts_are_whole() -> None:
     names = {trap.name for trap in TRAPS}
-    assert len(THEMES) == 10
+    assert len(THEMES) == 14
     titles = [title for theme in THEMES.values() for title in theme.titles]
-    assert len(titles) == len(set(titles)) == 40
+    assert len(titles) == len(set(titles)) == 56
     for theme in THEMES.values():
         assert theme.ladder in LADDERS and len(theme.rooms) >= max(SIZES.values()) - 2
         assert set(theme.traps) <= names and len(theme.ways) == len(theme.doors) == 3

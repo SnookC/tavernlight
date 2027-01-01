@@ -10,6 +10,7 @@ then, and bards, sorcerers and warlocks swap one with each new level.
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from typing import Any
 
 from sqlmodel import Session
@@ -246,6 +247,7 @@ def cantrips_known(character_class: str, level: int) -> int:
     return first + (level >= 4) + (level >= 10) if first else 0
 
 
+@lru_cache(maxsize=512)
 def top_level(character_class: str, level: int) -> int:
     """The highest level of spell this hero can prepare."""
     from dndllm26.game.catalog import spell_slots
@@ -255,10 +257,15 @@ def top_level(character_class: str, level: int) -> int:
 
 def class_list(character_class: str) -> list[str]:
     """Every spell on the class's list, the suggested ones first."""
+    return list(_class_list(character_class))
+
+
+@lru_cache(maxsize=32)
+def _class_list(character_class: str) -> tuple[str, ...]:
     first = SUGGESTED.get(character_class, "").split()
     letters = "Wizard" if character_class in THIRD_CASTERS.values() else character_class
     rest = [key for key in SPELLS if on_list(key, letters) and key not in first]
-    return [*first, *rest]
+    return (*first, *rest)
 
 
 def _spread(pool: list[str]) -> list[str]:
@@ -312,13 +319,26 @@ def book_size(level: int, copied: int = 0) -> int:
 
 def spellbook(character: Character) -> list[str]:
     """A wizard's book: six spells, two more each level, and whatever was copied from scrolls."""
+    return list(_book(character.character_class, character.level, character.resources_json or "{}"))
+
+
+@lru_cache(maxsize=64)
+def _book(character_class: str, level: int, resources: str) -> tuple[str, ...]:
+    """Asked for a thousand times when a screen is drawn, and the same every time until the sheet changes."""
+    character = Character(
+        campaign_id=0,
+        name="",
+        character_class=character_class,
+        level=level,
+        resources_json=resources,
+    )
     sheet = _sheet(character)
     copied = [key for key in sheet.get("copied", []) if key in SPELLS]
+    best = top_level("Wizard", level)
     pool = [
-        key
-        for key in class_list("Wizard")
-        if 0 < SPELLS[key].level <= top_level("Wizard", character.level) and key not in copied
-    ]
+        key for key in class_list("Wizard")
+        if 0 < SPELLS[key].level <= best and key not in copied
+    ]  # fmt: skip
     school, free = savant_pages(character)
     chosen = [key for key in dict.fromkeys(sheet.get("spellbook", [])) if key in pool]
     own = [key for key in chosen if key in school][:free]
@@ -328,7 +348,7 @@ def spellbook(character: Character) -> list[str]:
     )
     # The school's own pages, on top: the best of each level that the book doesn't have yet.
     more = [key for key in others if key in school and key not in book]
-    return [*book, *_fill(own, [*own, *_spread(more)], free), *copied]
+    return (*book, *_fill(own, [*own, *_spread(more)], free), *copied)
 
 
 def savant_pages(character: Character) -> tuple[frozenset[str], int]:

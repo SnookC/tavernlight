@@ -305,7 +305,7 @@ def harm(c: Casting, foe: Combatant, amount: int, *, critical: bool = False) -> 
     if verdict in {"immune", "vulnerable", "resists"}:
         from dndllm26.game.damage_types import temper_line
 
-        c.events.append(temper_line(foe.name, types, verdict))
+        c.events.append(temper_line(foe.name, types, verdict, key_of(foe)))
     strike(foe, through)
     c.dealt += through
     if foe.defeated and "radiant" not in types and undead_fortitude(

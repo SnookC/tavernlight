@@ -8,6 +8,7 @@ from datetime import datetime
 
 from sqlmodel import Session, select
 
+from dndllm26.game.one_look import remembered
 from dndllm26.db.models import GameEvent
 
 TIMES = ("dawn", "morning", "afternoon", "evening", "night")
@@ -24,6 +25,7 @@ WEATHER = (
 )
 
 
+@remembered
 def current_time(session: Session, campaign_id: int) -> tuple[int, str]:
     payload = session.exec(
         select(GameEvent.payload_json)

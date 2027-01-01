@@ -3174,3 +3174,12 @@ form.ship-name { grid-template-columns: minmax(0, 340px) auto; align-items: end;
 .journey-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .journey-card > header strong { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .journey-home { display: inline-flex; align-items: center; gap: 4px; justify-self: start; width: auto; }
+
+/* The scene: a head, the story, and what the rules did. The story always has room for a few lines of its own. */
+.scene-viewport { display: flex; flex-direction: column; }
+.scene-viewport > .scene-header, .scene-viewport > .retell-note, .scene-viewport > .rule-notes { flex: 0 0 auto; }
+.scene-viewport > .scene-content { flex: 1 1 auto; min-height: 132px; }
+
+/* Thin bars, in the colours of the room. */
+* { scrollbar-width: thin; scrollbar-color: rgba(147, 153, 178, .45) transparent; }
+@media (min-width: 761px) { .play:not(.combat-mode) .scene-column > .scene-viewport:has(.rule-notes) { min-height: min(410px, 58dvh); } }

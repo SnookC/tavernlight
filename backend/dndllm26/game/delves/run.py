@@ -15,6 +15,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from dndllm26.game.one_look import remembered
 from dndllm26.db.models import Campaign, Character, Encounter, GameEvent, Turn, WorldState
 from dndllm26.game.delves.plan import BACK, SHUT, SIDES, Plan, Room, Way, draw, route
 from dndllm26.game.delves.themes import THEMES
@@ -228,6 +229,7 @@ def current(session: Session, campaign_id: int) -> Run | None:
     return None if run is None or run.over else run
 
 
+@remembered
 def inside(session: Session, campaign_id: int) -> bool:
     return current(session, campaign_id) is not None
 
@@ -831,10 +833,11 @@ def chest_open(session: Session, campaign_id: int, run: Run) -> bool:
 
 
 # Those who live in these have lamps, moths or a river of fire. In the others it's as dark as underground.
-_LIT = frozenset({"tower", "warren", "hollow", "forge"})
+_LIT = frozenset({"tower", "warren", "hollow", "forge", "playhouse", "icebound"})
 _LOOKS_LIKE = {
     "crypt": "crypt", "mine": "mine", "temple": "sea cavern", "tower": "tower hall", "warren": "tunnel", "hollow": "burrow",
     "forge": "lava", "ice": "ice", "prison": "dungeon", "wyrm": "cave",
+    "playhouse": "library", "hive": "cave", "observatory": "tower hall", "icebound": "ice",
 }  # fmt: skip
 
 

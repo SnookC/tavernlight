@@ -36,9 +36,9 @@ class ContestRequest(BaseModel):
 
 
 class NemesisRequest(BaseModel):
-    """Ask around where they are, or stand before the door and call them out."""
+    """Ask around where they are; before the door, call them out, or ask for peace, with money or without."""
 
-    do: Literal["ask", "call_out"]
+    do: Literal["ask", "call_out", "pay", "sorry"]
 
 
 @router.post("/nemesis")
@@ -47,6 +47,9 @@ def an_old_score(
 ) -> dict[str, str]:
     if payload.do == "ask":
         return {"note": nemesis.ask_around(session, campaign_id)}
+    if payload.do in {"pay", "sorry"}:
+        gold = nemesis.blood_price(session, campaign_id) if payload.do == "pay" else 0
+        return {"note": nemesis.make_peace(session, campaign_id, gold)}
     return {"note": nemesis.call_out(session, campaign_id)}
 
 

@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, NemesisMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -138,7 +138,7 @@ import { actionName, readResources } from "../../lib/resources";
 import { isHired } from "../../lib/veteran";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { conditionName, describeCondition, exhaustionLevel, readConditions } from "../../lib/conditions";
-import { PanelTitle, unfold } from "../../components/PanelTitle";
+import { PanelTitle, showPanel, unfold } from "../../components/PanelTitle";
 
 /** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
 
@@ -266,7 +266,7 @@ export function PlayScreen({
   /** A move on the device that keeps a chest shut in an old place. */
   onDevice?: (move: PuzzleMove) => Promise<string>;
   onDig?: (map: string, x: number, y: number) => Promise<string>;
-  onNemesis?: (what: "ask" | "call_out") => Promise<string>;
+  onNemesis?: (what: NemesisMove) => Promise<string>;
   onBond?: (who: number, way: number) => Promise<string>;
   onChase?: (move: string, who: number) => Promise<void>;
   onShip?: (move: ShipMove) => Promise<string>;
@@ -444,7 +444,7 @@ export function PlayScreen({
             onGo={async (who, way) => { const said = await onBond(who, way); onCloseUtilityDrawer(); return said; }}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
-            onDo={async (what) => { const said = await onNemesis(what); if (what === "call_out") onCloseUtilityDrawer(); return said; }}
+            onDo={async (what) => { const said = await onNemesis(what); if (what !== "ask") onCloseUtilityDrawer(); return said; }}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
           {onTalk && detail.spirit && <SpiritPanel spirit={detail.spirit} onTalk={onTalk} disabled={state.streaming} />}
           {!nothing.includes("journal-money") && <h3 id="journal-money" className="journal-group">Money</h3>}
@@ -633,6 +633,7 @@ export function PlayScreen({
             {onNemesis && detail.nemesis?.at_the_door && <div className="rest-nudge" role="note">
               <span>This is the place. {detail.nemesis.first} is in there.</span>
               <button type="button" className="secondary" disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} onClick={() => void onNemesis("call_out")}>Call {detail.nemesis.first} out</button>
+              {detail.nemesis.listens && <button type="button" className="secondary" title="Persuasion, DC 12. The money's only taken if there's peace." disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} onClick={() => void onNemesis("pay").catch(() => showPanel("nemesis"))}>Offer {(detail.nemesis.price ?? 0).toLocaleString("en-US")} gp for peace</button>}
             </div>}
             <WieldNudge move={state.action} onOpen={showParty} />
             {onForage && detail.in_the_wild && !detail.foraged_today && !state.streaming && !state.pendingRoll && (

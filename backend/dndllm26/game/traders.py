@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
+from dndllm26.game.one_look import remembered
 from dndllm26.db.models import GameEvent, Turn, WorldState
 
 # What each kind of trade is called, as a place and as a person.
@@ -229,6 +230,7 @@ def _from_story(
     return None
 
 
+@remembered
 def shop_here(session: Session, campaign_id: int) -> Shop | None:
     """The shop, market, inn or trader the party is with right now, if any."""
     from dndllm26.game.progression import in_the_wild

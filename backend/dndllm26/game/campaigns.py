@@ -266,11 +266,18 @@ def _chronicle(session: Session, campaign_id: int) -> list[str]:
 
 
 def build_campaign_context(
-    session: Session,
-    campaign_id: int,
-    *,
-    turn_limit: int,
-    exclude_turn_id: int | None = None,
+    session: Session, campaign_id: int, *, turn_limit: int, exclude_turn_id: int | None = None
+) -> CampaignContext:
+    from dndllm26.game.one_look import one_look
+
+    with one_look():
+        return _context(
+            session, campaign_id, turn_limit=turn_limit, exclude_turn_id=exclude_turn_id
+        )
+
+
+def _context(
+    session: Session, campaign_id: int, *, turn_limit: int, exclude_turn_id: int | None
 ) -> CampaignContext:
     campaign = session.get(Campaign, campaign_id)
     if not campaign:
@@ -816,11 +823,16 @@ def _safe_place(session: Session, campaign_id: int) -> bool:
 
 
 def campaign_detail(
-    session: Session,
-    campaign_id: int,
-    *,
-    turn_limit: int,
-    cursor: str | None = None,
+    session: Session, campaign_id: int, *, turn_limit: int, cursor: str | None = None
+) -> dict[str, object]:
+    from dndllm26.game.one_look import one_look
+
+    with one_look():
+        return _detail(session, campaign_id, turn_limit=turn_limit, cursor=cursor)
+
+
+def _detail(
+    session: Session, campaign_id: int, *, turn_limit: int, cursor: str | None
 ) -> dict[str, object]:
     campaign = session.get(Campaign, campaign_id)
     if not campaign:

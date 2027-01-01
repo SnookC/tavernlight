@@ -44,6 +44,7 @@ class Stats:
     devices_solved: int = 0
     chests_dug_up: int = 0
     scores_settled: int = 0
+    peace_made: int = 0
     stood_by: int = 0
     blade_devoted: bool = False
     run_down: int = 0
@@ -184,6 +185,12 @@ DEEDS: tuple[Deed, ...] = (
         "An Old Score",
         "Settle it with somebody who got away.",
         lambda s: s.scores_settled >= 1,
+    ),
+    Deed(
+        "open_hand",
+        "An Open Hand",
+        "Make peace with somebody who swore revenge.",
+        lambda s: s.peace_made >= 1,
     ),
     Deed(
         "old_friends",
@@ -373,6 +380,10 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         clean_away=sum(one.get("how") == "escaped" for one in kept.get("chase_over", [])),
         stood_by=len(kept.get("bond_done", [])),
         blade_devoted=any(one.get("what") == "grew" for one in kept.get("spirit", [])),
+        peace_made=sum(
+            one.get("what") == "ended" and one.get("how") == "truce"
+            for one in kept.get("nemesis", [])
+        ),
         scores_settled=sum(one.get("what") == "ended" for one in kept.get("nemesis", [])),
         chests_dug_up=len(kept.get("chart_found", [])),
         devices_solved=sum(

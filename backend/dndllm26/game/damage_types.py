@@ -113,8 +113,28 @@ def temper(key: str, damage: int, types: tuple[str, ...]) -> tuple[int, str]:
     return through, "immune" if through == 0 else "vulnerable" if through > damage else "resists"
 
 
-def temper_line(foe: str, types: tuple[str, ...], verdict: str) -> str:
-    """How the table hears it."""
+def _by_kind(foe: str, key: str, types: tuple[str, ...]) -> str:
+    """Two kinds in one blow and only one of them slowed: say which."""
+    shares = {kind: temper(key, 100, (kind,))[1] for kind in types}
+    if len(set(shares.values())) < 2:
+        return ""
+    said = {
+        "immune": "is immune to {0}, and none of that gets through",
+        "resists": "resists {0}, and takes half of that",
+        "vulnerable": "is vulnerable to {0}, and takes double of that",
+    }
+    parts = []
+    for verdict, words in said.items():
+        kinds = [kind for kind, one in shares.items() if one == verdict]
+        if kinds:
+            parts.append(words.format(" and ".join(kinds)))
+    return f"{foe} {'; it '.join(parts)}."
+
+
+def temper_line(foe: str, types: tuple[str, ...], verdict: str, key: str = "") -> str:
+    """How the table hears it. With the foe's key, a mixed blow says which part was slowed."""
+    if key and len(types) > 1 and verdict and (told := _by_kind(foe, key, types)):
+        return told
     what = " and ".join(types)
     if verdict == "immune":
         return f"{foe} is immune to {what}: no damage."

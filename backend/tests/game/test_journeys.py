@@ -239,6 +239,17 @@ def test_a_broken_night(session) -> None:
     assert trip["met"]["pace"] == "night" and trip["left"] == 46 and trip["camp"]
 
 
+def test_a_night_is_broken_only_once(session) -> None:
+    cid = out(session)
+    travel.go_on(session, cid, "normal", Dice())
+    travel.go_on(session, cid, "normal", Dice(six=1))
+    travel.choose(session, cid, 1, Dice(20))
+    travel.go_on(session, cid, "normal", Dice(six=1))
+    trip = travel.read(session, cid)["trip"]
+    assert trip["days"] == 2 and not trip["met"], "they slept, and walked on"
+    assert "broken" not in trip, "the next night is a new one"
+
+
 def test_turning_back_half_way(session) -> None:
     cid = out(session)
     travel.go_on(session, cid, "normal", Dice())

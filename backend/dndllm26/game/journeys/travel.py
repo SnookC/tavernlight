@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from dndllm26.game.one_look import remembered
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Encounter, GameEvent, Turn, WorldState
 from dndllm26.game.dice import RandomSource, roll_formula
@@ -81,6 +82,7 @@ def _moves_to(session: Session, campaign_id: int, place: str) -> None:
     session.flush()
 
 
+@remembered
 def afoot(session: Session, campaign_id: int) -> bool:
     """Out there: on the road, or at one of the far places."""
     state = latest(session, campaign_id, STATE)
@@ -253,7 +255,8 @@ def go_on(session: Session, campaign_id: int, pace: str = "normal", dice: Random
         hero = _still_standing(session, campaign_id)
     trip["days"] += 1
     miles, how = _miles_today(session, campaign_id, state, pace, dice)
-    trip["left"] = max(0, trip["left"] - miles)
+    miles = min(miles, trip["left"])
+    trip["left"] -= miles
     trip["camp"] = True
     line = f"Day {trip['days']}: {how} {_up(str(miles))} miles, and {trip['left']} to go."
     if food := _forage(session, campaign_id, land.food, pace, dice):
@@ -346,13 +349,15 @@ def _night(session: Session, campaign_id: int, state: dict[str, Any], dice: Rand
     """The fire, the packs, and sleep. True when something comes instead of the morning."""
     from dndllm26.game.progression import rest_party
 
-    told = rest_party(session, campaign_id, "long", 0, dice=dice, in_a_move=True)
+    trip = state["trip"]
+    broken = trip.pop("broken", False)
+    told = rest_party(session, campaign_id, "long", 0, dice=dice, in_a_move=True, broken=broken)
     session.flush()
     if not told or not told[0].startswith("Rest check"):
         return False
     wonder = WONDER[state["trip"]["to"]]
     state["trip"]["met"] = _who_comes(session, campaign_id, wonder.land, "night", dice)
-    state["trip"]["camp"] = True  # there's still a night to be had, afterwards
+    trip["camp"] = trip["broken"] = True  # there's still a night to be had, afterwards
     _note(state, "The night is broken: something comes to the fire.")
     _tell(session, campaign_id, _met(state["trip"]["met"], wonder).told)
     return True
@@ -414,12 +419,13 @@ def _met(met: dict[str, Any], wonder: Wonder) -> Event:
     else:
         third = Choice("Throw them the food, and go" if many else "Throw it the food, and go", Effect("It's the bacon that does it.", food=-3), "Animal Handling", 13,
                        Effect("It wasn't the bacon.", fight=met["ladder"], food=-3))  # fmt: skip
+    there = "there are" if many else "there's"
     if met["pace"] == "night":
-        told = f"In the small hours the fire's low, and there's {who} at the edge of the light."
+        told = f"In the small hours the fire's low, and {there} {who} at the edge of the light."
     elif met["first"]:
-        told = f"{met['eyes']} puts up a hand. Ahead, where the way bends, there's {who}. {'They haven' if many else 'It hasn'}'t seen you."
+        told = f"{met['eyes']} puts up a hand. Ahead, where the way bends, {there} {who}. {'They haven' if many else 'It hasn'}'t seen you."
     else:
-        told = f"You come round a bend, and there's {who}, as surprised as you are."
+        told = f"You come round a bend, and {there} {who}, as surprised as you are."
     return Event("met", "Company" if met["ladder"] in TALKERS else "Not Alone", wonder.land, told, (fight, hide, third))  # fmt: skip
 
 

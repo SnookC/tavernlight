@@ -301,7 +301,7 @@ def come_home(
             wish_come_true(session, campaign_id, venture.title,
                            r"trade|trading|cargo|sell\w*|load|voyage|venture|ship\w*")  # fmt: skip
         if roll == 1 and int(one["stake"]) >= 20:
-            _what_became_of_it(session, campaign_id, venture, int(one["stake"]))
+            _what_became_of_it(session, campaign_id, venture, int(one["stake"]) - made)
     if news:
         from dndllm26.game.fortunes import climb
 
@@ -322,18 +322,18 @@ def _news(venture: Venture, staked: int, gold: int, roll: int) -> str:
     return f"{start}it's gone, all {staked:,} gp of it: {venture.lost}."
 
 
-def _what_became_of_it(session: Session, campaign_id: int, venture: Venture, staked: int) -> None:
-    """The worst luck is a story: whoever finds out what happened gets the stake back."""
+def _what_became_of_it(session: Session, campaign_id: int, venture: Venture, lost: int) -> None:
+    """The worst luck is a story: whoever finds out what happened gets back what was lost."""
     from dndllm26.game.jobs import MOST as MOST_JOBS
     from dndllm26.game.jobs import give, open_jobs
 
-    if len(open_jobs(session, campaign_id)) >= MOST_JOBS:
+    if lost < 10 or len(open_jobs(session, campaign_id)) >= MOST_JOBS:
         return
     give(session, campaign_id, {
         "key": f"venture:{venture.key}", "title": f"What Became of {venture.title}",
         "who": venture.who, "role": venture.role,
         "pitch": f"I don't understand it either: {venture.lost}. Find out why, and I'll make good "
         "your money.",
-        "pay": staked, "risk": "May come to a fight", "spot": venture.spot, "twist": venture.twist,
+        "pay": lost, "risk": "May come to a fight", "spot": venture.spot, "twist": venture.twist,
         "done": "the truth is found and what can be saved is saved", "foes": "",
     }, milestone=1)  # fmt: skip

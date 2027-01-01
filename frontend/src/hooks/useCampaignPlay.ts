@@ -16,7 +16,7 @@ import type { BastionView, Bench, BenchApi, BenchRequest,
   StreamDone,
   TypedStreamEvent,
   BonesTable, FeastView,
-  ShipMove, CrimeMove, JourneyMove
+  ShipMove, CrimeMove, JourneyMove, NemesisMove
 } from "../types";
 import { ApiError, deleteJson, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest, uploadFile } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -694,7 +694,7 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
-  const oldScore = useCallback(async (what: "ask" | "call_out"): Promise<string> => {
+  const oldScore = useCallback(async (what: NemesisMove): Promise<string> => {
     if (!campaignId) return "";
     const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/nemesis`, { do: what });
     await refreshDetail(campaignId);

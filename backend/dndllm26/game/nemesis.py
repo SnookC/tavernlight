@@ -60,6 +60,20 @@ NAMES = (
     "Rusk", "Vessa", "Harl", "Maud", "Corvin", "Isolde", "Grisha", "Tamsin", "Brannoc", "Oda", "Silas", "Ysanne", "Dorn", "Katla", "Ferris",
     "Morwen", "Ulric", "Hester", "Jarek", "Linnet", "Osric", "Petra", "Varro", "Wilhelmina",
 )  # fmt: skip
+_HERS = frozenset(
+    "Vessa Maud Isolde Tamsin Oda Ysanne Katla Morwen Hester Linnet Petra Wilhelmina".split()
+)
+_TIES = {
+    "sister": True,
+    "mother": True,
+    "daughter": True,
+    "brother": False,
+    "father": False,
+    "old partner": None,
+}
+# What a life is worth to those who are left, or a scar to whoever wears it (gp, from this level).
+BLOOD_PRICE = ((17, 20_000), (11, 5_000), (5, 500), (1, 50))
+PAID_DC, SORRY_DC = 12, 18
 HIDEOUTS = (
     "the old tannery", "the salt warehouse", "the chapel with no roof", "the lime kiln", "Crow's Nest Farm", "the flooded quarry",
     "the abandoned hunting lodge", "the hangman's house", "the ferryman's loft", "the ice cellar", "the burned granary", "the watchtower on the hill",
@@ -98,6 +112,7 @@ class Grudge:
     schemes: int = 0
     hideout: str = ""
     asked: int = 0
+    refused: int = 0  # the day they last wouldn't hear of peace
     ended: str = ""  # "slain", "captured" or "truce"
     ended_on: int = 0
 
@@ -153,6 +168,8 @@ def everybody(session: Session, campaign_id: int) -> list[Grudge]:
             ]
         elif what == "asked":
             now.asked, now.hideout = day, one.get("hideout") or now.hideout
+        elif what == "refused":
+            now.refused = day
         elif what == "ended":
             now.ended, now.ended_on = one["how"], day
         elif what == "out":
@@ -480,8 +497,9 @@ def _kin(
         return
     late = dead[-1]
     taken = {one.first for one in known}
-    first = dice.choice([one for one in NAMES if one not in taken] or list(NAMES))
-    tie = dice.choice(("sister", "brother", "mother", "old partner", "daughter"))
+    tie = dice.choice(list(_TIES))
+    fits = [one for one in NAMES if _TIES[tie] is None or (one in _HERS) is _TIES[tie]]
+    first = dice.choice([one for one in fits if one not in taken] or fits)
     whom = re.sub(r"\s+\d+$", "", late.name)
     whom = whom if _named(whom) else f"the {whom.casefold()}"
     line = f"Word from the road: {whom}, whom you killed, had a {tie}. {first} has sold the house, and bought a horse and a map."
@@ -572,6 +590,95 @@ def call_out(session: Session, campaign_id: int) -> str:
     start_encounter(session, campaign_id, [grudge.kind], [grudge.name], [], picked=True)
     session.commit()
     return line
+
+
+# --- Making peace -------------------------------------------------------------------------------------
+
+
+def is_she(grudge: Grudge) -> bool:
+    tie = next((hers for word, hers in _TIES.items() if f"the {word} of" in grudge.why), None)
+    return grudge.first in _HERS if tie is None else tie
+
+
+def blood_price(session: Session, campaign_id: int) -> int:
+    hero = _hero(session, campaign_id)
+    return next(gold for least, gold in BLOOD_PRICE if (hero.level if hero else 1) >= least)
+
+
+def make_peace(
+    session: Session, campaign_id: int, gold: int, dice: RandomSource | None = None, *, in_a_move: bool = False
+) -> str:  # fmt: skip
+    """At the door, with empty hands: the hero says that they're sorry, and may put money to it. One try a day, and
+    whoever does it badly has a fight. Commits, unless it's part of a move."""
+    from dndllm26.game.combat import active_encounter, start_encounter
+    from dndllm26.game.evening.common import coins
+    from dndllm26.game.market import purse_copper
+    from dndllm26.game.plain_checks import skill_check
+    from dndllm26.game.progression import _require_idle, playable_campaign
+
+    playable_campaign(session, campaign_id)
+    if not in_a_move:
+        _require_idle(session, campaign_id)
+    if active_encounter(session, campaign_id):
+        raise ConflictError("Not with blades out.")
+    grudge, hero = current(session, campaign_id), _hero(session, campaign_id)
+    if grudge is None or hero is None or not at_the_door(session, campaign_id, grudge):
+        raise ConflictError("They aren't here.")
+    day = _day(session, campaign_id)
+    if grudge.refused == day:
+        raise ConflictError(f"{grudge.first} has heard enough for one day.")
+    if purse_copper(hero) < gold * 100:
+        raise ConflictError(f"That's {gold:,} gp, and {hero.name} hasn't got it.")
+    price = blood_price(session, campaign_id)
+    dc = SORRY_DC - round((SORRY_DC - PAID_DC) * min(1.5, gold / price))
+    total, _natural, shown = skill_check(hero, "Persuasion", dice)
+    said = f"{hero.name} asks {grudge.first} for peace" + (f", and puts down {gold:,} gp" if gold else "") + f" ({shown} against {dc})."  # fmt: skip
+    if total >= dc:
+        if gold:
+            coins(hero, -gold)
+            session.add(hero)
+        events: list[str] = []
+        _tell(session, campaign_id, said)
+        _over(session, campaign_id, grudge, "truce", events)
+        line = f"{said} {events[0]}"
+    else:
+        angry = total <= dc - 8
+        line = f"{said} " + (
+            f"{grudge.first} listens to the end, and reaches behind the door." if angry
+            else f"{grudge.first} shakes {'her' if is_she(grudge) else 'his'} head{', and pushes the money back' if gold else ''}. Not today."
+        )  # fmt: skip
+        _write(session, campaign_id, "refused", day=day, said="")
+        _tell(session, campaign_id, line)
+        if angry and not in_a_move:
+            start_encounter(session, campaign_id, [grudge.kind], [grudge.name], [], picked=True)
+    if not in_a_move:
+        session.commit()
+    return line
+
+
+_PEACE = re.compile(
+    r"\b(?:pay|give|hand|offer|put down|here(?:'s| is| are)|count out|deal|agreed)\b", re.I
+)
+
+
+def peace_in_words(session: Session, campaign_id: int, said: str, last_scene: str) -> tuple[str, int]:  # fmt: skip
+    """ "I pay Rusk the twenty thousand": the price of peace, counted out at the door. Returns the line for the GM
+    and the gold that went, or ("", 0). No commit."""
+    from dndllm26.game.offers import _SUM, _price
+    from dndllm26.game.paying import _sums
+
+    grudge = current(session, campaign_id)
+    if grudge is None or not at_the_door(session, campaign_id, grudge) or not _PEACE.search(said) or said.rstrip().endswith("?"):  # fmt: skip
+        return "", 0
+    asked = max((_price(one[0]) // 100 for one in _SUM.finditer(last_scene)), default=0)
+    gold = max((one // 100 for one in _sums(said)), default=0) or asked
+    if not gold or gold * 4 < blood_price(session, campaign_id):
+        return "", 0
+    try:
+        line = make_peace(session, campaign_id, gold, in_a_move=True)
+    except ConflictError:
+        return "", 0
+    return line, gold if not (left := current(session, campaign_id)) or left.began != grudge.began else 0  # fmt: skip
 
 
 # --- In a fight ---------------------------------------------------------------------------------------
@@ -700,8 +807,13 @@ def line_for(session: Session, campaign_id: int) -> str:
     if grudge is None:
         return ""
     lately = grudge.story[-1][1] if len(grudge.story) > 1 else ""
+    if at_the_door(session, campaign_id, grudge):
+        lately += (
+            f" The hero stands at {'her' if is_she(grudge) else 'his'} door now. What would make it right is {blood_price(session, campaign_id):,} gp and a true word, "
+            "no other sum, and only the game says whether there's peace."
+        )
     return (
-        f"{grudge.name} has a grudge against the hero: {grudge.why}.{f' Lately: {lately}' if lately else ''} The game keeps track of "
+        f"{grudge.name} ({'a woman: she, her' if is_she(grudge) else 'a man: he, him'}) has a grudge against the hero: {grudge.why}.{f' Lately: {lately}' if lately else ''} The game keeps track of "
         f"{grudge.first}: people may talk of them, but nobody else kills them, catches them or makes peace for the hero."
     )
 
@@ -722,6 +834,7 @@ def view(session: Session, campaign_id: int) -> dict[str, Any] | None:
         "story": [{"day": day, "text": text} for day, text in grudge.story][-8:],
         "hideout": grudge.hideout if not grudge.ended else "", "at_the_door": not grudge.ended and at_the_door(session, campaign_id, grudge),
         "can_ask": not grudge.ended and here and not grudge.hideout and grudge.asked != _day(session, campaign_id),
-        "say": f"I go to {grudge.hideout}." if grudge.hideout else "",
+        "say": f"I go to {grudge.hideout}." if grudge.hideout else "", "price": blood_price(session, campaign_id),
+        "listens": grudge.refused != _day(session, campaign_id),
         "settled": [{"name": one.name, "how": one.ended} for one in known if one.ended],
     }  # fmt: skip

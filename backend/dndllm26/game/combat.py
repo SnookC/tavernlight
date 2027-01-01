@@ -6393,7 +6393,7 @@ def _typed(
     if verdict == "resists" and ignores_resistance(actor, action_id, types):
         return damage
     if verdict:
-        events.append(temper_line(target.name, types, verdict))
+        events.append(temper_line(target.name, types, verdict, enemy_key(target)))
     return through
 
 

@@ -1,4 +1,4 @@
-"""What the old places are made of: ten sorts of dungeon, each with its own rooms, dwellers and secrets.
+"""What the old places are made of: fourteen sorts of dungeon (four of them in themes_more.py), each with its own rooms, dwellers and secrets.
 
 A room is (name, what the hero sees on coming in, what only the GM knows). The plan of the place, who is
 where and what is locked come from plan.py; nothing here says where a door is."""
@@ -442,3 +442,7 @@ THEMES: dict[str, Theme] = {
         ),
     )
 }  # fmt: skip
+
+from dndllm26.game.delves.themes_more import MORE  # noqa: E402  (it's made of the Theme above)
+
+THEMES |= {one.key: one for one in MORE}

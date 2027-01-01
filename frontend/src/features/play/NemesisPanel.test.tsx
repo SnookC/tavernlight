@@ -36,6 +36,19 @@ it("asks around, goes there, and calls them out", async () => {
   await waitFor(() => expect(act).toHaveBeenCalledWith("call_out"));
 });
 
+it("offers money for peace at the door, or only a word, until they've heard enough", async () => {
+  const act = vi.fn(async () => "Rusk lets it go.");
+  const there = { ...rusk, can_ask: false, hideout: "the old tannery", at_the_door: true, price: 5000, listens: true };
+  const { rerender } = render(<NemesisPanel nemesis={there} onDo={act} onSay={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Offer 5,000 gp for peace" }));
+  await waitFor(() => expect(act).toHaveBeenCalledWith("pay"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Say that you're sorry" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Say that you're sorry" }));
+  await waitFor(() => expect(act).toHaveBeenLastCalledWith("sorry"));
+  rerender(<NemesisPanel nemesis={{ ...there, listens: false }} onDo={act} onSay={() => {}} />);
+  expect(screen.queryByRole("button", { name: /for peace/ })).not.toBeInTheDocument();
+});
+
 it("keeps quiet when it's over", () => {
   render(<NemesisPanel nemesis={{ ...rusk, ended: "slain", settled: [{ name: "Vessa One-Eye", how: "captured" }, { name: rusk.name, how: "slain" }] }} onDo={async () => ""} onSay={() => {}} />);
   expect(screen.getByText("Dead, by your hand.")).toBeInTheDocument();

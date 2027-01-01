@@ -93,7 +93,14 @@ def close_in_words(session: Session, campaign_id: int, action: str) -> str:
             lines.append(line)
             spent.append(gold)
             session.flush()
+        from dndllm26.game.nemesis import peace_in_words
         from dndllm26.game.ships.voyage import sell_in_words
+
+        line, gold = peace_in_words(session, campaign_id, said, _last_scene(session, campaign_id))
+        if line:
+            if gold:
+                _paid(session, campaign_id, gold)
+            return line
 
         line, gold = "", 0
         if not lines:  # what came with her a moment ago isn't sold by the same handshake

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from sqlmodel import Session, select
 
+from dndllm26.game.one_look import remembered
 from dndllm26.game.bastions.house import KEPT as HOME_KEPT
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError
@@ -126,6 +127,7 @@ SAFE_PLACES = (
 )
 
 
+@remembered
 def _safe_to_rest(session: Session, campaign_id: int) -> bool:
     """Whether a long rest here goes undisturbed: under a roof, or inside a Tiny Hut."""
     from dndllm26.game.story_magic import working
@@ -164,6 +166,7 @@ IN_TOWN = re.compile(
 )  # fmt: skip
 
 
+@remembered
 def settled(session: Session, campaign_id: int) -> bool:
     """Somewhere the hero can spend days: a safe place, a street in town, or anywhere there with
     somebody trading."""
@@ -196,6 +199,7 @@ def settled(session: Session, campaign_id: int) -> bool:
     return shop_here(session, campaign_id) is not None
 
 
+@remembered
 def sheltered(session: Session, campaign_id: int) -> bool:
     """Somewhere civilised: a safe place by its name, or with a room taken for the night."""
     from dndllm26.game.delves.run import inside
@@ -230,6 +234,7 @@ WILD_PLACES = (
 )  # fmt: skip
 
 
+@remembered
 def in_the_wild(session: Session, campaign_id: int) -> bool:
     """Out where nobody sells a meal, whatever shelter the party has made for itself."""
     from dndllm26.db.models import WorldState
@@ -409,6 +414,7 @@ def rest_party(
     downtime: bool = False,
     in_a_move: bool = False,
     nights: int = 1,
+    broken: bool = False,
 ) -> list[str]:
     campaign = playable_campaign(session, campaign_id)
     if not in_a_move:
@@ -425,7 +431,8 @@ def rest_party(
             "The party only just woke from a long rest. Another one does no good until later "
             "in the day; a short rest is fine."
         )
-    if kind == "long" and not downtime and not _safe_to_rest(session, campaign_id):
+    uneasy = kind == "long" and not downtime and not broken  # one bad visitor a night is enough
+    if uneasy and not _safe_to_rest(session, campaign_id):
         roll = roll_formula("1d6", random_source=dice).rolls[0]
         if roll == 1:
             from dndllm26.game.clock import advance_clock

@@ -13,6 +13,7 @@ from dataclasses import replace
 
 from sqlmodel import Session, select
 
+from dndllm26.game.one_look import remembered
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import Character, Turn
 from dndllm26.game.feats import has_feat
@@ -321,6 +322,7 @@ def _open(session: Session, campaign_id: int) -> Shop:
     return shop
 
 
+@remembered
 def room_tonight(session: Session, campaign_id: int) -> bool:
     """A room was taken today, here: tonight's rest is under a roof."""
     from sqlmodel import col

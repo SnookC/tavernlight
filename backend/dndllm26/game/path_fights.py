@@ -220,7 +220,7 @@ def _more(
         amount += scene.d(dice_only(dice))
     through, verdict = temper(key_of(foe), max(0, amount), types)
     if verdict:
-        scene.tell(temper_line(foe.name, types, verdict))
+        scene.tell(temper_line(foe.name, types, verdict, key_of(foe)))
     kind = f" {types[0]}" if len(types) == 1 else ""
     scene.tell(f"{label} adds {through}{kind} damage.")
     return through

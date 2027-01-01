@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.53.0",
+    title: "Quicker on Its Feet",
+    items: [
+      "Quicker on its feet: in a long campaign the screen was drawn in two seconds after every move, and now takes a fraction of one. A wizard's spell book, for one, was written out afresh fifteen hundred times for each look at it, also when nobody in the party was a wizard.",
+      "An old score can end without blood. At the door of somebody who swore revenge you can put down a blood price, or only say that you're sorry, and mean it. Persuasion decides, and whoever says it badly has a fight on their hands.",
+      "You can do it in words, too: \"I pay her the sum, and tell her again how sorry I am.\"",
+      "Four new sorts of old places to explore: a theatre where the leading man still waits for his review, a cathedral of wax, an observatory that found a star too many, and a ship that went into the ice forty years ago with its lanterns lit. Sixteen titles in all.",
+      "The game master knows whether the one who hates you is a she or a he. Somebody's mother isn't called Rusk and \"he\" any more.",
+      "When a venture has gone wrong and you find out why, you get back what was lost. For a while it was the whole stake, on top of what had already come home.",
+      "A new deed: An Open Hand.",
+      "The story keeps its own room on the screen. A long list of what the rules did used to lie on top of the words; now it sits below them, and each has its own slim scroll bar.",
+      "On the long road, a night is broken once at most. Three shambling mounds could come to the fire, be beaten, and be followed by three more before anybody had slept.",
+      "When something minds only half of what hits it, you're told which half: \"The mound resists fire, and takes half of that\", and no longer that it shrugs off the falling rock as well."
+    ]
+  },
+  {
     version: "1.52.0",
     title: "The Long Road",
     items: [
