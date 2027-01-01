@@ -425,6 +425,34 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Ways to play",
+    points: [
+      "Ways to play, beside Journal, changes how you sit at the table. The story, the rules and the dice stay the same, each campaign keeps its own way, and you can change it in the middle of a scene.",
+      "Out loud: the Game Master speaks, and then it listens. Say your move, or \"the second one\" for a suggested action. \"Say that again\", \"take that back\", \"I give in\" and \"stop listening\" work too. Dice roll by themselves. Learning to listen takes one download, and what you say is written down on your own PC and never kept.",
+      "In every other way there's a microphone beside the box. What you say lands in the box, so that you can look it over first.",
+      "Storybook: only the story, page after page, with no numbers and no panels. The dice roll behind the screen.",
+      "At the table: full screen, the sounds of the place, and your own real dice. Roll them and type in what they show.",
+      "In whose words: \"You open the door\", or \"I open the door\" for a story that reads like a diary."
+    ]
+  },
+  {
+    title: "The voices in your head",
+    points: [
+      "Journal → The voices in your hero's head: pick one or two out of nine, such as Greed, Fear, Mercy or Mischief. You can change them at any time.",
+      "Now and then, one of them has something to say about the scene, and a move ready. Giving in makes that move for you and earns Inspiration, once a day.",
+      "You never have to listen. \"Not now\" costs nothing."
+    ]
+  },
+  {
+    title: "Rehearsals",
+    points: [
+      "Settings → Rehearsals lets your storyteller practice while you're away, for half an hour or all night. It plays with made-up heroes on a copy of the game, and your own adventures are never touched.",
+      "Every mistake is counted, such as speaking for your hero or getting a dead man up again. Then it tries a lesson against it on the very same scenes, and keeps it only if there are clearly fewer mistakes with it than without.",
+      "What it has learned stands there with its proof, and you can put any lesson away. Now and then it checks the old ones again, and forgets those that don't help any more.",
+      "If you play in the meantime, the rehearsal waits. Leave the game and the PC on."
+    ]
+  },
+  {
     title: "Your storyteller",
     points: [
       "The Game Master is an AI that lives on your own PC. Nothing that you write leaves it, there's nothing to pay, and once it's here it works without the internet.",

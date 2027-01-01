@@ -17,6 +17,7 @@ router = APIRouter(prefix="/storyteller", tags=["storyteller"])
 
 class BringIn(BaseModel):
     choice: str = Field(max_length=20)
+    own_engine: bool = False
 
 
 def _storyteller(resources: AppResources = Depends(get_resources)) -> Storyteller:
@@ -34,7 +35,13 @@ async def look(storyteller: Storyteller = Depends(_storyteller)) -> dict[str, An
 async def bring(
     payload: BringIn, storyteller: Storyteller = Depends(_storyteller)
 ) -> dict[str, Any]:
-    await storyteller.bring(payload.choice)
+    await storyteller.bring(payload.choice, own_engine=payload.own_engine)
+    return await storyteller.view()
+
+
+@router.post("/back")
+async def back(storyteller: Storyteller = Depends(_storyteller)) -> dict[str, Any]:
+    await storyteller.go_back()
     return await storyteller.view()
 
 

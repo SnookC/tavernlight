@@ -30,7 +30,8 @@ class RequestLimitsMiddleware:
             await self.app(scope, receive, send)
             return
         upload = scope["method"] == "POST" and scope["path"] == "/api/lore/upload"
-        limit = self.upload_limit if upload else 128 * 1024
+        spoken = scope["method"] == "POST" and scope["path"] == "/api/voice/hear"
+        limit = self.upload_limit if upload else (2 * 1024 * 1024 if spoken else 128 * 1024)
         code = "upload_too_large" if upload else "body_too_large"
         message = (
             f"That PDF is bigger than the {self.upload_limit_mb} MB limit."
@@ -112,7 +113,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
         response.headers["Cross-Origin-Resource-Policy"] = "same-site"
         response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - started) * 1000:.1f}"
         return response

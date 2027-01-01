@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     vault_dir: Path | None = None
     vault_sync_seconds: float = Field(default=5.0, ge=1.0, le=600.0)
     voice_dir: Path = Path("data/voice")
+    rehearsal_dir: Path = Path(
+        "data/rehearsal"
+    )  # where the storyteller practises, and what it has learned
     storyteller_dir: Path = Path("data/storyteller")  # the game's own AI: its engine and its models
     voice_narrator: str = Field(default="bm_george", pattern=r"^[a-z]{2}_[a-z]{2,20}$")
 
@@ -156,6 +159,10 @@ class Settings(BaseSettings):
     @property
     def resolved_lore_index_dir(self) -> Path:
         return self.resolve_path(self.lore_index_dir)
+
+    @property
+    def resolved_rehearsal_dir(self) -> Path:
+        return self.resolve_path(self.rehearsal_dir)
 
     @property
     def resolved_storyteller_dir(self) -> Path:

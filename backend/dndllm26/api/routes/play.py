@@ -72,7 +72,9 @@ from dndllm26.game.delves.told import true_to_the_room
 from dndllm26.game.finds import opens
 from dndllm26.game.lairs import plunders
 from dndllm26.game.no_magic import nobody_changed, nothing_comes
+from dndllm26.game import inner
 from dndllm26.game.spoken import addressed_rightly
+from dndllm26.rehearsal.slips import Scene
 from dndllm26.game.the_dead import names_of
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
@@ -145,6 +147,19 @@ def _under_the_lid(context: CampaignContext, action: str) -> str:
 
 def _spoken_of(context: CampaignContext) -> str:
     return next((one.spoken_of for one in context.characters if one.role == "protagonist"), "")
+
+
+def _as_taught(resources: AppResources, system: str) -> str:
+    """The storyteller's instructions, with what it has learned in rehearsal."""
+    if resources.lessons is None:
+        return system
+    return resources.lessons.taught(system, resources.models.chat_model)
+
+
+def _noted(resources: AppResources, scene: Scene, draft: str) -> None:
+    """The scene as it was first written, and what was wrong with it: that's what lessons come from."""
+    if resources.notebook is not None and draft:
+        resources.notebook.add(scene, draft)
 
 
 @router.post("/actions/stream")
@@ -297,6 +312,11 @@ async def stream_action(
                 else (),
                 claim=decision.claims_too_much and not combat.starts,
             )
+            scene = Scene(
+                system, prompt, preparation.context, preparation.action_text,
+                resources.narration_style, _under_the_lid(preparation.context, preparation.action_text),
+            )  # fmt: skip
+            system = _as_taught(resources, system)
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             async for fragment in bounded_narration(
@@ -314,6 +334,7 @@ async def stream_action(
                 dm_text = await ensure_second_person(resources.models, dm_text, hero_name)
                 yield emitter.emit("narration", {"content": dm_text})
             if not combat.starts:
+                _noted(resources, scene, dm_text)
                 combat = assess_combat(
                     preparation.action_text,
                     dm_text,
@@ -399,6 +420,8 @@ async def stream_action(
                         action_request_id=preparation.request_id,
                     )
                 ambushed = not combat.starts and _set_upon(session, campaign_id, opening_events)
+                if not combat.starts and not ambushed:
+                    inner.listen(session, campaign_id)
                 session.commit()
                 logger.info(
                     "Action finalization committed",
@@ -556,6 +579,16 @@ async def resolve_roll_stream(
                     wields=wields,
                     foes=became_of(updated_encounter),
                 )
+            inside = (
+                _under_the_lid(preparation.context, preparation.pending_roll.action_text)
+                if "success" in preparation.dice_roll.outcome
+                else ""
+            )
+            scene = Scene(
+                system, prompt, preparation.context, preparation.pending_roll.action_text, style, inside
+            )  # fmt: skip
+            if not fighting:
+                system = _as_taught(resources, system)
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             if not (fighting and turn_goes_on(narrative_combat_events)):
@@ -571,12 +604,13 @@ async def resolve_roll_stream(
                 raise ModelResponseError("The narrator returned no playable text.")
             written = dm_text
             if not fighting:
+                if not combat_events:
+                    _noted(resources, scene, dm_text)
                 dm_text = await told_afresh(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
                     action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
-                    inside=_under_the_lid(preparation.context, preparation.pending_roll.action_text)
-                    if "success" in preparation.dice_roll.outcome else "",
+                    inside=inside,
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
@@ -626,6 +660,8 @@ async def resolve_roll_stream(
                     world_update=world_update,
                 )
                 ambushed = not combat_events and _set_upon(session, campaign_id, [])
+                if not combat_events and not ambushed:
+                    inner.listen(session, campaign_id)
                 session.commit()
                 started_encounter = encounter_detail(session, campaign_id) if ambushed else None
                 logger.info(

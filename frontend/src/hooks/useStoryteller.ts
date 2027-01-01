@@ -34,9 +34,10 @@ export function useStoryteller(unwell: boolean, onArrived: (note: string) => voi
     setError("");
     try { take(await postJson<StorytellerView>(path, body)); } catch (failure) { setError(errorMessage(failure)); }
   }, [take]);
-  const bring = useCallback((choice: string) => ask("/storyteller/bring", { choice }), [ask]);
+  const bring = useCallback((choice: string, ownEngine = false) => ask("/storyteller/bring", ownEngine ? { choice, own_engine: true } : { choice }), [ask]);
+  const goBack = useCallback(() => ask("/storyteller/back"), [ask]);
   const halt = useCallback(() => ask("/storyteller/halt"), [ask]);
-  return { view, error, bring, halt, look };
+  return { view, error, bring, goBack, halt, look };
 }
 
 export type StorytellerControls = ReturnType<typeof useStoryteller>;

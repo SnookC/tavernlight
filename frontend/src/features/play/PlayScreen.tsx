@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { rollInWords } from "./odds";
 import { BattleMap, type BattleScene } from "./BattleMap";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Dialog } from "../../components/Dialog";
 import { Drawer } from "../../components/Drawer";
 import { revealedView } from "./reveal";
@@ -136,6 +136,16 @@ export type MarketHandlers = {
 };
 import { PatchUp, type HealOption } from "./PatchUp";
 import { PathCard, PathsAhead } from "./PathCard";
+import { InnerVoicesPanel, InnerWhisper } from "./InnerVoices";
+import { MicButton, OutLoud } from "./OutLoud";
+import { Storybook } from "./Storybook";
+import { WaysButton } from "./WaysToPlay";
+import { asDiary } from "../../lib/diary";
+import { setAmbience } from "../../lib/ambience";
+import type { WayKey } from "../../lib/ways";
+import type { HearingControls } from "../../hooks/useHearing";
+import type { VoiceControls } from "../../hooks/useVoice";
+import type { WayControls } from "../../hooks/useWay";
 import { SubclassChoice, pathName, type PathCatalog, type PathOption } from "./SubclassChoice";
 import { SkillsList } from "./SkillsList";
 import { ReviveOffer, type ReviveOption } from "../../components/ReviveOffer";
@@ -223,6 +233,10 @@ export function PlayScreen({
   onSetAvoid,
   onSetWantedMore,
   onSetHeroGoal,
+  innerVoices,
+  ways,
+  hearing,
+  voice,
   onSetSpokenOf,
   onTakeUpQuest,
   onNameTown,
@@ -329,6 +343,10 @@ export function PlayScreen({
   onSetAvoid?: (text: string) => Promise<void>;
   onSetWantedMore?: (text: string) => Promise<void>;
   onSetHeroGoal?: (text: string) => Promise<void>;
+  ways?: WayControls;
+  hearing?: HearingControls;
+  voice?: VoiceControls;
+  innerVoices?: { choose: (voices: string[]) => Promise<void>; answer: (giveIn: boolean) => Promise<string> };
   onSetSpokenOf?: (word: string) => Promise<void>;
   onNameTown?: (name: string) => Promise<string>;
   onTakeUpQuest?: (questId: number) => Promise<void>;
@@ -374,6 +392,11 @@ export function PlayScreen({
     fight: detail?.encounter?.status === "active"
   });
 
+  const resolveRoll = useRef(onResolvePendingRoll);
+  resolveRoll.current = onResolvePendingRoll;
+  const rollNow = useCallback(() => void resolveRoll.current(), []);
+  const hearsYou = hearing?.status?.state === "ready";
+
   function submit(event: FormEvent) {
     event.preventDefault();
     const words = state.action;
@@ -385,6 +408,19 @@ export function PlayScreen({
     if (!onAskGm || !isForTheGm(words)) return false;
     setHeld({ words, say });
     return true;
+  }
+
+  /** What goes with a way to play is switched on with it, and stays as it is when that changes again. */
+  function wayChosen(chosen: WayKey) {
+    if (chosen === "aloud") {
+      if (voice && !voice.enabled) void voice.toggle();
+      void hearing?.ready();
+    }
+    if (chosen === "table") {
+      try { window.localStorage.setItem(OWN_DICE_KEY, "true"); } catch { /* a click in the roll window does it too */ }
+      setAmbience(true);
+      if (document.fullscreenEnabled && !document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => undefined);
+    }
   }
 
   if (!detail && state.phase === "loading") {
@@ -420,6 +456,13 @@ export function PlayScreen({
     );
   }
 
+  const way: WayKey = ways?.way ?? "whole";
+  const asTold = ways?.words === "i" ? asDiary : asItIs;
+  /** Whoever gives in to a voice makes its move. */
+  const giveIn = async (yes: boolean) => {
+    const move = await innerVoices?.answer(yes);
+    if (move) void onSubmitAction(move);
+  };
   const view = revealedView(state, detail.turns);
   const activeEncounter = detail.encounter?.status === "active" ? detail.encounter : null;
   const running = (Boolean(onChase) && detail?.chase?.stage === "run") || Boolean(onCrime && detail?.crime?.job); // nothing else matters just now
@@ -517,6 +560,8 @@ export function PlayScreen({
           <AskGmPanel talk={detail.table_talk} onAsk={onAskGm} onClear={onClearAsked} />
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
+          {detail.inner && <InnerVoicesPanel inner={detail.inner} onChoose={innerVoices?.choose}
+            hero={detail.characters.find((one) => one.role === "protagonist")?.name.split(" ")[0] ?? ""} />}
           <WishesPanel more={detail.wanted_more ?? ""} goal={detail.hero_goal ?? ""}
             onSaveMore={onSetWantedMore} onSaveGoal={onSetHeroGoal} spoken={detail.spoken_of ?? ""} onSaveSpoken={onSetSpokenOf}
             hero={detail.characters.find((one) => one.role === "protagonist")?.name.split(" ")[0] ?? "the hero"} />
@@ -552,7 +597,7 @@ export function PlayScreen({
         />
       )}
 
-      <CampaignHeader detail={detail} docked={docks.wide ? docks : undefined}
+      <CampaignHeader ways={ways} onWay={wayChosen} detail={detail} docked={docks.wide ? docks : undefined}
         onOpenParty={docks.party ? () => docks.close("party") : showParty}
         onOpenJournal={docks.journal ? () => docks.close("journal") : docks.wide ? () => docks.open("journal") : onOpenJournal}
         onCallItANight={onCallItANight && !activeEncounter && !state.streaming && !state.pendingRoll && mutationPending === null
@@ -591,7 +636,8 @@ export function PlayScreen({
               <Square size={15} aria-hidden="true" /> Stop
             </button>
           </div>}
-          {state.pendingRoll && !isAutomaticRoll(state.pendingRoll) && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
+          {state.pendingRoll && way === "storybook" && !activeEncounter && !state.streaming && !holdDialogs && <BehindTheScreen key={state.pendingRoll.id} onRoll={rollNow} />}
+          {state.pendingRoll && !isAutomaticRoll(state.pendingRoll) && !(way === "storybook" && !activeEncounter) && !(way === "aloud" && hearsYou && !activeEncounter) && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
             <RollPrompt
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}
@@ -602,19 +648,24 @@ export function PlayScreen({
               onSetAside={() => setSetAsideRollId(state.pendingRoll?.id ?? null)}
             />
           )}
-          {state.pendingRoll && setAsideRollId === state.pendingRoll.id && (
+          {state.pendingRoll && setAsideRollId === state.pendingRoll.id && way !== "storybook" && (
             <button type="button" className="roll-waiting" onClick={() => setSetAsideRollId(null)}>
               <Dice5 size={18} aria-hidden="true" /> A dice check is waiting: {/sav/i.test(`${state.pendingRoll.ability} ${state.pendingRoll.skill ?? ""}`) ? checkTitle(state.pendingRoll.ability, state.pendingRoll.skill) : state.pendingRoll.skill || state.pendingRoll.ability}, DC {state.pendingRoll.dc}. Roll when ready.
             </button>
           )}
-          {state.lastRoll && !view.rolling && <RollResultCard roll={state.lastRoll} />}
+          {state.lastRoll && !view.rolling && way !== "storybook" && <RollResultCard roll={state.lastRoll} />}
           {!openingReady ? (
             openingGenerating ? <OpeningGenerationState draft={state.draft} /> : (
               <OpeningCard opening={detail.opening} onGenerate={onGenerateOpening} />
             )
           ) : (
             <>
+            {way === "storybook" && !activeEncounter ? <Storybook title={detail.campaign.title} place={detail.world_state.current_location ?? ""}
+              when={detail.clock ? `Day ${detail.clock.day}, ${detail.clock.time}` : ""} turns={view.turns} draft={state.streaming ? view.draft : ""} asTold={asTold}
+              waiting={state.pendingRoll ? "Somewhere behind the screen, dice are rolling." : state.streaming && !view.draft ? "The Game Master turns the page…" : ""}
+              onOlder={detail.turn_page?.has_more ? () => void onLoadOlderTurns() : undefined} /> :
             <SceneViewport
+              asTold={asTold}
               recap={<RecapCard campaignId={detail.campaign.id} title={detail.campaign.title} />}
               draft={view.draft}
               phase={state.phase}
@@ -624,7 +675,14 @@ export function PlayScreen({
               stands={detail.stands}
               onTakeBack={onTakeBack && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onTakeBack : undefined}
               onNewOpening={onNewOpening && !state.pendingRoll && !state.retry && mutationPending === null ? onNewOpening : undefined}
-            />
+            />}
+            {way === "aloud" && hearing && !activeEncounter && <OutLoud hearing={hearing} speaking={Boolean(voice?.speaking)}
+              free={!state.streaming && !state.pendingRoll && !state.retry && !holdDialogs && !detail.needs_successor && !running && mutationPending === null}
+              choices={(detail.choices ?? []).map(cleanChoiceText)} roll={state.pendingRoll && !state.streaming ? rollName(state.pendingRoll) : ""}
+              onMove={(words) => { if (onAskGm && isForTheGm(words)) void onAskGm(words); else void onSubmitAction(words); }}
+              onAgain={() => voice?.readLatest()} onRetell={onRetell ? () => void onRetell() : undefined} onBack={onTakeBack ? () => void onTakeBack() : undefined}
+              onYield={innerVoices && detail.inner?.now ? () => void giveIn(true) : undefined}
+              onRoll={rollNow} onHush={() => voice?.stop()} />}
             </>
           )}
           {openingReady && detail.needs_successor && successor && (
@@ -669,7 +727,7 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
               : onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
-              : <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
+              : !(way === "aloud" && hearsYou) && <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
                 disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
                 onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />}
           </>))}
@@ -687,6 +745,8 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {offers && <OffersCard key={detail.campaign.id} offers={detail.offers ?? []} onAccept={offers.accept} onHaggle={offers.haggle}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {innerVoices && <InnerWhisper now={detail.inner?.now ?? null} busy={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
+              onAnswer={giveIn} />}
             {riches && <LetterCard letter={detail.fortune?.letter} onAnswer={riches.writeBack}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {evening && detail.evening && <EveningNudge evening={detail.evening} handlers={evening}
@@ -719,6 +779,7 @@ export function PlayScreen({
               blocked={Boolean(state.retry)}
               maxActionChars={maxActionChars}
               lastMove={[...detail.turns].reverse().find((turn) => turn.speaker === "Player")?.content ?? ""}
+              hearing={way === "aloud" ? undefined : hearing}
               onSetAction={onSetAction}
               onSubmit={submit}
               onCancel={onCancel}
@@ -801,7 +862,17 @@ function OperationError({
   );
 }
 
-function CampaignHeader({ detail, docked, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket, onOpenMagic }: {
+const asItIs = (text: string) => text;
+
+/** In a storybook nobody asks for dice: they roll by themselves, a moment later. */
+function BehindTheScreen({ onRoll }: { onRoll: () => void }) {
+  useEffect(() => { const timer = window.setTimeout(onRoll, 1200); return () => window.clearTimeout(timer); }, [onRoll]);
+  return null;
+}
+
+function CampaignHeader({ ways, onWay, detail, docked, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket, onOpenMagic }: {
+  ways?: WayControls;
+  onWay: (way: WayKey) => void;
   detail: CampaignDetail;
   /** On a wide screen the two buttons show and hide the panels beside the story. */
   docked?: { party: boolean; journal: boolean };
@@ -826,6 +897,7 @@ function CampaignHeader({ detail, docked, onOpenParty, onOpenJournal, onCallItAN
           title="Cast a spell outside a fight"><Sparkles size={16} /> Magic{(detail.magic_at_work?.length ?? 0) > 0 && <span className="magic-count" aria-label={`, ${detail.magic_at_work!.length} at work`}>{detail.magic_at_work!.length}</span>}</button>}
         {onOpenMarket && <button type="button" className="secondary" onClick={onOpenMarket}
           title={`${detail.shop?.name ?? "The market"}: buy and sell at book prices`}><Store size={16} /> {detail.shop?.label ?? "Market"}</button>}
+        {ways && <WaysButton ways={ways} onChosen={onWay} />}
         {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}
           title="End tonight's session: see what happened and save a backup"><Moon size={16} /> Call it a night</button>}
       </div>
@@ -900,8 +972,10 @@ function SceneViewport({
   stands = "",
   onTakeBack,
   onNewOpening,
-  recap
+  recap,
+  asTold = asItIs
 }: {
+  asTold?: (text: string) => string;
   recap?: ReactNode;
   draft: string;
   phase: PlayState["phase"];
@@ -975,7 +1049,7 @@ function SceneViewport({
       <div className="scene-content" ref={contentRef} tabIndex={0} role="region" aria-label="The story so far">
         {recap}
         {featured ? (
-          formatSceneText(featured.content).map((paragraph, index) => (
+          formatSceneText(featured.speaker === "DM" ? asTold(featured.content) : featured.content).map((paragraph, index) => (
             <p key={`${paragraph.slice(0, 24)}-${index}`}>{paragraph}</p>
           ))
         ) : (
@@ -992,6 +1066,10 @@ function timelineName(speaker: string): string {
   if (speaker === "Roll") return "Dice";
   if (speaker === "System") return "Rules";
   return speaker === "Player" ? "You" : speaker;
+}
+
+function rollName(roll: PendingRoll): string {
+  return /sav/i.test(`${roll.ability} ${roll.skill ?? ""}`) ? checkTitle(roll.ability, roll.skill) : roll.skill || roll.ability;
 }
 
 function speakerName(speaker: string): string {
@@ -1973,10 +2051,12 @@ function ActionComposer({
   blocked,
   maxActionChars,
   lastMove = "",
+  hearing,
   onSetAction,
   onSubmit,
   onCancel
 }: {
+  hearing?: HearingControls;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   action: string;
   pendingRoll: PendingRoll | null;
@@ -2029,6 +2109,8 @@ function ActionComposer({
         <span>Draft saved locally · {navigator.platform.includes("Mac") ? "⌘" : "Ctrl"}+Enter to send</span>
         <span>{action.length.toLocaleString()} / {maxActionChars.toLocaleString()}</span>
       </div>
+      {hearing && hearing.status && !(hearing.status.state === "missing_package" && !hearing.status.can_install) && <MicButton hearing={hearing} disabled={Boolean(pendingRoll) || blocked || streaming}
+        onHeard={(words) => { onSetAction(action.trim() ? `${action.trim()} ${words}` : words); inputRef.current?.focus(); }} />}
       {streaming ? (
         <button type="button" className="cancel-stream" onClick={onCancel} aria-label="Stop generation">
           <Square size={17} aria-hidden="true" />

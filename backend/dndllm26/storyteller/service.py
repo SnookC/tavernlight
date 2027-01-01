@@ -22,6 +22,7 @@ import httpx2 as httpx
 from dndllm26 import desktop
 from dndllm26.core.errors import AppError, ConflictError, ModelUnavailableError, ValidationError
 from dndllm26.llm.client import ModelService
+from dndllm26.llm.providers import PRESETS
 from dndllm26.storyteller import engine as engines
 from dndllm26.storyteller.choices import (
     CHOICE,
@@ -85,6 +86,7 @@ class Storyteller:
         self._errand = Errand()
         self._failed = ""
         self._note = ""
+        self._insists = False  # on an engine of its own, although there's another
 
     # --- Coming and going with the game ------------------------------------------------------------------
 
@@ -159,7 +161,7 @@ class Storyteller:
         here = await self._here() if state != "elsewhere" else []
         room = await asyncio.to_thread(free_space, self.home)
         return {
-            "state": state, "own": self.engine.here, "can_bring": self._can_bring or state == "missing",
+            "state": state, "own": self.engine.here, "theirs": engines.installed_elsewhere() is not None, "can_bring": self._can_bring or state == "missing",
             "card": card and {"name": card.name, "gigabytes": card.gigabytes}, "free": room,
             "model": self._models.chat_model, "failed": self._failed, "note": self._note,
             "coming": {
@@ -219,6 +221,8 @@ class Storyteller:
         return size
 
     def _wants_engine(self, here: list[str]) -> bool:
+        if self._insists:
+            return True
         return not self.engine.here and not here and not self._answering_elsewhere()
 
     def _answering_elsewhere(self) -> bool:
@@ -227,7 +231,8 @@ class Storyteller:
 
     # --- Bringing it -------------------------------------------------------------------------------------
 
-    async def bring(self, key: str) -> None:
+    async def bring(self, key: str, *, own_engine: bool = False) -> None:
+        """`own_engine`: also where there's an Ollama already, for whoever has trouble with theirs."""
         if key not in CHOICE:
             raise ValidationError("There's no such storyteller.")
         if self._task is not None and not self._task.done():
@@ -237,6 +242,7 @@ class Storyteller:
                 "The game talks to another AI at the moment. Its settings.env says which."
             )
         here, card = await self._here(), await self.card()
+        self._insists = own_engine and not self.engine.here
         if self._wants_engine(here) and not self._can_bring:
             raise ConflictError(
                 "Bringing it works on Windows. Here, install Ollama from ollama.com, and start it."
@@ -266,11 +272,26 @@ class Storyteller:
                 await task
         self._failed = ""
 
+    async def go_back(self) -> None:
+        """To the player's own Ollama. The game's engine goes, and what both can use stays where it is."""
+        if self._task is not None and not self._task.done():
+            raise ConflictError("Something's on its way. Stop that first.")
+        if not self.engine.here:
+            raise ConflictError("The game has no engine of its own.")
+        if engines.installed_elsewhere() is None:
+            raise ConflictError("There's no Ollama on this PC to go back to.")
+        await asyncio.to_thread(self.engine.stop)
+        await asyncio.to_thread(shutil.rmtree, self.engine.folder, True)
+        self._models.move_to(PRESETS["ollama"].url)
+        self._failed = self._note = ""
+        await self._wake_quietly()
+
     async def _go(self, choice: Choice, here: list[str], card: Card | None) -> None:
         desktop.activity.begin()  # with the window closed the game stays up until it's done
         try:
             if self._wants_engine(here):
                 await self._bring_engine(card)
+                self._insists = False
             if self.engine.here:
                 self._say("wake", "Waking it")
                 await self._wake()

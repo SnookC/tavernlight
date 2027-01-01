@@ -88,6 +88,8 @@ export function StorytellerSettings({ teller }: { teller: StorytellerControls })
       {(teller.error || view.failed) && <p className="error" role="alert">{teller.error || view.failed}</p>}
       <button type="button" className="primary" disabled={same || !chosen.fits || !view.can_bring && !chosen.here} onClick={() => void teller.bring(chosen.key)}>
         {same ? <><Check size={16} aria-hidden="true" /> This one tells your story</> : chosen.here ? "Use this one" : <><Download size={16} aria-hidden="true" /> Bring it and use it ({gigabytes(chosen.bring)})</>}</button>
+      {view.own ? view.theirs && <p className="hint">The game runs it with an engine of its own. <button type="button" className="link-button" onClick={() => void teller.goBack()}>Go back to Ollama</button></p>
+        : view.state === "ready" && view.can_bring && <p className="hint">It runs in your Ollama. If that makes trouble, the game can <button type="button" className="link-button" onClick={() => void teller.bring(now?.key ?? chosen.key, true)}>bring an engine of its own</button> (about 2 GB, with the same storytellers).</p>}
     </>}
   </section>;
 }

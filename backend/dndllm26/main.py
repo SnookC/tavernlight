@@ -35,6 +35,9 @@ from dndllm26.game.play import recover_stale_operations
 from dndllm26.llm.client import ModelService
 from dndllm26.rag.store import RagStore
 from dndllm26.rag.worker import LoreIndexWorker
+from dndllm26.rehearsal.lessons import LessonBook
+from dndllm26.rehearsal.night import Rehearsals
+from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.storyteller.service import Storyteller
 from dndllm26 import desktop
 from dndllm26.vault import VaultWorker
@@ -46,24 +49,34 @@ def _request_id(request: Request) -> str | None:
     return getattr(request.state, "request_id", None)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    stage: tuple[ModelService, LessonBook, Notebook] | None = None,
+) -> FastAPI:
+    """The game. On a `stage` it shares the storyteller with the real one, and nothing else."""
     resolved_settings = settings or Settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         configure_logging(resolved_settings.log_level)
         engine = initialise_database(resolved_settings)
-        models = ModelService(
-            resolved_settings,
-            remember=resolved_settings.lore_index_dir.parent / "model_window.json",
+        models = (
+            stage[0]
+            if stage
+            else ModelService(
+                resolved_settings,
+                remember=resolved_settings.lore_index_dir.parent / "model_window.json",
+            )
         )
         with Session(engine) as session:
             preference = get_or_create_model_preferences(session, resolved_settings)
-        models.configure_models(
-            chat_model=preference.chat_model,
-            utility_model=preference.utility_model,
-            embed_model=preference.embed_model,
-        )
+        if not stage:
+            models.configure_models(
+                chat_model=preference.chat_model,
+                utility_model=preference.utility_model,
+                embed_model=preference.embed_model,
+            )
         rag = RagStore(resolved_settings, models)
         worker = LoreIndexWorker(resolved_settings, engine, rag)
         resources = AppResources(
@@ -83,8 +96,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 chat_model=model, utility_model=model, embed_model=models.embed_model
             )
 
-        resources.storyteller = Storyteller(resolved_settings.resolved_storyteller_dir, models, use)
-        await resources.storyteller.start()
+        if stage:
+            app.state.on_stage = True
+            _, resources.lessons, resources.notebook = stage
+        else:
+            home = resolved_settings.resolved_rehearsal_dir
+            book = resources.lessons = LessonBook(home / "lessons.json")
+            resources.notebook = Notebook(heard=lambda slips: book.count(models.chat_model, slips))
+            resources.rehearsals = Rehearsals(
+                home, resolved_settings, models, book, resources.notebook
+            )
+            resources.storyteller = Storyteller(
+                resolved_settings.resolved_storyteller_dir, models, use
+            )
+            await resources.storyteller.start()
         with Session(engine) as session:
             seed_default_heroes(session)
             grant_missing_starting_coins(session)
@@ -130,9 +155,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with suppress(Exception):
                 await worker.stop()
             with suppress(Exception):
-                await resources.storyteller.stop()
+                if resources.rehearsals is not None:
+                    await resources.rehearsals.stop()
+                if resources.storyteller is not None:
+                    await resources.storyteller.stop()
             with suppress(Exception):
-                await models.close()
+                if not stage:
+                    await models.close()
             engine.dispose()
             app.state.resources = None
 
@@ -161,12 +190,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router, prefix="/api")
     app.include_router(desktop.router, prefix="/api")
     from dndllm26.api.routes.voice import router as voice_router
+    from dndllm26.hearing import HearingService
     from dndllm26.voice import VoiceService
 
     app.include_router(voice_router, prefix="/api")
     app.state.voice = VoiceService(
         resolved_settings.resolve_path(resolved_settings.voice_dir),
         narrator=resolved_settings.voice_narrator,
+        addon_requirements=desktop.APP_DIR / "requirements-voice.txt",
+    )
+    app.state.hearing = HearingService(
+        resolved_settings.resolve_path(resolved_settings.voice_dir) / "hearing",
         addon_requirements=desktop.APP_DIR / "requirements-voice.txt",
     )
 

@@ -265,3 +265,36 @@ def test_a_box_cant_reach_outside_its_folder(tmp_path) -> None:
     with pytest.raises(ValueError, match="unsafe"):
         engines.unpack([bad], tmp_path / "engine", None)
     assert not (tmp_path / "outside.txt").exists() and not (tmp_path / "engine").exists()
+
+
+def test_an_engine_of_its_own_beside_the_players(tmp_path, monkeypatch) -> None:
+    async def run() -> None:
+        world = World(awake=True, models=("qwen2.5:14b", "nomic-embed-text:latest"))
+        teller, used = made(world, tmp_path, GEFORCE, monkeypatch)
+        monkeypatch.setattr(engines, "installed_elsewhere", lambda: tmp_path / "theirs.exe")
+        assert (await teller.view())["state"] == "ready"
+        await teller.bring("big", own_engine=True)
+        after = await done(teller)
+        assert (
+            after["state"] == "ready"
+            and after["own"]
+            and after["theirs"]
+            and used == ["qwen2.5:14b"]
+        )
+        assert teller._models.endpoint.base_url == engines.OWN
+        await teller.go_back()
+        back = await teller.view()
+        assert back["state"] == "ready" and not back["own"] and not teller.engine.here
+        assert teller._models.endpoint.base_url.endswith(":11434")
+        with pytest.raises(ConflictError, match="no engine"):
+            await teller.go_back()
+
+    asyncio.run(run())
+
+
+def test_nobody_brings_nine_gigabytes_twice(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("OLLAMA_MODELS", str(tmp_path / "theirs"))
+    engine = engines.Engine(tmp_path / "home")
+    assert engine.models == tmp_path / "home" / "models"
+    (tmp_path / "theirs" / "manifests").mkdir(parents=True)
+    assert engine.models == tmp_path / "theirs"

@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.61.0",
+    title: "Say It Out Loud",
+    items: [
+      "Ways to play. A new button beside Journal changes how you sit at the table, and each campaign keeps its own way. Out loud, Storybook, At the table, or the whole game as it was.",
+      "Out loud: you speak, and the Game Master answers. When its voice has finished, the microphone listens, and what you say is your move. \"The second one\" takes the second suggestion, and \"say that again\", \"take that back\" and \"stop listening\" work too. Nobody has to type.",
+      "Nothing that you say leaves your PC. It's written down right here (one download of 650 MB), it knows the names of the people in your story, and the sound isn't kept. In every other way to play there's a microphone beside the box, if you'd rather talk than type now and then.",
+      "Storybook: only the story on a page, and a line to write on. No numbers, no panels, and the dice roll behind the screen.",
+      "In whose words: \"You open the door\", or \"I open the door\" if you like your story as a diary.",
+      "The voices in your hero's head. Pick one or two out of nine in the Journal: Greed, Pride, Fear, Mercy, Wrath, Curiosity, Doubt, Duty, Mischief. Now and then, one of them has something to say about the scene and a move ready. Giving in makes it, and earns Inspiration once a day.",
+      "Rehearsals: your storyteller can practice while you sleep. In the settings, let it play by itself for half an hour or all night, on a copy of the game. It counts its own mistakes, tries a lesson against the worst one on the very same scenes, and keeps it only if it clearly helps. Each lesson stands there with its proof, and you can put any of them away.",
+      "What a lesson can't mend goes into a report that you can save, for whoever builds the game. There's nothing of your own adventures in it.",
+      "Settings → Your storyteller: if your Ollama makes trouble, the game can bring an engine of its own beside it, with the same storytellers, and go back again."
+    ]
+  },
+  {
     version: "1.60.0",
     title: "Nothing Else to Install",
     items: [

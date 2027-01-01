@@ -47,14 +47,16 @@ def _cooldown_over(session: Session, campaign_id: int) -> bool:
     return len(since) >= INSPIRATION_COOLDOWN
 
 
-def award_inspiration(session: Session, campaign_id: int, reason: str) -> None:
+def award_inspiration(
+    session: Session, campaign_id: int, reason: str, *, whenever: bool = False
+) -> None:
     from dndllm26.game.campaigns import add_event
 
     hero = _hero(session, campaign_id)
     reason = " ".join(reason.split()).strip(" .")[:160]
     if not reason or hero is None or has_inspiration(hero) or hero.current_hp <= 0:
         return
-    if not _cooldown_over(session, campaign_id):
+    if not whenever and not _cooldown_over(session, campaign_id):
         return
     _set(hero, True)
     session.add(hero)

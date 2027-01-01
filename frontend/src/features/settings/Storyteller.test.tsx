@@ -17,7 +17,7 @@ const VIEW: StorytellerView = {
   choices: [choice("big", { best: true }), choice("middle", { bring: 4_954_000_000 }), choice("small", { warning: "Slow." })]
 };
 const teller = (view: Partial<StorytellerView>, more = {}): StorytellerControls => ({
-  view: { ...VIEW, ...view }, error: "", bring: vi.fn(async () => {}), halt: vi.fn(async () => {}), look: vi.fn(async () => {}), ...more
+  view: { ...VIEW, ...view }, error: "", bring: vi.fn(async () => {}), halt: vi.fn(async () => {}), look: vi.fn(async () => {}), goBack: vi.fn(async () => {}), ...more
 });
 
 it("offers the one that suits this PC, and brings it", async () => {
@@ -68,6 +68,17 @@ it("can be changed in the settings", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Bring it and use it/ }));
   expect(controls.bring).toHaveBeenCalledWith("middle");
   expect((await axe(container)).violations).toEqual([]);
+});
+
+it("can have an engine of its own, and go back", () => {
+  const mine = teller({ state: "ready", choices: [choice("big", { here: true })] });
+  const { rerender } = render(<StorytellerSettings teller={mine} />);
+  fireEvent.click(screen.getByRole("button", { name: "bring an engine of its own" }));
+  expect(mine.bring).toHaveBeenCalledWith("big", true);
+  const own = teller({ state: "ready", own: true, theirs: true, choices: [choice("big", { here: true })] });
+  rerender(<StorytellerSettings teller={own} />);
+  fireEvent.click(screen.getByRole("button", { name: "Go back to Ollama" }));
+  expect(own.goBack).toHaveBeenCalled();
 });
 
 it("tells sizes and times as people do", () => {

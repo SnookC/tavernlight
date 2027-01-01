@@ -463,15 +463,22 @@ class ModelService:
         return [item["name"] for item in await self.model_catalog()]
 
     async def stream_dm(
-        self, system: str, prompt: str, *, narration_style: str = "balanced"
+        self,
+        system: str,
+        prompt: str,
+        *,
+        narration_style: str = "balanced",
+        model: str | None = None,
     ) -> AsyncIterator[str]:
-        if not self.chat_model:
+        """The storyteller's own words, or another one's, when it's somebody's turn to be heard."""
+        teller = model or self.chat_model
+        if not teller:
             raise ModelUnavailableError("Choose a Dungeon Master model in Settings first.")
         temperature, limit = _PROFILES.get(narration_style, _PROFILES["balanced"])
         room, limit = self.window.room_for(len(system) + len(prompt), limit)
         path, body = _chat_request(
             self.endpoint,
-            self.chat_model,
+            teller,
             system,
             prompt,
             stream=True,

@@ -8,6 +8,8 @@ from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_resources, get_session
 from dndllm26.api.schemas import (
+    InnerAnswerIn,
+    InnerVoicesIn,
     CopyScrollRequest,
     ReactionRequest,
     LanguageRequest,
@@ -1156,6 +1158,29 @@ def wanted_more_route(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"wanted_more": set_wanted_more(session, campaign_id, payload.text)}
+
+
+@router.patch("/{campaign_id}/inner")
+def inner_voices_route(
+    campaign_id: int, payload: InnerVoicesIn, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Whom the hero listens to, in there."""
+    from dndllm26.game import inner
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    inner.choose(session, campaign_id, payload.voices)
+    return inner.view(session, campaign_id)
+
+
+@router.post("/{campaign_id}/inner/answer")
+def inner_answer_route(
+    campaign_id: int, payload: InnerAnswerIn, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Giving in, or not. What comes back is the move to make."""
+    from dndllm26.game import inner
+
+    return inner.answer(session, campaign_id, give_in=payload.give_in)
 
 
 @router.patch("/{campaign_id}/hero-goal")

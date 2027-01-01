@@ -8,7 +8,7 @@ STAGE="$OUT/stage"
 
 echo "Building Tavernlight $VERSION"
 (cd "$ROOT/frontend" && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null)
-(cd "$ROOT" && uv export --locked --no-dev --no-emit-project --format requirements-txt 2>/dev/null > requirements.txt)
+(cd "$ROOT" && uv export --locked --no-dev --no-emit-project --format requirements-txt -o requirements.txt >/dev/null 2>&1)
 
 rm -rf "$STAGE" && mkdir -p "$STAGE/backend" "$STAGE/frontend" "$STAGE/desktop"
 cp -r "$ROOT/backend/dndllm26" "$STAGE/backend/" && find "$STAGE" -name __pycache__ -type d -prune -exec rm -rf {} +

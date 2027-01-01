@@ -50,6 +50,14 @@ class CampaignCreate(BaseModel):
         return list(dict.fromkeys(values))
 
 
+class InnerVoicesIn(BaseModel):
+    voices: list[Annotated[str, Field(max_length=20)]] = Field(max_length=9)
+
+
+class InnerAnswerIn(BaseModel):
+    give_in: bool
+
+
 class CampaignUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=120)
     archived: bool | None = None
@@ -663,6 +671,7 @@ class CampaignDetailOut(BaseModel):
     portraits: dict[str, int] = {}
     wanted_more: str = ""
     hero_goal: str = ""
+    inner: dict[str, Any] = {}  # the voices in the hero's head, and what one of them has just said
     spoken_of: str = ""
     quests_aside: list[int] = []
     town: dict[str, Any] | None = None

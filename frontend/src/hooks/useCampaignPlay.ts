@@ -858,6 +858,30 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const innerVoices = useMemo(() => ({
+    choose: async (voices: string[]) => {
+      if (!campaignId) return;
+      try {
+        await patchJson(`/campaigns/${campaignId}/inner`, { voices });
+        await refreshDetail(campaignId);
+      } catch (error: unknown) {
+        dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+      }
+    },
+    /** Giving in, or not. What comes back is the move to make, or nothing. */
+    answer: async (giveIn: boolean) => {
+      if (!campaignId) return "";
+      try {
+        const said = await postJson<{ move: string; earned: boolean }>(`/campaigns/${campaignId}/inner/answer`, { give_in: giveIn });
+        await refreshDetail(campaignId);
+        return said.move;
+      } catch (error: unknown) {
+        dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+        return "";
+      }
+    }
+  }), [campaignId, refreshDetail]);
+
   const setHeroGoal = useCallback(async (text: string) => {
     if (!campaignId) return;
     try {
@@ -1127,6 +1151,7 @@ export function useCampaignPlay(
     newIdeas,
     setWantedMore,
     setHeroGoal,
+    innerVoices,
     uploadPortrait,
     removePortrait,
     chooseSuccessor,

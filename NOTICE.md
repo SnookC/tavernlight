@@ -23,6 +23,10 @@ which the game downloads from its makers when a player asks for it. The storytel
 Qwen2.5 14B, Qwen2.5 7B and Qwen3.5 4B by Alibaba Cloud, and nomic-embed-text by Nomic AI, all under the
 Apache License 2.0. The setup comes with Python (PSF License, Copyright (c) Python Software Foundation).
 
+The listening Game Master uses NVIDIA's Parakeet TDT 0.6B v2 (Creative Commons Attribution 4.0,
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), converted to ONNX by istupakov, through onnx-asr (MIT License,
+https://github.com/istupakov/onnx-asr).
+
 3D dice use @3d-dice/dice-box-threejs and its dice-hit sounds (MIT License,
 Copyright (c) 2022 3D Dice, https://github.com/3d-dice/dice-box-threejs), with
 three.js and cannon-es (MIT). The dice only show results the game has already rolled.

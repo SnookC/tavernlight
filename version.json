@@ -1,4 +1,4 @@
 {
-  "version": "1.60.0",
-  "notes": "The game brings its own AI now: one button, and the storyteller that suits your graphics card is on its way. If you already have Ollama, it keeps using yours, and wakes it when it's asleep. Settings has a new \"Your storyteller\"."
+  "version": "1.61.0",
+  "notes": "Ways to play: speak your moves and the Game Master answers, read along in a storybook, or roll real dice at the table. Voices in your hero's head, and a storyteller that rehearses while you sleep and learns from its own mistakes."
 }

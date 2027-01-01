@@ -2,11 +2,17 @@
 
 A solo tabletop adventure with an AI Game Master that runs on your own Windows PC.
 
-- **Runs locally and free** with [Ollama](https://ollama.com) (default model `qwen2.5:14b`).
+- **Runs locally and free.** The game brings its own AI, picked for your graphics card, or uses your
+  [Ollama](https://ollama.com) if you have it. Nothing that you write or say leaves your PC.
 - **A true GM:** the code owns dice, combat and difficulty; the AI narrates. Heroes can die,
   losing a fight has consequences, failed checks stick, and fallen heroes become history while
   a new hero carries the story on.
-- **A speaking GM:** free local voices (Kokoro) read each scene, with a voice for every character.
+- **Ways to play:** everything on the screen; **out loud**, where you speak and the GM answers; a
+  **storybook** with nothing but the story; or **at the table**, with your own real dice.
+- **A speaking GM that listens:** free local voices (Kokoro) read each scene, with a voice for every
+  character, and your spoken moves are written down on your own PC (Parakeet).
+- **A GM that learns:** let it rehearse overnight on a copy of the game. It counts its own mistakes and
+  keeps only the lessons that prove that they help.
 - **Obsidian vault:** campaigns, party, NPCs, places, sessions and the fallen are written to
   `Documents\Tavernlight Vault` as you play.
 - **Desktop app:** one installer, a desktop icon, no console windows, and an in-app Update

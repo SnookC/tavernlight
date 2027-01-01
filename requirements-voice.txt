@@ -1,2 +1,4 @@
-# Optional: the speaking Game Master (Kokoro, Apache-2.0, via kokoro-onnx, MIT).
+# Optional: the speaking Game Master (Kokoro, Apache-2.0, via kokoro-onnx, MIT), and the one that listens
+# (Parakeet by NVIDIA, CC-BY-4.0, via onnx-asr, MIT).
 kokoro-onnx>=0.4.7
+onnx-asr>=0.14.0

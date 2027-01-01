@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -10,6 +11,7 @@ from sqlmodel import Session, select
 
 from dndllm26.api.deps import get_session
 from dndllm26.db.models import WorldState
+from dndllm26.hearing import HearingService
 from dndllm26.voice import VOICE_NAME, VoiceService, VoiceUnavailableError
 
 router = APIRouter(prefix="/voice", tags=["voice"])
@@ -28,6 +30,42 @@ class SpeakIn(BaseModel):
 
 def _service(request: Request) -> VoiceService:
     return request.app.state.voice
+
+
+def _ears(request: Request) -> HearingService:
+    return request.app.state.hearing
+
+
+@router.get("/hearing")
+def hearing_status(request: Request) -> dict[str, object]:
+    return _ears(request).status()
+
+
+@router.post("/hearing/bring", status_code=202)
+def bring_hearing(request: Request) -> dict[str, object]:
+    """Whatever's still missing for it: the add-on first, then what it has learned."""
+    ears = _ears(request)
+    if ears.status()["state"] == "missing_package":
+        ears.start_install()
+    elif ears.status()["state"] in {"needs_download", "error"}:
+        ears.start_download()
+    return ears.status()
+
+
+@router.post("/hear")
+async def hear(
+    request: Request, campaign_id: int | None = None, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """A few seconds of sound, and back comes what was said. The sound isn't kept."""
+    people = voice_cast(session, campaign_id) if campaign_id is not None else []
+    sound = await request.body()
+    try:
+        text = await asyncio.to_thread(_ears(request).hear, sound, people)
+    except VoiceUnavailableError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"text": text}
 
 
 @router.get("/status")

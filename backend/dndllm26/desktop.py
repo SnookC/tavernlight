@@ -158,6 +158,7 @@ class ActivityTracker:
         self._lock = threading.Lock()
         self._active = 0
         self._last = time.monotonic()
+        self.played_at = -1e9  # when the player last did something, and not a rehearsal
 
     def begin(self) -> None:
         with self._lock:
@@ -196,11 +197,20 @@ class ActivityMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        plays = scope["method"] not in {"GET", "HEAD", "OPTIONS"} and not scope["path"].startswith(
+            "/api/rehearsal"
+        )
+        if getattr(getattr(scope.get("app"), "state", None), "on_stage", False):
+            plays = False
+        if plays:
+            activity.played_at = time.monotonic()
         activity.begin()
         try:
             await self.app(scope, receive, send)
         finally:
             activity.end()
+            if plays:
+                activity.played_at = time.monotonic()
 
 
 router = APIRouter(tags=["desktop"])

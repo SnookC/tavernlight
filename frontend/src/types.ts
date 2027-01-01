@@ -190,6 +190,7 @@ export type CampaignDetail = {
   avoid?: string;
   wanted_more?: string;
   hero_goal?: string;
+  inner?: InnerVoices;
   /** He, she or they, once the player has said. */
   spoken_of?: SpokenOf | "";
   /** Quests that went quiet: closed, but not failed. */
@@ -319,13 +320,26 @@ export type Health = {
   gpu_share?: Record<string, number>;
 };
 
+export type InnerVoices = {
+  mine: string[]; most: number; all: { key: string; name: string; told: string }[];
+  now: { voice: string; name: string; line: string; move: string; earns: boolean } | null;
+};
+export type RehearsalView = {
+  running: boolean; doing: string; began: string; ended: string; minutes: number; left: number;
+  evenings: number; turns: number; scenes: number; wrong: [string, number][];
+  learned: string[]; tried: string[]; unlearned: string[];
+  findings: { what: string; where: string; times: number }[]; log: string[];
+  last: { began: string; ended: string; evenings: number; turns: number; learned: string[]; findings: number } | null;
+  lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; on: boolean; own: boolean }[];
+  yours: { scenes: number; wrong: [string, number][] };
+};
 export type StorytellerChoice = {
   key: string; name: string; model: string; told: string; best: boolean; here: boolean;
   bring: number; warning: string; fits: boolean;
 };
 export type StorytellerView = {
   state: "ready" | "elsewhere" | "asleep" | "missing" | "none" | "coming" | "failed";
-  own: boolean; can_bring: boolean; card: { name: string; gigabytes: number } | null; free: number;
+  own: boolean; theirs?: boolean; can_bring: boolean; card: { name: string; gigabytes: number } | null; free: number;
   model: string; failed: string; note: string;
   coming: { choice: string; step: string; told: string; done: number; total: number; left: number | null } | null;
   choices: StorytellerChoice[];

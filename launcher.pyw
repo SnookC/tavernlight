@@ -79,6 +79,7 @@ def configure_environment() -> None:
         "LORE_INDEX_DIR": str(DATA_DIR / "lore"),
         "VOICE_DIR": str(DATA_DIR / "voice"),
         "STORYTELLER_DIR": str(HOME / "storyteller"),
+        "REHEARSAL_DIR": str(DATA_DIR / "rehearsal"),
         "FRONTEND_DIST": str(APP_DIR / "frontend" / "dist"),
         "VAULT_DIR": str(documents_dir() / "Tavernlight Vault"),
         "OLLAMA_CHAT_MODEL": "qwen2.5:14b",

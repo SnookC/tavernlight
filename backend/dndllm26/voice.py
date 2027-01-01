@@ -284,7 +284,10 @@ class VoiceService:
         package_present: Callable[[], bool] | None = None,
         addon_requirements: Path | None = None,
         installer: Callable[[list[str]], int] = _pip_runner,
+        download_mb: int = DOWNLOAD_MB,
+        what: str = "voice",
     ) -> None:
+        self.download_mb, self.what = download_mb, what
         self.voice_dir = voice_dir
         self.cache_dir = voice_dir / "cache"
         self.narrator = narrator if VOICE_NAME.match(narrator) else NARRATOR_DEFAULT
@@ -311,30 +314,30 @@ class VoiceService:
     def status(self) -> dict[str, object]:
         with self._state_lock:
             if self._installing:
-                return {"state": "installing", "download_mb": DOWNLOAD_MB}
+                return {"state": "installing", "download_mb": self.download_mb}
             if not self.package_present():
                 can_install = bool(self.addon_requirements and self.addon_requirements.is_file())
                 message = self._install_error or (
-                    "The voice add-on isn't installed yet."
+                    f"The {self.what} add-on isn't installed yet."
                     if can_install
-                    else "The voice add-on isn't installed. Run Tavernlight setup again to add it."
+                    else f"The {self.what} add-on isn't installed. Run Tavernlight setup again to add it."
                 )
                 return {
                     "state": "missing_package",
                     "message": message,
                     "can_install": can_install,
-                    "download_mb": DOWNLOAD_MB,
+                    "download_mb": self.download_mb,
                 }
             if self._downloading:
                 return {
                     "state": "downloading",
                     "progress": round(self._progress, 3),
-                    "download_mb": DOWNLOAD_MB,
+                    "download_mb": self.download_mb,
                 }
             if self._error:
-                return {"state": "error", "message": self._error, "download_mb": DOWNLOAD_MB}
+                return {"state": "error", "message": self._error, "download_mb": self.download_mb}
             if not self._files_present():
-                return {"state": "needs_download", "download_mb": DOWNLOAD_MB}
+                return {"state": "needs_download", "download_mb": self.download_mb}
             return {"state": "ready", "narrator": self.narrator}
 
     def start_install(self) -> bool:
@@ -372,9 +375,7 @@ class VoiceService:
                 raise RuntimeError(f"pip exited with {code}")
         except Exception as exc:  # noqa: BLE001 - shown to the player
             with self._state_lock:
-                self._install_error = (
-                    f"The voice add-on couldn't install ({exc}). Check your internet and try again."
-                )
+                self._install_error = f"The {self.what} add-on couldn't install ({exc}). Check your internet and try again."
         finally:
             with self._state_lock:
                 self._installing = False
@@ -426,7 +427,7 @@ class VoiceService:
                 self._progress = 1.0
         except Exception as exc:  # noqa: BLE001 - shown to the player, never raised
             with self._state_lock:
-                self._error = f"The voice download failed ({exc}). Try again."
+                self._error = f"The {self.what} download failed ({exc}). Try again."
         finally:
             with self._state_lock:
                 self._downloading = False

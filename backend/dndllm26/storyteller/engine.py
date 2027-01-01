@@ -85,13 +85,19 @@ class Engine:
     def __init__(self, home: Path) -> None:
         self.home = home
         self.folder = home / "engine"
-        self.models = home / "models"
         self._process: subprocess.Popen[bytes] | None = None
         self._leash: object | None = None
 
     @property
     def program(self) -> Path:
         return self.folder / NAME
+
+    @property
+    def models(self) -> Path:
+        """Our own shelf, unless the player has one with storytellers on it already: nobody needs the same nine
+        gigabytes twice."""
+        theirs = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+        return theirs if (theirs / "manifests").is_dir() else self.home / "models"
 
     @property
     def here(self) -> bool:
@@ -108,8 +114,9 @@ class Engine:
         own = program is None
         surroundings = {**os.environ, "OLLAMA_HOST": url.removeprefix("http://")}
         if own:
-            self.models.mkdir(parents=True, exist_ok=True)
-            surroundings |= {"OLLAMA_MODELS": str(self.models), "OLLAMA_NO_CLOUD": "1"}
+            shelf = self.models
+            shelf.mkdir(parents=True, exist_ok=True)
+            surroundings |= {"OLLAMA_MODELS": str(shelf), "OLLAMA_NO_CLOUD": "1", "OLLAMA_NOPRUNE": "1"}  # fmt: skip
         self.home.mkdir(parents=True, exist_ok=True)
         with open(self.home / "engine.log", "ab" if self._small_log() else "wb") as log:
             self._process = subprocess.Popen(

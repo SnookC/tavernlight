@@ -26,8 +26,12 @@ const CreateCampaignDialog = lazy(() => import("./features/campaigns/CreateCampa
   .then((module) => ({ default: module.CreateCampaignDialog })));
 const HeroManager = lazy(() => import("./features/heroes/HeroManager").then((module) => ({ default: module.HeroManager })));
 const LorePanel = lazy(() => import("./features/lore/LorePanel").then((module) => ({ default: module.LorePanel })));
+import { useHearing } from "./hooks/useHearing";
+import { useWay } from "./hooks/useWay";
 import { useStoryteller, type StorytellerControls } from "./hooks/useStoryteller";
 import { StorytellerCard, StorytellerSettings } from "./features/settings/Storyteller";
+import { RehearsalPanel } from "./features/settings/Rehearsal";
+import { useRehearsal } from "./hooks/useRehearsal";
 const ModelSettingsPanel = lazy(() => import("./features/settings/ModelSettingsPanel")
   .then((module) => ({ default: module.ModelSettingsPanel })));
 
@@ -128,6 +132,8 @@ export default function App() {
     void refreshHealth().catch(() => {});
     setNotice(`Your storyteller is here. ${note}`.trim());
   }, [refreshHealth]));
+  const ways = useWay(activeId);
+  const hearing = useHearing(activeId, setNotice);
   const voice = useVoice(play.detail?.campaign.id ?? null,
     play.detail ? revealedView(play.state, play.detail.turns).turns : null);
 
@@ -236,7 +242,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell way-${activeCampaign ? ways.way : "whole"}`}>
       <a href="#main-play" className="skip-link">Skip to adventure</a>
       <WhatsNew hasCampaigns={campaignsLoaded ? campaigns.length > 0 : undefined} onOpenChange={setWhatsNewOpen} />
       <header className="topbar">
@@ -269,12 +275,12 @@ export default function App() {
         <CampaignSidebar campaigns={campaigns} activeId={activeId} collapsed={railCollapsed}
           onSelect={(id) => { setActiveId(id); setDrawer(null); }} onCreate={() => setShowCampaignDialog(true)}
           onToggleCollapsed={toggleRail} onRestore={(id) => void updateCampaign(id, { archived: false })} />
-        <PlayScreen detail={play.detail?.campaign.id === activeId ? play.detail : null} state={initializing && !activeId ? { ...play.state, phase: "loading", statusMessage: "Loading your adventures..." } : play.state} onSetAction={play.setAction}
+        <PlayScreen ways={ways} hearing={hearing} voice={voice} detail={play.detail?.campaign.id === activeId ? play.detail : null} state={initializing && !activeId ? { ...play.state, phase: "loading", statusMessage: "Loading your adventures..." } : play.state} onSetAction={play.setAction}
           onSubmitAction={play.submitAction} onSubmitCombatAction={play.submitCombatAction}
           onResolvePendingRoll={play.resolvePendingRoll} onRetry={play.retry} onCancel={play.cancel}
           onGenerateOpening={() => play.generateOpening()}
           onClearError={() => play.dispatch({ type: "clear_error" })} onLoadOlderTurns={play.loadOlderTurns}
-          onRest={play.rest} onDowntime={play.downtime} market={play.market} bastion={play.bastion} jobs={play.jobs} ending={!play.ending || !activeCampaign ? undefined : { book: () => downloadJson(`/campaigns/${activeCampaign.id}/book`, `campaign-${activeCampaign.id}-book.html`), write: play.ending.write, keep: async (id: number) => { const said = await play.ending!.keep(id); await refreshMetadata(); return said; } }} offers={play.offers} onTakeFind={play.takeFind} onPutIn={play.putIn} riches={play.riches} evening={play.evening} onDevice={play.workDevice} onDig={play.dig} onNemesis={play.oldScore} onBond={play.standBy} onChase={play.runAfter} onShip={play.sail} onCrime={play.steal} onJourney={play.walk} onHunt={play.hunt} onRule={play.rule} onDoor={play.goThrough} onNameTown={play.nameTown} onTalk={async (words: string) => { const answer = await play.talkToBlade(words); if (answer) voice.speakIfOn(answer); return answer; }} bench={play.bench} magic={play.magic} onForage={play.forage} onSetPlotPull={play.setPlotPull} onTakeUpStory={play.takeUpStory} onTurnThePage={play.turnThePage} onSpendAbilityIncrease={play.spendAbilityIncrease} onLoadHealing={play.loadHealing} onHeal={play.heal} onLoadSubclasses={play.loadSubclasses} onChooseSubclass={play.chooseSubclass} onChoosePath={play.choosePath} onClassAct={play.classAct} onTakeFeat={play.takeFeat} onPickSkill={play.pickSkill} onPickLanguage={play.pickLanguage} onChooseSpells={play.chooseSpells} onSetReaction={play.setReaction} onCopyScroll={play.copyScroll} onLoadStyles={play.loadStyles} onChooseStyle={play.chooseStyle} onWield={play.wield} onAttune={play.attune} onUseItem={play.applyItem} onSetOrders={play.setOrders} onGive={play.give} onDrop={play.drop} onCallItANight={play.callItANight} onListenRumours={play.listenRumours} onNewIdeas={play.newIdeas} onUploadPortrait={play.uploadPortrait} onRemovePortrait={play.removePortrait} onLoadRevive={play.loadRevive} onRevive={play.revive} onDownloadSheet={activeCampaign ? (id: number, name: string) => downloadJson(`/campaigns/${activeCampaign.id}/characters/${id}/sheet`, `${name}-sheet.md`) : undefined} onSetAvoid={play.setAvoid} onSetWantedMore={play.setWantedMore} onSetHeroGoal={play.setHeroGoal} onSetNotes={play.setNotes} onShowGuide={() => setDrawer("help")} onAskGm={async (question: string) => { const answer = await play.askGm(question); if (answer) voice.speakIfOn(answer); return answer; }} onEditFacts={play.editFacts} onClearAsked={play.clearAsked} onSearchStory={play.searchStory} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onAbandonQuest={play.abandonQuest} onTakeUpQuest={play.takeUpQuest} onSetSpokenOf={play.setSpokenOf} onForgetPerson={play.forgetPerson} onRetell={play.retell} onTakeBack={play.takeBack} onNewOpening={play.newOpening} onCreateCampaign={() => setShowCampaignDialog(true)}
+          onRest={play.rest} onDowntime={play.downtime} market={play.market} bastion={play.bastion} jobs={play.jobs} ending={!play.ending || !activeCampaign ? undefined : { book: () => downloadJson(`/campaigns/${activeCampaign.id}/book`, `campaign-${activeCampaign.id}-book.html`), write: play.ending.write, keep: async (id: number) => { const said = await play.ending!.keep(id); await refreshMetadata(); return said; } }} offers={play.offers} onTakeFind={play.takeFind} onPutIn={play.putIn} riches={play.riches} evening={play.evening} onDevice={play.workDevice} onDig={play.dig} onNemesis={play.oldScore} onBond={play.standBy} onChase={play.runAfter} onShip={play.sail} onCrime={play.steal} onJourney={play.walk} onHunt={play.hunt} onRule={play.rule} onDoor={play.goThrough} onNameTown={play.nameTown} onTalk={async (words: string) => { const answer = await play.talkToBlade(words); if (answer) voice.speakIfOn(answer); return answer; }} bench={play.bench} magic={play.magic} onForage={play.forage} onSetPlotPull={play.setPlotPull} onTakeUpStory={play.takeUpStory} onTurnThePage={play.turnThePage} onSpendAbilityIncrease={play.spendAbilityIncrease} onLoadHealing={play.loadHealing} onHeal={play.heal} onLoadSubclasses={play.loadSubclasses} onChooseSubclass={play.chooseSubclass} onChoosePath={play.choosePath} onClassAct={play.classAct} onTakeFeat={play.takeFeat} onPickSkill={play.pickSkill} onPickLanguage={play.pickLanguage} onChooseSpells={play.chooseSpells} onSetReaction={play.setReaction} onCopyScroll={play.copyScroll} onLoadStyles={play.loadStyles} onChooseStyle={play.chooseStyle} onWield={play.wield} onAttune={play.attune} onUseItem={play.applyItem} onSetOrders={play.setOrders} onGive={play.give} onDrop={play.drop} onCallItANight={play.callItANight} onListenRumours={play.listenRumours} onNewIdeas={play.newIdeas} onUploadPortrait={play.uploadPortrait} onRemovePortrait={play.removePortrait} onLoadRevive={play.loadRevive} onRevive={play.revive} onDownloadSheet={activeCampaign ? (id: number, name: string) => downloadJson(`/campaigns/${activeCampaign.id}/characters/${id}/sheet`, `${name}-sheet.md`) : undefined} onSetAvoid={play.setAvoid} onSetWantedMore={play.setWantedMore} onSetHeroGoal={play.setHeroGoal} innerVoices={play.innerVoices} onSetNotes={play.setNotes} onShowGuide={() => setDrawer("help")} onAskGm={async (question: string) => { const answer = await play.askGm(question); if (answer) voice.speakIfOn(answer); return answer; }} onEditFacts={play.editFacts} onClearAsked={play.clearAsked} onSearchStory={play.searchStory} holdDialogs={whatsNewOpen} onCompleteQuest={play.completeQuest} onAbandonQuest={play.abandonQuest} onTakeUpQuest={play.takeUpQuest} onSetSpokenOf={play.setSpokenOf} onForgetPerson={play.forgetPerson} onRetell={play.retell} onTakeBack={play.takeBack} onNewOpening={play.newOpening} onCreateCampaign={() => setShowCampaignDialog(true)}
           onOpenParty={() => setDrawer("party")} onOpenJournal={() => setDrawer("journal")}
           utilityDrawer={drawer === "party" || drawer === "journal" ? drawer : null}
           onCloseUtilityDrawer={() => setDrawer(null)} mutationPending={play.mutationPending}
@@ -391,8 +397,11 @@ function ApplicationSettings({ teller, campaign, onModelsSaved, onError, onRenam
   onBook?: () => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
+  const rehearsal = useRehearsal();
   return <div className="settings-stack">
     <StorytellerSettings teller={teller} />
+    <div className="settings-divider" />
+    <RehearsalPanel rehearsal={rehearsal} />
     <div className="settings-divider" />
     <ModelSettingsPanel onSaved={(message) => void onModelsSaved(message).catch(onError)} />
     <div className="settings-divider" />
