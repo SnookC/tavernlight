@@ -9,6 +9,8 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
   a new hero carries the story on.
 - **Ways to play:** everything on the screen; **out loud**, where you speak and the GM answers; a
   **storybook** with nothing but the story; or **at the table**, with your own real dice.
+- **Ways to be somebody:** one hero, a party of your own whose turns you all take, somebody else of the party
+  for a change, or a hero with **one life** and no second draft.
 - **A speaking GM that listens:** free local voices (Kokoro) read each scene, with a voice for every
   character, and your spoken moves are written down on your own PC (Parakeet).
 - **A GM that learns:** let it rehearse overnight on a copy of the game. It counts its own mistakes and

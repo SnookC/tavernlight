@@ -72,6 +72,7 @@ class Stats:
     beasts_left_lying: int = 0
     greatest_beast: int = 0
     best_trade: int = 0
+    one_life: int = 0  # the level of a hero who has only the one
 
     @property
     def foes_total(self) -> int:
@@ -300,6 +301,14 @@ DEEDS: tuple[Deed, ...] = (
         lambda s: s.wars_written_off >= 1,
     ),
     Deed(
+        "no_second_draft",
+        "No Second Draft",
+        "Reach level 3 with one life.",
+        lambda s: s.one_life >= 3,
+    ),
+    Deed("still_here", "Still Here", "Reach level 8 with one life.", lambda s: s.one_life >= 8),
+    Deed("old_bones", "Old Bones", "Reach level 15 with one life.", lambda s: s.one_life >= 15),
+    Deed(
         "no_next_hill",
         "No Next Hill",
         "Have every village that your neighbor had.",
@@ -402,6 +411,14 @@ DEEDS: tuple[Deed, ...] = (
 BY_ID = {deed.id: deed for deed in DEEDS}
 
 
+def _one_life(session: Session, campaign_id: int) -> int:
+    from dndllm26.game import one_life
+    from dndllm26.game.evening.common import hero_of
+
+    hero = hero_of(session, campaign_id)
+    return hero.level if hero and one_life.vowed(session, campaign_id) else 0
+
+
 def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
     from dndllm26.game.bastions.house import read
 
@@ -482,6 +499,7 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
         shopped_in_brass=bool(doors["shopped"]),
         holds_land=bool(chair["land"]),
         land_rank=chair["rank"],
+        one_life=_one_life(session, campaign_id),
         land_works=chair["works"],
         petitions_heard=chair["heard"],
         land_loved=bool(chair["loved"]),

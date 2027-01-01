@@ -19,12 +19,14 @@ function Mistakes({ title, scenes, wrong }: { title: string; scenes: number; wro
   </div>;
 }
 
-function Lessons({ lessons, onSet }: { lessons: RehearsalView["lessons"]; onSet: (number: number, on: boolean) => void }) {
-  if (!lessons.length) return null;
-  return <div className="rehearsal-lessons"><h4>What it has learned</h4><ul>{lessons.map((one) => <li key={one.number}>
+function Lessons({ lessons: all, onSet }: { lessons: RehearsalView["lessons"]; onSet: (number: number, on: boolean) => void }) {
+  const lessons = all.filter((one) => one.proved), hopeful = all.filter((one) => !one.proved);
+  return <>{hopeful.length > 0 && <div className="rehearsal-lessons"><h4>Helped once</h4>
+    <p className="hint">That can be luck. These are used only when they help a second time, on other scenes.</p>
+    <ul>{hopeful.map((one) => <li key={one.number}><span>{one.text}</span></li>)}</ul></div>}{lessons.length > 0 && <div className="rehearsal-lessons"><h4>What it has learned</h4><ul>{lessons.map((one) => <li key={one.number}>
     <label><input type="checkbox" checked={one.on} onChange={(event) => onSet(one.number, event.target.checked)} />
       <span><strong>{one.text}</strong><small>{one.name}: {one.before} of {one.of} scenes before, {one.after} after{one.own && " · its own idea"}</small></span></label>
-  </li>)}</ul></div>;
+  </li>)}</ul></div>}</>;
 }
 
 /** The storyteller practises on a copy of the game, and learns from its own mistakes. */
@@ -36,7 +38,7 @@ export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) 
   return <section className="settings-section rehearsal" aria-labelledby="rehearsal-title">
     <div><h3 id="rehearsal-title"><GraduationCap size={18} aria-hidden="true" /> Rehearsals</h3>
       <p>Your storyteller can practice while you&rsquo;re away. It plays evenings with made-up heroes on a copy of the game, counts its mistakes, and tries out what helps
-        against them. What really helps, it remembers. Your own adventures are never touched, and if you play in the meantime, it waits.</p></div>
+        against them. What helps twice, it remembers. Your own adventures are never touched, and if you play in the meantime, it waits.</p></div>
     {view.running ? <div className="rehearsal-now">
       <p role="status"><strong>{view.doing || "Rehearsing"}</strong><span>{timeLeft(view.left)}</span></p>
       <p className="hint">{view.evenings} evenings, {view.turns} turns, {view.learned.length} learned so far. Leave the game open. The PC stays awake, and the screen may go dark.</p>

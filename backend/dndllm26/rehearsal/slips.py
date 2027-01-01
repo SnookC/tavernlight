@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 import re
 
 from dndllm26.game.delves.told import true_to_the_room
@@ -13,7 +14,13 @@ from dndllm26.game.narration import SHORTEST, _no_answer
 from dndllm26.game.no_magic import nobody_changed, nothing_comes
 from dndllm26.game.prompts import last_scenes, protagonist_identity_violations, protagonist_name
 from dndllm26.game.spoken import addressed_rightly
-from dndllm26.game.text import called_rightly, in_its_time, leave_to_player, mostly_told_before
+from dndllm26.game.text import (
+    called_rightly,
+    in_its_time,
+    leave_to_player,
+    mostly_told_before,
+    without_stock_endings,
+)
 from dndllm26.game.the_dead import names_of, stays_shut, up_and_about
 from dndllm26.game.types import CampaignContext
 
@@ -47,6 +54,10 @@ KINDS = (
         "Write no line of dialogue for the hero, and no decision. Only the world moves.",
         "Everybody in the scene may speak, except the hero. What the hero says stands in the player's action already.",
     ), 3),
+    Kind("ending", "Ends on nothing", "the last sentence only said that the scene was over, such as “leaving you to ponder your next step”", (
+        "The last sentence is something that somebody does or says, and never what it all means or what the hero is left with.",
+        "Stop after the last thing that happens. Write nothing about thoughts, next steps, or what may come.",
+    ), 1),
     Kind("dead_up", "Somebody dead gets up again", "somebody who was killed was up and about", (
         "Whoever has been slain stays where they fell. Nobody who's dead speaks, moves or looks at anybody.",
         "Before anybody acts in a scene, make sure that they're alive: the slain are named in the facts.",
@@ -120,6 +131,27 @@ def stock_phrases(text: str) -> list[str]:
     return [found.group(0) for found in _STOCK_ALL.finditer(text)]
 
 
+def taken_out(key: str, scene: Scene) -> list[str]:
+    """The words that the game doesn't let through, for whoever reads the report."""
+    if key == "ending":
+        mended = without_stock_endings(scene.draft)
+    elif key == "plays_hero":
+        mended = leave_to_player(without_stock_endings(scene.draft), scene.action)
+    elif key == "stock":
+        return stock_phrases(scene.draft)[:6]
+    elif key == "dead_up":
+        who = up_and_about(scene.draft, dead_of(scene.context), scene.action)
+        return [f"{who} is dead"] if who else []
+    else:
+        return []
+    was, now = scene.draft.split(), mended.split()
+    return [
+        " ".join(was[a:b])
+        for what, a, b, _, _ in SequenceMatcher(None, was, now, autojunk=False).get_opcodes()
+        if what in ("delete", "replace")
+    ][:6]
+
+
 def dead_of(context: CampaignContext) -> tuple[str, ...]:
     return names_of(context.world.fallen_foes, context.world.lying_here)
 
@@ -134,7 +166,8 @@ def slips_in(draft: str, scene: Scene) -> tuple[str, ...]:
         (one.spoken_of for one in scene.context.characters if one.role == "protagonist"), ""
     )
 
-    bare = _MENU.sub("", draft.strip()).strip()  # "What do you do?" is a mistake of its own
+    asked_less = _MENU.sub("", draft.strip()).strip()  # "What do you do?" is a mistake of its own
+    bare = without_stock_endings(asked_less)  # and so is "leaving you to ponder your next step"
 
     def changed(mended: str) -> bool:
         return " ".join(mended.split()) != " ".join(draft.split())
@@ -147,6 +180,7 @@ def slips_in(draft: str, scene: Scene) -> tuple[str, ...]:
         ("again", lambda: mostly_told_before(draft, told)),
         ("third_person", lambda: bool(hero) and bool(protagonist_identity_violations(draft, hero))),
         ("plays_hero", lambda: _cut(bare, leave_to_player(bare, action))),
+        ("ending", lambda: _cut(asked_less, bare)),
         ("wrong_hour", lambda: changed(in_its_time(draft, action, world.clock))),
         ("wrong_room", lambda: changed(true_to_the_room(draft, world.delve_room))),
         ("false_magic", lambda: changed(nobody_changed(nothing_comes(draft, world.just_cast), world.just_played))),

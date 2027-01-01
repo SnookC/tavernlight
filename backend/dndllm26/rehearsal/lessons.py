@@ -1,5 +1,6 @@
-"""What the storyteller has learned, each with the proof that it helps. A lesson is one sentence. It's kept only if
-the same scenes came out better with it than without it, and it's thrown out again when that stops being so."""
+"""What the storyteller has learned, each with the proof that it helps. A lesson is one sentence. It's used only if
+scenes came out better with it than without it twice, the second time on other scenes. Once isn't enough: out of the
+thirty that a night can try, two or three look good by luck alone. It's thrown out when it stops helping."""
 
 from __future__ import annotations
 
@@ -19,8 +20,10 @@ logger = logging.getLogger(__name__)
 
 MOST = 6  # lessons at a time: each of them is read before every scene
 LONGEST = 200  # letters
-SURE = 0.1  # how likely it may be that it was only luck
+SURE = 0.1  # how likely it may be that it was only luck: enough to be worth a second look
+SURE_TWICE = 0.05  # and on other scenes, the second time
 HEAD = "\n\nLearned in rehearsal (follow these as closely as everything above):\n"
+LAST = "\n\nAbove all, in this scene:\n"
 
 
 @dataclass(slots=True)
@@ -34,6 +37,10 @@ class Lesson:
     learned: str = ""
     on: bool = True
     own: bool = False  # the storyteller's own words
+    last: bool = (
+        False  # said at the very end, after the player's move, and not among the instructions
+    )
+    proved: bool = False  # it has helped twice
 
 
 @dataclass(slots=True)
@@ -64,13 +71,15 @@ def by_luck(worse: int, better: int, of: int) -> float:
     return sum(comb(of, few) * comb(of, total - few) for few in range(better + 1) if total - few <= of) / ways  # fmt: skip
 
 
-def better(kind: str, without: Tally, with_it: Tally, weights: dict[str, int]) -> tuple[bool, str]:
+def better(
+    kind: str, without: Tally, with_it: Tally, weights: dict[str, int], sure: float = SURE
+) -> tuple[bool, str]:
     """Whether a lesson has earned its place, and why not when it hasn't."""
     of = min(without.scenes, with_it.scenes)
     was, now = without.wrong[kind], with_it.wrong[kind]
     if of < 6:
         return False, "too few scenes to tell"
-    if now >= was or by_luck(was, now, of) > SURE:
+    if now >= was or by_luck(was, now, of) > sure:
         return False, f"{was} of {of} went wrong without it and {now} with it, which could be luck"
     others = [
         (key, without.wrong[key], with_it.wrong[key])
@@ -144,13 +153,26 @@ class LessonBook:
     # --- For the storyteller ---------------------------------------------------------------------------
 
     def for_model(self, model: str) -> list[Lesson]:
-        return [one for one in self.lessons if one.model == model and one.on][:MOST]
+        """Those that are in use."""
+        return [one for one in self.lessons if one.model == model and one.on and one.proved][:MOST]
 
-    def taught(self, system: str, model: str, *, also: str = "", without: str = "") -> str:
-        """Its instructions, with what it has learned at the end, where it's read last."""
-        lines = [one.text for one in self.for_model(model) if one.text != without]
-        lines += [also] if also else []
-        return system + HEAD + "\n".join(f"- {line}" for line in lines) if lines else system
+    def on_trial(self, model: str) -> list[Lesson]:
+        """Those that have helped once."""
+        return [one for one in self.lessons if one.model == model and one.on and not one.proved]
+
+    def taught(
+        self, system: str, prompt: str, model: str, *, also: Lesson | None = None, without: str = ""
+    ) -> tuple[str, str]:
+        """Its instructions and the scene that's asked for, with what it has learned."""
+        mine = [one for one in self.for_model(model) if one.text != without]
+        mine += [also] if also is not None else []
+        for head, last in ((HEAD, False), (LAST, True)):
+            lines = "\n".join(f"- {one.text}" for one in mine if one.last is last)
+            if lines and last:
+                prompt += head + lines
+            elif lines:
+                system += head + lines
+        return system, prompt
 
     # --- Keeping and dropping --------------------------------------------------------------------------
 
@@ -176,17 +198,17 @@ class LessonBook:
             self._save()
         self.didnt_help(model, "", text)
 
-    def didnt_help(self, model: str, kind: str, text: str) -> None:
+    def didnt_help(self, model: str, kind: str, text: str, *, last: bool = False) -> None:
         with self._lock:
-            tried = self.failed.setdefault(f"{model}|{kind}", [])
+            tried = self.failed.setdefault(f"{model}|{kind}{'|last' if last else ''}", [])
             if text not in tried:
                 tried.append(text)
                 del tried[:-20]
             self._save()
 
-    def has_been_tried(self, model: str, kind: str, text: str) -> bool:
+    def has_been_tried(self, model: str, kind: str, text: str, *, last: bool = False) -> bool:
         return (
-            text in self.failed.get(f"{model}|{kind}", []) or text in self.failed.get(f"{model}|", [])
+            text in self.failed.get(f"{model}|{kind}{'|last' if last else ''}", []) or text in self.failed.get(f"{model}|", [])
             or any(one.text == text and one.model == model for one in self.lessons)
         )  # fmt: skip
 

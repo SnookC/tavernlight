@@ -34,6 +34,23 @@ it("keeps a way to play for each campaign", async () => {
   expect(renderHook(() => useWay(8)).result.current.way).toBe("whole");
 });
 
+it("offers a vow that can't be taken back, and only once", () => {
+  const onVow = vi.fn(async () => {});
+  const ways = { way: "whole" as const, words: "you" as const, choose: vi.fn() };
+  const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const { rerender } = render(<WaysButton ways={ways} onChosen={vi.fn()} oneLife={{ vowed: false, may: true, days: 0 }} hero="Mira" onVow={onVow} />);
+  fireEvent.click(screen.getByRole("button", { name: "Ways to play" }));
+  fireEvent.click(screen.getByRole("button", { name: "Take the vow" }));
+  expect(onVow).not.toHaveBeenCalled();
+  ask.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Take the vow" }));
+  expect(onVow).toHaveBeenCalledTimes(1);
+  rerender(<WaysButton ways={ways} onChosen={vi.fn()} oneLife={{ vowed: true, may: false, days: 9 }} hero="Mira" onVow={onVow} />);
+  expect(screen.getByText(/Day 9\. Mira is still here\./)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Take the vow" })).toBeNull();
+  ask.mockRestore();
+});
+
 it("is only the story, in a storybook", async () => {
   const { container } = render(<Storybook title="Rain" place="The inn" when="Day 2, evening" turns={TURNS} draft="" waiting="Somewhere behind the screen, dice are rolling." asTold={asDiary} />);
   expect(screen.getByText("I wake up.")).toBeInTheDocument();
@@ -82,6 +99,12 @@ it("rolls by itself, and rests when it's told to", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Listen again/ }));
   await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
   expect(hearing.listen).toHaveBeenCalledTimes(2);
+});
+
+it("speaks of other things in a fight", () => {
+  render(<OutLoud {...TABLE} fight hearing={ears([], { listening: "waiting" })} choices={["Fire Bolt", "Dodge"]} onMove={vi.fn()} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Your turn. What do you do?");
+  expect(screen.getByRole("list", { name: "What you can do" })).toHaveTextContent("Fire BoltDodge");
 });
 
 it("offers to learn listening when it can't", () => {

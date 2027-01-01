@@ -671,7 +671,14 @@ def leave_to_player(text: str, action: str) -> str:
                 one for one in found.group(0).split() if one[-2:] != "ly" and one.lower() != "you"
             ]
             verb = max(words, key=len)
-            return not re.search(rf"\b{re.escape(verb[:5])}", action, re.I)
+            if re.search(rf"\b{re.escape(verb[:5])}", action, re.I):
+                return False
+            # "You agree to help", after "Help Elara with her crops": that was the player's own choice.
+            to = re.match(
+                r"\s+to (?:\w+ly )?(\w{4,})",
+                sentence[sentence.find(found.group(0)) + len(found.group(0)) :],
+            )
+            return not (to and re.search(rf"\b{re.escape(to[1][:5])}", action, re.I))
         # Only when nobody answers in the same breath.
         return bool(_RETELLS.search(sentence)) and not re.search(r"[\"“,;]", sentence)
 

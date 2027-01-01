@@ -2,6 +2,7 @@ import {
   Skull,
   Activity,
   AlertTriangle,
+  Drama,
   BookOpen,
   BrainCircuit,
   Check,
@@ -54,7 +55,7 @@ import { DiceLogPanel } from "./DiceLogPanel";
 import { MagicItems, type MagicCard } from "./MagicItems";
 import { FightActions } from "./FightActions";
 import { Languages, type LanguageSheet } from "./Languages";
-import { TakeAlive } from "./TakeAlive";
+import { PlayThemAll, TakeAlive } from "./TakeAlive";
 import { DelveMap } from "./DelveMap";
 import { OldPlaces } from "./OldPlaces";
 import { PuzzleCard, type PuzzleMove } from "./PuzzleCard";
@@ -141,6 +142,7 @@ import { MicButton, OutLoud } from "./OutLoud";
 import { Storybook } from "./Storybook";
 import { WaysButton } from "./WaysToPlay";
 import { asDiary } from "../../lib/diary";
+import { inAFight, sayable } from "../../lib/fightWords";
 import { setAmbience } from "../../lib/ambience";
 import type { WayKey } from "../../lib/ways";
 import type { HearingControls } from "../../hooks/useHearing";
@@ -233,6 +235,8 @@ export function PlayScreen({
   onSetAvoid,
   onSetWantedMore,
   onSetHeroGoal,
+  onVow,
+  onPlayAs,
   innerVoices,
   ways,
   hearing,
@@ -343,6 +347,9 @@ export function PlayScreen({
   onSetAvoid?: (text: string) => Promise<void>;
   onSetWantedMore?: (text: string) => Promise<void>;
   onSetHeroGoal?: (text: string) => Promise<void>;
+  onVow?: () => Promise<void>;
+  /** See through somebody else's eyes from now on. */
+  onPlayAs?: (characterId: number) => Promise<void>;
   ways?: WayControls;
   hearing?: HearingControls;
   voice?: VoiceControls;
@@ -480,7 +487,7 @@ export function PlayScreen({
           onLoadSubclasses={onLoadSubclasses} onChooseSubclass={onChooseSubclass} heroPaths={detail.paths} heroClasses={detail.classes} heroFolk={detail.folk} heroFeats={detail.feats} onChoosePath={onChoosePath} onClassAct={onClassAct}
           featChoices={detail.feat_choices} spellcasting={detail.spellcasting}
           onChooseSpells={onChooseSpells} onSetReaction={onSetReaction} onCopyScroll={onCopyScroll} onTakeFeat={onTakeFeat} onPickSkill={onPickSkill} onPickLanguage={onPickLanguage} languages={detail.languages} onLoadStyles={onLoadStyles} onChooseStyle={onChooseStyle}
-          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onGive={onGive} onDrop={onDrop}
+          onLoadRevive={onLoadRevive} onRevive={onRevive} onWield={onWield} onAttune={onAttune} onUseItem={onUseItem} onSetOrders={onSetOrders} onPlayAs={activeEncounter || detail.one_life?.vowed || state.streaming || state.pendingRoll ? undefined : onPlayAs} onGive={onGive} onDrop={onDrop}
           portraitUrl={(id) => detail.portraits?.[String(id)] ? `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${detail.portraits[String(id)]}` : undefined}
           onUploadPortrait={onUploadPortrait} onRemovePortrait={onRemovePortrait} features={detail.features} skillSheets={detail.skill_sheets} armor={detail.armor} untrained={detail.untrained_weapons} magicAc={detail.magic_ac} magic={detail.magic} />
   );
@@ -597,7 +604,7 @@ export function PlayScreen({
         />
       )}
 
-      <CampaignHeader ways={ways} onWay={wayChosen} detail={detail} docked={docks.wide ? docks : undefined}
+      <CampaignHeader ways={ways} onWay={wayChosen} onVow={onVow} detail={detail} docked={docks.wide ? docks : undefined}
         onOpenParty={docks.party ? () => docks.close("party") : showParty}
         onOpenJournal={docks.journal ? () => docks.close("journal") : docks.wide ? () => docks.open("journal") : onOpenJournal}
         onCallItANight={onCallItANight && !activeEncounter && !state.streaming && !state.pendingRoll && mutationPending === null
@@ -637,7 +644,7 @@ export function PlayScreen({
             </button>
           </div>}
           {state.pendingRoll && way === "storybook" && !activeEncounter && !state.streaming && !holdDialogs && <BehindTheScreen key={state.pendingRoll.id} onRoll={rollNow} />}
-          {state.pendingRoll && !isAutomaticRoll(state.pendingRoll) && !(way === "storybook" && !activeEncounter) && !(way === "aloud" && hearsYou && !activeEncounter) && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
+          {state.pendingRoll && !isAutomaticRoll(state.pendingRoll) && !(way === "storybook" && !activeEncounter) && !(way === "aloud" && hearsYou) && !holdDialogs && setAsideRollId !== state.pendingRoll.id && (
             <RollPrompt
               pendingRoll={state.pendingRoll}
               streaming={state.streaming}
@@ -676,6 +683,15 @@ export function PlayScreen({
               onTakeBack={onTakeBack && !activeEncounter && !state.pendingRoll && !state.retry && mutationPending === null ? onTakeBack : undefined}
               onNewOpening={onNewOpening && !state.pendingRoll && !state.retry && mutationPending === null ? onNewOpening : undefined}
             />}
+            {way === "aloud" && hearing && activeEncounter && <OutLoud key="fight" who={activeEncounter.by_hand?.on && activeEncounter.by_hand.can ? activeEncounter.by_hand.playing : ""} hearing={hearing} speaking={Boolean(voice?.speaking)} fight
+              free={!state.streaming && !state.pendingRoll && !state.retry && !holdDialogs && activeEncounter.current_combatant_id === activeEncounter.protagonist_combatant_id}
+              choices={sayable(activeEncounter.legal_actions)}
+              roll={state.pendingRoll && !state.streaming ? rollName(state.pendingRoll) : ""}
+              onMove={(words) => {
+                const move = inAFight(words, activeEncounter);
+                if (move) void onSubmitCombatAction(activeEncounter.id, move.action.id, move.target, move.lane ?? null, null, null, move.action.id === "improvise" ? move.words : undefined);
+              }}
+              onAgain={() => voice?.readLatest()} onRoll={rollNow} onHush={() => voice?.stop()} />}
             {way === "aloud" && hearing && !activeEncounter && <OutLoud hearing={hearing} speaking={Boolean(voice?.speaking)}
               free={!state.streaming && !state.pendingRoll && !state.retry && !holdDialogs && !detail.needs_successor && !running && mutationPending === null}
               choices={(detail.choices ?? []).map(cleanChoiceText)} roll={state.pendingRoll && !state.streaming ? rollName(state.pendingRoll) : ""}
@@ -689,7 +705,9 @@ export function PlayScreen({
             <FallenPanel fallen={detail.fallen ?? []} heroes={successor.heroes}
               partyNames={detail.characters.map((character) => character.name)}
               pending={mutationPending === "successor"} onChoose={successor.onChoose}
+              friends={detail.characters.filter((character) => character.current_hp > 0)} onPlayAs={onPlayAs}
               onOpenHeroes={successor.onOpenHeroes}
+              oneLife={detail.one_life?.vowed ? { days: detail.one_life.days, ended: Boolean(detail.ending?.ended), onEnd: ending ? () => ending.write("") : undefined, onBook: ending?.book } : undefined}
               revive={onLoadRevive && onRevive ? { load: onLoadRevive, onRevive } : undefined} />
           )}
           {openingReady && !detail.needs_successor && (activeEncounter ? (<>
@@ -702,6 +720,7 @@ export function PlayScreen({
                 [id, `${API_BASE}/campaigns/${detail.campaign.id}/characters/${id}/portrait?v=${version}`]))}
               scene={{ place: activeEncounter.bout ? "The fighting pit" : detail.delve?.map?.scene ?? detail.world_state.current_location, time: detail.clock?.time ?? "", weather: detail.clock?.weather ?? "" }}
               onTakeAlive={(on) => patchJson(`/campaigns/${detail.campaign.id}/take-alive`, { on })}
+              onPlayAll={(on) => patchJson(`/campaigns/${detail.campaign.id}/by-hand`, { on })}
               onAct={async (...act) => {
                 const words = act[6];
                 if (!words || !forTheGm(words, () => void onSubmitCombatAction(...act))) await onSubmitCombatAction(...act);
@@ -870,9 +889,10 @@ function BehindTheScreen({ onRoll }: { onRoll: () => void }) {
   return null;
 }
 
-function CampaignHeader({ ways, onWay, detail, docked, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket, onOpenMagic }: {
+function CampaignHeader({ ways, onWay, onVow, detail, docked, onOpenParty, onOpenJournal, onCallItANight, onOpenMarket, onOpenMagic }: {
   ways?: WayControls;
   onWay: (way: WayKey) => void;
+  onVow?: () => Promise<void>;
   detail: CampaignDetail;
   /** On a wide screen the two buttons show and hide the panels beside the story. */
   docked?: { party: boolean; journal: boolean };
@@ -897,7 +917,8 @@ function CampaignHeader({ ways, onWay, detail, docked, onOpenParty, onOpenJourna
           title="Cast a spell outside a fight"><Sparkles size={16} /> Magic{(detail.magic_at_work?.length ?? 0) > 0 && <span className="magic-count" aria-label={`, ${detail.magic_at_work!.length} at work`}>{detail.magic_at_work!.length}</span>}</button>}
         {onOpenMarket && <button type="button" className="secondary" onClick={onOpenMarket}
           title={`${detail.shop?.name ?? "The market"}: buy and sell at book prices`}><Store size={16} /> {detail.shop?.label ?? "Market"}</button>}
-        {ways && <WaysButton ways={ways} onChosen={onWay} />}
+        {ways && <WaysButton ways={ways} onChosen={onWay} oneLife={detail.one_life} onVow={onVow}
+          hero={detail.characters.find((one) => one.role === "protagonist")?.name.split(" ")[0]} />}
         {onCallItANight && <button type="button" className="secondary" onClick={onCallItANight}
           title="End tonight's session: see what happened and save a backup"><Moon size={16} /> Call it a night</button>}
       </div>
@@ -1280,7 +1301,7 @@ function heroAc(character: Character, magicAc?: Record<string, number>): number 
   return character.armor_class + (magic ?? magicArmor(readStringList(character.inventory_json)));
 }
 
-export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onKeep, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {}, onPickLanguage, languages = {} }: {
+export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownloadSheet, onKeep, onLoadHealing, onHeal, inFight, onLoadSubclasses, onChooseSubclass, heroPaths = {}, heroClasses = {}, heroFolk = {}, heroFeats = {}, onChoosePath, onClassAct, featChoices = {}, spellcasting = {}, onChooseSpells, onSetReaction, onCopyScroll, onTakeFeat, onPickSkill, onLoadStyles, onChooseStyle, onLoadRevive, onRevive, onWield, onAttune, onUseItem, onSetOrders, onPlayAs, onGive, onDrop, portraitUrl, onUploadPortrait, onRemovePortrait, features = {}, skillSheets = {}, armor = {}, untrained = {}, magicAc, magic = {}, onPickLanguage, languages = {} }: {
   magicAc?: Record<string, number>;
   magic?: Record<string, MagicCard>;
   armor?: Record<string, string>;
@@ -1289,6 +1310,7 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
   onUploadPortrait?: (characterId: number, file: File) => Promise<void>;
   onRemovePortrait?: (characterId: number) => Promise<void>;
   onSetOrders?: (characterId: number, orders: string) => Promise<void>;
+  onPlayAs?: (characterId: number) => Promise<void>;
   onGive?: (characterId: number, item: string, amount: number, to: number) => Promise<void>;
   onDrop?: (characterId: number, item: string, amount: number) => Promise<void>;
   features?: Record<string, string[]>;
@@ -1418,6 +1440,9 @@ export function PartyPanel({ characters, fallen, onSpendAbilityIncrease, onDownl
                 {features[String(character.id)]!.map((feature) => <li key={feature}>{feature}</li>)}
               </ul>
             </details>}
+            {onPlayAs && character.role !== "protagonist" && character.current_hp > 0 && <button type="button" className="secondary play-as"
+              title={`You become ${character.name}, and your hero comes along as a companion. You can change back whenever you like, except in a fight.`}
+              onClick={() => void onPlayAs(character.id)}><Drama size={15} aria-hidden="true" /> Play {character.name.split(" ")[0]}</button>}
             {onSetOrders && character.role !== "protagonist" && <label className="orders-field">
               <span>Orders in a fight</span>
               <select aria-label={`Orders for ${character.name}`} value={ordersOf(character.resources_json)}
@@ -1523,6 +1548,13 @@ function JournalJumps({ hidden = [] }: { hidden?: string[] }) {
 }
 
 /** Session zero, kept up to date: more of what the player enjoys, and the hero's own goal. */
+/** What they'd like more of, for whoever knows what they want to be and not how to say it. */
+const KINDS_OF_HERO: [string, string][] = [
+  ["Talker", "chances to talk, bargain and lie my way out of trouble"], ["Thief", "things worth stealing and ways to do it unseen"],
+  ["Fighter", "good fights with a reason"], ["Detective", "mysteries with real clues"], ["Explorer", "strange places with secrets in them"],
+  ["Helper", "people who need help and remember it"], ["Villain", "offers that only a bad person would take"], ["Clown", "situations that get sillier"],
+];
+
 function WishesPanel({ more, goal, hero, spoken, onSaveMore, onSaveGoal, onSaveSpoken }: {
   hero: string;
   spoken: string;
@@ -1545,6 +1577,11 @@ function WishesPanel({ more, goal, hero, spoken, onSaveMore, onSaveGoal, onSaveS
         <input aria-label="More of this, please" value={moreText} maxLength={300}
           placeholder="e.g. puzzles, haunted places, banter with companions" onChange={(event) => setMoreText(event.target.value)} />
       </label>
+      <div className="wish-chips" role="group" aria-label="What kind of hero">{KINDS_OF_HERO.map(([name, wish]) => {
+        const on = moreText.includes(wish);
+        return <button type="button" key={name} aria-pressed={on} title={wish}
+          onClick={() => setMoreText((now) => (on ? now.replace(wish, "") : [now.trim().replace(/[,;]$/, ""), wish].filter(Boolean).join(", ")).replace(/(^|, )(?:, )+/g, "$1").replace(/^, |, $/g, "").slice(0, 300))}>{name}</button>;
+      })}</div>
       <button type="button" disabled={moreText === more} aria-label="Save more of this" onClick={() => void onSaveMore(moreText)}>Save</button>
       <label>
         <span>My hero's own goal</span>
@@ -1818,9 +1855,10 @@ const readFightView = (): "map" | "list" => {
 };
 const NOWHERE: BattleScene = { place: "", time: "", weather: "" };
 
-export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portraits = {}, scene = NOWHERE, fightsWon, pathName: ownPath, onTakeAlive }: {
+export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portraits = {}, scene = NOWHERE, fightsWon, pathName: ownPath, onTakeAlive, onPlayAll }: {
   encounter: Encounter;
   onTakeAlive?: (on: boolean) => Promise<unknown>;
+  onPlayAll?: (on: boolean) => Promise<unknown>;
   /** What the hero's path is called. */
   pathName?: string;
   fightsWon?: number;
@@ -1849,6 +1887,7 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
     setTargetId((current) => enemies.some((combatant) => combatant.id === current) ? current : enemies[0]?.id ?? null);
     setAllyTargetId((current) => allies.some((combatant) => combatant.id === current) ? current : allies[0]?.id ?? null);
   }, [encounter.id, encounter.round_number, encounter.combatants]);
+  useEffect(() => { setAllyTargetId(encounter.protagonist_combatant_id); setSelectedSide("enemy"); }, [encounter.protagonist_combatant_id]);
   const selectedTargetId = selectedSide === "enemy" ? targetId : allyTargetId;
   const pick = (combatant: Combatant) => {
     setSelectedSide(combatant.side);
@@ -1872,6 +1911,8 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
       </div>
       {encounter.bout && <p className="bout-stakes">A bout to the knock-out: nobody dies here. The purse is {gold(encounter.bout.purse)}{encounter.bout.bet > 0
         ? `, and you have ${gold(encounter.bout.bet)} on yourself, for ${gold(Math.floor(encounter.bout.bet * encounter.bout.pays / 100))} on top` : ""}.</p>}
+      {encounter.by_hand?.can && (encounter.by_hand.on || encounter.by_hand.playing !== encounter.by_hand.hero) && <p className="whose-turn" role="status">
+        {encounter.by_hand.playing === encounter.by_hand.hero ? <>Your turn: <strong>{encounter.by_hand.playing}</strong></> : <>You're playing <strong>{encounter.by_hand.playing}</strong> now</>}</p>}
       <div className="initiative-strip" aria-label="Initiative order">
         {encounter.combatants.map((combatant) => <span className={combatant.id === encounter.current_combatant_id ? "current" : ""}
           key={combatant.id}>{combatant.initiative} · {combatant.name}</span>)}
@@ -1935,15 +1976,16 @@ export function EncounterPanel({ encounter, disabled, onAct, classes = {}, portr
           )}
         </div>
       )}
-      {fightsWon !== undefined && <FightTips fightsWon={fightsWon} />}
+      {fightsWon !== undefined && <FightTips fightsWon={fightsWon} company={encounter.by_hand?.can && !encounter.by_hand.on} />}
       {encounter.legal_actions.some((action) => [action.edge, ...Object.values(action.edges ?? {})].some((edge) => edge?.includes("Shooting in melee")))
         && encounter.legal_actions.some((action) => action.id === "disengage") && (
         <p className="close-quarters-hint">{encounter.legal_actions.some((action) => action.id === "cunning_action")
           ? "Your shot is at disadvantage with a foe this close. Cunning Action slips you to the back lane as a bonus action, and you can still shoot this turn."
           : "Your shot is at disadvantage with a foe this close. Disengage to the back lane (no parting swing), then shoot from there next turn."}</p>
       )}
-      <FightActions encounter={encounter} disabled={disabled} targetId={targetId} allyTargetId={allyTargetId}
+      <FightActions key={encounter.protagonist_combatant_id} encounter={encounter} disabled={disabled} targetId={targetId} allyTargetId={allyTargetId}
         heroLane={protagonist?.lane} pathName={ownPath} waiting={enemies.length > 0} onAct={onAct} />
+      {onPlayAll && encounter.by_hand?.can && <PlayThemAll key={`all-${encounter.id}`} wanted={encounter.by_hand.on} onChange={onPlayAll} />}
       {onTakeAlive && !encounter.bout && <TakeAlive key={encounter.id} wanted={encounter.take_alive ?? false} onChange={onTakeAlive} />}
     </section>
   );

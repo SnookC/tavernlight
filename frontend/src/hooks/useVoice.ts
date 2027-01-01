@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE, getJson, postJson } from "../lib/api";
+import { roundForTheEar } from "../lib/forTheEar";
 import type { Turn } from "../types";
 
 export type VoiceStatus = {
@@ -29,14 +30,16 @@ async function fetchClip(segment: Segment, signal: AbortSignal): Promise<string>
   return URL.createObjectURL(await response.blob());
 }
 
-/** The speaking Game Master: reads each new GM turn aloud when switched on. */
-export function useVoice(campaignId: number | null, turns: Turn[] | null) {
+/** The speaking Game Master: reads each new GM turn aloud when switched on. In a fight that's played by ear, `fight`
+ *  says whose turn is next ("" when it's over): then its blows are read out too. */
+export function useVoice(campaignId: number | null, turns: Turn[] | null, fight: string | null = null) {
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [enabled, setEnabled] = useState(storedOn);
   const [speaking, setSpeaking] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const run = useRef<AbortController | null>(null);
-  const lastHeard = useRef<{ campaign: number | null; id: number } | null>(null);
+  const lastHeard = useRef<{ campaign: number | null; id: number; blow: number } | null>(null);
+  const lastSaid = useRef("");
 
   const refreshStatus = useCallback(async () => {
     try { setStatus(await getJson<VoiceStatus>("/voice/status")); } catch { /* backend busy */ }
@@ -96,17 +99,22 @@ export function useVoice(campaignId: number | null, turns: Turn[] | null) {
   useEffect(() => {
     if (turns === null) return; // still loading
     const latest = [...turns].reverse().find((turn) => turn.speaker === "DM");
+    const blow = [...turns].reverse().find((turn) => turn.speaker === "Roll");
     const seen = lastHeard.current;
     if (!seen || seen.campaign !== campaignId) {
       // First look at this campaign: remember where it stands. A brand-new campaign has no GM
       // turn yet, so its opening scene will count as new and be read.
-      lastHeard.current = { campaign: campaignId, id: latest?.id ?? 0 };
+      lastHeard.current = { campaign: campaignId, id: latest?.id ?? 0, blow: blow?.id ?? 0 };
       return;
     }
-    if (!latest || latest.id <= seen.id) return;
-    lastHeard.current = { campaign: campaignId, id: latest.id };
-    if (enabled && status?.state === "ready") void readAloud(latest.content);
-  }, [turns, campaignId, enabled, status?.state, readAloud]);
+    const scene = latest && latest.id > seen.id ? latest.content : "";
+    const blows = turns.filter((turn) => turn.speaker === "Roll" && turn.id > seen.blow).map((turn) => turn.content);
+    if (!scene && !blows.length) return;
+    lastHeard.current = { campaign: campaignId, id: Math.max(seen.id, latest?.id ?? 0), blow: Math.max(seen.blow, blow?.id ?? 0) };
+    const words = fight !== null && blows.length ? roundForTheEar(scene, blows, fight) : scene;
+    lastSaid.current = words || lastSaid.current;
+    if (words && enabled && status?.state === "ready") void readAloud(words);
+  }, [turns, campaignId, enabled, status?.state, readAloud, fight]);
 
   // Once the add-on is installed, carry straight on to the voice download the player agreed to.
   useEffect(() => {
@@ -147,8 +155,9 @@ export function useVoice(campaignId: number | null, turns: Turn[] | null) {
 
   const readLatest = useCallback(() => {
     const latest = [...(turns ?? [])].reverse().find((turn) => turn.speaker === "DM");
-    if (latest) void readAloud(latest.content);
-  }, [turns, readAloud]);
+    const words = fight !== null && lastSaid.current ? lastSaid.current : latest?.content;
+    if (words) void readAloud(words);
+  }, [turns, readAloud, fight]);
 
   /** Read any text aloud, but only when the player has the voice switched on. */
   const speakIfOn = useCallback((text: string) => {

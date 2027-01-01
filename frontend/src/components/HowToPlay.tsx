@@ -432,7 +432,13 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "In every other way there's a microphone beside the box. What you say lands in the box, so that you can look it over first.",
       "Storybook: only the story, page after page, with no numbers and no panels. The dice roll behind the screen.",
       "At the table: full screen, the sounds of the place, and your own real dice. Roll them and type in what they show.",
-      "In whose words: \"You open the door\", or \"I open the door\" for a story that reads like a diary."
+      "Fights go out loud too: \"I attack the second goblin\", \"Fire Bolt at the big one\", \"I hide\", or a trick of your own.",
+      "In whose words: \"You open the door\", or \"I open the door\" for a story that reads like a diary.",
+      "One life: a vow for a hero at level 1. No moves taken back, no scene told again, and when they die, the story is over and gets its last page. Nobody can take the vow back.",
+      "A party of your own: on a companion's sheet under Party, Play lets you see through their eyes. Your hero comes along as a companion, and you can change back whenever you like, except in a fight.",
+      "The whole party by hand: with companions along, tick Play the whole party in a fight, and their turns are yours too, with their own spells and moves. If your hero goes down, the others fight on.",
+      "When a hero dies for good, somebody new can arrive, or a companion who was there goes on with the story and takes up their pack.",
+      "What kind of hero: in the Journal under Your wishes, Talker, Thief, Detective, Villain and others tell the GM what to give you more of."
     ]
   },
   {
@@ -447,7 +453,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Rehearsals",
     points: [
       "Settings → Rehearsals lets your storyteller practice while you're away, for half an hour or all night. It plays with made-up heroes on a copy of the game, and your own adventures are never touched.",
-      "Every mistake is counted, such as speaking for your hero or getting a dead man up again. Then it tries a lesson against it on the very same scenes, and keeps it only if there are clearly fewer mistakes with it than without.",
+      "Every mistake is counted, such as speaking for your hero or getting a dead man up again. Then it tries a lesson against it on the very same scenes, and if there are clearly fewer mistakes, tries it again on others. Only what helps twice is kept, because once can be luck.",
       "What it has learned stands there with its proof, and you can put any lesson away. Now and then it checks the old ones again, and forgets those that don't help any more.",
       "If you play in the meantime, the rehearsal waits. Leave the game and the PC on."
     ]

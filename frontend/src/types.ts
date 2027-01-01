@@ -191,6 +191,7 @@ export type CampaignDetail = {
   wanted_more?: string;
   hero_goal?: string;
   inner?: InnerVoices;
+  one_life?: { vowed: boolean; may: boolean; days: number };
   /** He, she or they, once the player has said. */
   spoken_of?: SpokenOf | "";
   /** Quests that went quiet: closed, but not failed. */
@@ -330,7 +331,7 @@ export type RehearsalView = {
   learned: string[]; tried: string[]; unlearned: string[];
   findings: { what: string; where: string; times: number }[]; log: string[];
   last: { began: string; ended: string; evenings: number; turns: number; learned: string[]; findings: number } | null;
-  lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; on: boolean; own: boolean }[];
+  lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; on: boolean; own: boolean; proved?: boolean }[];
   yours: { scenes: number; wrong: [string, number][] };
 };
 export type StorytellerChoice = {
@@ -555,6 +556,8 @@ export type Encounter = {
   combatants: Combatant[];
   summary?: FightSummary | null;
   danger?: "Easy" | "Fair" | "Hard" | "Deadly";
+  /** Whether the player takes the companions' turns too, and who's being played just now. */
+  by_hand?: { on: boolean; can: boolean; hero: string; playing: string };
   /** The party's melee blows knock out instead of killing. */
   take_alive?: boolean;
   log?: string[];

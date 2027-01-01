@@ -113,6 +113,16 @@ def epilogue_prompt(session: Session, campaign: Campaign, wish: str = "") -> str
     wanted = (
         f"The player would like this for their hero: {wish.strip()[:300]}\n" if wish.strip() else ""
     )
+    gone = _the_last_of_them(session, campaign.id or 0)
+    if gone:
+        return f"""{_facts(session, campaign)}
+
+{gone}
+{wanted}Write the epilogue of this tale, 200 to 320 words. The hero is dead, and stays dead: speak to them as "you", the way
+people speak to somebody at a graveside. First how it's told now, in the place where it happened. Then the years after: what
+each companion and two or three of the people above did with them, by name, each with one small, definite thing (a letter
+that came too late, a chair that stays empty, a tune that somebody still whistles). What was left undone is still out there.
+End on one quiet picture, not on a moral. Nothing here may contradict what is written above."""
     return f"""{_facts(session, campaign)}
 
 {wanted}Write the epilogue of this tale, 220 to 340 words, to the player as "you". First the last evening of it, where they
@@ -120,6 +130,16 @@ are now. Then the years after: what became of the hero, of each companion, and o
 by name, each with one small, definite thing (a letter, a shop sign, a grave with fresh flowers). What was left undone
 is still out there, or somebody else takes it up. What they own and what they did has consequences. End on one quiet
 picture, not on a moral. Nothing here may contradict what is written above, and nobody who died is alive."""
+
+
+def _the_last_of_them(session: Session, campaign_id: int) -> str:
+    """How the hero died, when nobody has taken their place."""
+    from dndllm26.game.history import fallen_heroes, needs_successor
+
+    if not needs_successor(session, campaign_id):
+        return ""
+    last = [one for one in fallen_heroes(session, campaign_id) if one.role == "protagonist"][-1:]
+    return "".join(f"The hero, {one.name}, died in {one.place}: {one.cause}" for one in last)
 
 
 def ended(session: Session, campaign_id: int) -> bool:
@@ -134,6 +154,10 @@ def ended(session: Session, campaign_id: int) -> bool:
 
 
 def ready_to_end(session: Session, campaign_id: int) -> bool:
+    from dndllm26.game import one_life
+
+    if one_life.over(session, campaign_id):
+        return True
     moves = session.exec(
         select(Turn.id).where(Turn.campaign_id == campaign_id, Turn.speaker == "Player")
     ).all()

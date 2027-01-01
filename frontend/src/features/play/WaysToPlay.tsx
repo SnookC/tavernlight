@@ -1,4 +1,4 @@
-import { BookOpen, Drama, LayoutDashboard, Mic, X } from "lucide-react";
+import { BookOpen, Drama, Flame, LayoutDashboard, Mic, X } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import type { WayControls } from "../../hooks/useWay";
@@ -7,7 +7,10 @@ import { WAYS, type WayKey } from "../../lib/ways";
 const ICONS: Record<WayKey, typeof Mic> = { whole: LayoutDashboard, aloud: Mic, storybook: BookOpen, table: Drama };
 
 /** The same game in another light. `onChosen` turns on what goes with it: sounds, a voice, the whole screen. */
-export function WaysButton({ ways, onChosen }: { ways: WayControls; onChosen: (way: WayKey) => void }) {
+export function WaysButton({ ways, onChosen, oneLife, hero = "your hero", onVow }: {
+  ways: WayControls; onChosen: (way: WayKey) => void;
+  oneLife?: { vowed: boolean; may: boolean; days: number }; hero?: string; onVow?: () => Promise<void>;
+}) {
   const [open, setOpen] = useState(false);
   const now = WAYS.find((one) => one.key === ways.way)!;
   const Icon = ICONS[ways.way];
@@ -26,6 +29,10 @@ export function WaysButton({ ways, onChosen }: { ways: WayControls; onChosen: (w
         {([["you", "“You open the door.”", "As it's told at a table"], ["i", "“I open the door.”", "As in a diary"]] as const).map(([key, shown, told]) => <label key={key}>
           <input type="radio" name="way-words" checked={ways.words === key} onChange={() => ways.choose({ words: key })} /><span><strong>{shown}</strong><small>{told}</small></span></label>)}
       </fieldset>
+      {oneLife?.vowed ? <p className="one-life"><Flame size={18} aria-hidden="true" /> <span><strong>One life.</strong> Day {oneLife.days}. {hero} is still here.</span></p>
+        : oneLife?.may && onVow && <div className="one-life"><Flame size={18} aria-hidden="true" /><span><strong>One life</strong> No moves taken back and no scene told again. When {hero} dies, the story&rsquo;s over, and it gets
+          its last page. The vow belongs to the first level, and nobody can take it back.</span>
+          <button type="button" className="secondary" onClick={() => { if (window.confirm(`One life for ${hero}? This can't be undone.`)) void onVow(); }}>Take the vow</button></div>}
     </Dialog>}
   </>;
 }

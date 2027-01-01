@@ -858,6 +858,26 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const playAs = useCallback(async (characterId: number) => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/characters/${characterId}/lead`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
+  const takeTheVow = useCallback(async () => {
+    if (!campaignId) return;
+    try {
+      await postJson(`/campaigns/${campaignId}/one-life`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
   const innerVoices = useMemo(() => ({
     choose: async (voices: string[]) => {
       if (!campaignId) return;
@@ -1152,6 +1172,8 @@ export function useCampaignPlay(
     setWantedMore,
     setHeroGoal,
     innerVoices,
+    takeTheVow,
+    playAs,
     uploadPortrait,
     removePortrait,
     chooseSuccessor,

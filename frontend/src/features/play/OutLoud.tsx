@@ -18,10 +18,12 @@ export function MicButton({ hearing, disabled, onHeard }: { hearing: HearingCont
 }
 
 /** A whole evening without typing: the Game Master speaks, then it listens, and what's said is the move. */
-export function OutLoud({ hearing, speaking, free, choices, roll, onMove, onAgain, onRetell, onBack, onYield, onRoll, onHush }: {
+export function OutLoud({ hearing, speaking, free, fight = false, who = "", choices, roll, onMove, onAgain, onRetell, onBack, onYield, onRoll, onHush }: {
   hearing: HearingControls;
   speaking: boolean;
   free: boolean; // it's the player's turn, and there's nothing else going on
+  fight?: boolean; // it's a fight, and the words are about that
+  who?: string; // whose turn it is, when the player plays more than one of them
   choices: string[];
   roll: string; // what's to be rolled, or nothing
   onMove: (words: string) => void;
@@ -65,11 +67,12 @@ export function OutLoud({ hearing, speaking, free, choices, roll, onMove, onAgai
 
   const told = !can ? hearing.status?.state === "downloading" ? `Learning to listen: ${Math.round((hearing.status.progress ?? 0) * 100)}%` : "It can't hear you yet"
     : speaking ? "The Game Master is speaking" : roll ? `${roll}. The dice are rolling…` : listening === "speaking" ? "I'm listening…" : listening === "writing" ? "Writing it down…"
-    : resting ? "Not listening" : listening === "waiting" ? "What do you do?" : free ? "One moment…" : "The Game Master is thinking…";
+    : resting ? "Not listening" : listening === "waiting" ? fight ? `${who ? `${who}'s` : "Your"} turn. What do you do?` : "What do you do?" : free ? "One moment…" : "The Game Master is thinking…";
   return <section className={`out-loud ${speaking ? "speaking" : listening}`} aria-label="Out loud">
     <span className="out-loud-ear" ref={(node) => { if (node) hearing.meter.current = node; }} aria-hidden="true">{resting || !can ? <MicOff size={24} /> : <Ear size={24} />}</span>
     <div><p role="status"><strong>{told}</strong></p>
-      {heard ? <p className="hint">You said: “{heard}”</p> : <p className="hint">Say your move, or “the second one”. “Say that again”, “take that back” and “stop listening” work too.</p>}</div>
+      {heard ? <p className="hint">You said: “{heard}”</p> : <p className="hint">{fight ? "“I attack the second goblin.” “Fire Bolt at the big one.” “I hide.” Or anything else that you think of."
+        : "Say your move, or “the second one”. “Say that again”, “take that back” and “stop listening” work too."}</p>}</div>
     <div className="out-loud-buttons">
       {!can ? <button type="button" className="primary" disabled={hearing.status?.state === "downloading" || hearing.status?.state === "installing"} onClick={() => void hearing.ready()}><Mic size={16} aria-hidden="true" /> Teach it to listen</button>
         : speaking ? <button type="button" className="secondary" onClick={onHush}>I know, I know</button>
@@ -77,6 +80,6 @@ export function OutLoud({ hearing, speaking, free, choices, roll, onMove, onAgai
         : <>{listening === "speaking" && <button type="button" className="secondary" onClick={() => finish()}>That&rsquo;s it</button>}
           <button type="button" className="secondary" onClick={() => { finish(false); setResting(true); }}><MicOff size={16} aria-hidden="true" /> Stop listening</button></>}
     </div>
-    {can && choices.length > 0 && !roll && <ol className="out-loud-ideas" aria-label="Some ideas">{choices.map((one) => <li key={one}>{one}</li>)}</ol>}
+    {can && choices.length > 0 && !roll && <ol className={fight ? "out-loud-ideas plain" : "out-loud-ideas"} aria-label={fight ? "What you can do" : "Some ideas"}>{choices.map((one) => <li key={one}>{one}</li>)}</ol>}
   </section>;
 }

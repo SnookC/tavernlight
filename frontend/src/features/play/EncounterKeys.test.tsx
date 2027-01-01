@@ -135,3 +135,21 @@ test("a rogue is pointed at Cunning Action instead", () => {
   render(<EncounterPanel encounter={rogue} disabled={false} onAct={vi.fn(async () => undefined)} />);
   expect(screen.getByText(/Cunning Action slips you to the back lane/)).toBeInTheDocument();
 });
+
+test("the player can take everybody's turns, and sees whose turn it is", async () => {
+  const onPlayAll = vi.fn(async () => undefined);
+  const { rerender } = render(<EncounterPanel encounter={{ ...encounter, by_hand: { on: false, can: true, hero: "Mira", playing: "Mira" } }}
+    disabled={false} onAct={vi.fn()} onPlayAll={onPlayAll} />);
+  expect(screen.queryByText(/You're playing|Your turn:/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Play the whole party/ }));
+  expect(onPlayAll).toHaveBeenCalledWith(true);
+  rerender(<EncounterPanel encounter={{ ...encounter, by_hand: { on: true, can: true, hero: "Mira", playing: "Odo" } }}
+    disabled={false} onAct={vi.fn()} onPlayAll={onPlayAll} />);
+  expect(screen.getByText(/You're playing/)).toHaveTextContent("You're playing Odo now");
+});
+
+test("somebody alone isn't asked", () => {
+  render(<EncounterPanel encounter={{ ...encounter, by_hand: { on: false, can: false, hero: "Mira", playing: "Mira" } }}
+    disabled={false} onAct={vi.fn()} onPlayAll={vi.fn()} />);
+  expect(screen.queryByRole("checkbox", { name: /whole party/ })).not.toBeInTheDocument();
+});

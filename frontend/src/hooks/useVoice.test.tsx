@@ -52,8 +52,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const dm = (id: number, content: string) => ({ id, speaker: "DM", content, created_at: "2026-12-18T00:00:00Z" }) as Turn;
 
-function Harness({ turns }: { turns: Turn[] }) {
-  const voice = useVoice(7, turns);
+function Harness({ turns, fight }: { turns: Turn[]; fight?: string | null }) {
+  const voice = useVoice(7, turns, fight);
   return <VoiceButton voice={voice} onNotice={() => undefined} />;
 }
 
@@ -132,4 +132,17 @@ test("opening an existing campaign doesn't re-read its last scene", async () => 
   rerender(<CampaignHarness campaign={9} turns={[dm(3, "Old scene.")]} />);
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(fetchCalls.some((call) => call.includes("/voice/segments"))).toBe(false);
+});
+
+test("a fight that's played by ear is read out, blow by blow, and a fight on the screen isn't", async () => {
+  const blow = (id: number, content: string) => ({ ...dm(id, content), speaker: "Roll" }) as Turn;
+  const heard = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/voice/segments")).map(([, init]) => JSON.parse(String(init?.body)).text);
+  const first = [dm(1, "Old scene."), blow(2, "Mira misses Snag.")];
+  const { rerender } = render(<Harness turns={first} fight={null} />);
+  await userEvent.click(await screen.findByRole("button", { name: /turn voice on/i }));
+  const second = [...first, blow(3, "Mira hits Snag for 4 damage.")];
+  rerender(<Harness turns={second} fight={null} />);
+  expect(heard()).toEqual([]);
+  rerender(<Harness turns={[...second, blow(4, "Odo hits Snag for 9 damage (radiant).")]} fight="Mira, it's your turn." />);
+  await waitFor(() => expect(heard()).toEqual(["Odo hits Snag for 9 damage.\n\nMira, it's your turn."]));
 });

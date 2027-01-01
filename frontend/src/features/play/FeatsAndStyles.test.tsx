@@ -66,3 +66,14 @@ test("companions take orders; the hero doesn't", async () => {
   await user.selectOptions(orders, "all_out");
   expect(onSetOrders).toHaveBeenCalledWith(2, "all_out");
 });
+
+test("anybody in the party can be played", async () => {
+  const onPlayAs = vi.fn(async () => undefined);
+  const hero = { ...base, id: 1, character_class: "Fighter", level: 2, resources_json: JSON.stringify({ fighting_style: "dueling" }) };
+  const odo = { ...hero, id: 9, name: "Odo Finch", role: "companion" };
+  const down = { ...hero, id: 10, name: "Sable Wren", role: "companion", current_hp: 0 };
+  render(<PartyPanel characters={[hero, odo, down] as never} fallen={[]} onPlayAs={onPlayAs} />);
+  expect(screen.getAllByRole("button", { name: /^Play / })).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "Play Odo" }));
+  expect(onPlayAs).toHaveBeenCalledWith(9);
+});

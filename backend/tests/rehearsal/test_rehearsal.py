@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from dataclasses import replace
 import json
 from pathlib import Path
 import random
@@ -20,8 +21,9 @@ from dndllm26.game.types import CampaignContext, WorldSnapshot
 from dndllm26.llm.client import ModelService
 from dndllm26.main import create_app
 from dndllm26.rehearsal import night
-from dndllm26.rehearsal.lessons import HEAD, Lesson, LessonBook, Tally, better, by_luck, tidy
-from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in
+from dndllm26.rehearsal.lessons import HEAD, LAST, Lesson, LessonBook, Tally, better, by_luck, tidy
+from dndllm26.rehearsal.notebook import Notebook
+from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
 
 MODEL = "qwen2.5:14b"
 CURE = KIND["numbers"].lessons[0]
@@ -77,7 +79,7 @@ class Teller:
             )
             return httpx.Response(200, json={"message": {"content": told}, "done": True})
         self.scenes += 1
-        knows = CURE in body["messages"][0]["content"]
+        knows = CURE in "".join(one["content"] for one in body["messages"])
         self.taught += knows
         scene = (
             self.chance.choice(SCENES)
@@ -120,16 +122,18 @@ def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick) -> None:
             await rehearsals.start(5)
             with pytest.raises(Exception, match="already"):
                 await rehearsals.start(5)
-            for _ in range(900):
+            for _ in range(1800):
                 await asyncio.sleep(0.05)
-                if rehearsals.book.lessons or not rehearsals.running:
+                if rehearsals.book.for_model(MODEL) or not rehearsals.running:
                     break
             assert rehearsals.night.ended == "" or rehearsals.night.learned, rehearsals.night
             await rehearsals.stop()
             view = rehearsals.view()
             assert view["evenings"] >= 1 and view["scenes"] >= 5 and not view["running"]
-            assert [one["text"] for one in view["lessons"]] == [CURE]
-            lesson = view["lessons"][0]
+            # Others may have helped once by then. That's luck, and they aren't used.
+            proved = [one for one in view["lessons"] if one["proved"]]
+            assert [one["text"] for one in proved] == [CURE]
+            lesson = proved[0]
             assert lesson["after"] < lesson["before"] <= lesson["of"]
             assert dict(view["wrong"])["Reads out the rules"] >= 5
             report = rehearsals.last_report()
@@ -140,7 +144,10 @@ def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick) -> None:
                 )
                 assert len(session.exec(select(Hero)).all()) == before
             assert not (tmp_path / "rehearsal" / "stage").exists()
-            assert app.state.resources.lessons.taught("Tell.", MODEL) == f"Tell.{HEAD}- {CURE}"
+            system, prompt = app.state.resources.lessons.taught("Tell.", "Go on.", MODEL)
+            assert (system, prompt) == ("Tell.", f"Go on.{LAST}- {CURE}"), "it's said last of all"
+            assert "the second time" in rehearsals.night.learned[0]
+            assert rehearsals.night.hopeful and rehearsals.night.told["of"] >= 24
         again = LessonBook(tmp_path / "rehearsal" / "lessons.json")
         assert [one.text for one in again.for_model(MODEL)] == [CURE]
         assert not again.for_model("another:7b"), "a lesson belongs to the one who needed it"
@@ -244,11 +251,72 @@ def test_a_lesson_is_one_plain_sentence() -> None:
 def test_a_lesson_can_be_put_away(tmp_path) -> None:
     book = LessonBook(tmp_path / "book.json")
     for number in range(8):
-        book.keep(Lesson("stock", f"This is lesson number {number}.", MODEL, 9, 1, 24))
+        book.keep(Lesson("stock", f"This is lesson number {number}.", MODEL, 9, 1, 24, proved=True))
     assert len(book.for_model(MODEL)) == 6, "it has to read them all before every scene"
     book.set_on(0, False)
-    assert "number 7" not in LessonBook(tmp_path / "book.json").taught("", MODEL)
+    assert "number 7" not in "".join(LessonBook(tmp_path / "book.json").taught("", "", MODEL))
     book.drop("This is lesson number 6.", MODEL)
     assert book.has_been_tried(MODEL, "stock", "This is lesson number 6.")
     (tmp_path / "book.json").write_text("{broken")
     assert LessonBook(tmp_path / "book.json").lessons == []
+
+
+def test_what_helped_once_isnt_used_yet(tmp_path) -> None:
+    book = LessonBook(tmp_path / "book.json")
+    book.keep(Lesson("stock", "Leave the mood out of it.", MODEL, 9, 3, 24))
+    assert [one.text for one in book.on_trial(MODEL)] == ["Leave the mood out of it."]
+    assert book.taught("Tell.", "Go on.", MODEL) == ("Tell.", "Go on.")
+    book.lessons[0].proved = True
+    assert book.taught("Tell.", "Go on.", MODEL) == (
+        f"Tell.{HEAD}- Leave the mood out of it.",
+        "Go on.",
+    )
+    assert not book.on_trial(MODEL)
+
+
+def test_what_was_learned_before_has_to_prove_itself(tmp_path) -> None:
+    """1.61 took a lesson after one trial. Of thirty of those in a night, two or three are luck."""
+    (tmp_path / "book.json").write_text(
+        json.dumps({"lessons": [{"kind": "plays_hero", "text": "Describe only the others.", "model": MODEL, "before": 9, "after": 3, "of": 24, "learned": "2027-01-01", "on": True, "own": True}]})
+    )  # fmt: skip
+    book = LessonBook(tmp_path / "book.json")
+    assert len(book.lessons) == 1 and not book.for_model(MODEL) and len(book.on_trial(MODEL)) == 1
+
+
+def test_the_same_words_can_be_tried_in_the_other_place(tmp_path) -> None:
+    book = LessonBook(tmp_path / "book.json")
+    book.didnt_help(MODEL, "stock", "Leave the mood out.", last=True)
+    assert book.has_been_tried(MODEL, "stock", "Leave the mood out.", last=True)
+    assert not book.has_been_tried(MODEL, "stock", "Leave the mood out.")
+
+
+def test_a_second_trial_takes_other_scenes() -> None:
+    import random
+
+    book = Notebook()
+    for number in range(20):
+        book.add(_scene(f"Move {number}."), "The air is thick with dust, and a chill runs down your spine as he looks up from his ledger at you.")  # fmt: skip
+    first = book.with_slip("stock", 8)
+    again = book.with_slip("stock", 8, {id(one) for one in first})
+    assert len(again) == 8 and not {one.action for one in first} & {one.action for one in again}
+    assert not book.without_slip("stock", 4, random.Random())
+
+
+def test_an_ending_on_nothing_isnt_deciding_for_the_hero() -> None:
+    draft = (
+        "Elder Thorne folds his arms. “I see,” he says. “Tomorrow I will show you the fields, and until then you'll "
+        "earn your supper in the barn like everybody else.” With that, he dismisses you, leaving you to ponder the "
+        "next step in uncovering the village's secrets."
+    )
+    scene = replace(_scene("I place my hand over the plant."), draft=draft)
+    assert slips_in(draft, scene) == ("ending",)
+    assert "ponder" in " ".join(taken_out("ending", scene))
+
+
+def test_what_the_player_chose_isnt_decided_for_them() -> None:
+    draft = (
+        "Elara's eyes widen as you agree to help. “Thank you,” she murmurs, and lets go of the bucket. “Follow me. "
+        "I'll take you to the elder, who has counted every dead stalk since the spring.”"
+    )
+    assert slips_in(draft, _scene("Help Elara with the crops.")) == ()
+    assert "plays_hero" in slips_in(draft, _scene("I look at the bucket."))

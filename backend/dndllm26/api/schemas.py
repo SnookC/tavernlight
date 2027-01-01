@@ -671,6 +671,7 @@ class CampaignDetailOut(BaseModel):
     portraits: dict[str, int] = {}
     wanted_more: str = ""
     hero_goal: str = ""
+    one_life: dict[str, Any] = {}
     inner: dict[str, Any] = {}  # the voices in the hero's head, and what one of them has just said
     spoken_of: str = ""
     quests_aside: list[int] = []

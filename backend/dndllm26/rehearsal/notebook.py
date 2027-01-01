@@ -4,7 +4,7 @@ are tried on."""
 from __future__ import annotations
 
 from collections import Counter, deque
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
 import logging
 import random
@@ -37,17 +37,21 @@ class Notebook:
             self._heard(scene.slips)
         return scene.slips
 
-    def with_slip(self, kind: str, most: int) -> list[Scene]:
-        """The newest ones, no more than two with the same last move."""
+    def with_slip(self, kind: str, most: int, leave: Collection[int] = ()) -> list[Scene]:
+        """The newest ones, no more than two with the same last move, and none of those to leave out."""
+        if most <= 0:
+            return []
         found, moves = [], Counter[str]()
         for scene in reversed(self.scenes):
-            if kind in scene.slips and moves[scene.action] < 2:
+            if kind in scene.slips and moves[scene.action] < 2 and id(scene) not in leave:
                 moves[scene.action] += 1
                 found.append(scene)
                 if len(found) == most:
                     break
         return found
 
-    def without_slip(self, kind: str, most: int, chance: random.Random) -> list[Scene]:
-        fine = [scene for scene in self.scenes if kind not in scene.slips]
+    def without_slip(
+        self, kind: str, most: int, chance: random.Random, leave: Collection[int] = ()
+    ) -> list[Scene]:
+        fine = [one for one in self.scenes if kind not in one.slips and id(one) not in leave]
         return chance.sample(fine, min(most, len(fine)))

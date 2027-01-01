@@ -149,11 +149,11 @@ def _spoken_of(context: CampaignContext) -> str:
     return next((one.spoken_of for one in context.characters if one.role == "protagonist"), "")
 
 
-def _as_taught(resources: AppResources, system: str) -> str:
-    """The storyteller's instructions, with what it has learned in rehearsal."""
+def _as_taught(resources: AppResources, system: str, prompt: str) -> tuple[str, str]:
+    """What the storyteller is asked, with what it has learned in rehearsal."""
     if resources.lessons is None:
-        return system
-    return resources.lessons.taught(system, resources.models.chat_model)
+        return system, prompt
+    return resources.lessons.taught(system, prompt, resources.models.chat_model)
 
 
 def _noted(resources: AppResources, scene: Scene, draft: str) -> None:
@@ -316,7 +316,7 @@ async def stream_action(
                 system, prompt, preparation.context, preparation.action_text,
                 resources.narration_style, _under_the_lid(preparation.context, preparation.action_text),
             )  # fmt: skip
-            system = _as_taught(resources, system)
+            system, prompt = _as_taught(resources, system, prompt)
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             async for fragment in bounded_narration(
@@ -588,7 +588,7 @@ async def resolve_roll_stream(
                 system, prompt, preparation.context, preparation.pending_roll.action_text, style, inside
             )  # fmt: skip
             if not fighting:
-                system = _as_taught(resources, system)
+                system, prompt = _as_taught(resources, system, prompt)
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             if not (fighting and turn_goes_on(narrative_combat_events)):

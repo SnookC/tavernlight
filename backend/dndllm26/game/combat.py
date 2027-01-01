@@ -36,7 +36,7 @@ from dndllm26.game.catalog import (
     normalise_resources,
     proficiency_bonus,
 )
-from dndllm26.game import nemesis, style
+from dndllm26.game import by_hand, nemesis, style
 from dndllm26.game.feat_fights import (
     CHARGING,
     POISON_USES,
@@ -1424,6 +1424,7 @@ def encounter_detail(session: Session, campaign_id: int) -> dict[str, object] | 
         "log": [line[:220] for line in log[-300:]],
         "take_alive": alive_wanted(session, campaign_id),
         "bout": pit.card(session, encounter),
+        "by_hand": by_hand.view(session, encounter, combatants),
         "moved_on": encounter.status != "active" and _moved_on(session, encounter),
         "danger": danger,
         "summary": summary,
@@ -3340,7 +3341,12 @@ def _quaff(session: Session, actor: Combatant, name: str, events: list[str]) -> 
 
 
 def _run_automatic_turns(
-    session: Session, encounter: Encounter, events: list[str], *, opening: bool = False
+    session: Session,
+    encounter: Encounter,
+    events: list[str],
+    *,
+    opening: bool = False,
+    _again: int = 0,
 ) -> None:
     """Everyone else's turns, from the hero's to the hero's. `opening` runs only those who beat
     the hero's initiative at the start of a fight; they get their whole turn, as in the book."""
@@ -3375,11 +3381,19 @@ def _run_automatic_turns(
             None,  # marks the end of the round: a legendary foe may strike again here
         ]
     )
+    hands = by_hand.hands(session, encounter, combatants)
+    hero = by_hand.hero_in(session, encounter, combatants) or protagonist
+    begun = not opening and by_hand.started(session, encounter)
+    if hands and not opening:
+        # The round ends at the hero's own place in the order, whoever is being played.
+        turn_order = [*combatants[protagonist_index + 1 :], *combatants[: protagonist_index + 1]]
+        if begun:
+            turn_order.insert(turn_order.index(hero), None)
     # Who has used their reaction, some of them on the hero's own turn.
     dodged: set[int] = {item.id or 0 for item in combatants if marked(item, "reacted")}
     scene = Scene(session, encounter, combatants, events, roll_formula, dodged)
     acted: set[int] = set()  # foes who have had their turn this round
-    if not opening:
+    if not opening and (not hands or protagonist is hero):
         next_turn(combatants)
     blurred = {item.id for item in combatants if item.side == "party" and _gear(item, "blur")}
     legendary_turns: set[int] = set()
@@ -3395,11 +3409,33 @@ def _run_automatic_turns(
             strikes = legendary_strikes(
                 standing_foes, [item for item in combatants if item.side == "party"]
             )
-            for _ in range(strikes):
-                legendary_turns.add(len(turn_order))
-                turn_order.append(legendary_actor(standing_foes))
+            for more in range(1, strikes + 1):
+                legendary_turns.add(turn_number + more)
+                turn_order.insert(turn_number + more, legendary_actor(standing_foes))
             continue
         legendary = turn_number in legendary_turns
+        if hands and not legendary and (actor is hero or actor.id in hands):
+            if actor is hero and begun:
+                _round_ends(session, encounter, combatants, hands, events)
+                if _settle_if_decided(session, encounter, events):
+                    return
+            begun = begun or actor is hero
+            if _takes_the_turn(actor, hero):
+                _shaken_off(session, combatants, acted, events)
+                for item in combatants:
+                    if item.id in dodged and not marked(item, "reacted"):
+                        note_turn(item, "reacted")
+                by_hand.give(session, encounter, actor, begun=begun)
+                _turn_begins(session, scene, actor, events)
+                encounter.turn_index = combatants.index(actor)
+                encounter.updated_at = now_utc()
+                session.add(encounter)
+                return
+            if actor is hero:
+                lose_turn(session, hero, events)
+                session.add(hero)
+                next_turn(combatants)
+                continue
         if actor.side == "enemy" and not legendary:
             sickness_passes(actor, [item for item in combatants if item.side == "party"])
         if actor.defeated or actor.current_hp <= 0:
@@ -3897,11 +3933,15 @@ def _run_automatic_turns(
             if actor.side == "party":
                 _remove_condition(actor, "prone")  # up again: standing costs only movement
         session.add(actor)
-    for item in combatants:
-        if item.side == "enemy" and (item.id or 0) in acted:
-            shake_off(item, events, roll_formula)
-            session.add(item)
+    _shaken_off(session, combatants, acted, events)
     if _settle_if_decided(session, encounter, events) and encounter.status != "active":
+        return
+    if hands and not opening:  # a whole round, and none of the player's people could do a thing
+        up = any(item.current_hp > 0 for item in combatants if item is hero or item.id in hands)
+        if up and _again < FROZEN_ROUNDS:
+            _run_automatic_turns(session, encounter, events, _again=_again + 1)
+        else:
+            _resolve_without_hero(session, encounter, events)
         return
     if opening:
         _remove_condition(protagonist, "prone")  # up on their feet as their own turn begins
@@ -3962,6 +4002,66 @@ def _run_automatic_turns(
             _resolve_without_hero(session, encounter, events)
             return
     _frozen_hero(session, encounter, protagonist, events)
+
+
+def _shaken_off(
+    session: Session, combatants: Sequence[Combatant], acted: set[int], events: list[str]
+) -> None:
+    """At the end of their turns, foes try to shake off what holds them."""
+    for item in combatants:
+        if item.side == "enemy" and (item.id or 0) in acted:
+            shake_off(item, events, roll_formula)
+            session.add(item)
+
+
+def _takes_the_turn(actor: Combatant, hero: Combatant) -> bool:
+    """Whether there's anything for the player to do in this one's turn."""
+    if actor.defeated:
+        return False
+    if actor.current_hp <= 0:
+        return actor is hero and style.is_true() and _is_dying(actor)
+    return not by_hand.HELPLESS & set(_conditions(actor))
+
+
+def _round_ends(
+    session: Session,
+    encounter: Encounter,
+    combatants: list[Combatant],
+    hands: set[int],
+    events: list[str],
+) -> None:
+    """The hero's place in the order has come round again, and the player plays more than the hero. What's ready
+    again at the start of somebody's own turn waits for that turn."""
+    rest = [item for item in combatants if item.id not in hands]
+    for item in rest:
+        if item.side == "party" and "terrified" in _conditions(item):
+            shake_off_dread(item, _hero_save(session, item, "wisdom", "fear"), events)
+        new_turn(item)
+    wipe_turn(rest)
+    new_round(combatants, events)
+    lashes_out(combatants, events, roll_formula)
+    for item in combatants:
+        another_round(item)
+        if "heroic" in _conditions(item):
+            give_vigor(item, int((holds(item).get("heroic") or {}).get("amount", 1)))
+        _remove_condition(item, "distracted")
+        session.add(item)
+    encounter.round_number += 1
+
+
+def _turn_begins(session: Session, scene: Scene, actor: Combatant, events: list[str]) -> None:
+    if "terrified" in _conditions(actor):
+        shake_off_dread(actor, _hero_save(session, actor, "wisdom", "fear"), events)
+    for state in ("dodging", "shielded", "hindered", "reckless", "steady", "prone"):
+        _remove_condition(actor, state)
+    wipe_turn([actor])
+    hero_turn(scene, actor)
+    new_turn(actor)
+    fresh = _resources_of(actor)
+    for flag in ("bonus_used", "surge_ready", SLOT_SPENT):
+        fresh.pop(flag, None)
+    actor.resources_json = json.dumps(fresh)
+    session.add(actor)
 
 
 FROZEN_ROUNDS = 10  # a minute, by the book

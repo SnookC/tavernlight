@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.62.0",
+    title: "Who You Are",
+    items: [
+      "Play the whole party. With companions along, tick \"Play the whole party\" in a fight and their turns are yours too, with their own spells, moves and bonus actions. Whoever's turn it is, you're them; when the fight is over, your hero is your hero again. Off until you tick it.",
+      "If your hero goes down in such a fight, the others fight on under your hand, instead of the game rolling it out without you.",
+      "Play somebody else. On a companion's sheet under Party, a Play button lets you see the story through their eyes. Your hero comes along, and you can change back whenever you like, except in a fight.",
+      "When a hero dies for good, it doesn't have to be a stranger who arrives: a companion who was there can go on with the story, and takes up their pack.",
+      "One life: a vow for a hero at level 1, under Ways to play. No moves taken back, no scene told again. When they die, the story is over, and it gets its last page. Three new deeds go with it.",
+      "Fights out loud. \"I attack the second goblin\", \"Fire Bolt at the big one\", \"Cure Wounds on Mara\", \"I hide\", \"let's get out of here\", or any trick that you can think of. The Game Master tells you each round without the sums, and says whose turn it is.",
+      "What kind of hero: in the Journal under Your wishes, Talker, Thief, Fighter, Detective, Explorer, Helper, Villain or Clown tells the Game Master what to give you more of.",
+      "Rehearsals are harder to please. A lesson now has to help twice, the second time on scenes that it wasn't tried on, before your storyteller uses it. The first long night showed why: of 34 lessons, two looked good, and that's about as many as luck alone would give. Lessons from before have to prove themselves again.",
+      "Lessons can now also be said at the very end, right before the scene is written, and the report shows the exact words that were wrong.",
+      "\"You agree to help\" isn't cut from a scene any more when helping was your own choice."
+    ]
+  },
+  {
     version: "1.61.0",
     title: "Say It Out Loud",
     items: [

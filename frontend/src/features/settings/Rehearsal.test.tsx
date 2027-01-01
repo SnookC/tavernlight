@@ -38,7 +38,7 @@ it("shows each lesson with its proof, and lets you put it away", async () => {
   const rehearsal = controls({
     began: "2026-12-31T23:00", ended: "The time was up.", evenings: 9, turns: 120, scenes: 100, wrong: [["Lists your options", 20]], learned: ["a (b)"],
     findings: [{ what: "No suggested actions", where: "Bard", times: 2 }], yours: { scenes: 40, wrong: [] },
-    lessons: [{ number: 0, kind: "menu", name: "Lists your options", text: "End on something that happens.", before: 12, after: 2, of: 24, on: true, own: false }]
+    lessons: [{ number: 0, kind: "menu", name: "Lists your options", text: "End on something that happens.", before: 12, after: 2, of: 24, on: true, own: false, proved: true }]
   });
   const { container } = render(<RehearsalPanel rehearsal={rehearsal} />);
   expect(screen.getByText(/12 of 24 scenes before, 2 after/)).toBeInTheDocument();
@@ -65,4 +65,13 @@ it("looks again as long as it's going on", async () => {
   for (let turn = 0; turn < 5; turn += 1) await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
   expect(result.current.view?.running).toBe(false);
   expect(asked).toHaveBeenCalledTimes(3);
+});
+
+it("what has helped only once isn't counted as learned", () => {
+  const lesson = { number: 0, kind: "stock", name: "Uses the same old phrases", text: "Leave the mood out.", before: 9, after: 3, of: 24, on: true, own: true };
+  render(<RehearsalPanel rehearsal={controls({ lessons: [lesson] })} />);
+  expect(screen.getByRole("heading", { name: "Helped once" })).toBeInTheDocument();
+  expect(screen.getByText("Leave the mood out.")).toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByText("What it has learned")).not.toBeInTheDocument();
 });

@@ -60,7 +60,7 @@ from dndllm26.game.bestiary import foes_faced
 from dndllm26.game.clock import clock_label, current_time, fresh_day
 from dndllm26.game.languages import card as languages_card, known
 from dndllm26.game.open_air import sky_now
-from dndllm26.game import inner
+from dndllm26.game import inner, one_life
 from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, wanted_more
 from dndllm26.game import townmap
 from dndllm26.game.places import gm_travel, travel_map
@@ -969,6 +969,7 @@ def _detail(
         "wanted_more": wanted_more(session, campaign_id),
         "hero_goal": hero_goal(session, campaign_id),
         "inner": inner.view(session, campaign_id),
+        "one_life": one_life.view(session, campaign_id),
         "quests_aside": aside(session, campaign_id),
         "town": townmap.view(session, campaign_id),
         "spoken_of": next(

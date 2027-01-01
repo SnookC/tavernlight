@@ -1136,6 +1136,19 @@ def campaign_notes(
     return {"notes": set_player_notes(session, campaign_id, payload.text)}
 
 
+@router.patch("/{campaign_id}/by-hand")
+def by_hand_route(
+    campaign_id: int, payload: TakeAliveRequest, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    """Whether the player takes the companions' turns in a fight too."""
+    from dndllm26.game import by_hand
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    by_hand.choose(session, campaign_id, payload.on)
+    return {"by_hand": payload.on}
+
+
 @router.patch("/{campaign_id}/take-alive")
 def take_alive_route(
     campaign_id: int, payload: TakeAliveRequest, session: Session = Depends(get_session)
@@ -1158,6 +1171,27 @@ def wanted_more_route(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"wanted_more": set_wanted_more(session, campaign_id, payload.text)}
+
+
+@router.post("/{campaign_id}/characters/{character_id}/lead")
+def lead_route(
+    campaign_id: int, character_id: int, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """The player plays somebody else of their party from now on."""
+    from dndllm26.game.lead import take_over
+
+    return {"name": take_over(session, campaign_id, character_id).name}
+
+
+@router.post("/{campaign_id}/one-life")
+def one_life_route(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, object]:
+    """The vow. There's no way to take it back, and so there's no way to do so here."""
+    from dndllm26.game import one_life
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    one_life.vow(session, campaign_id)
+    return one_life.view(session, campaign_id)
 
 
 @router.patch("/{campaign_id}/inner")

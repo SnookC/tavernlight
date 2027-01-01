@@ -22,10 +22,10 @@ from dndllm26 import desktop
 from dndllm26.core.errors import AppError, ConflictError
 from dndllm26.game.text import trim_dm_text
 from dndllm26.llm.client import ModelService
-from dndllm26.rehearsal.lessons import Lesson, LessonBook, Tally, better, tidy
+from dndllm26.rehearsal.lessons import SURE, SURE_TWICE, Lesson, LessonBook, Tally, better, tidy
 from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.rehearsal.player import PERSONAS, Persona, Player, fight_move
-from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in
+from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
 from dndllm26.rehearsal.stage import Stage
 
 logger = logging.getLogger(__name__)
@@ -62,6 +62,8 @@ class Night:
     wrong: Counter[str] = field(default_factory=Counter)
     learned: list[str] = field(default_factory=list)
     tried: list[str] = field(default_factory=list)
+    hopeful: list[str] = field(default_factory=list)  # helped once: that can be luck
+    told: dict[str, int] = field(default_factory=lambda: {"of": 0, "without": 0, "with": 0})
     unlearned: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     examples: dict[str, list[str]] = field(default_factory=dict)  # of each mistake, for the report
@@ -80,6 +82,7 @@ class Rehearsals:
         self._task: asyncio.Task[None] | None = None
         self._chance = random.Random()
         self._last = self._read_last()
+        self._seen: dict[str, set[int]] = {}  # which scenes each lesson has been tried on
 
     # --- Beginning and ending ---------------------------------------------------------------------------
 
@@ -252,18 +255,24 @@ class Rehearsals:
             scene = notebook.scenes[-1]
             for key in scene.slips:
                 shown = night.examples.setdefault(key, [])
-                if len(shown) < 3:
-                    shown.append(f"> {scene.action}\n\n{' '.join(scene.draft.split())[:700]}")
+                if len(shown) < 6:
+                    gone = taken_out(key, scene)
+                    shown.append(
+                        f"> {scene.action}\n\n{' '.join(scene.draft.split())[:1200]}"
+                        + (f"\n\nTaken out: {' / '.join(gone)}" if gone else "")
+                    )
         night.scenes, night.wrong = notebook.written, Counter(notebook.wrong)
 
     # --- Learning -----------------------------------------------------------------------------------------
 
-    def _scenes(self, kind: str, *books: Notebook) -> tuple[list[Scene], list[Scene]]:
+    def _scenes(
+        self, kind: str, *books: Notebook, leave: set[int] | None = None
+    ) -> tuple[list[Scene], list[Scene]]:
         wrong: list[Scene] = []
         fine: list[Scene] = []
         for book in books:
-            wrong += book.with_slip(kind, WRONG_ONES - len(wrong))
-            fine += book.without_slip(kind, FINE_ONES - len(fine), self._chance)
+            wrong += book.with_slip(kind, WRONG_ONES - len(wrong), leave or set())
+            fine += book.without_slip(kind, FINE_ONES - len(fine), self._chance, leave or set())
         return wrong, fine
 
     async def _learn(self, notebook: Notebook) -> None:
@@ -271,22 +280,30 @@ class Rehearsals:
         model = self._models.chat_model
         counts = Counter(notebook.wrong)
         counts.update(self._notebook.wrong)
+        for lesson in self.book.on_trial(model):  # a second time, on other scenes
+            used = self._seen.get(lesson.text, set())
+            wrong, fine = self._scenes(lesson.kind, notebook, self._notebook, leave=used)
+            if lesson.kind in KIND and len(wrong) >= WRONG_ONES and len(fine) >= FINE_ONES:
+                await self._prove(lesson, wrong, fine, model)
+                return
         for kind in sorted(KINDS, key=lambda one: -counts[one.key] * one.weight):
             if monotonic() >= self.night.until:
                 return
             wrong, fine = self._scenes(kind.key, notebook, self._notebook)
             if len(wrong) < ENOUGH:
                 continue
-            text = await self._next_lesson(kind.key, model, wrong)
-            if text:
-                await self._try(kind.key, text, wrong, fine, model)
+            lesson = await self._next_lesson(kind.key, model, wrong)
+            if lesson is not None:
+                await self._try(lesson, wrong, fine, model)
                 return
 
-    async def _next_lesson(self, kind: str, model: str, wrong: list[Scene]) -> str:
-        """One of those that came with the game, and when they've all been tried, one of its own."""
-        for text in KIND[kind].lessons:
-            if not self.book.has_been_tried(model, kind, text):
-                return text
+    async def _next_lesson(self, kind: str, model: str, wrong: list[Scene]) -> Lesson | None:
+        """One of those that came with the game, said last or among the instructions, and when they've all been tried,
+        one of its own."""
+        for last in (True, False):
+            for text in KIND[kind].lessons:
+                if not self.book.has_been_tried(model, kind, text, last=last):
+                    return Lesson(kind, text, model, last=last)
         shown = "\n".join(f"- {' '.join(scene.draft.split())[:260]}" for scene in wrong[:3])
         for _ in range(3):
             await self._after_you()
@@ -298,54 +315,86 @@ class Rehearsals:
                     temperature=1.0, num_predict=60,
                 )  # fmt: skip
             except AppError:
-                return ""
+                return None
             text = tidy(said.splitlines()[0] if said.strip() else "")
-            if text and not self.book.has_been_tried(model, kind, text):
-                return text
-        return ""
+            last = self._chance.random() < 0.5
+            if text and not self.book.has_been_tried(model, kind, text, last=last):
+                return Lesson(kind, text, model, last=last, own=True)
+        return None
 
-    async def _try(
-        self, kind: str, text: str, wrong: list[Scene], fine: list[Scene], model: str
-    ) -> None:
-        self._say(f"Trying a lesson: “{text}”")
-        without, with_it = await self._both_ways([*wrong, *fine], model, also=text, kind=kind)
-        helps, why = better(kind, without, with_it, {one.key: one.weight for one in KINDS})
+    async def _judged(
+        self, lesson: Lesson, scenes: list[Scene], model: str, sure: float
+    ) -> tuple[bool, str]:
+        kind = lesson.kind
+        self._seen.setdefault(lesson.text, set()).update(id(scene) for scene in scenes)
+        without, with_it = await self._both_ways(scenes, model, also=lesson, kind=kind)
+        of = min(without.scenes, with_it.scenes)
+        self.night.told["of"] += of
+        self.night.told["without"] += without.wrong[kind]
+        self.night.told["with"] += with_it.wrong[kind]
+        lesson.before, lesson.after = (
+            lesson.before + without.wrong[kind],
+            lesson.after + with_it.wrong[kind],
+        )
+        lesson.of += of
+        return better(kind, without, with_it, {one.key: one.weight for one in KINDS}, sure)
+
+    async def _try(self, lesson: Lesson, wrong: list[Scene], fine: list[Scene], model: str) -> None:
+        self._say(f"Trying a lesson: “{lesson.text}”")
+        helps, why = await self._judged(lesson, [*wrong, *fine], model, SURE)
         if helps:
-            own = text not in KIND[kind].lessons
-            of = min(without.scenes, with_it.scenes)
-            self.book.keep(
-                Lesson(kind, text, model, without.wrong[kind], with_it.wrong[kind], of, own=own)
-            )
-            self.night.learned.append(f"{text} ({why})")
+            self.book.keep(lesson)
+            self.night.hopeful.append(f"{lesson.text} ({why})")
+            self._say("It helped. That can be luck, so it's tried again on other scenes")
+        else:
+            self.book.didnt_help(model, lesson.kind, lesson.text, last=lesson.last)
+            self.night.tried.append(f"{lesson.text} ({why})")
+
+    async def _prove(
+        self, lesson: Lesson, wrong: list[Scene], fine: list[Scene], model: str
+    ) -> None:
+        """It has helped once. Only what helps again, on scenes that it hasn't been tried on, is used."""
+        self._say(f"Trying it again, on other scenes: “{lesson.text}”")
+        helps, why = await self._judged(lesson, [*wrong, *fine], model, SURE_TWICE)
+        if helps:
+            lesson.proved = True
+            self.book.keep(lesson)
+            self.night.learned.append(f"{lesson.text} ({why}, the second time)")
             self._say("Learned it")
         else:
-            self.book.didnt_help(model, kind, text)
-            self.night.tried.append(f"{text} ({why})")
+            self.book.drop(lesson.text, model)
+            self.night.tried.append(f"{lesson.text} (it helped once, and the second time {why})")
 
     async def _both_ways(
-        self, scenes: list[Scene], model: str, *, also: str = "", drop: str = "", kind: str = ""
+        self,
+        scenes: list[Scene],
+        model: str,
+        *,
+        also: Lesson | None = None,
+        drop: str = "",
+        kind: str = "",
     ) -> tuple[Tally, Tally]:
         """The same scenes, told twice in each way. Stops halfway when there's nothing in it."""
         without, with_it = Tally(), Tally()
         for turn in range(2):
             for scene in scenes:
-                ways = [(without, self.book.taught(scene.system, model, without=drop) if drop else self.book.taught(scene.system, model)),
-                        (with_it, self.book.taught(scene.system, model, also=also))]  # fmt: skip
+                ways = [(without, self.book.taught(scene.system, scene.prompt, model, without=drop)),
+                        (with_it, self.book.taught(scene.system, scene.prompt, model, also=also))]  # fmt: skip
                 self._chance.shuffle(ways)
-                for tally, system in ways:
+                for tally, (system, prompt) in ways:
                     await self._after_you()
-                    draft = await self._tell(system, scene)
+                    draft = await self._tell(system, prompt, scene)
                     if draft:
                         tally.add(draft, slips_in(draft, scene))
             if turn == 0 and kind and with_it.wrong[kind] >= without.wrong[kind]:
                 break
         return without, with_it
 
-    async def _tell(self, system: str, scene: Scene, model: str | None = None) -> str:
+    async def _tell(self, system: str, prompt: str, scene: Scene, model: str | None = None) -> str:
         parts: list[str] = []
         try:
             async for part in self._models.stream_dm(
-                system, scene.prompt, narration_style=scene.style, model=model
+                system, prompt, narration_style=scene.style, model=model
             ):
                 parts.append(part)
         except AppError:
@@ -384,7 +433,7 @@ class Rehearsals:
             "running": self.running, "doing": night.doing, "began": night.began, "ended": night.ended, "minutes": night.minutes,
             "left": max(0, round((night.until - monotonic()) / 60)) if self.running else 0,
             "evenings": night.evenings, "turns": night.turns, "scenes": night.scenes,
-            "wrong": _named(night.wrong), "learned": night.learned, "tried": night.tried, "unlearned": night.unlearned,
+            "wrong": _named(night.wrong), "learned": night.learned, "tried": night.tried, "hopeful": night.hopeful, "unlearned": night.unlearned,
             "findings": [{"what": one.what, "where": one.where, "times": one.times} for one in night.findings],
             "log": night.log[-12:], "last": self._last if not night.began else None,
             "lessons": [
@@ -403,7 +452,9 @@ class Rehearsals:
             f"- {night.evenings} evenings, {night.turns} turns, {night.scenes} scenes, {round(night.seconds / max(1, night.turns), 1)} seconds a turn",
             f"- It ended: {night.ended or 'it is still going on'}", "", "## What went wrong in the scenes, before the game mended it", "",
             *([f"- {name}: {times} of {night.scenes}" for name, times in _named(night.wrong)] or ["- Nothing"]), "", "## Learned", "",
-            *([f"- {one}" for one in night.learned] or ["- Nothing new"]), "", "## Tried, and it didn't help", "",
+            *([f"- {one}" for one in night.learned] or ["- Nothing new"]), "", "## Helped once, which can be luck", "",
+            *([f"- {one}" for one in night.hopeful] or ["- Nothing"]), "", "## All the trials together", "",
+            f"- Without a lesson {night.told['without']} of {night.told['of']} scenes went wrong, and with one {night.told['with']}.", "", "## Tried, and it didn't help", "",
             *([f"- {one}" for one in night.tried] or ["- Nothing"]), "", "## Forgotten again", "", *([f"- {one}" for one in night.unlearned] or ["- Nothing"]),
             "", "## For whoever builds the game", "",
         ]  # fmt: skip

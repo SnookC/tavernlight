@@ -99,6 +99,10 @@ def add_successor(session: Session, campaign_id: int, hero_id: int) -> Character
 
     if not needs_successor(session, campaign_id):
         raise ConflictError("Your hero is still alive; there is no one to replace.")
+    from dndllm26.game import one_life
+
+    if one_life.vowed(session, campaign_id):
+        raise ConflictError("It was one life, and it's over. Nobody takes their place.")
     hero = session.get(Hero, hero_id)
     if hero is None:
         raise NotFoundError("Hero not found.")

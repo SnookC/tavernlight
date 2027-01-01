@@ -153,6 +153,10 @@ def why_it_stands(session: Session, campaign_id: int) -> str:
 
 
 def _check(session: Session, campaign_id: int) -> tuple[GameEvent, dict, ActionRequest]:
+    from dndllm26.game import one_life
+
+    if one_life.vowed(session, campaign_id):
+        raise ConflictError(one_life.STANDS)
     event, snap = _latest_snapshot(session, campaign_id)
     request = session.get(ActionRequest, int(snap["request_id"]))
     latest = session.exec(
