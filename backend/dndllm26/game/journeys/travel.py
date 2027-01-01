@@ -86,9 +86,12 @@ def _moves_to(session: Session, campaign_id: int, place: str) -> None:
 def afoot(session: Session, campaign_id: int) -> bool:
     """Out there: on the road, at one of the far places, or on the trail of something."""
     from dndllm26.game.hunts.run import out
+    from dndllm26.game.worlds.visit import out as elsewhere
 
     state = latest(session, campaign_id, STATE)
-    return bool(state.get("trip") or state.get("at")) or out(session, campaign_id)
+    if state.get("trip") or state.get("at"):
+        return True
+    return out(session, campaign_id) or elsewhere(session, campaign_id)
 
 
 def place_out_there(session: Session, campaign_id: int) -> str:
@@ -99,8 +102,11 @@ def place_out_there(session: Session, campaign_id: int) -> str:
     if state["at"]:
         return _spot(WONDER[state["at"]])
     from dndllm26.game.hunts import run as hunts
+    from dndllm26.game.worlds import visit as worlds
 
-    return hunts.place_out_there(session, campaign_id)
+    return hunts.place_out_there(session, campaign_id) or worlds.place_out_there(
+        session, campaign_id
+    )
 
 
 def _road(wonder: Wonder, back: bool) -> str:
@@ -500,10 +506,13 @@ def _happens(session: Session, campaign_id: int, state: dict[str, Any], hero: Ch
         if moved := before - trip["left"]:
             told.append(f"{abs(moved)} miles {'won' if moved > 0 else 'lost'}.")
     if effect.days:
+        from dndllm26.game.clock import sleep_until_morning
         from dndllm26.game.progression import rest_party
 
         trip["days"] += effect.days
         rest_party(session, campaign_id, "long", 0, downtime=True, in_a_move=True, nights=effect.days)  # fmt: skip
+        for _night in range(effect.days - 1):
+            sleep_until_morning(session, campaign_id)
         told.append(f"{_up(_days(effect.days))} gone.")
     if effect.hurt:
         hurt = min(roll_formula(effect.hurt, random_source=dice).total, max(0, hero.current_hp - 1))

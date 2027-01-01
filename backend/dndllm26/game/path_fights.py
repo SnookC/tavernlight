@@ -613,7 +613,7 @@ def _ready(scene: Scene, item: Combatant) -> bool:
     return (
         (item.id or id(item)) not in scene.used
         and not marked(item, "reacted")
-        and not {"paralyzed", "sleeping", "stunned"} & conditions_of(item)
+        and not {"paralyzed", "sleeping", "stunned", "entranced"} & conditions_of(item)
     )
 
 

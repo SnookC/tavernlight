@@ -2,6 +2,7 @@ import { Eye, Hand, KeyRound, Moon, Scale } from "lucide-react";
 import { useState } from "react";
 import { PanelTitle } from "../../components/PanelTitle";
 import type { Crime, CrimeMove, Heist } from "../../types";
+import { Told } from "../../components/Told";
 
 const gp = (value: number) => `${Math.round(value).toLocaleString("en-US")} gp`;
 
@@ -62,9 +63,9 @@ export function HeistCard({ heist, disabled = false, onAct }: { heist: Heist; di
       <header><strong>{court ? <Scale size={18} aria-hidden="true" /> : <KeyRound size={18} aria-hidden="true" />}{court ? "Before the judge" : heist.stage === "seen" ? "They've seen you!" : `${heist.house}: ${heist.zone.toLowerCase()}`}</strong>
         {!court && <span className="heist-alarm" role="img" aria-label={`Alarm ${heist.alarm} of ${heist.most}`}>{Array.from({ length: heist.most }, (_, index) => <i key={index} data-on={index < heist.alarm || undefined} />)}</span>}</header>
       {heist.stage === "in" && <ol className="heist-steps" aria-label={`Step ${heist.step} of ${heist.steps}`}>{Array.from({ length: heist.steps }, (_, index) => <li key={index} data-done={index + 1 < heist.step || undefined} data-here={index + 1 === heist.step || undefined} />)}</ol>}
-      {heist.log.length > 0 && <ol className="chase-log" aria-live="polite">{heist.log.slice(-2).map((line, index) => <li key={`${heist.step}-${index}`}>{line}</li>)}</ol>}
+      {heist.log.length > 0 && <ol className="chase-log" aria-live="polite">{heist.log.slice(-2).map((line, index) => <li key={`${heist.step}-${index}`}><Told>{line}</Told></li>)}</ol>}
       {heist.sack.length > 0 && <p className="chase-round">In the sack: {heist.sack.join(", ")}.</p>}
-      {heist.stage === "in" && <><p className="voyage-told">{heist.told}</p>
+      {heist.stage === "in" && <><p className="voyage-told"><Told>{heist.told}</Told></p>
         <div className="chase-moves">{heist.ways.map((way, index) => move({ do: "try", way: index }, way.label, way.how))}{move({ do: "leave" }, "Slip out", heist.sack.length ? "with what you have" : "with nothing, and no harm done")}</div></>}
       {heist.stage === "seen" && <><p className="voyage-told">Lamps, shouting, and boots in the street. There's a moment left to decide something.</p>
         <div className="chase-moves">{move({ do: "run" }, "Run", "and keep what's in the sack, if you get away")}{move({ do: "fight" }, "Fight the watch", "the town won't forget it soon")}{move({ do: "yield" }, "Hold out both hands", "you lose the sack, and see a judge")}</div></>}

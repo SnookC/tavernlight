@@ -214,7 +214,7 @@ def crowded(actor: Combatant, everyone: Sequence[Combatant]) -> bool:
         and item.lane == "front"
         and not item.defeated
         and item.current_hp > 0
-        and not (HELPLESS | {"stunned"}) & conditions_of(item)
+        and not (HELPLESS | {"stunned", "entranced"}) & conditions_of(item)
         for item in everyone
     )
 

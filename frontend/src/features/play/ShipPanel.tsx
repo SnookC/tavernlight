@@ -4,6 +4,7 @@ import { PanelTitle } from "../../components/PanelTitle";
 import type { Ship, ShipMove, ShipYard } from "../../types";
 import { SeaChart } from "./SeaChart";
 import { ShipDialog, YardDialog } from "./ShipDialog";
+import { Told } from "../../components/Told";
 
 const up = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -53,10 +54,10 @@ export function VoyageCard({ ship, disabled = false, onAct }: { ship: Ship; disa
         <span className="chase-gap">{voyage.left}<small>miles to go</small></span></header>
       <SeaChart ship={ship} />
       <p className="chase-round">Day {voyage.days} · hull {ship.hp} of {ship.max_hp} · the crew {ship.mood}</p>
-      {voyage.log.length > 0 && <ol className="chase-log" aria-live="polite">{voyage.log.slice(-3).map((line, index) => <li key={`${voyage.days}-${index}`}>{line}</li>)}</ol>}
+      {voyage.log.length > 0 && <ol className="chase-log" aria-live="polite">{voyage.log.slice(-3).map((line, index) => <li key={`${voyage.days}-${index}`}><Told>{line}</Told></li>)}</ol>}
       {voyage.event ? <>
-        <p className="voyage-told">{voyage.event.told}</p>
-        <div className="chase-moves">{voyage.event.choices.map((choice, index) => <button key={choice.label} type="button" className="secondary" disabled={disabled || busy} onClick={() => void act({ do: "choose", way: index })}><span>{choice.label}</span>{choice.how && <small>{choice.how}</small>}</button>)}</div>
+        <p className="voyage-told"><Told>{voyage.event.told}</Told></p>
+        <div className="chase-moves">{voyage.event.choices.map((choice, index) => <button key={choice.label} type="button" className="secondary" disabled={disabled || busy} onClick={() => void act({ do: "choose", way: index })}><span><Told>{choice.label}</Told></span>{choice.how && <small>{choice.how}</small>}</button>)}</div>
       </> : <button type="button" className="primary voyage-on" disabled={disabled || busy} onClick={() => void act({ do: "on" })}>{busy ? "Under way..." : voyage.days ? "Sail on" : "Cast off"}</button>}
       {error && <p role="alert" className="error-text">{error}</p>}
     </section>

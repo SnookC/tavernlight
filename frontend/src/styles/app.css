@@ -2149,6 +2149,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* Quests run by the GM */
 .quest-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .quest-list li { display: grid; gap: 1px; }
+.quests-quiet { margin-top: 8px; color: var(--muted); font-size: 0.85rem; }
+.quests-quiet summary { cursor: pointer; }
+.quests-quiet .quest-list { margin-top: 6px; }
+.quests-quiet li { grid-template-columns: 1fr auto; align-items: baseline; gap: 10px; }
+.quests-quiet strong { color: var(--text); font-weight: 500; }
 .quest-list span { color: var(--muted); font-size: 0.8rem; }
 .quest-done { display: block; margin-top: 3px; color: var(--muted); }
 
@@ -3271,3 +3276,26 @@ form.ship-name { grid-template-columns: minmax(0, 340px) auto; align-items: end;
 
 .business-all { display: grid; gap: 6px; margin: 0 0 10px; }
 .business-all button { justify-self: start; }
+
+/* Other worlds */
+.world-sky { display: block; width: 100%; height: clamp(120px, 20vw, 210px); border-radius: 10px; }
+.world-sky-small { height: 110px; }
+.world-wheel { animation: world-turn linear infinite; }
+g:nth-child(even) > .world-wheel { animation-direction: reverse; }
+@keyframes world-turn { to { transform: rotate(360deg); } }
+.world-door { display: grid; gap: 7px; margin-bottom: 10px; }
+.world-door strong { font-size: 17px; }
+.world-door p { margin: 0; font-family: var(--serif, Georgia, serif); line-height: 1.5; }
+.world-door small { color: var(--muted); line-height: 1.4; }
+.world-door button { justify-self: start; width: auto; }
+.world-card { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px 16px 16px; border: 1px solid rgba(203,166,247,.5); border-radius: 12px; background: rgba(203,166,247,.05); }
+.world-card .world-sky { margin-top: 4px; }
+.world-card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+.world-card header strong { font-size: 19px; }
+.world-card header small { color: var(--muted); }
+.world-thread { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; color: var(--muted); font-size: 14px; }
+.world-thread span { display: flex; gap: 6px; }
+.world-thread i { display: block; width: 46px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, #dfe6f7, #89b4fa); }
+.world-thread i[data-gone] { background: repeating-linear-gradient(90deg, rgba(205,214,244,.28) 0 5px, transparent 5px 11px); }
+.world-thread b { color: #f9e2af; font-size: 17px; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .world-wheel { animation: none; } }

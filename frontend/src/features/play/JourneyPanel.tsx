@@ -3,6 +3,7 @@ import { useState } from "react";
 import { PanelTitle } from "../../components/PanelTitle";
 import type { Journey, JourneyMove } from "../../types";
 import { LandMap, RoadStrip } from "./LandMap";
+import { Told } from "../../components/Told";
 
 const up = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -51,7 +52,7 @@ export function RoadCard({ journey, disabled = false, onAct }: { journey: Journe
   if (at) return (
     <section className="journey-card" aria-label={up(at.name)}>
       <header><strong><Mountain size={18} aria-hidden="true" />{up(at.name)}</strong></header>
-      <p className="voyage-told">{at.look}</p>
+      <p className="voyage-told"><Told>{at.look}</Told></p>
       {at.open ? <div className="chase-moves">{at.rites.map((rite, index) => <button key={rite.label} type="button" className="secondary" disabled={disabled || busy || !rite.can} onClick={() => void act({ do: "ask", way: index })}><span>{rite.label}</span><small>{rite.how}</small></button>)}</div>
         : <p className="chase-round">{at.won ? "It has given you what it gives." : "Not again so soon. It will still be here in a month."}</p>}
       <button type="button" className={at.open ? "link-button journey-home" : "primary voyage-on"} disabled={disabled || busy} onClick={() => void act({ do: "back" })}>{at.open ? "Go home without asking" : "Turn for home"}</button>
@@ -65,10 +66,10 @@ export function RoadCard({ journey, disabled = false, onAct }: { journey: Journe
         <span className="chase-gap">{trip.left}<small>miles to go</small></span></header>
       <RoadStrip land={trip.land} share={1 - trip.left / Math.max(1, trip.miles)} back={trip.back} />
       <p className="chase-round">{trip.days ? `Day ${trip.days}` : "Not a step yet"} · {trip.land} · food for {Math.floor(journey.rations / Math.max(1, journey.mouths))} {Math.floor(journey.rations / Math.max(1, journey.mouths)) === 1 ? "day" : "days"}{trip.guide ? " · with a guide" : trip.back ? "" : ` · finding the way: Survival, DC ${trip.way}`}</p>
-      {trip.log.length > 0 && <ol className="chase-log" aria-live="polite">{trip.log.slice(-3).map((line, index) => <li key={`${trip.days}-${index}`}>{line}</li>)}</ol>}
+      {trip.log.length > 0 && <ol className="chase-log" aria-live="polite">{trip.log.slice(-3).map((line, index) => <li key={`${trip.days}-${index}`}><Told>{line}</Told></li>)}</ol>}
       {trip.event ? <>
-        <p className="voyage-told">{trip.event.told}</p>
-        <div className="chase-moves">{trip.event.choices.map((choice, index) => <button key={choice.label} type="button" className="secondary" disabled={disabled || busy} onClick={() => void act({ do: "choose", way: index })}><span>{choice.label}</span>{choice.how && <small>{choice.how}</small>}</button>)}</div>
+        <p className="voyage-told"><Told>{trip.event.told}</Told></p>
+        <div className="chase-moves">{trip.event.choices.map((choice, index) => <button key={choice.label} type="button" className="secondary" disabled={disabled || busy} onClick={() => void act({ do: "choose", way: index })}><span><Told>{choice.label}</Told></span>{choice.how && <small>{choice.how}</small>}</button>)}</div>
       </> : <>
         <div className="chase-moves pace-moves">{trip.paces.map((pace) => <button key={pace.key} type="button" className={pace.key === "normal" && pace.can || pace.key === "slow" && !trip.paces[1]!.can ? "primary" : "secondary"} disabled={disabled || busy || !pace.can} title={pace.can ? undefined : `Nobody goes this fast ${trip.land}`} onClick={() => void act({ do: "on", what: pace.key })}><span>{pace.name}, {pace.miles} miles</span><small>{pace.can ? pace.note : `Not ${trip.land}`}</small></button>)}</div>
         {!trip.back && <button type="button" className="link-button journey-home" disabled={disabled || busy} onClick={() => void act({ do: "back" })}><Undo2 size={13} aria-hidden="true" /> Turn back</button>}

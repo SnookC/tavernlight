@@ -179,6 +179,19 @@ def _shapes(character: Character, sheet: dict[str, Any]) -> list[dict[str, str]]
             for key in can_become(character, sheet)]  # fmt: skip
 
 
+def _spare(character: Character, sheet: dict[str, Any]) -> list[dict[str, str]]:
+    """Stroke of Luck and Tactical Mind put a failed check right by themselves. Whoever would rather have them in a
+    fight says so."""
+    what = {"Rogue": (20, "Stroke of Luck"), "Fighter": (2, "Second Wind")}.get(
+        character.character_class
+    )
+    if what is None or character.level < what[0]:
+        return []
+    if sheet.get("keeps_luck"):
+        return [{"key": "luck_use", "label": f"Use {what[1]} on failed checks, too", "note": "It's being kept for fights now"}]  # fmt: skip
+    return [{"key": "luck_keep", "label": f"Keep {what[1]} for fights", "note": "Now it goes to the first failed check that it can put right"}]  # fmt: skip
+
+
 def acts_for(character: Character) -> list[dict[str, str]]:
     """What the hero can do with their class's resources between fights, as buttons."""
     sheet = json.loads(character.resources_json or "{}")
@@ -197,7 +210,7 @@ def acts_for(character: Character) -> list[dict[str, str]]:
          "note": f"{SLOT_PRICE[level]} sorcery points"}
         for level in slots_to_buy(character, sheet)
     ]  # fmt: skip
-    return found + _shapes(character, sheet)
+    return found + _spare(character, sheet) + _shapes(character, sheet)
 
 
 def perform(session: Session, campaign_id: int, character_id: int, act: str) -> Character:
@@ -217,6 +230,9 @@ def perform(session: Session, campaign_id: int, character_id: int, act: str) -> 
         from dndllm26.game.wild_shape import become, unshape
 
         line = unshape(character, sheet) if act == "unshape" else become(character, sheet, level)
+    elif kind == "luck":
+        sheet["keeps_luck"] = level == "keep"
+        line = f"{character.name} {'keeps their luck for fights' if level == 'keep' else 'takes luck as it comes'}."
     elif kind == "sell" and level.isdigit():
         line = sell_slot(character, sheet, int(level))
     elif kind == "buy" and level.isdigit():

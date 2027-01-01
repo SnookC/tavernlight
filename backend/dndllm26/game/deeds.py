@@ -58,6 +58,9 @@ class Stats:
     far_places: int = 0
     gifts: int = 0
     beasts: int = 0
+    worlds_seen: int = 0
+    blessed_elsewhere: int = 0
+    shopped_in_brass: bool = False
     holds_land: bool = False
     land_rank: int = 0
     land_works: int = 0
@@ -237,6 +240,30 @@ DEEDS: tuple[Deed, ...] = (
         "Walk to all twelve of the far places.",
         lambda s: s.far_places >= 12,
     ),
+    Deed(
+        "not_there_on_tuesday",
+        "It Wasn't There on Tuesday",
+        "Go through a door to another world, and come home.",
+        lambda s: s.worlds_seen >= 1,
+    ),
+    Deed(
+        "eight_doors",
+        "Eight Doors",
+        "See every one of the eight other worlds.",
+        lambda s: s.worlds_seen >= 8,
+    ),
+    Deed(
+        "perfect_guest",
+        "The Perfect Guest",
+        "Bring a blessing home from another world.",
+        lambda s: s.blessed_elsewhere >= 1,
+    ),
+    Deed(
+        "only_shopping",
+        "That's Only Shopping",
+        "Buy from under the white awning in the City of Brass.",
+        lambda s: s.shopped_in_brass,
+    ),
     Deed("the_chair", "The Chair", "Hold a land of your own.", lambda s: s.holds_land),
     Deed("the_hat", "There's a Hat", "Be made a baron or a baroness.", lambda s: s.land_rank >= 1),
     Deed(
@@ -409,7 +436,9 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
     from dndllm26.game.hunts.run import hunted
 
     from dndllm26.game.realm.rule import ruled
+    from dndllm26.game.worlds.visit import been_through
 
+    doors = been_through(session, campaign_id)
     prey, chair = hunted(session, campaign_id), ruled(session, campaign_id)
     return Stats(
         bouts_won=sum(bool(one.get("won")) for one in kept.get("bout_over", [])),
@@ -427,6 +456,9 @@ def _stats(session: Session, campaign_id: int, deadly_win: bool) -> Stats:
             {one["to"] for one in kept.get("journey_log", []) if one.get("what") == "arrived"}
         ),
         gifts=sum(one.get("what") == "given" for one in kept.get("journey_log", [])),
+        worlds_seen=doors["worlds"],
+        blessed_elsewhere=doors["blessed"],
+        shopped_in_brass=bool(doors["shopped"]),
         holds_land=bool(chair["land"]),
         land_rank=chair["rank"],
         land_works=chair["works"],

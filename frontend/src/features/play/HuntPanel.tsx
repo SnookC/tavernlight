@@ -2,6 +2,7 @@ import { Check, Crosshair, HelpCircle, PawPrint, Undo2, X } from "lucide-react";
 import { useState } from "react";
 import { PanelTitle } from "../../components/PanelTitle";
 import type { Hunt, HuntChoice, HuntMove, HuntNotice, Hunting } from "../../types";
+import { Told } from "../../components/Told";
 
 const MATCH: Record<Hunt["match"], string> = { easy: "You've seen worse", fair: "A match for you", hard: "Worse than you are", beyond: "People don't come back from this one" };
 const HOW: Record<string, string> = { smith: "made into something", sell: "sold to a collector", leave: "left where it lay" };
@@ -66,7 +67,7 @@ export function HuntPanel({ hunting, disabled = false, onAct, onGone }: {
           {hunt.choices.length > 0 && <p className="panel-help">Ask first, if you like: each thing can be tried once a day, and whatever you find out is good for something later.</p>}
           <Choices choices={hunt.choices} disabled={disabled || busy} onPick={(one) => void act({ do: one.do, what: one.what })} />
           {days < hunt.need + 2 && <small className="far-short">You have food for {days} {days === 1 ? "night" : "nights"} out there. Buy rations before you go, or go hungry.</small>}
-          {hunt.log.length > 0 && <ol className="chase-log" aria-live="polite">{hunt.log.slice(-2).map((line) => <li key={line}>{line}</li>)}</ol>}
+          {hunt.log.length > 0 && <ol className="chase-log" aria-live="polite">{hunt.log.slice(-2).map((line) => <li key={line}><Told>{line}</Told></li>)}</ol>}
           <div className="job-actions">
             <button type="button" className="primary" disabled={disabled || busy || Boolean(why)} title={why || undefined} onClick={() => void act({ do: "set_out" }).then((gone) => { if (gone) onGone?.(); })}><PawPrint size={14} aria-hidden="true" />Go after it</button>
             <button type="button" className="link-button" disabled={disabled || busy} onClick={() => void act({ do: "give_up" })}>Pin it back on the board</button>
@@ -124,7 +125,7 @@ export function HuntCard({ hunt, disabled = false, onAct }: { hunt: Hunt; disabl
         {(hunt.stage === "wounded" || hunt.stage === "lair") && <span className="chase-gap">{hunt.left}%<small>of its strength</small></span>}</header>
       {hunt.stage !== "won" && <TrailScene hunt={hunt} />}
       <p className="chase-round">{hunt.days ? `Day ${hunt.days}` : "The first day"}, {hunt.land}{hunt.stage === "trail" || hunt.stage === "ground" ? ` · ${mood}` : ""}</p>
-      {hunt.log.length > 0 && <ol className="chase-log" aria-live="polite">{hunt.log.slice(-3).map((line, index) => <li key={`${hunt.days}-${index}`}>{line}</li>)}</ol>}
+      {hunt.log.length > 0 && <ol className="chase-log" aria-live="polite">{hunt.log.slice(-3).map((line, index) => <li key={`${hunt.days}-${index}`}><Told>{line}</Told></li>)}</ol>}
       <details className="hunt-about"><summary>What you know of it</summary><Known hunt={hunt} /></details>
       {hunt.stage === "ground" && hunt.ready.length > 0 && <ul className="hunt-ready">{hunt.ready.map((one) => <li key={one.key} data-made={one.made || undefined}>{one.made ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />}{one.made ? one.text : "That didn't work"}</li>)}</ul>}
       {hunt.stage === "won" && <p className="voyage-told">There's only this left to settle: what becomes of it.</p>}

@@ -39,7 +39,16 @@ SHOWN = 5  # beasts on the board at a time
 WARY = 5  # it can't know any better than this that it's hunted
 WEAPONS = ("bludgeoning", "piercing", "slashing")
 HELD_BY = frozenset(
-    {"restrained", "grappled", "paralyzed", "stunned", "stunned_long", "sleeping", "petrified"}
+    {
+        "restrained",
+        "grappled",
+        "paralyzed",
+        "stunned",
+        "stunned_long",
+        "sleeping",
+        "entranced",
+        "petrified",
+    }
 )
 VENOM = ((18, "3d6"), (14, "2d6"), (7, "1d8"), (1, "1d4"))
 LORE = {

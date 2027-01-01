@@ -532,7 +532,8 @@ def companion_casts(
     c = casting_by(session, encounter, actor, character, everyone, key, events, extra=extra,
                    roll=roll, acted=acted)  # fmt: skip
     c.slot = 0 if key in arcana(character) else SPELLS[key].level + extra
-    if SPELLS[key].does != "ward":
+    # A ward says so itself, and so does a save with nothing to roll: Hypnotic Pattern.
+    if SPELLS[key].does != "ward" and (SPELLS[key].does != "save" or SPELLS[key].dice):
         events.append(f"{actor.name} casts {SPELLS[key].name}.")
     cast(c, target)
     copy_back(actor, character)

@@ -1423,6 +1423,11 @@ def _track_quests(
             (one.title for one in active
              if _met(one.title, dm_text) or (rich and _dug_up(one.title, dm_text))), ""
         )  # fmt: skip
+        from dndllm26.game.jobs import said_there
+
+        met = met or said_there(
+            session, campaign_id, world_update.said, world_update.location, dm_text
+        )
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
         done = next(
@@ -1509,6 +1514,13 @@ def _track_quests(
         ).all()
     ):
         title = ""  # the red salt is white again: nobody starts that over
+    from dndllm26.game.aside import is_mine, put_away
+
+    if title and is_mine(session, campaign_id, title, world_update.quest_objective):
+        title = ""  # "Investigate the Amber Fleet", says the storyteller to the one who owns it
+    session.flush()
+    if gone := put_away(session, campaign_id):
+        active = [quest for quest in active if quest.title not in gone]
     if (
         title
         and _quest_cooldown_over(session, campaign_id)

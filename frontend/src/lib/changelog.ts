@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.56.0",
+    title: "It Wasn't There on Tuesday",
+    items: [
+      "Doors to other worlds. From level 5 there's a door somewhere in town that wasn't there on Tuesday (the Journal has it under Places). It stays for ten days. Eight worlds lie behind it, with a sky of their own each: a wood that's a bit too loud, your own town with nobody in it, a place made of wheels, a hall where they fight all night and wake up fine, the nine courts below, a city of brass, a sea of stars, and one that isn't finished.",
+      "Every world has one law, and it tells you: an hour isn't an hour in the Bright Wood; the Grey weighs on you; there's no luck in the Works, and every d20 is a 10; in the Loud Hall nobody stays down; in the Nine Courts you may sign for anything, and get the bill at the door; the City of Brass is as hot as it looks; in the Silver Sea you go as fast as you think; and in the Unmade nobody knows how hard a thing is until you've done it.",
+      "There are 48 scenes in there, with three or more ways to go about each. What goes right earns a mark, and at the heart of every world somebody takes marks: for a charm, for something useful, or for a blessing that's yours for good. Or follow the thread home, whenever you like.",
+      "He, she or they: say once how people speak of your hero, when you make one or later in the Journal under Your wishes. Nobody says 'sir' to a heroine after that, and a land's title follows.",
+      "Quests that went quiet are put away. A storyteller opens one for every odd boulder, and a hundred scenes later it was still turning up in the scenery. What nobody has mentioned for eighty turns goes into a drawer in the Journal, and comes out again with one click. Looking into something that's yours by now is over too.",
+      "By the book: Hypnotic Pattern isn't sleep. Whoever stares at the colors loses their turns and doesn't move, but there's no advantage and no certain critical hit against them. Elves can fall for it; they never could before.",
+      "Companions talk over breakfast when you slept in town, and by the fire when you slept in the wild, and not about the same first Fire Bolt every morning.",
+      "A rogue's Stroke of Luck and a fighter's Second Wind can be kept for fights: there's a switch beside them on the sheet.",
+      "A journey's long days are really days now. What costs you three days costs three days of bread, wages and weather.",
+      "From playing Cora to the very top of the ladder (3 million gold, and a letter from a dead king): telling King Osmund now counts when you've told him, and he pays; a fishwife with work to give isn't also a priest looking for some; a companion says a spell's name once; and words that are *meant* are in italics now, not between stars."
+    ]
+  },
+  {
     version: "1.55.0",
     title: "A Chair of One's Own",
     items: [

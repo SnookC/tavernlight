@@ -118,6 +118,7 @@ class HeroCreate(BaseModel):
     own_background: OwnBackground | None = None  # with background "own"
     ancestry: str = Field(default="Human", min_length=1, max_length=80)
     lineage: str | None = Field(default=None, max_length=40)  # an elf's, a tiefling's, a goliath's
+    spoken_of: Literal["he", "she", "they"] | None = None
     # Where the background's points go on a new hero: 2 and 1, or 1 to each of its three.
     raise_two: str | None = Field(default=None, max_length=20)
     raise_one: str | None = Field(default=None, max_length=20)
@@ -278,6 +279,10 @@ class NotesRequest(BaseModel):
 
 class TakeAliveRequest(BaseModel):
     on: bool
+
+
+class SpokenOfRequest(BaseModel):
+    word: Literal["he", "she", "they", ""] = ""
 
 
 class AvoidRequest(BaseModel):
@@ -643,6 +648,7 @@ class CampaignDetailOut(BaseModel):
     journey: dict[str, Any] | None = None
     hunt: dict[str, Any] | None = None
     realm: dict[str, Any] | None = None
+    worlds: dict[str, Any] | None = None
     crime: dict[str, Any] | None = None
     offers: list[dict[str, object]] = []
     feats: dict[str, Any] = {}
@@ -657,6 +663,8 @@ class CampaignDetailOut(BaseModel):
     portraits: dict[str, int] = {}
     wanted_more: str = ""
     hero_goal: str = ""
+    spoken_of: str = ""
+    quests_aside: list[int] = []
     rumours: list[str] = []
     features: dict[str, list[str]] = {}
     armor: dict[str, str] = {}

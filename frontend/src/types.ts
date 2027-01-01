@@ -173,6 +173,7 @@ export type CampaignDetail = {
   journey?: Journey | null;
   hunt?: Hunting | null;
   realm?: RealmHolding | null;
+  worlds?: Elsewhere | null;
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
@@ -189,6 +190,10 @@ export type CampaignDetail = {
   avoid?: string;
   wanted_more?: string;
   hero_goal?: string;
+  /** He, she or they, once the player has said. */
+  spoken_of?: SpokenOf | "";
+  /** Quests that went quiet: closed, but not failed. */
+  quests_aside?: number[];
   rumours?: string[];
   armor?: Record<string, string>;
   untrained_weapons?: Record<string, string[]>;
@@ -332,7 +337,10 @@ export type ModelSettings = {
 /** A background of the player's own making. */
 export type OwnPast = { name: string; abilities: string[]; skills: string[]; feat: string; tool: string };
 
+export type SpokenOf = "he" | "she" | "they";
+
 export type HeroPayload = {
+  spoken_of?: SpokenOf;
   /** With background "own". */
   own_background?: OwnPast;
   /** An elf's, tiefling's, gnome's, dragonborn's or goliath's lineage. */
@@ -545,6 +553,15 @@ export type Journey = {
   at: { key: string; name: string; land: string; look: string; miles: number; open: boolean; won: boolean; rites: { label: string; how: string; can: boolean }[] } | null;
   places: FarPlace[]; why: string; rations: number; mouths: number; gold: number;
 };
+/** The other worlds: which door is open, where the hero has been, and what's going on there now. */
+export type WorldVisit = {
+  key: string; name: string; sky: string; law: string; stage: "scene" | "heart" | "shop" | "lost"; at: number; of: number; strands: number; marks: number; heavy: boolean; signed: number; sign: boolean;
+  log: string[]; fight: boolean; title: string; told: string; ways: { label: string; how: string; can: boolean; sign: boolean }[];
+};
+export type Elsewhere = {
+  visit: WorldVisit | null; doors: { key: string; name: string; door: string; sky: string; law: string; been: boolean }[]; been: { key: string; name: string; sky: string; times: number; won: string[] }[]; all: number; why: string; left?: number;
+};
+export type WorldMove = { do: "enter" | "choose" | "ask" | "buy" | "leave"; what?: string; way?: number; sign?: boolean };
 /** A land of the hero's own, or the ones that can be had. */
 export type LandOffer = { key: string; name: string; country: string; told: string; price: number; folk: number; villages: number; love: number; order: number; grain: number };
 export type Realm = {

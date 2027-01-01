@@ -3,6 +3,7 @@ import { useState } from "react";
 import { PanelTitle } from "../../components/PanelTitle";
 import type { LandOffer, Realm, RealmHolding, RealmMove } from "../../types";
 import { RealmMap } from "./RealmMap";
+import { Told } from "../../components/Told";
 
 const gp = (sum: number) => `${sum.toLocaleString("en-US")} gp`;
 
@@ -20,8 +21,8 @@ function Meter({ icon, name, value }: { icon: React.ReactNode; name: string; val
   return <div className="realm-meter" data-low={value < 2.5 || undefined}><span>{icon}{name}</span><div role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={10} aria-valuenow={Math.round(value)}><i style={{ width: `${value * 10}%` }} /></div><b>{Math.round(value)}</b></div>;
 }
 
-function Offer({ offer, purse, disabled, onTake }: { offer: LandOffer; purse: number; disabled: boolean; onTake: (style: "he" | "she") => void }) {
-  const [style, setStyle] = useState<"he" | "she">("he");
+function Offer({ offer, purse, spoken, disabled, onTake }: { spoken: string; offer: LandOffer; purse: number; disabled: boolean; onTake: (style: "he" | "she") => void }) {
+  const [style, setStyle] = useState<"he" | "she">(spoken === "she" ? "she" : "he");
   return (
     <article className="realm-offer">
       <header><strong>{offer.name}</strong><span>{offer.price ? gp(offer.price) : "Free"}</span></header>
@@ -44,16 +45,16 @@ export function PetitionCard({ realm, disabled = false, onAct }: { realm: Realm;
     <section className="petition-card" data-crisis={card.crisis || undefined} aria-label={card.title}>
       <header><small>{realm.name} · {card.crisis ? "this can't wait" : "somebody would like a word"}</small><strong>{card.title}</strong></header>
       <p className="petition-who">{card.who.charAt(0).toUpperCase() + card.who.slice(1)}.</p>
-      <p className="voyage-told">{card.told}</p>
+      <p className="voyage-told"><Told>{card.told}</Told></p>
       <div className="chase-moves">{card.ways.map((way, index) => (
-        <button key={way.label} type="button" className="secondary" disabled={disabled || busy || !way.can} title={way.can ? undefined : "The coffers haven't got it"} onClick={() => void act({ do: "answer", way: index })}><span>{way.label}</span>{way.how && <small>{way.how}</small>}</button>))}</div>
+        <button key={way.label} type="button" className="secondary" disabled={disabled || busy || !way.can} title={way.can ? undefined : "The coffers haven't got it"} onClick={() => void act({ do: "answer", way: index })}><span><Told>{way.label}</Told></span>{way.how && <small>{way.how}</small>}</button>))}</div>
       {error && <p role="alert" className="error-text">{error}</p>}
     </section>
   );
 }
 
 /** The chair, and everything that comes with it. */
-export function RealmPanel({ holding, disabled = false, onAct }: { holding: RealmHolding; disabled?: boolean; onAct: (move: RealmMove) => Promise<string> }) {
+export function RealmPanel({ holding, spoken = "", disabled = false, onAct }: { spoken?: string; holding: RealmHolding; disabled?: boolean; onAct: (move: RealmMove) => Promise<string> }) {
   const { busy, error, act } = useMove(onAct);
   const [sum, setSum] = useState("");
   const [name, setName] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export function RealmPanel({ holding, disabled = false, onAct }: { holding: Real
     <section className="rail-panel realm-panel">
       <PanelTitle id="realm" icon={<Crown size={16} aria-hidden="true" />}>A land of your own</PanelTitle>
       <p>There are three to be had just now. Each comes with a chair, a steward, and everybody who lives there.</p>
-      {offers.map((offer) => <Offer key={offer.key} offer={offer} purse={purse} disabled={stop} onTake={(style) => void act({ do: "take", what: `${offer.key}:${style}` })} />)}
+      {offers.map((offer) => <Offer key={`${offer.key} ${spoken}`} spoken={spoken} offer={offer} purse={purse} disabled={stop} onTake={(style) => void act({ do: "take", what: `${offer.key}:${style}` })} />)}
       {error && <p role="alert" className="error-text">{error}</p>}
     </section>
   );
@@ -95,7 +96,7 @@ export function RealmPanel({ holding, disabled = false, onAct }: { holding: Real
       {land.building && <p className="realm-building">{land.building.name}: {land.building.left} {land.building.left === 1 ? "week" : "weeks"} to go.</p>}
       <ul className="realm-works">{open.map((work) => <li key={work.key}><div><strong>{work.name}</strong><small>{work.does}. {work.weeks} weeks.</small></div><button type="button" className="secondary" disabled={closed || Boolean(land.building) || land.gold < work.price || land.building?.key === work.key} aria-label={`Build ${work.name.toLowerCase()} for ${gp(work.price)}`} onClick={() => void act({ do: "build", what: work.key })}>{gp(work.price)}</button></li>)}</ul>
       {land.next && <p className="panel-help">{land.next.title}, with {land.next.folk.toLocaleString("en-US")} people and {land.next.works} things built.</p>}
-      {land.log.length > 0 && <details className="realm-log"><summary>What's been going on</summary><ol className="chase-log">{land.log.map((line, index) => <li key={index}>{line}</li>)}</ol></details>}
+      {land.log.length > 0 && <details className="realm-log"><summary>What's been going on</summary><ol className="chase-log">{land.log.map((line, index) => <li key={index}><Told>{line}</Told></li>)}</ol></details>}
       <div className="realm-foot">
         {name === null ? <button type="button" className="link-button" disabled={closed} onClick={() => setName(land.name)}>Call it something else</button>
           : <form onSubmit={(event) => { event.preventDefault(); void act({ do: "name", what: name }).then((done) => { if (done) setName(null); }); }}><input value={name} maxLength={40} aria-label="The name of your land" onChange={(event) => setName(event.target.value)} /><button type="submit" className="secondary" disabled={closed}>Call it that</button></form>}

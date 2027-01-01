@@ -25,6 +25,7 @@ class CharacterSnapshot:
     expertise: tuple[str, ...] = ()
     languages: tuple[str, ...] = ()
     languages_open: int = 0  # still to be chosen on the Party sheet
+    spoken_of: str = ""  # he, she or they, once the player has said
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +64,8 @@ class WorldSnapshot:
     over_now: tuple[str, ...] = ()  # the last few quests that were finished
     renown: str = ""
     camp_companion: str = ""
+    camp_where: str = ""  # where they are when they say it: by the fire, over breakfast
+    camp_about: str = ""  # and what it is about
     foes_at_large: tuple[str, ...] = ()
     fallen_foes: tuple[str, ...] = ()
     npc_feelings: tuple[str, ...] = ()
@@ -90,6 +93,7 @@ class WorldSnapshot:
     journey: str = ""  # the road that the party is on, and that the game walks it
     hunt: str = ""  # the beast that they're after, and how near they are
     realm: str = ""  # the land that the hero holds, and how it is there
+    elsewhere: str = ""  # the other world that they're in, and its law
     crime: str = ""  # how hard this town is looking for a burglar
     pastimes: str = ""  # whether the dice table and the pit are open; empty outside of towns
     chart: str = ""  # the ground that a treasure map in the pack shows, while the party is there

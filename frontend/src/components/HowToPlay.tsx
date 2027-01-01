@@ -304,6 +304,15 @@ const SECTIONS: { title: string; points: string[] }[] = [
     ]
   },
   {
+    title: "Doors to other worlds",
+    points: [
+      "From level 5 there's a door somewhere in town that wasn't there before. It stays for ten days, and then there's another one, somewhere else. The Journal has it under Places. There are eight, and the last of them opens at level 17. Whoever carries an amulet of the planes, a cubic gate or a well of many worlds can choose.",
+      "Behind it you meet five things, one after another, and something like a thread leads home. What goes right earns a mark. What goes wrong costs a strand, and when the third is gone you're out, with nothing. You can follow the thread home whenever you like.",
+      "Every world has a law of its own. In one an hour may be a minute at home, or a month. In one there's no luck, and every d20 is a 10. In one nobody stays down. In one anything can be had by signing for it, and you get the bill at the door.",
+      "At the heart of each there's somebody who takes marks: one for a charm, three for something useful, five for a blessing, which is for good. In one of them there's a cloth with five things on it, at the book's own prices."
+    ]
+  },
+  {
     title: "A land of your own",
     points: [
       "From level 5 there are three lands to be had: one that the crown gives away, and has given away four times, one that costs 6,000 gp, and one that costs 60,000. The Journal has them under Land, whenever you're in town.",
@@ -376,7 +385,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Dice log: every roll, newest first, with its dice, bonus, total and DC, and how your d20s have averaged. The GM never fudges a roll, and this is how you can check.",
       "Deeds: renown the party earns, like Dragonslayer or Against the Odds. Once earned, a deed is yours for good, and people in the world may have heard of it.",
       "Groups: how the city watch, guilds, villages and others regard you as a whole. Foes still at large hold grudges and may come back.",
-      "Quests can fail in the story, and you can give one up yourself (you can have five active at once).",
+      "Quests can fail in the story, and you can give one up yourself (you can have five active at once). One that nobody has mentioned for a long while is put away by itself. It's in the Journal under World, and one click takes it up again.",
       "Done for the night? Call it a night (beside Journal) shows what happened this session, saves a backup, and has the GM open with a recap next time."
     ]
   },

@@ -441,6 +441,7 @@ _ENCOUNTER_CONDITIONS = {
     "restrained",
     "shielded",
     "sleeping",
+    "entranced",
     "surging",
 }
 
@@ -2749,7 +2750,7 @@ def _play_it_out(
             dealt = blast_total // 2 if recipient.id in halved else blast_total
             dealt = _typed(session, actor, recipient, dealt, action_id, events)
             recipient.current_hp = max(0, recipient.current_hp - dealt)
-            _remove_condition(recipient, "sleeping")
+            _woken(recipient)
             recipient.defeated = recipient.current_hp == 0
             if action_id in FIRE_ACTIONS and not recipient.defeated:
                 _add_condition(recipient, "burned")
@@ -3473,6 +3474,9 @@ def _run_automatic_turns(
         if "sleeping" in _conditions(actor):
             events.append(f"{actor.name} sleeps on and loses the turn.")
             continue
+        if "entranced" in _conditions(actor):
+            events.append(f"{actor.name} stares at the colours and loses the turn.")
+            continue
         if actor.side == "party" and lose_turn(session, actor, events):
             session.add(actor)
             continue
@@ -3819,7 +3823,7 @@ def _run_automatic_turns(
                     strike(target, damage)
                 else:
                     target.current_hp = max(0, target.current_hp - damage)
-                    _remove_condition(target, "sleeping")
+                    _woken(target)
                 if killed:
                     _killed_outright(session, encounter, target, actor.name, events)
                 events.append(hit_line(actor.name, target.name, damage))
@@ -4036,7 +4040,7 @@ def confused_turn(
             hurt = roll_formula(foe.damage_formula, random_source=dice).total
             victim.current_hp = max(0, victim.current_hp - hurt)
             victim.defeated = victim.current_hp == 0
-            _remove_condition(victim, "sleeping")
+            _woken(victim)
             events.append(
                 f"{foe.name} lashes out in confusion at {victim.name} for {hurt} damage"
                 + (", and drops it." if victim.defeated else ".")
@@ -4064,6 +4068,12 @@ def webbed_turn(foe: Combatant, events: list[str], *, dice: RandomSource | None 
     return True
 
 
+def _woken(item: Combatant) -> None:
+    """A wound or a good shake ends a sleep, and ends Hypnotic Pattern's staring."""
+    for state in ("sleeping", "entranced"):
+        _remove_condition(item, state)
+
+
 # Kinds with the wits to shake a sleeping friend awake.
 WAKERS = frozenset({"humanoid", "giant", "fiend", "fey", "celestial", "dragon", "monstrosity"})
 
@@ -4083,7 +4093,7 @@ def wakes_a_friend(
             if item is not foe
             and item.side == "enemy"
             and not item.defeated
-            and "sleeping" in _conditions(item)
+            and {"sleeping", "entranced"} & set(_conditions(item))
         ),
         None,
     )
@@ -4091,8 +4101,12 @@ def wakes_a_friend(
         return False
     if roll_formula("1d2", random_source=dice).total == 2:
         return False
-    _remove_condition(sleeper, "sleeping")
-    events.append(f"{foe.name} spends its turn shaking {sleeper.name} awake.")
+    dreaming = "sleeping" in _conditions(sleeper)
+    _woken(sleeper)
+    events.append(
+        f"{foe.name} spends its turn shaking {sleeper.name} "
+        + ("awake." if dreaming else "out of it.")
+    )
     return True
 
 

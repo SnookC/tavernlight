@@ -280,7 +280,7 @@ def answer_letter(
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
     if errand := answer.errand:
         give(session, campaign_id, {
-            "key": f"letter:{letter.name}", "title": errand.title, "who": who, "role": "one of the rich",
+            "key": f"letter:{letter.name}", "title": errand.title, "who": who, "role": _who_it_is(letter.name),
             "pitch": errand.pitch, "pay": errand.pay, "risk": "Deadly" if errand.foes
             else "May come to a fight", "spot": errand.spot, "twist": errand.twist,
             "done": errand.done, "foes": errand.foes,
@@ -288,6 +288,14 @@ def answer_letter(
     climb(session, campaign_id)
     session.commit()
     return line
+
+
+def _who_it_is(name: str) -> str:
+    """ "dead three hundred years", for a king who still pays."""
+    from dndllm26.game.fortunes import LADDER
+
+    told = next((one.who for one in LADDER if one.name == name), "")
+    return told.partition(",")[0] or "one of the rich"
 
 
 def _gets(hero: Character, items: tuple[str, ...]) -> None:

@@ -116,7 +116,7 @@ HELPLESS = frozenset({"paralyzed", "stunned", "stunned_long", "sleeping"})
 LEGENDARY_ACTORS = frozenset({"adult_dragon", "vampire", "lich", "mummy_lord"})
 DISABLED = frozenset(
     {"sleeping", "stunned", "paralyzed", "surprised", "banished", "sheep", "laughing", "drowsy",
-     "swayed", "fleeing", "stunned_long", "retching", "commanded"}
+     "swayed", "fleeing", "stunned_long", "retching", "commanded", "entranced"}
 )  # fmt: skip
 
 

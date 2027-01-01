@@ -20,6 +20,7 @@ from dndllm26.game.backgrounds import (
 )
 from dndllm26.game.folk import chosen_lineage, set_lineage
 from dndllm26.game.catalog import ABILITIES, build_hero_sheet
+from dndllm26.game.spoken import KEY as SPOKEN_OF, spoken_of
 from dndllm26.game.veterans import veteran_of
 
 backgrounds_router = APIRouter(tags=["heroes"])
@@ -48,6 +49,8 @@ def create_hero(payload: HeroCreate, session: Session = Depends(get_session)) ->
         own,
     )
     set_lineage(sheet["resources"], payload.ancestry, payload.lineage)
+    if payload.spoken_of:
+        sheet["resources"][SPOKEN_OF] = payload.spoken_of
     hero = Hero(
         name=payload.name,
         ancestry=payload.ancestry,
@@ -84,12 +87,15 @@ def update_hero(
     if veteran_of(
         hero.resources_json
     ):  # what they've lived through isn't edited, only how it's told
-        updates = {key: updates[key] for key in ("name", "backstory") if key in updates}
+        updates = {
+            key: updates[key] for key in ("name", "backstory", "spoken_of") if key in updates
+        }
     background = updates.pop("background", None) or background_of(hero.resources_json)
     own = updates.pop("own_background", None) or json.loads(hero.resources_json or "{}").get(
         OWN_PAST
     )
     lineage = updates.pop("lineage", None) or chosen_lineage(hero.ancestry, hero.resources_json)
+    spoken = updates.pop("spoken_of", None) or spoken_of(hero.resources_json)
     for once in ("raise_two", "raise_one", "raise_even"):  # settled when the hero was made
         updates.pop(once, None)
     rebuild = (
@@ -133,6 +139,10 @@ def update_hero(
         hero.saves_json = json.dumps(sheet["saves"])
         hero.spells_json = json.dumps(sheet["spells"])
         hero.resources_json = json.dumps(sheet["resources"])
+    if spoken:
+        hero.resources_json = json.dumps(
+            {**json.loads(hero.resources_json or "{}"), SPOKEN_OF: spoken}
+        )
     hero.updated_at = now_utc()
     session.add(hero)
     session.commit()

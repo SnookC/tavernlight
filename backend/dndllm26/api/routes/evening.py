@@ -15,6 +15,7 @@ from dndllm26.game.hunts import run as hunts
 from dndllm26.game.journeys import travel
 from dndllm26.game.realm import rule as realm
 from dndllm26.game.ships import voyage
+from dndllm26.game.worlds import visit as worlds
 
 router = APIRouter(prefix="/campaigns/{campaign_id}", tags=["evening"])
 
@@ -180,6 +181,24 @@ def the_land(
 ) -> dict[str, Any]:
     return realm.go(
         session, campaign_id, payload.do, what=payload.what, way=payload.way, gold=payload.gold
+    )
+
+
+class WorldRequest(BaseModel):
+    """Through a door to another world: go in, choose what to do, ask for something, buy it, and go home."""
+
+    do: Literal["enter", "choose", "ask", "buy", "leave"]
+    what: str = Field(default="", max_length=20)
+    way: int = Field(default=0, ge=0, le=5)
+    sign: bool = False
+
+
+@router.post("/world")
+def another_world(
+    campaign_id: int, payload: WorldRequest, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    return worlds.go(
+        session, campaign_id, payload.do, what=payload.what, way=payload.way, sign=payload.sign
     )
 
 

@@ -23,6 +23,7 @@ from dndllm26.api.schemas import (
     CampaignUpdate,
     AbilityIncreaseRequest,
     AvoidRequest,
+    SpokenOfRequest,
     TakeAliveRequest,
     NotesRequest,
     PlotPullRequest,
@@ -671,6 +672,18 @@ def give_up_quest(
     return abandon_quest(session, campaign_id, quest_id)
 
 
+@router.post("/{campaign_id}/quests/{quest_id}/take-up")
+def take_up_quest(
+    campaign_id: int,
+    quest_id: int,
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """A quest that had gone quiet and was put away is open again."""
+    from dndllm26.game.aside import take_up
+
+    return take_up(session, campaign_id, quest_id)
+
+
 @router.post("/{campaign_id}/quests/{quest_id}/complete")
 def finish_quest(
     campaign_id: int,
@@ -1155,6 +1168,16 @@ def hero_goal_route(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"hero_goal": set_hero_goal(session, campaign_id, payload.text)}
+
+
+@router.patch("/{campaign_id}/spoken-of")
+def spoken_of_route(
+    campaign_id: int, payload: SpokenOfRequest, session: Session = Depends(get_session)
+) -> dict[str, str]:
+    """He, she or they: how people speak of the hero."""
+    from dndllm26.game.spoken import set_spoken_of
+
+    return {"spoken_of": set_spoken_of(session, campaign_id, payload.word)}
 
 
 @router.patch("/{campaign_id}/avoid")

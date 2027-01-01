@@ -112,6 +112,7 @@ def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, A
     order = dice.sample(JOBS, len(JOBS))
     had = {one["key"] for one in _events(session, campaign_id, TAKEN)}
     met = frozenset(one["who"] for one in _events(session, campaign_id, TAKEN))
+    met |= {one.name for one in party}  # the priest who walks beside you isn't also the fishwife
     offers = []
     for job in order:
         offers.append(_offer(job, party, random.Random(f"{campaign_id}:{job.key}"), met))
@@ -137,6 +138,14 @@ def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, A
     raised = {one["key"]: one["pay"] for one in _events(session, campaign_id, HAGGLED)}
     return [{**one, "pay": raised.get(one["key"], one["pay"]), "haggled": one["key"] in raised}
             for one in chosen]  # fmt: skip
+
+
+def names_about(session: Session, campaign_id: int) -> set[str]:
+    """Everybody who has work to give these days, or has given some."""
+    return {
+        str(one["who"])
+        for one in [*_board(session, campaign_id), *_events(session, campaign_id, TAKEN)]
+    }
 
 
 REMEMBERED = 4  # boards back that somebody may still ask about: nearly two weeks
@@ -418,6 +427,33 @@ def owed(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     paid = {one["title"] for one in _events(session, campaign_id, PAID)}
     done = {one["title"] for one in _events(session, campaign_id, DONE)} - paid
     return [one for one in _events(session, campaign_id, TAKEN) if one["title"] in done]
+
+
+# Work that is only ever something to say: done when it has been said, there, and not before.
+TO_BE_SAID = {
+    "An Audience with King Osmund": re.compile(
+        r"\brich(?:er|est)?\b|\bwealth\w*\b|\bledgers?\b|\bmore (?:gold|money|coin) than\b|\bfortune\b", re.I
+    ),
+}  # fmt: skip
+_SAYS_IT = re.compile(
+    r"\b(?:tell|say|speak|announce|whisper|shout|inform|declare|show|read|explain|introduce|answer|reply|"
+    r"let (?:him|her|them|the king) know)\b|[\"“]", re.I,
+)  # fmt: skip
+
+
+def said_there(session: Session, campaign_id: int, action: str, place: str, told: str) -> str:
+    """The title of the job that was done by saying it, out loud and in the right place."""
+    from dndllm26.game.open_air import place_of
+    from dndllm26.game.places import same_place
+
+    for job in open_jobs(session, campaign_id):
+        words = TO_BE_SAID.get(str(job["title"]))
+        if words is None or not (words.search(action) and _SAYS_IT.search(action)):
+            continue
+        here = place or place_of(session, campaign_id)
+        if same_place(str(job["spot"]), here) and _here(job["who"], told, action):
+            return str(job["title"])
+    return ""
 
 
 CLAIMS_COUNT = 6  # moves

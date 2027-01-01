@@ -303,6 +303,7 @@ _STOCK_END = re.compile(
     r"\ba place of (?:mystery|mysteries|danger|secrets)\b|"
     r"\bas you continue your (?:investigation|search|journey|quest|work|exploration)\b|"
     r"\b(?:might|may|could) (?:still )?hold (?:more |further |some )?(?:clues?|answers?|secrets?)\b|"
+    r"\byou(?: now)? have (?:the|a|an) (?:\w+ )?(?:chance|opportunity) to\b|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
 )  # fmt: skip
 _LEFT_TO_WONDER = re.compile(

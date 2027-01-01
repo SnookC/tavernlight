@@ -339,7 +339,7 @@ SPELLS: dict[str, Spell] = {
                           "tentacles.", "2d6", COLD, state="blinded", lasts="turn", focus=True,
                           field="lingers", catches=4, up="1d6"),
     "hypnotic_pattern": _s("Hypnotic Pattern", 3, "BSKW", "save", "Swirling colours daze up to "
-                           "six foes until they're hurt or shaken.", save=WIS, state="sleeping",
+                           "six foes until they're hurt or shaken.", save=WIS, state="entranced",
                            focus=True, catches=6),
     "lightning_arrow": _s("Lightning Arrow", 3, "R", "smite", "Your arrow turns to lightning: 4d8 "
                           "instead of its own damage, half on a miss, and 2d8 to two beside it.",

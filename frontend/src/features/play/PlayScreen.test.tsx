@@ -442,6 +442,29 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.getByText("Failed or given up: Find the mill")).toBeInTheDocument();
   });
 
+  test("a quest that went quiet is not a failed one, and can be taken up again", () => {
+    const onTakeUpQuest = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", {
+      ...detail, quests_aside: [3],
+      quests: [
+        { id: 3, title: "Investigate the boulder", objective: "Look", status: "failed", milestone_reward: 1 },
+        { id: 4, title: "Find the mill", objective: "Look", status: "failed", milestone_reward: 1 }
+      ]
+    }, { onTakeUpQuest });
+    expect(screen.getByText("Failed or given up: Find the mill")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Put away: 1 that went quiet"));
+    fireEvent.click(screen.getByRole("button", { name: "Take up again: Investigate the boulder" }));
+    expect(onTakeUpQuest).toHaveBeenCalledWith(3);
+  });
+
+  test("the player says once how people speak of their hero", () => {
+    const onSetSpokenOf = vi.fn(async () => undefined);
+    const noop = vi.fn(async () => undefined);
+    renderScreen(null, false, {}, "journal", { ...detail, spoken_of: "" }, { onSetSpokenOf, onSetWantedMore: noop, onSetHeroGoal: noop });
+    fireEvent.change(screen.getByRole("combobox", { name: /^People speak of .+ as$/ }), { target: { value: "she" } });
+    expect(onSetSpokenOf).toHaveBeenCalledWith("she");
+  });
+
   test("the Journal lists groups and how they regard you", () => {
     renderScreen(null, false, {}, "journal", {
       ...detail,

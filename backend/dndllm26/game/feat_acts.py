@@ -219,7 +219,7 @@ def interposes(item: Combatant, events: list[str]) -> bool:
     """Shield Master: a made Dexterity save, and the shield takes the other half."""
     if not held_by(item).get("interposes") or marked(item, "reacted"):
         return False
-    if {"paralyzed", "sleeping", "stunned"} & conditions_of(item):
+    if {"paralyzed", "sleeping", "stunned", "entranced"} & conditions_of(item):
         return False
     note_turn(item, "reacted")
     events.append(f"{item.name} ducks behind the shield and takes none of it (Interpose Shield).")

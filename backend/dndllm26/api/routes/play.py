@@ -68,6 +68,7 @@ from dndllm26.game.text import (
     trim_dm_text,
     without_echoes,
 )
+from dndllm26.game.spoken import addressed_rightly
 from dndllm26.game.weapons import weapon_in_hand
 from dndllm26.game.world import analyse_world_update, nothing_changed
 
@@ -130,6 +131,10 @@ def _ancestry(context: CampaignContext) -> str:
     """The hero's folk, for whoever calls them by it; '' when there's company of another kind."""
     folk = {one.ancestry for one in context.characters}
     return folk.pop() if len(folk) == 1 else ""
+
+
+def _spoken_of(context: CampaignContext) -> str:
+    return next((one.spoken_of for one in context.characters if one.role == "protagonist"), "")
 
 
 @router.post("/actions/stream")
@@ -320,6 +325,7 @@ async def stream_action(
                     corrected, preparation.action_text, preparation.context.world.clock
                 )
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
+                corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
                 if corrected != dm_text:
                     dm_text = corrected
@@ -562,6 +568,7 @@ async def resolve_roll_stream(
                 corrected, preparation.pending_roll.action_text, preparation.context.world.clock
             )
             corrected = called_rightly(corrected, _ancestry(preparation.context))
+            corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             identity_changed = corrected != written
             dm_text = corrected

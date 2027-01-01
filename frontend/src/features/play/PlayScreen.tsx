@@ -37,7 +37,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, NemesisMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, WorldMove, NemesisMove } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { edgeNote, luckPoints, portents } from "../../lib/luck";
@@ -67,6 +67,7 @@ import { CrimePanel, HeistCard } from "./CrimePanel";
 import { JourneyPanel, RoadCard } from "./JourneyPanel";
 import { HuntCard, HuntPanel } from "./HuntPanel";
 import { PetitionCard, RealmPanel } from "./RealmPanel";
+import { DoorPanel, WorldCard } from "./DoorPanel";
 import { EveningNudge, EveningPanel, type EveningHandlers } from "./EveningPanel";
 import { SpellBook, type SpellChoice } from "./SpellBook";
 import { LevelChoices, type PickSkill, type TakeFeat } from "./FeatChoices";
@@ -141,6 +142,7 @@ import { isHired } from "../../lib/veteran";
 import { readActionIds, useActionHelp } from "../../lib/actionHelp";
 import { conditionName, describeCondition, exhaustionLevel, readConditions } from "../../lib/conditions";
 import { PanelTitle, showPanel, unfold } from "../../components/PanelTitle";
+import { Told } from "../../components/Told";
 
 /** Ancestry traits that give advantage on a saving throw (the backend names them as the helper). */
 
@@ -175,6 +177,7 @@ export function PlayScreen({
   onJourney,
   onHunt,
   onRule,
+  onDoor,
   onTalk,
   bench,
   market,
@@ -216,6 +219,8 @@ export function PlayScreen({
   onSetAvoid,
   onSetWantedMore,
   onSetHeroGoal,
+  onSetSpokenOf,
+  onTakeUpQuest,
   onSetNotes,
   onAskGm,
   onClearAsked,
@@ -278,6 +283,7 @@ export function PlayScreen({
   onJourney?: (move: JourneyMove) => Promise<string>;
   onHunt?: (move: HuntMove) => Promise<string>;
   onRule?: (move: RealmMove) => Promise<string>;
+  onDoor?: (move: WorldMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
@@ -317,6 +323,8 @@ export function PlayScreen({
   onSetAvoid?: (text: string) => Promise<void>;
   onSetWantedMore?: (text: string) => Promise<void>;
   onSetHeroGoal?: (text: string) => Promise<void>;
+  onSetSpokenOf?: (word: string) => Promise<void>;
+  onTakeUpQuest?: (questId: number) => Promise<void>;
   onSetNotes?: (text: string) => Promise<void>;
   onAskGm?: (question: string) => Promise<void>;
   onClearAsked?: () => Promise<void>;
@@ -416,7 +424,7 @@ export function PlayScreen({
     ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
     ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
     ...(detail.realm ? [] : ["journal-land"]),
-    ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || detail.hunt || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
+    ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || detail.hunt || detail.worlds || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
     ...(any(detail.foes_faced) || any(detail.foes_at_large) ? [] : ["journal-foes"])
   ];
   const journalPanel = (
@@ -428,7 +436,7 @@ export function PlayScreen({
           <div id="journal-world" className="journal-anchor" />
           <WorldPanel detail={detail} mutationPending={mutationPending}
             interactionBlocked={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
-            onRest={onRest} onDowntime={onDowntime} bench={bench} market={market} onForage={onForage} onSetPlotPull={onSetPlotPull} onTurnThePage={onTurnThePage} onChooseAdventure={onTakeUpStory && (() => setChoosingAdventure(true))} onAbandonQuest={onAbandonQuest} onForgetPerson={onForgetPerson}
+            onRest={onRest} onDowntime={onDowntime} bench={bench} market={market} onForage={onForage} onSetPlotPull={onSetPlotPull} onTurnThePage={onTurnThePage} onChooseAdventure={onTakeUpStory && (() => setChoosingAdventure(true))} onAbandonQuest={onAbandonQuest} onTakeUpQuest={onTakeUpQuest} onForgetPerson={onForgetPerson}
             onSeek={activeEncounter || state.streaming || state.pendingRoll || state.retry ? undefined
               : (move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />
           {!nothing.includes("journal-town") && <h3 id="journal-town" className="journal-group">In town</h3>}
@@ -466,11 +474,13 @@ export function PlayScreen({
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
             onGoHome={(move) => { onSetAction(move); onCloseUtilityDrawer(); window.setTimeout(() => actionInput.current?.focus(), 0); }} />}
           {onRule && detail.realm && <><h3 id="journal-land" className="journal-group">Your land</h3>
-            <RealmPanel holding={detail.realm} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} /></>}
+            <RealmPanel holding={detail.realm} spoken={detail.spoken_of ?? ""} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} /></>}
           {!nothing.includes("journal-places") && <h3 id="journal-places" className="journal-group">Places</h3>}
           {onJourney && detail.journey && <JourneyPanel journey={detail.journey} onAct={onJourney} onGone={onCloseUtilityDrawer}
             disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
           {onHunt && detail.hunt && <HuntPanel hunting={detail.hunt} onAct={onHunt} onGone={onCloseUtilityDrawer}
+            disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
+          {onDoor && detail.worlds && <DoorPanel worlds={detail.worlds} onAct={onDoor} onGone={onCloseUtilityDrawer}
             disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
           {onDig && <TreasureMaps charts={detail.charts ?? []} onDig={onDig} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
@@ -483,7 +493,8 @@ export function PlayScreen({
           <NotesPanel value={detail.notes ?? ""} onSave={onSetNotes} />
           <GmMemoryPanel facts={readFacts(detail.world_state.facts_json)} pinned={detail.pinned_facts} onEdit={onEditFacts} />
           <WishesPanel more={detail.wanted_more ?? ""} goal={detail.hero_goal ?? ""}
-            onSaveMore={onSetWantedMore} onSaveGoal={onSetHeroGoal} />
+            onSaveMore={onSetWantedMore} onSaveGoal={onSetHeroGoal} spoken={detail.spoken_of ?? ""} onSaveSpoken={onSetSpokenOf}
+            hero={detail.characters.find((one) => one.role === "protagonist")?.name.split(" ")[0] ?? "the hero"} />
           <AvoidPanel value={detail.avoid ?? ""} onSave={onSetAvoid} />
           {ending && detail.ending && detail.characters.filter((one) => one.role === "protagonist").map((one) => <EndingPanel key={one.id} hero={one.name.split(" ")[0]!}
             ready={Boolean(detail.ending?.ready)} ended={Boolean(detail.ending?.ended)} onEnd={ending.write} onKeep={() => ending.keep(one.id)} onBook={ending.book}
@@ -612,6 +623,8 @@ export function PlayScreen({
             {onShip && detail.ship?.owned && detail.ship.voyage && <VoyageCard ship={detail.ship} onAct={onShip}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onJourney && detail.journey && (detail.journey.trip || detail.journey.at) && <RoadCard journey={detail.journey} onAct={onJourney}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
+            {onDoor && detail.worlds?.visit && !activeEncounter && <WorldCard visit={detail.worlds.visit} onAct={onDoor}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onRule && detail.realm?.land?.card && detail.realm.land.here && !activeEncounter && !running && <PetitionCard realm={detail.realm.land} onAct={onRule} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {onHunt && detail.hunt?.hunt && !activeEncounter && (detail.hunt.hunt.stage === "town"
@@ -958,7 +971,7 @@ function RuleNotes({ notes }: { notes: Turn[] }) {
   if (!notes.length) return null;
   return (
     <ul className="rule-notes" ref={list} tabIndex={0} aria-label="What the rules did this turn">
-      {notes.map((turn) => <li key={turn.id}>{turn.content}</li>)}
+      {notes.map((turn) => <li key={turn.id}><Told>{turn.content}</Told></li>)}
     </ul>
   );
 }
@@ -1393,7 +1406,10 @@ function JournalJumps({ hidden = [] }: { hidden?: string[] }) {
 }
 
 /** Session zero, kept up to date: more of what the player enjoys, and the hero's own goal. */
-function WishesPanel({ more, goal, onSaveMore, onSaveGoal }: {
+function WishesPanel({ more, goal, hero, spoken, onSaveMore, onSaveGoal, onSaveSpoken }: {
+  hero: string;
+  spoken: string;
+  onSaveSpoken?: (word: string) => Promise<void>;
   more: string;
   goal: string;
   onSaveMore?: (text: string) => Promise<void>;
@@ -1420,6 +1436,15 @@ function WishesPanel({ more, goal, onSaveMore, onSaveGoal }: {
       </label>
       <small>The GM offers more of what you enjoy when it fits, and now and then lets a hint toward your goal turn up.</small>
       <button type="button" disabled={goalText === goal} onClick={() => void onSaveGoal(goalText)}>Save goal</button>
+      {onSaveSpoken && <label>
+        <span>People speak of {hero} as</span>
+        <select aria-label={`People speak of ${hero} as`} value={spoken} onChange={(event) => void onSaveSpoken(event.target.value)}>
+          <option value="">whatever they like</option>
+          <option value="she">she (madam, miss)</option>
+          <option value="he">he (sir)</option>
+          <option value="they">they (friend)</option>
+        </select>
+      </label>}
     </section>
   );
 }
@@ -1443,7 +1468,8 @@ function AvoidPanel({ value, onSave }: { value: string; onSave?: (text: string) 
   );
 }
 
-function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, bench, market, onForage, onSetPlotPull, onTurnThePage, onChooseAdventure, onAbandonQuest, onForgetPerson, onSeek }: {
+function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDowntime, bench, market, onForage, onSetPlotPull, onTurnThePage, onChooseAdventure, onAbandonQuest, onTakeUpQuest, onForgetPerson, onSeek }: {
+  onTakeUpQuest?: (questId: number) => Promise<void>;
   onSeek?: (move: string) => void;
   onForage?: () => Promise<void>;
   onAbandonQuest?: (questId: number) => Promise<void>;
@@ -1461,7 +1487,9 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
 }) {
   const activeQuests = detail.quests.filter((quest) => quest.status === "active");
   const finishedQuests = detail.quests.filter((quest) => quest.status === "complete");
-  const failedQuests = detail.quests.filter((quest) => quest.status === "failed");
+  const drawer = new Set(detail.quests_aside ?? []);
+  const quietQuests = detail.quests.filter((quest) => quest.status === "failed" && drawer.has(quest.id));
+  const failedQuests = detail.quests.filter((quest) => quest.status === "failed" && !drawer.has(quest.id));
   const [givingUp, setGivingUp] = useState<number | null>(null);
   const [confirmation, setConfirmation] = useState<{ kind: "short" | "long" } | null>(null);
   const [hitDice, setHitDice] = useState(1);
@@ -1562,6 +1590,10 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
           {milestoneLabel(detail.campaign.milestone_points)}
           {finishedQuests.length > 0 && <small className="quest-done">Completed: {finishedQuests.map((quest) => quest.title).join(", ")}</small>}
           <TruthsTold mysteries={detail.mysteries ?? []} />
+          {quietQuests.length > 0 && <details className="quests-quiet"><summary>Put away: {quietQuests.length} that went quiet</summary>
+            <ul className="quest-list">{quietQuests.map((quest) => <li key={quest.id}><strong>{quest.title}</strong>
+              {onTakeUpQuest && <button type="button" className="link-button" disabled={mutationPending !== null || interactionBlocked} aria-label={`Take up again: ${quest.title}`}
+                onClick={() => void onTakeUpQuest(quest.id)}>Take it up again</button>}</li>)}</ul></details>}
           {failedQuests.length > 0 && <small className="quest-done">Failed or given up: {failedQuests.map((quest) => quest.title).join(", ")}</small>}
         </dd>
       </dl>

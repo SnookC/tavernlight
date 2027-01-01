@@ -38,6 +38,7 @@ from dndllm26.game.crime import trade
 from dndllm26.game.hunts import run as hunts
 from dndllm26.game.journeys import travel as journeys
 from dndllm26.game.realm import rule as realm
+from dndllm26.game.worlds import visit as worlds
 from dndllm26.game.ships import voyage
 from dndllm26.game.folk import folk_card
 from dndllm26.game.class_features import class_card
@@ -48,7 +49,9 @@ from dndllm26.game.road import trouble_pending, whom_they_meet
 from dndllm26.game.wayside import wayside_line
 from dndllm26.game.tally import campaign_tally
 from dndllm26.game.deeds import campaign_deeds, renown
-from dndllm26.game.camp import camp_companion
+from dndllm26.game.aside import aside
+from dndllm26.game.camp import camp_companion, camp_scene
+from dndllm26.game.spoken import spoken_of
 from dndllm26.game.factions import faction_journal, faction_lines
 from dndllm26.game.foes_at_large import fallen_foes, foes_at_large
 from dndllm26.game.dice_log import dice_log
@@ -321,6 +324,7 @@ def _context(
                 max_hp=character.max_hp,
                 armor_class=character.armor_class,
                 armor_worn=_worn(character),
+                spoken_of=spoken_of(character.resources_json),
                 magic=magic_line(character),
                 expertise=tuple(expertise_skills(character)),
                 languages=tuple(known(character)),
@@ -377,7 +381,8 @@ def _context(
             new_day=fresh_day(session, campaign_id),
             time_passed=_time_passed(session, campaign_id),
             foe_returns=_foe_returns(session, campaign_id),
-            camp_companion=camp_companion(session, campaign_id),
+            camp_companion=(talker := camp_companion(session, campaign_id)),
+            **camp_scene(session, campaign_id, talker),
             foes_at_large=tuple(foes_at_large(session, campaign_id)),
             fallen_foes=tuple(fallen_foes(session, campaign_id)),
             weather=sky_now(session, campaign_id),
@@ -404,6 +409,7 @@ def _context(
             journey=journeys.line_for(session, campaign_id),
             hunt=hunts.line_for(session, campaign_id),
             realm=realm.line_for(session, campaign_id),
+            elsewhere=worlds.line_for(session, campaign_id),
             crime=trade.line_for(session, campaign_id),
             pastimes=_pastimes(session, campaign_id),
             magic_at_work=magic_lines(session, campaign_id),
@@ -904,6 +910,7 @@ def _detail(
         "journey": journeys.view(session, campaign_id),
         "hunt": hunts.view(session, campaign_id),
         "realm": realm.view(session, campaign_id),
+        "worlds": worlds.view(session, campaign_id),
         "crime": trade.view(session, campaign_id),
         "mysteries": _clues(session, campaign_id),
         "table_talk": _table_talk(session, campaign_id),
@@ -956,6 +963,10 @@ def _detail(
         "avoid": avoided_topics(session, campaign_id),
         "wanted_more": wanted_more(session, campaign_id),
         "hero_goal": hero_goal(session, campaign_id),
+        "quests_aside": aside(session, campaign_id),
+        "spoken_of": next(
+            (spoken_of(one.resources_json) for one in characters if one.role == "protagonist"), ""
+        ),
         "rumours": _rumours(session, campaign_id),
         "notes": player_notes(session, campaign_id),
         "clock": {

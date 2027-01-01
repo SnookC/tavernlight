@@ -22,6 +22,7 @@ from dndllm26.game.darkness import DARKVISION
 from dndllm26.game.text import MAX_DM_CHARS, MAX_DM_WORDS, trim_dm_text, waits_and_sees
 from dndllm26.game.catalog import ENEMY_GUIDE
 from dndllm26.game.prices import price_guide
+from dndllm26.game import spoken
 from dndllm26.game.pronouns import pronoun_line
 from dndllm26.game.stalls import STUCK
 from dndllm26.game.traders import moves_on
@@ -466,6 +467,11 @@ def _as_you(text: str, name: str) -> str:
     for alias in aliases:
         if len(alias) < 3:
             continue
+        # "Cora, you have the chance to": the name goes, and "You" begins the sentence.
+        rewritten = re.sub(
+            rf"(?P<lead>^|[.!?]\s+|\n\s*){re.escape(alias)},\s+(?P<you>you)(?=\b)",
+            lambda found: f"{found['lead']}{found['you'].capitalize()}", rewritten, flags=re.I,
+        )  # fmt: skip
         rewritten = re.sub(rf"\b{re.escape(alias)}['’]s\b", "your", rewritten, flags=re.I)
         rewritten = re.sub(rf"\b{re.escape(alias)}\b", "you", rewritten, flags=re.I)
     replacements = {
@@ -782,6 +788,7 @@ def _context_block(context: CampaignContext) -> str:
         f"({'PLAYER-CONTROLLED PROTAGONIST' if character.role == 'protagonist' else 'DM-CONTROLLED COMPANION'}): "
         f"level {character.level} {character.ancestry} {character.character_class}; "
         f"{_scores(character.abilities)}; skills {', '.join(character.skills)}. {_tongues(character)}"
+        f"{f'{who} ' if (who := spoken.for_the_gm(character.name, character.spoken_of)) else ''}"
         f"Backstory: {character.backstory}"
         for character in context.characters
     )
@@ -815,8 +822,8 @@ Party:
 
 As things stand now:
 Current location: {context.world.current_location}
-Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world.camp_companion)}
-{_magic_lines(context.world)}{"".join(f"{told}{chr(10)}" for told in (context.world.pit, context.world.feast, context.world.chart, context.world.nemesis, context.world.bonds, context.world.spirit, context.world.ship, context.world.journey, context.world.hunt, context.world.realm, context.world.crime) if told)}{_weather_line(context.world.weather, context.world.current_location)}{_trouble_line(context.world)}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
+Time: {context.world.clock or "Day 1, morning"}{_NEW_DAY if context.world.new_day and not context.world.time_passed else ""}{_downtime_line(context.world.time_passed)}{_return_line(context.world.foe_returns)}{_camp_line(context.world)}
+{_magic_lines(context.world)}{"".join(f"{told}{chr(10)}" for told in (context.world.pit, context.world.feast, context.world.chart, context.world.nemesis, context.world.bonds, context.world.spirit, context.world.ship, context.world.journey, context.world.hunt, context.world.realm, context.world.elsewhere, context.world.crime) if told)}{_weather_line(context.world.weather, context.world.current_location)}{_trouble_line(context.world)}{_avoid_rule(context.world.avoid)}{_wishes_line(context.world.wanted_more, context.world.hero_goal)}{_rumours_line(context.world.rumours)}{_retell_line(context.world.retell_note)}Objective: {context.world.active_objective}
 Active quests: {", ".join(context.world.active_quests) or "none"}
 {_over_line(context.world.over_now)}{_renown_line(context.world.renown)}{_at_large_line(context.world.foes_at_large)}{_fallen_line(context.world.fallen_foes)}Scene summary: {safe_second_person_narration(context.world.scene_summary, player_character) if player_character else context.world.scene_summary}
 Established facts: {", ".join(context.world.facts) or "None"}
@@ -1296,15 +1303,16 @@ _NEW_DAY = (
 )
 
 
-def _camp_line(companion: str) -> str:
-    """After a long rest: a short campfire moment from one companion."""
-    if not companion:
+def _camp_line(world: WorldSnapshot) -> str:
+    """After a long rest: a few words from one companion, by the fire or over breakfast."""
+    if not world.camp_companion:
         return ""
+    where = world.camp_where or "by the fire"
     return (
-        f"\nThe party has just rested. Open with a brief campfire moment: {companion} shares "
-        "something personal by the fire (a memory, a worry, a hope, or what they make of recent "
-        "events), true to their backstory and to what has happened. Two to four sentences, in "
-        "their own voice, then carry on with the player's action."
+        f"\nThe party has just rested. Open with two to four sentences {where}: {world.camp_companion} "
+        f"talks about {world.camp_about or 'a memory, a worry or a hope'}, in their own voice, true to "
+        "their backstory and to what has happened, and not what they've told before. Then carry on "
+        "with the player's action, in the place and at the time of day it happens."
     )
 
 

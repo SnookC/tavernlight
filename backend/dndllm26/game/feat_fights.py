@@ -287,7 +287,7 @@ def protector(
             or item.lane != "front"
             or target.lane != "front"
             or (item.id or id(item)) in used
-            or conditions_of(item) & {"paralyzed", "sleeping", "stunned"}
+            or conditions_of(item) & {"paralyzed", "sleeping", "stunned", "entranced"}
             or not knows_style(item.resources_json, style)
         ):
             continue

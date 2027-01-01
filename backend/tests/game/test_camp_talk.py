@@ -46,7 +46,7 @@ def test_a_companion_talks_by_the_fire_after_a_long_rest(engine) -> None:
         _rest(session, cid)
         first = camp_companion(session, cid)
         assert first in {"Ally0", "Ally1"}
-        assert f"campfire moment: {first}" in _story(session, cid)
+        assert f"{first} talks about" in _story(session, cid)
         session.add(Turn(campaign_id=cid, speaker="DM", content="Morning comes."))
         session.commit()
         assert camp_companion(session, cid) == ""

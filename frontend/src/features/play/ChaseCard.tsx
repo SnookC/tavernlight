@@ -2,6 +2,7 @@ import { Footprints } from "lucide-react";
 import { useState } from "react";
 import { tokenArt } from "../../lib/tokenArt";
 import type { Chase } from "../../types";
+import { Told } from "../../components/Told";
 
 function Runner({ icon, tint, at, name }: { icon: string; tint: string; at: number; name: string }) {
   const url = `url(/icons/tokens/${icon}.svg)`;
@@ -43,13 +44,13 @@ export function ChaseCard({ chase, disabled = false, onMove }: {
         <small className="chase-end">{hunter ? "out of sight" : "safe"}</small>
       </div>
       {!offer && <p className="chase-round">Round {chase.round} of {chase.rounds}{chase.hp < chase.max_hp && chase.hp > 0 ? ` · ${Who} is hurt` : ""}</p>}
-      {chase.log.length > 0 && <ol className="chase-log" aria-live="polite">{chase.log.slice(-4).map((line, index) => <li key={`${chase.round}-${index}`}>{line}</li>)}</ol>}
+      {chase.log.length > 0 && <ol className="chase-log" aria-live="polite">{chase.log.slice(-4).map((line, index) => <li key={`${chase.round}-${index}`}><Told>{line}</Told></li>)}</ol>}
       {chase.hurdle && <p className="chase-hurdle">{chase.hurdle}.</p>}
       <div className="chase-moves">
         {chase.choices.map((choice) => (
           <button key={`${choice.do}-${choice.who}`} type="button" className={choice.do === "stop" || choice.do === "stand" ? "secondary quiet" : "secondary"}
             disabled={disabled || busy} onClick={() => void go(choice.do, choice.who)}>
-            <span>{choice.label}</span>{choice.how && <small>{choice.how}</small>}
+            <span><Told>{choice.label}</Told></span>{choice.how && <small>{choice.how}</small>}
           </button>
         ))}
       </div>

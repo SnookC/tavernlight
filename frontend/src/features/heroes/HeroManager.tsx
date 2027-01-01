@@ -25,6 +25,10 @@ function backgroundOf(resourcesJson: string): string {
   try { return String((JSON.parse(resourcesJson || "{}") as { background?: string }).background ?? ""); } catch { return ""; }
 }
 
+function spokenOf(resourcesJson: string): HeroPayload["spoken_of"] {
+  try { return (JSON.parse(resourcesJson || "{}") as { spoken_of?: HeroPayload["spoken_of"] }).spoken_of; } catch { return undefined; }
+}
+
 function ownPastOf(resourcesJson: string): HeroPayload["own_background"] {
   try { return (JSON.parse(resourcesJson || "{}") as { own_past?: HeroPayload["own_background"] }).own_past; } catch { return undefined; }
 }
@@ -89,6 +93,7 @@ export function HeroManager({
       character_class: hero.character_class,
       backstory: hero.backstory,
       background: backgroundOf(hero.resources_json) || undefined,
+      spoken_of: spokenOf(hero.resources_json),
       own_background: ownPastOf(hero.resources_json),
       lineage: lineageOf(hero.resources_json, FOLK.find((folk) => folk.name === hero.ancestry)?.choice?.label) || undefined,
       inventory: parseInventory(hero.inventory_json),
@@ -193,6 +198,17 @@ export function HeroManager({
         <button type="button" className="link-button name-suggest"
           onClick={() => setDraft({ ...draft, name: suggestName(draft.ancestry, draft.name) })}>Suggest a name</button>
         {cameFrom && <p className="hint">{draft.name || "This hero"} comes from {cameFrom}. What they lived through stays as it is: only the name and the backstory can be changed.</p>}
+        <label>
+          <span>Spoken of as</span>
+          <select value={draft.spoken_of ?? ""} aria-describedby="spoken-note"
+            onChange={(event) => setDraft({ ...draft, spoken_of: (event.target.value || undefined) as HeroPayload["spoken_of"] })}>
+            <option value="">Let the story decide</option>
+            <option value="she">She</option>
+            <option value="he">He</option>
+            <option value="they">They</option>
+          </select>
+          <small className="pick-note" id="spoken-note">{draft.spoken_of === "she" ? "Madam or miss, and never sir." : draft.spoken_of === "he" ? "Sir, and never madam." : draft.spoken_of === "they" ? "Friend, or traveler. Neither sir nor madam." : "People may guess, and guess wrong."}</small>
+        </label>
         {!cameFrom && <><div className="hero-form-grid">
           <label>
             <span>Ancestry</span>

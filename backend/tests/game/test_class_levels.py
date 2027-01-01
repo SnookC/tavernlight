@@ -661,3 +661,20 @@ def test_the_storyteller_hears_what_a_class_can_do_in_the_story(engine) -> None:
         assert "Mask of Many Faces (Disguise Self at will, in the story)" in told
         assert "Eldritch Mind" in told
         assert "Mask of Many Faces" not in " ".join(feature_list(who, on_sheet=True))
+
+
+def test_luck_can_be_kept_for_a_fight(engine) -> None:
+    from tests.game.party import make_party, protagonist
+
+    with Session(engine) as session:
+        cid = make_party(session)
+        who = protagonist(session, cid)
+        who.character_class, who.level = "Rogue", 20
+        session.add(who)
+        session.commit()
+        assert "luck_keep" in {one["key"] for one in acts_for(who)}
+        who = perform(session, cid, who.id or 0, "luck_keep")
+        assert lifts(who, 9, 25, 4) == (0, "")
+        assert "luck_use" in {one["key"] for one in acts_for(who)}
+        who = perform(session, cid, who.id or 0, "luck_use")
+        assert lifts(who, 9, 25, 4) == (16, "Stroke of Luck")

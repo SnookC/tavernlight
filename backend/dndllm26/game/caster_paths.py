@@ -521,7 +521,7 @@ def evades(item: Combatant, party: Sequence[Combatant]) -> bool:
         if (
             sheet.get("subclass") == "dance" and int(sheet.get(LEVEL, 1)) >= 14 and up(bard)
             and bard.lane == item.lane
-            and not {"paralyzed", "sleeping", "stunned"} & conditions_of(bard)
+            and not {"paralyzed", "sleeping", "stunned", "entranced"} & conditions_of(bard)
         ):  # fmt: skip
             return True
     return False

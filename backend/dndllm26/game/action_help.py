@@ -19,7 +19,8 @@ _CONDITIONS = {
     "marked": "marked (takes extra damage from you)",
     "restrained": "restrained (its attacks have disadvantage, attacks against it advantage)",
     "asleep": "asleep",
-    "sleeping": "asleep or dazed (loses its turns until hurt)",
+    "sleeping": "asleep (loses its turns until hurt)",
+    "entranced": "lost in a pattern of colours (loses its turns until hurt or shaken)",
     "confused": "confused (may waste its turn or strike a friend)",
     "hasted": "quickened (+2 defense and one more weapon attack a turn)",
 }

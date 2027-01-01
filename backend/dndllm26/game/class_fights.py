@@ -277,7 +277,7 @@ def turns_a_miss(scene: Scene, actor: Combatant, character: Character | None, ac
 def slippery(target: Combatant, good: list[str]) -> None:
     """Elusive: nobody ever has advantage against a rogue of level 18."""
     if good and has_trait(target, "elusive"):
-        if not {"paralyzed", "sleeping", "stunned"} & conditions_of(target):
+        if not {"paralyzed", "sleeping", "stunned", "entranced"} & conditions_of(target):
             good.clear()
 
 
@@ -415,6 +415,8 @@ def lifts(
     sheet, klass, level = (
         json.loads(character.resources_json or "{}"), character.character_class, character.level,
     )  # fmt: skip
+    if sheet.get("keeps_luck"):
+        return 0, ""  # the player would rather have it in a fight
     if klass == "Rogue" and level >= 20 and total - natural + 20 >= dc:
         if left(sheet, character, "stroke"):
             spend(sheet, character, "stroke")

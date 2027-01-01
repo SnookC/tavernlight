@@ -16,7 +16,7 @@ import type { BastionView, Bench, BenchApi, BenchRequest,
   StreamDone,
   TypedStreamEvent,
   BonesTable, FeastView,
-  ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, NemesisMove
+  ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, WorldMove, NemesisMove
 } from "../types";
 import { ApiError, deleteJson, errorMessage, getJson, isAbortError, patchJson, postJson, streamRequest, uploadFile } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -730,6 +730,13 @@ export function useCampaignPlay(
     return note;
   }, [campaignId, refreshDetail]);
 
+  const goThrough = useCallback(async (move: WorldMove): Promise<string> => {
+    if (!campaignId) return "";
+    const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/world`, move);
+    await refreshDetail(campaignId);
+    return note;
+  }, [campaignId, refreshDetail]);
+
   const steal = useCallback(async (move: CrimeMove): Promise<string> => {
     if (!campaignId) return "";
     const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/crime`, move);
@@ -848,6 +855,16 @@ export function useCampaignPlay(
     if (!campaignId) return;
     try {
       await patchJson(`/campaigns/${campaignId}/hero-goal`, { text });
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    }
+  }, [campaignId, refreshDetail]);
+
+  const setSpokenOf = useCallback(async (word: string) => {
+    if (!campaignId) return;
+    try {
+      await patchJson(`/campaigns/${campaignId}/spoken-of`, { word });
       await refreshDetail(campaignId);
     } catch (error: unknown) {
       dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
@@ -982,6 +999,19 @@ export function useCampaignPlay(
     }
   }, [campaignId, refreshDetail]);
 
+  const takeUpQuest = useCallback(async (questId: number) => {
+    if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
+    setMutationPending(`quest-${questId}`);
+    try {
+      await postJson(`/campaigns/${campaignId}/quests/${questId}/take-up`);
+      await refreshDetail(campaignId);
+    } catch (error: unknown) {
+      dispatch({ type: "operation_error", message: errorMessage(error), retryable: false });
+    } finally {
+      setMutationPending(null);
+    }
+  }, [campaignId, mutationPending, refreshDetail, state.pendingRoll, state.retry, state.streaming]);
+
   const abandonQuest = useCallback(async (questId: number) => {
     if (!campaignId || mutationPending || state.streaming || state.pendingRoll || state.retry) return;
     setMutationPending(`quest-${questId}`);
@@ -1042,7 +1072,7 @@ export function useCampaignPlay(
     standBy,
     runAfter,
     sail,
-    steal, walk, hunt, rule,
+    steal, walk, hunt, rule, goThrough,
     talkToBlade,
     bench,
     magic,
@@ -1075,6 +1105,8 @@ export function useCampaignPlay(
     editFacts,
     completeQuest,
     abandonQuest,
+    takeUpQuest,
+    setSpokenOf,
     forgetPerson,
     retell,
     newOpening,

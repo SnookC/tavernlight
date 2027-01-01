@@ -44,7 +44,9 @@ from dndllm26.game.upcast import merge_dice
 
 Roller = Callable[..., RollResult]
 STANDING = "standing"
-STUCK = frozenset({"restrained", "paralyzed", "sleeping", "drowsy", "stunned_long", "petrifying"})
+STUCK = frozenset(
+    {"restrained", "paralyzed", "sleeping", "entranced", "drowsy", "stunned_long", "petrifying"}
+)
 # The most hit points a foe may have left for the words that need no save.
 STUN_HP, KILL_HP = 150, 100
 NO_REPEAT_UP = frozenset({"witch_bolt"})  # a higher slot only strengthens the first blow
@@ -420,7 +422,8 @@ def _tell_harm(c: Casting, hurt: Sequence[tuple[Combatant, int, bool]]) -> None:
 
 STATE_LINES = {
     "restrained": "held fast", "blinded": "blinded", "baned": "shaken by the bane",
-    "prone": "thrown to the ground", "sleeping": "dazed", "drowsy": "sagging with sleep",
+    "prone": "thrown to the ground", "sleeping": "fast asleep",
+    "entranced": "lost in the colours", "drowsy": "sagging with sleep",
     "paralyzed": "frozen in place", "frightened": "frightened", "fleeing": "running in terror",
     "maddened": "mad-eyed, and turning on friends", "swayed": "listening, weapons lowered",
     "sheep": "bleating: on four hooves and covered in wool", "banished": "gone from this world",

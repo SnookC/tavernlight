@@ -43,7 +43,9 @@ AWAY = frozenset({"banished", "enclosed"})  # not here at all, or shut in where 
 OUT_OF_IT = frozenset(
     {"banished", "enclosed", "sheep", "swayed"}
 )  # no use hitting while others stand
-FRAGILE = frozenset({"swayed", "sheep", "sleeping", "drowsy", "abjured"})  # a blow ends it
+FRAGILE = frozenset(
+    {"swayed", "sheep", "sleeping", "drowsy", "abjured", "entranced"}
+)  # a blow ends it
 WORSENS = {"drowsy": "sleeping"}  # what a second failed save brings
 BREAK_LINES = {
     "paralyzed": "{foe} breaks free of the spell.",
@@ -60,7 +62,7 @@ BREAK_LINES = {
 }
 # States that take hold of a mind: machines and the mindless dead have none.
 MIND_STATES = frozenset({"maddened", "swayed", "confused", "laughing", "drowsy", "sleeping",
-                         "commanded", "phantom", "nightmare", "fleeing", "frightened",
+                         "entranced", "commanded", "phantom", "nightmare", "fleeing", "frightened",
                          "challenged", "dancing"})  # fmt: skip
 MINDLESS = frozenset({"construct", "ooze", "plant"})
 OUTSIDERS = frozenset({"fiend", "celestial", "elemental", "fey", "aberration"})

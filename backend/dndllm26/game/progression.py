@@ -512,6 +512,7 @@ def rest_party(
             for kept in (
                 "background",
                 "own_past",
+                "spoken_of",
                 "veteran",
                 "hired",
                 "origin_picks",
@@ -548,6 +549,7 @@ def rest_party(
                 "arcana",
                 "spell_changes",
                 "reactions_off",
+                "keeps_luck",
                 *HOME_KEPT,
                 *CRAFT_KEPT,
                 *PLAGUE_KEPT,

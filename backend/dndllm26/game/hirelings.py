@@ -78,6 +78,7 @@ def for_hire(session: Session, campaign_id: int) -> list[dict[str, Any]]:
     from dndllm26.game.catalog import ANCESTRIES
     from dndllm26.game.clock import current_time
     from dndllm26.game.job_list import MEN, WOMEN
+    from dndllm26.game.jobs import names_about
     from dndllm26.game.open_air import place_of
     from dndllm26.game.places import place_key
     from dndllm26.game.progression import settled
@@ -95,6 +96,8 @@ def for_hire(session: Session, campaign_id: int) -> list[dict[str, Any]]:
         *(name.casefold() for name in session.exec(
             select(FallenHero.name).where(FallenHero.campaign_id == campaign_id))),
     }  # fmt: skip
+    # Nor somebody with work of their own to give, or to pay for: one fishwife, one priest.
+    known |= {name.casefold() for name in names_about(session, campaign_id)}
     week = current_time(session, campaign_id)[0] // STAY
     town = place_key(place_of(session, campaign_id)).split(",")[-1]
     dice = random.Random(f"{campaign_id}:{town}:{week}:hands")
