@@ -60,6 +60,7 @@ from dndllm26.game.prompts import (
 )
 from dndllm26.game.rules import REPEAT_FAILURE_EVENT, decide_roll
 from dndllm26.game.types import CampaignContext
+from dndllm26.game.telling import AS_ALWAYS, Manner
 from dndllm26.game.text import (
     called_rightly,
     in_its_time,
@@ -149,10 +150,10 @@ def _spoken_of(context: CampaignContext) -> str:
     return next((one.spoken_of for one in context.characters if one.role == "protagonist"), "")
 
 
-def _as_taught(resources: AppResources, system: str, prompt: str) -> tuple[str, str]:
-    """What the storyteller is asked, with what it has learned in rehearsal."""
+def _as_taught(resources: AppResources, system: str, prompt: str) -> tuple[str, str, Manner]:
+    """What the storyteller is asked, and how it tells, with what came out of the rehearsals."""
     if resources.lessons is None:
-        return system, prompt
+        return system, prompt, AS_ALWAYS
     return resources.lessons.taught(system, prompt, resources.models.chat_model)
 
 
@@ -316,12 +317,12 @@ async def stream_action(
                 system, prompt, preparation.context, preparation.action_text,
                 resources.narration_style, _under_the_lid(preparation.context, preparation.action_text),
             )  # fmt: skip
-            system, prompt = _as_taught(resources, system, prompt)
+            system, prompt, manner = _as_taught(resources, system, prompt)
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             async for fragment in bounded_narration(
                 resources.models, system, prompt, narration_style=resources.narration_style,
-                action="" if combat.starts else preparation.action_text,
+                action="" if combat.starts else preparation.action_text, manner=manner,
             ):  # fmt: skip
                 parts.append(fragment)
                 if not combat.starts:
@@ -587,14 +588,15 @@ async def resolve_roll_stream(
             scene = Scene(
                 system, prompt, preparation.context, preparation.pending_roll.action_text, style, inside
             )  # fmt: skip
+            manner = AS_ALWAYS
             if not fighting:
-                system, prompt = _as_taught(resources, system, prompt)
+                system, prompt, manner = _as_taught(resources, system, prompt)
             yield emitter.emit("phase", {"status": "dm_streaming"})
             parts: list[str] = []
             if not (fighting and turn_goes_on(narrative_combat_events)):
                 async for fragment in bounded_narration(
                     resources.models, system, prompt, narration_style=style,
-                    action="" if combat_events else preparation.pending_roll.action_text,
+                    action="" if combat_events else preparation.pending_roll.action_text, manner=manner,
                 ):  # fmt: skip
                     parts.append(fragment)
                     if not combat_events:

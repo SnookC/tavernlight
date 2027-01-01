@@ -63,7 +63,7 @@ def test_a_round_of_a_fight_asks_the_storyteller_once_and_briefly(settings) -> N
     """The game keeps a fight's books itself: no record keeping, and one short beat to tell."""
     asked: list[tuple[str, str]] = []
 
-    async def told(_system: str, prompt: str, *, narration_style: str = "balanced"):
+    async def told(_system: str, prompt: str, *, narration_style: str = "balanced", **_more):
         asked.append((narration_style, prompt))
         yield "Steel rings on the cellar wall as the brute's club whistles over your head."
 

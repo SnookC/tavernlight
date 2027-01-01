@@ -47,7 +47,7 @@ class Models:
     def __init__(self, *scenes: str) -> None:
         self.scenes, self.asked = list(scenes), []
 
-    async def stream_dm(self, system: str, prompt: str, *, narration_style: str):
+    async def stream_dm(self, system: str, prompt: str, *, narration_style: str, **_more):
         self.asked.append(prompt)
         yield self.scenes.pop(0)
 

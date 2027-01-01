@@ -21,7 +21,20 @@ from dndllm26.game.types import CampaignContext, WorldSnapshot
 from dndllm26.llm.client import ModelService
 from dndllm26.main import create_app
 from dndllm26.rehearsal import night
-from dndllm26.rehearsal.lessons import HEAD, LAST, Lesson, LessonBook, Tally, better, by_luck, tidy
+from dndllm26.game.telling import AS_ALWAYS, Manner
+from dndllm26.rehearsal.lessons import (
+    HEAD,
+    LAST,
+    Lesson,
+    LessonBook,
+    Tally,
+    better,
+    better_way,
+    by_luck,
+    paired_by_luck,
+    says_the_same,
+    tidy,
+)
 from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
 
@@ -32,7 +45,15 @@ SCENES = (
     "Rain runs down the window. A boy comes in from the yard with a lantern and says that the ferry won't go tonight.",
     "Somebody has chalked a fish on the step. The man at the well sees you looking and wipes it off with his boot.",
     "The cellar smells of apples. On the lowest shelf stands a jar that's labeled in a hand you've seen this morning.",
-)
+    "Three geese cross the lane in a row, and the tax collector waits for them with his hat in his hand.",
+    "On the roof of the smithy two girls are mending a kite. One of them drops the string, and it lands at your feet.",
+    "The baker's cart has lost a wheel. He sits on a sack of rye and eats his own stock, and offers you a bun.",
+    "Under the bridge somebody is singing the wrong words to a song about the king's second wedding.",
+    "A letter is nailed to the chapel door. The ink has run, but the name at the bottom is the miller's.",
+    "The innkeeper's dog has brought home a boot with a silver buckle, and nobody in the room will say whose it is.",
+    "Smoke comes from the chimney of the empty house. Through the gap in the shutters you see a pot on the fire.",
+    "The ferryman's daughter deals the cards face up. She has won every game since noon, and now she looks worried.",
+)  # enough of them that a scene is seldom like the one before by chance
 
 
 def _fill(shape: dict[str, Any], names: dict[str, Any], key: str = "") -> Any:
@@ -112,7 +133,9 @@ def quick(monkeypatch):
     return teller
 
 
-def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick) -> None:
+def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick, monkeypatch) -> None:
+    monkeypatch.setattr(night, "WAYS", ())  # only words this time
+
     async def run() -> None:
         app = create_app(_settings(tmp_path))
         async with app.router.lifespan_context(app):
@@ -122,7 +145,7 @@ def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick) -> None:
             await rehearsals.start(5)
             with pytest.raises(Exception, match="already"):
                 await rehearsals.start(5)
-            for _ in range(1800):
+            for _ in range(4000):
                 await asyncio.sleep(0.05)
                 if rehearsals.book.for_model(MODEL) or not rehearsals.running:
                     break
@@ -144,7 +167,8 @@ def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick) -> None:
                 )
                 assert len(session.exec(select(Hero)).all()) == before
             assert not (tmp_path / "rehearsal" / "stage").exists()
-            system, prompt = app.state.resources.lessons.taught("Tell.", "Go on.", MODEL)
+            system, prompt, manner = app.state.resources.lessons.taught("Tell.", "Go on.", MODEL)
+            assert manner == AS_ALWAYS
             assert (system, prompt) == ("Tell.", f"Go on.{LAST}- {CURE}"), "it's said last of all"
             assert "the second time" in rehearsals.night.learned[0]
             assert rehearsals.night.hopeful and rehearsals.night.told["of"] >= 24
@@ -254,7 +278,7 @@ def test_a_lesson_can_be_put_away(tmp_path) -> None:
         book.keep(Lesson("stock", f"This is lesson number {number}.", MODEL, 9, 1, 24, proved=True))
     assert len(book.for_model(MODEL)) == 6, "it has to read them all before every scene"
     book.set_on(0, False)
-    assert "number 7" not in "".join(LessonBook(tmp_path / "book.json").taught("", "", MODEL))
+    assert "number 7" not in "".join(LessonBook(tmp_path / "book.json").taught("", "", MODEL)[:2])
     book.drop("This is lesson number 6.", MODEL)
     assert book.has_been_tried(MODEL, "stock", "This is lesson number 6.")
     (tmp_path / "book.json").write_text("{broken")
@@ -265,11 +289,12 @@ def test_what_helped_once_isnt_used_yet(tmp_path) -> None:
     book = LessonBook(tmp_path / "book.json")
     book.keep(Lesson("stock", "Leave the mood out of it.", MODEL, 9, 3, 24))
     assert [one.text for one in book.on_trial(MODEL)] == ["Leave the mood out of it."]
-    assert book.taught("Tell.", "Go on.", MODEL) == ("Tell.", "Go on.")
+    assert book.taught("Tell.", "Go on.", MODEL) == ("Tell.", "Go on.", AS_ALWAYS)
     book.lessons[0].proved = True
     assert book.taught("Tell.", "Go on.", MODEL) == (
         f"Tell.{HEAD}- Leave the mood out of it.",
         "Go on.",
+        AS_ALWAYS,
     )
     assert not book.on_trial(MODEL)
 
@@ -320,3 +345,110 @@ def test_what_the_player_chose_isnt_decided_for_them() -> None:
     )
     assert slips_in(draft, _scene("Help Elara with the crops.")) == ()
     assert "plays_hero" in slips_in(draft, _scene("I look at the bucket."))
+
+
+def test_it_finds_a_better_way_to_tell(tmp_path, quick, monkeypatch) -> None:
+    """The sentence with the DC in it is taken back, and the player's own game tells that way from then on."""
+    monkeypatch.setattr(night, "KINDS", ())  # no lessons in words this time
+    monkeypatch.setattr(night, "WAYS", night.WAYS[:1])
+    monkeypatch.setattr(
+        night, "WAY_FINE", 2
+    )  # with four in five going wrong there are few of them,
+    monkeypatch.setattr(night, "WAY_WRONG", 5)  # and this player has only four moves
+
+    async def run() -> None:
+        app = create_app(_settings(tmp_path))
+        async with app.router.lifespan_context(app):
+            rehearsals = app.state.resources.rehearsals
+            await rehearsals.start(5)
+            for _ in range(4000):
+                await asyncio.sleep(0.05)
+                if rehearsals.book.for_model(MODEL) or not rehearsals.running:
+                    break
+            await rehearsals.stop()
+            view = rehearsals.view()
+            assert [one["change"] for one in view["lessons"]] == [{"watch": True}], rehearsals.night
+            assert view["lessons"][0]["name"] == "How it tells" and view["lessons"][0]["proved"]
+            assert view["lessons"][0]["after"] < view["lessons"][0]["before"]
+            assert app.state.resources.lessons.taught("", "", MODEL)[2] == Manner(watch=True)
+            assert "How it tells: every sentence looked at" in rehearsals.last_report()
+
+    asyncio.run(run())
+
+
+def test_a_coins_toss_isnt_a_better_way() -> None:
+    assert paired_by_luck([1, 1, 1]) == pytest.approx(1 / 8)
+    assert paired_by_luck([0] * 30) == 1.0
+    assert paired_by_luck([1] * 5 + [-1] * 5) > 0.5
+    assert paired_by_luck([1] * 9 + [-1]) < 0.02
+
+    def tally(spoilt: list[int], left: int = 90, seconds: float = 5.0) -> Tally:
+        made = Tally()
+        for one in spoilt:
+            made.add(
+                "x", ("stock",) * bool(one), left=left, seconds=seconds, weights={"stock": one}
+            )
+        return made
+
+    was, now = tally([1, 0, 1, 0] * 8), tally([0] * 32)
+    assert better_way(was, now, 0.05)[0]
+    assert "luck" in better_way(was, tally([0, 1, 1, 0] * 8))[1]
+    assert "much less" in better_way(was, tally([0] * 32, left=50))[1]
+    assert "worth the wait" in better_way(was, tally([0] * 32, seconds=9.0))[1]
+    assert "too few" in better_way(tally([1] * 8), tally([0] * 8))[1]
+
+
+def test_the_same_thing_in_other_words_isnt_tried_again() -> None:
+    """Out of the night of New Year's Day, when it went on like this for four hours."""
+    before = [
+        "Describe the environment and characters' actions, not the player's decisions or speech."
+    ]
+    for one in (
+        "Describe only the environment and other characters' actions; let the player decide what their hero says or does.",
+        "Describe the environment and other characters' actions, not the player's decisions or dialogue.",
+    ):
+        assert says_the_same(one, before)
+    assert not says_the_same("End the scene on a question that somebody asks the hero.", before)
+
+
+def test_every_mistake_gets_its_turn(tmp_path, quick, monkeypatch) -> None:
+    async def run() -> None:
+        app = create_app(_settings(tmp_path))
+        async with app.router.lifespan_context(app):
+            rehearsals = app.state.resources.rehearsals
+            book = Notebook()
+            for number in range(40):
+                book.add(_scene(f"Move {number}."), "x")
+            kinds = ("plays_hero", "ending", "stock")
+            for number, scene in enumerate(list(book.scenes)):
+                # Three in five play the hero, and that weighs the most too.
+                slip = kinds[0] if number % 5 < 3 else kinds[number % 5 - 2]
+                book.scenes[number] = replace(scene, slips=(slip,))
+                book.wrong[slip] += 1
+            tried = []
+
+            async def try_(lesson, wrong, fine, model) -> None:
+                tried.append(lesson.kind)
+                rehearsals.book.didnt_help(model, lesson.kind, lesson.text, last=lesson.last)
+
+            monkeypatch.setattr(rehearsals, "_try", try_)
+            monkeypatch.setattr(night, "FINE_ONES", 0)
+            for _ in range(12):
+                await rehearsals._a_lesson(MODEL, (book,))
+            assert set(tried) == set(kinds), tried
+            assert max(tried.count(one) for one in kinds) <= 7, tried
+
+    asyncio.run(run())
+
+
+def test_a_change_from_a_later_version_is_left_out(tmp_path) -> None:
+    (tmp_path / "book.json").write_text(
+        json.dumps({"lessons": [
+            {"kind": "way", "text": "It sings.", "model": MODEL, "proved": True, "change": {"singing": True}},
+            {"kind": "way", "text": "It tells more calmly.", "model": MODEL, "proved": True, "change": {"warmth": 0.8}, "later": 1},
+        ]})
+    )  # fmt: skip
+    book = LessonBook(tmp_path / "book.json")
+    assert book.manner(MODEL) == Manner(warmth=0.8)
+    book.keep(Lesson("way", "It tells very calmly.", MODEL, change={"warmth": 0.6}, proved=True))
+    assert book.manner(MODEL) == Manner(warmth=0.6) and len(book.lessons) == 1

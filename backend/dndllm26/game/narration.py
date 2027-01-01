@@ -12,6 +12,14 @@ from dndllm26.game.prompts import (
     protagonist_identity_violations,
     safe_second_person_narration,
 )
+from dndllm26.game.telling import (
+    AS_ALWAYS,
+    TAKES,
+    Manner,
+    may_end_here,
+    sound_until,
+    whole_sentences,
+)
 from dndllm26.game.text import (
     MAX_DM_CHARS,
     leave_to_player,
@@ -33,14 +41,22 @@ logger = logging.getLogger(__name__)
 
 
 async def bounded_narration(
-    models: ModelService, system: str, prompt: str, *, narration_style: str, action: str = ""
-) -> AsyncIterator[str]:
+    models: ModelService, system: str, prompt: str, *, narration_style: str, action: str = "",
+    manner: Manner = AS_ALWAYS,
+) -> AsyncIterator[str]:  # fmt: skip
     """The scene as it is written. With the player's `action`, the writing stops where the GM starts
     to play the hero's part: nobody should wait for what will be struck out, or see it go."""
+    if manner.watch and action and models.goes_on:
+        async with aclosing(
+            _watched(models, system, prompt, narration_style, action, manner)
+        ) as scene:
+            async for fragment in scene:
+                yield fragment
+        return
     remaining = MAX_DM_CHARS
     told = ""
     async with aclosing(
-        models.stream_dm(system, prompt, narration_style=narration_style)
+        models.stream_dm(system, prompt, narration_style=narration_style, warmth=manner.warmth)
     ) as stream:
         async for token in stream:
             fragment = token[:remaining]
@@ -52,6 +68,65 @@ async def bounded_narration(
                     return
             if remaining == 0:
                 return
+
+
+async def _watched(
+    models: ModelService, system: str, prompt: str, narration_style: str, action: str, manner: Manner
+) -> AsyncIterator[str]:  # fmt: skip
+    """The scene, one sentence behind the writing. A sentence that doesn't belong in it is taken back before anybody
+    has seen it, and the storyteller goes on from the one before."""
+    shown = kept = ""
+    for take in range(TAKES + 1):
+        text, spoilt = kept, False
+        looked = (
+            take < TAKES
+        )  # the last time it may go as it comes: what comes after this mends it as ever
+        try:
+            async with aclosing(
+                models.stream_dm(
+                    system, prompt, narration_style=narration_style, warmth=manner.warmth, so_far=kept
+                )
+            ) as stream:  # fmt: skip
+                async for token in stream:
+                    if text and text == kept and token[:1].isalnum() | (token[:1] in '"“'):
+                        text += " "
+                    text = (text + token)[:MAX_DM_CHARS]
+                    if not re.search(r"\s", token) or len(whole := whole_sentences(text)) <= len(
+                        kept
+                    ):
+                        continue
+                    good = sound_until(whole, action) if looked else len(whole)
+                    if good < len(whole) and good >= len(shown):
+                        kept, spoilt = whole[:good], True
+                        break
+                    if runs_on(
+                        whole + "\n", action
+                    ):  # a deal, or the hero's turn: that's where it ends
+                        text = kept = whole
+                        break
+                    kept = whole
+                    # The newest one waits: only what comes after a line says who has spoken it.
+                    ready = whole_sentences(whole)
+                    if len(ready) > len(shown):
+                        yield ready[len(shown) :]
+                        shown = ready
+                    if len(text) >= MAX_DM_CHARS:
+                        break
+        except (ModelResponseError, ModelUnavailableError):
+            if not may_end_here(kept):
+                raise
+            break
+        if not spoilt:
+            good = sound_until(text.rstrip(), action, over=True) if looked else len(text)
+            if good >= len(text.rstrip()) or good < len(shown):
+                kept = text.rstrip()
+                break
+            kept = text[:good]
+        logger.info("A sentence was taken back.")
+        if may_end_here(kept) and not _no_answer(kept, action):
+            break
+    if len(kept) > len(shown):
+        yield kept[len(shown) :]
 
 
 async def collect_dm_narration(

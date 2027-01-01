@@ -24,7 +24,7 @@ class Teller:
     def __init__(self, *drafts: str) -> None:
         self.drafts, self.prompts = list(drafts), []
 
-    async def stream_dm(self, _system, prompt, *, narration_style):
+    async def stream_dm(self, _system, prompt, *, narration_style, **_more):
         self.prompts.append(prompt)
         yield self.drafts.pop(0)
 

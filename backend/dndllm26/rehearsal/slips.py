@@ -14,6 +14,7 @@ from dndllm26.game.narration import SHORTEST, _no_answer
 from dndllm26.game.no_magic import nobody_changed, nothing_comes
 from dndllm26.game.prompts import last_scenes, protagonist_identity_violations, protagonist_name
 from dndllm26.game.spoken import addressed_rightly
+from dndllm26.game.telling import ENOUGH_STOCK, NUMBERS, stock_phrases
 from dndllm26.game.text import (
     called_rightly,
     in_its_time,
@@ -105,30 +106,14 @@ KINDS = (
 )  # fmt: skip
 KIND = {one.key: one for one in KINDS}
 
-_NUMBERS = re.compile(
-    r"\b\d*d(?:4|6|8|10|12|20|100)\b|\b(?:DC|AC)\s*\d+|\b\d+\s*(?:HP|hit points)\b|\b(?:skill|ability) check\b|\bsaving throw\b|\bspell slots?\b",
-    re.I,
-)
 _MENU = re.compile(
     r"what (?:do|will|would) you (?:do|like to do)(?: next| now)?\s*\?\s*$|\byou (?:could|can|may) (?:either|choose to)\b|\bdo you [^?]{3,80}, or (?:do you )?[^?]{3,80}\?\s*$",
     re.I,
 )
-_STOCK = (
-    r"(?:chill|shiver)s? (?:runs?|ran|down|up)[^.]{0,20}spine", r"air (?:is|hangs|grows|feels) (?:thick|heavy)", r"sense of (?:unease|foreboding|dread|urgency|purpose)",
-    r"eyes (?:gleam|glint|narrow|sparkle|twinkle)", r"a mix(?:ture)? of", r"(?:send|sent|sending)s? (?:shivers|a shiver)", r"hangs? (?:heavy )?in the air",
-    r"barely above a whisper", r"can't help but", r"weight of (?:the|your|his|her) (?:words|decision|moment)", r"testament to", r"dance(?:s|d)? (?:across|on) the walls",
-    r"flicker(?:s|ing)? (?:in|across) (?:his|her|their) eyes", r"the (?:world|room) seems to (?:hold|pause)",
-)  # fmt: skip
-_STOCK_ALL = re.compile("|".join(_STOCK), re.I)
-ENOUGH_STOCK = 2
 
 
 def _cut(draft: str, kept: str) -> bool:
     return len(kept.split()) < len(draft.split())
-
-
-def stock_phrases(text: str) -> list[str]:
-    return [found.group(0) for found in _STOCK_ALL.finditer(text)]
 
 
 def taken_out(key: str, scene: Scene) -> list[str]:
@@ -185,7 +170,7 @@ def slips_in(draft: str, scene: Scene) -> tuple[str, ...]:
         ("wrong_room", lambda: changed(true_to_the_room(draft, world.delve_room))),
         ("false_magic", lambda: changed(nobody_changed(nothing_comes(draft, world.just_cast), world.just_played))),
         ("wrong_name", lambda: changed(addressed_rightly(called_rightly(draft, folk.pop() if len(folk) == 1 else ""), spoken))),
-        ("numbers", lambda: bool(_NUMBERS.search(draft))),
+        ("numbers", lambda: bool(NUMBERS.search(draft))),
         ("menu", lambda: bool(_MENU.search(draft.strip()))),
         ("stock", lambda: len(stock_phrases(draft)) >= ENOUGH_STOCK),
     )  # fmt: skip

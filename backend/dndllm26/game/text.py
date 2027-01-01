@@ -99,6 +99,22 @@ _DECIDES = re.compile(
 _NODS_AND = re.compile(
     r"^You (?:\w+ly )?(?:nod|agree|accept)\b[^.!?,\"“”]{0,40},? (?:and|as|while) (?=[A-Z][\w'’-]+ )"
 )
+# "The boat leaves with the tide if you accept": nobody has decided anything.
+_UP_TO_YOU = re.compile(
+    r"\b(?:if|whether|unless|until|till|should|once|before|in case|as soon as|the moment|for)\s+$",
+    re.I,
+)
+_THINKING = re.compile(r"\b(?:consider|weigh|ponder|contemplate|mull)", re.I)
+_THINKS = re.compile(
+    r"\b(?:plan\w*|think\w*|consider\w*|ponder\w*|weigh\w*|mull\w*|reflect\w*|take stock|catch (?:my|your) breath|"
+    r"(?:my|your) (?:options|choices|next (?:move|step)))\b", re.I,
+)  # fmt: skip
+# "As you ponder your next move, Harrow comes over": Harrow comes over all the same.
+_FIRST_YOU = re.compile(r"^(?:As|While|When|After|Once) you\b[^,.!?\"“”]*,\s+(?=\S+(?: \S+){2})(?!you\b)", re.I)  # fmt: skip
+_THEN_YOU = re.compile(
+    r"(?<=\w),?\s+(?:as|when|while|after)\s+(?:(?:he|she|they|it|[A-Z][\w'’-]+)\s+(?:sees?|watch(?:es)?|notices?)\s+)?"
+    r"you\b[^.!?\"“”]*(?=[.!?]$)"
+)  # fmt: skip
 # "Satisfied, you slip away unnoticed": leaving is the player's to say.
 _GOES_OFF = re.compile(
     r"\byou (?:\w+ly )?(?:slip|sneak|creep|steal|melt|back|hurry|walk|head|run|turn|retreat|withdraw|"
@@ -635,7 +651,17 @@ def without_parrots(text: str, action: str) -> str:
     return kept if len(kept) >= max(80, len(text) // 3) else text
 
 
-def leave_to_player(text: str, action: str) -> str:
+def without_your_part(sentence: str) -> str:
+    """What the others do in a sentence that also decides something for the hero."""
+    if not (rest := _FIRST_YOU.sub("", sentence)):
+        return sentence
+    if rest != sentence:
+        return rest[0].upper() + rest[1:]
+    rest = _THEN_YOU.sub("", sentence)
+    return rest if len(rest.split()) >= 4 and not re.match(r"you\b", rest, re.I) else sentence
+
+
+def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
@@ -665,7 +691,13 @@ def leave_to_player(text: str, action: str) -> str:
     def decided(sentence: str) -> bool:
         if named & _numbers_in(sentence):
             return False  # "you agree on twenty thousand": the player's own price
-        found = _DECIDES.search(re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence))
+        told = re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence)
+        found = next(
+            (one for one in _DECIDES.finditer(told) if not _UP_TO_YOU.search(told[: one.start()])),
+            None,
+        )
+        if found and _THINKING.search(found.group(0)) and _THINKS.search(action):
+            return False  # "Take a moment to plan your next move"
         if found:
             words = [
                 one for one in found.group(0).split() if one[-2:] != "ly" and one.lower() != "you"
@@ -700,6 +732,7 @@ def leave_to_player(text: str, action: str) -> str:
             if not starts_spoken and decided(one):
                 # "You nod, and Ines continues, "I need your help."": only the nod is the hero's.
                 one = _NODS_AND.sub("", one)
+                one = without_your_part(one) if decided(one) else one
             if not starts_spoken and (
                 decided(one) or ((number or any(kept)) and _goes_elsewhere(one, action))
             ):
@@ -713,7 +746,7 @@ def leave_to_player(text: str, action: str) -> str:
     off = _GOES_OFF.search(last) and not re.search(r"[\"“]", last)
     if off and (_just_arrived(last, action) or not _wants_off(action)):
         told = told[: -len(last)].strip()
-    return told if len(told) >= max(40, len(text) // 4) else text
+    return told if whatever_is_left or len(told) >= max(40, len(text) // 4) else text
 
 
 _MARK = re.compile(r"(?<!\d)[\"“”]|(?<=\d)[\"“”](?!\s+[a-z])")

@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.63.0",
+    title: "Before You See It",
+    items: [
+      "The Game Master can look at every sentence before you see it. When it starts to speak for your hero, or ends on \"something is about to happen\", it takes back just that sentence and goes on from the last good one. The rehearsals find out whether that helps your storyteller, and if it helps twice, your own game tells that way too.",
+      "Rehearsals try stronger things than lessons in words: telling more calmly or more freely, reading less of the story again before each scene, and looking at every sentence. Each has to help twice, and it has to be worth the wait. And a good lesson isn't thrown out any more because something else went wrong by chance.",
+      "Every kind of mistake gets its turn now, and the storyteller doesn't try the same idea in other words all night.",
+      "Good sentences aren't cut any more. \"As you ponder your next move, Harrow comes over\" keeps Harrow, and \"If you accept, the boat leaves with the tide\" stays as it is. Only what really decides something for your hero goes."
+    ]
+  },
+  {
     version: "1.62.1",
     title: "Room on the Card",
     items: [

@@ -453,7 +453,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
     title: "Rehearsals",
     points: [
       "Settings → Rehearsals lets your storyteller practice while you're away, for half an hour or all night. It plays with made-up heroes on a copy of the game, and your own adventures are never touched.",
-      "Every mistake is counted, such as speaking for your hero or getting a dead man up again. Then it tries a lesson against it on the very same scenes, and if there are clearly fewer mistakes, tries it again on others. Only what helps twice is kept, because once can be luck.",
+      "Every mistake is counted, such as speaking for your hero or getting a dead man up again. Then it tries something against them on the very same scenes, and if there are clearly fewer mistakes, tries it again on others. Only what helps twice is kept, because once can be luck.",
+      "It tries two kinds of things by turns: a lesson in one sentence, and another way of telling, such as writing more calmly, reading less of the story again, or looking at every sentence before you see it. Each has to be worth the wait as well.",
       "What it has learned stands there with its proof, and you can put any lesson away. Now and then it checks the old ones again, and forgets those that don't help any more.",
       "If you play in the meantime, the rehearsal waits. Leave the game and the PC on."
     ]

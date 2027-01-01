@@ -149,6 +149,7 @@ def _chat_request(
     tokens: int,
     schema: dict[str, Any] | None = None,
     context_window: int = 12288,
+    so_far: str = "",
 ) -> tuple[str, dict[str, Any]]:
     if schema is not None and endpoint.protocol != "ollama":
         shown = schema.get("anyOf", [schema])[-1]  # put in words, one full shape is clearest
@@ -166,6 +167,8 @@ def _chat_request(
         )
         if schema is not None:
             payload["format"] = schema
+        if so_far:  # it goes on from there, and needn't read the rest again
+            payload["messages"].append({"role": "assistant", "content": so_far})
         return "/api/chat", payload
     token_key = "max_completion_tokens" if endpoint.name in {"openai", "azure"} else "max_tokens"
     payload[token_key] = tokens
@@ -428,6 +431,11 @@ class ModelService:
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
             return None
 
+    @property
+    def goes_on(self) -> bool:
+        """Whether it can be given half a scene, and writes the other half."""
+        return self.endpoint.protocol == "ollama"
+
     async def let_go(self, endpoint: Endpoint, *, patience: float = 15.0) -> None:
         """Ask the Ollama at this address to take the game's own models off the graphics card. It would keep them
         for ten minutes, and the same model twice doesn't fit. What other programs have loaded isn't touched."""
@@ -490,22 +498,27 @@ class ModelService:
         *,
         narration_style: str = "balanced",
         model: str | None = None,
+        warmth: float = 1.0,
+        so_far: str = "",
     ) -> AsyncIterator[str]:
-        """The storyteller's own words, or another one's, when it's somebody's turn to be heard."""
+        """The storyteller's own words, or another one's, when it's somebody's turn to be heard. With `so_far` it
+        goes on from the middle of a scene, where `goes_on` says that it can."""
         teller = model or self.chat_model
         if not teller:
             raise ModelUnavailableError("Choose a Dungeon Master model in Settings first.")
         temperature, limit = _PROFILES.get(narration_style, _PROFILES["balanced"])
-        room, limit = self.window.room_for(len(system) + len(prompt), limit)
+        limit = max(60, limit - len(so_far) // 4)  # the whole scene is no longer for that
+        room, limit = self.window.room_for(len(system) + len(prompt) + len(so_far), limit)
         path, body = _chat_request(
             self.endpoint,
             teller,
             system,
             prompt,
             stream=True,
-            temperature=temperature,
+            temperature=round(temperature * warmth, 2),
             tokens=limit,
             context_window=room,
+            so_far=so_far,
         )
         own = slip(prompt) >= 0  # the player's own alphabet
         emitted = False
@@ -554,7 +567,7 @@ class ModelService:
                             yield content.encode("utf-8", errors="replace").decode("utf-8")
                         if terminal and self.endpoint.protocol != "openai":
                             break
-            if not emitted:
+            if not emitted and not so_far:  # half a scene may turn out to be a whole one
                 raise ModelResponseError("The narrator returned no playable text.")
             if not terminal:
                 raise ModelResponseError("The narrator stream ended early. Retry this turn.")
