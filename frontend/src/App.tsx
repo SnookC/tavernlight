@@ -16,7 +16,7 @@ import type { CampaignDraft } from "./features/campaigns/CreateCampaignDialog";
 import { PlayScreen } from "./features/play/PlayScreen";
 import { useCampaignPlay } from "./hooks/useCampaignPlay";
 import { deleteJson, downloadJson, errorMessage, getJson, getStatusJson, patchJson, postJson, uploadFile } from "./lib/api";
-import type { Campaign, CampaignPayload, Health, Hero, HeroPayload, LoreDocument } from "./types";
+import type { Campaign, CampaignPayload, Health, Hero, HeroPayload, LoreDocument, StorytellerView } from "./types";
 import "./styles/app.css";
 import { WhatsNew } from "./components/WhatsNew";
 import { HowToPlay } from "./components/HowToPlay";
@@ -26,6 +26,8 @@ const CreateCampaignDialog = lazy(() => import("./features/campaigns/CreateCampa
   .then((module) => ({ default: module.CreateCampaignDialog })));
 const HeroManager = lazy(() => import("./features/heroes/HeroManager").then((module) => ({ default: module.HeroManager })));
 const LorePanel = lazy(() => import("./features/lore/LorePanel").then((module) => ({ default: module.LorePanel })));
+import { useStoryteller, type StorytellerControls } from "./hooks/useStoryteller";
+import { StorytellerCard, StorytellerSettings } from "./features/settings/Storyteller";
 const ModelSettingsPanel = lazy(() => import("./features/settings/ModelSettingsPanel")
   .then((module) => ({ default: module.ModelSettingsPanel })));
 
@@ -122,6 +124,10 @@ export default function App() {
 
   const play = useCampaignPlay(activeId, refreshCampaigns);
   useTurnReadyTitle(play.state.streaming);
+  const teller = useStoryteller(Boolean(health) && health?.connection.status !== "ok", useCallback((note: string) => {
+    void refreshHealth().catch(() => {});
+    setNotice(`Your storyteller is here. ${note}`.trim());
+  }, [refreshHealth]));
   const voice = useVoice(play.detail?.campaign.id ?? null,
     play.detail ? revealedView(play.state, play.detail.turns).turns : null);
 
@@ -242,8 +248,8 @@ export default function App() {
         <div className="top-actions" aria-label="Application tools">
           <button type="button" title="Heroes" onClick={() => setDrawer("heroes")}><UserRound size={17} /><span>Heroes</span></button>
           <button type="button" title="Lore" onClick={() => setDrawer("lore")}><BookOpen size={17} /><span>Lore</span></button>
-          <button type="button" title={runtimeLabel(health)} onClick={() => setDrawer("runtime")} className={`runtime-button ${health?.status ?? "loading"}`}>
-            <BrainCircuit size={17} /><span>{runtimeLabel(health)}</span>
+          <button type="button" title={runtimeLabel(health, teller.view)} onClick={() => setDrawer("runtime")} className={`runtime-button ${health?.status ?? "loading"}`}>
+            <BrainCircuit size={17} /><span>{runtimeLabel(health, teller.view)}</span>
           </button>
           <VoiceButton voice={voice} onNotice={setNotice} />
           <DesktopControls onNotice={setNotice} />
@@ -258,6 +264,7 @@ export default function App() {
         <button type="button" className="icon-button" onClick={() => setGlobalError(null)} aria-label="Dismiss application error"><X size={15} /></button></div>}
       {notice && <div className="toast" role="status"><Check size={16} />{notice}</div>}
 
+      <StorytellerCard teller={teller} onHeroes={() => setDrawer("heroes")} />
       <main className={railCollapsed ? "workspace rail-collapsed" : "workspace"}>
         <CampaignSidebar campaigns={campaigns} activeId={activeId} collapsed={railCollapsed}
           onSelect={(id) => { setActiveId(id); setDrawer(null); }} onCreate={() => setShowCampaignDialog(true)}
@@ -301,7 +308,7 @@ export default function App() {
       {drawer === "help" && <Drawer title="How to play" eyebrow="Guide" onClose={() => setDrawer(null)}><HowToPlay /></Drawer>}
       {drawer === "runtime" && <Drawer title="Local Runtime" eyebrow="System Status" onClose={() => setDrawer(null)}><RuntimeDetails health={health} onRefresh={refreshMetadata} /></Drawer>}
       {drawer === "settings" && <Drawer title="Settings" eyebrow="Models & Adventure" onClose={() => setDrawer(null)}>
-        <ApplicationSettings campaign={activeCampaign} onModelsSaved={async (message) => { await refreshMetadata(); setNotice(message); }}
+        <ApplicationSettings teller={teller} campaign={activeCampaign} onModelsSaved={async (message) => { await refreshMetadata(); setNotice(message); }}
           onError={(error) => setGlobalError(errorMessage(error))}
           onRename={activeCampaign ? (title) => updateCampaign(activeCampaign.id, { title }) : undefined}
           onArchive={activeCampaign ? async () => { await updateCampaign(activeCampaign.id, { archived: true }); setDrawer(null); } : undefined}
@@ -323,8 +330,10 @@ export default function App() {
   );
 }
 
-function runtimeLabel(health: Health | null): string {
+function runtimeLabel(health: Health | null, teller: StorytellerView | null): string {
   if (!health) return "Connecting";
+  if (teller?.coming) return `On its way: ${Math.floor((teller.coming.done / Math.max(1, teller.coming.total)) * 100)}%`;
+  if (teller && ["none", "missing", "failed"].includes(teller.state)) return "No storyteller yet";
   if (health.model_runtime.narrator.status === "failed") return "Narrator needs attention";
   if (health.status === "error") return "Runtime unavailable";
   if (!health.chat_model || health.connection.status !== "ok") return "Check model";
@@ -370,7 +379,8 @@ const loadBackups = () => getJson<Backup[]>("/backups");
 const backUpNow = async () => { await postJson("/backups"); };
 const restoreBackup = async (name: string) => (await postJson<{ message: string }>("/backups/restore", { name })).message;
 
-function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory, onBook, onDelete }: {
+function ApplicationSettings({ teller, campaign, onModelsSaved, onError, onRename, onArchive, onExport, onStory, onBook, onDelete }: {
+  teller: StorytellerControls;
   campaign: Campaign | null;
   onModelsSaved: (message: string) => Promise<void>;
   onError: (error: unknown) => void;
@@ -382,6 +392,8 @@ function ApplicationSettings({ campaign, onModelsSaved, onError, onRename, onArc
   onDelete?: () => Promise<void>;
 }) {
   return <div className="settings-stack">
+    <StorytellerSettings teller={teller} />
+    <div className="settings-divider" />
     <ModelSettingsPanel onSaved={(message) => void onModelsSaved(message).catch(onError)} />
     <div className="settings-divider" />
     <section><span className="eyebrow">Reading and sound</span><ReadingSize /><DiceSoundToggle /><AmbienceToggle /></section>

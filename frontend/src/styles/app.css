@@ -3395,3 +3395,27 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .war-early { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .realm-war { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 12px; border-left: 4px solid var(--foe); border-radius: 6px; background: rgba(243,139,168,.07); }
 .realm-war svg { flex: none; margin-top: 3px; }
+
+/* The storyteller: bringing the game's own AI */
+.teller-card .link-button { font-size: inherit; color: var(--gold); }
+.teller-card { display: grid; flex-shrink: 0; gap: 14px; max-height: calc(100dvh - 104px); overflow: auto; width: min(760px, calc(100% - 32px)); margin: 18px auto; padding: 20px 22px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel, rgba(255,255,255,.03)); }
+.teller-card header { display: flex; align-items: center; gap: 10px; }
+.teller-card h2 { margin: 0; font-size: 21px; font-family: ui-serif, Georgia, serif; }
+.teller-card p { margin: 0; line-height: 1.55; }
+.teller-card > p[role="status"] { display: flex; align-items: center; gap: 10px; }
+.teller-card > .primary, .teller-settings > .primary { justify-self: start; }
+.teller-choices { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.teller-choices label { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; cursor: pointer; }
+.teller-choices label.chosen { border-color: var(--gold); background: rgba(249,226,175,.06); }
+.teller-choices label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.teller-choices input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--gold); }
+.teller-choices label > span { display: grid; gap: 3px; line-height: 1.45; }
+.teller-choices strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.teller-choices em { padding: 1px 8px; border-radius: 99px; background: rgba(166,227,161,.14); color: var(--green, #a6e3a1); font-size: 12px; font-style: normal; font-weight: 600; }
+.teller-choices small { color: var(--muted); }
+.teller-warning { color: var(--gold); }
+.teller-coming { display: grid; gap: 10px; }
+.teller-coming p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
+.teller-coming p span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.teller-coming progress { width: 100%; height: 10px; accent-color: var(--gold); }
+.teller-coming button { justify-self: start; }

@@ -87,8 +87,18 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 
 ## Install
 
-Download `TavernlightSetup-<version>.exe`, run it, and follow the window. You need
-Python 3.11–3.14 and Ollama installed.
+Download `TavernlightSetup-<version>.exe` and run it. There's nothing else to install: the setup
+brings its own Python, and the game brings its own AI the first time you open it. It looks at your
+graphics card, suggests one of three storytellers, and fetches it once (5 to 11 GB). After that it
+works without the internet.
+
+- **Windows 10 or 11**, 64-bit
+- **A graphics card with 12 GB or more** for the big storyteller, 8 GB for the quick one, 4 GB for the
+  little one. Without one it works too, but a turn can take minutes.
+- **About 25 GB of room** on the disk while the big one is unpacked, and half of that afterwards
+
+If you've got [Ollama](https://ollama.com) already, the game uses yours. To use another AI instead, set
+`LLM_PROVIDER` in `data\settings.env`.
 
 ## How updates work
 

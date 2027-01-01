@@ -4,6 +4,7 @@ import asyncio
 from collections import deque
 from collections.abc import AsyncIterator, Collection, Sequence
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timezone
 import json
 import logging
@@ -20,7 +21,7 @@ from pydantic import BaseModel, ValidationError
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.core.settings import Settings
 from dndllm26.llm.script import clean_reply, slip
-from dndllm26.llm.providers import Endpoint, configuration, model_id
+from dndllm26.llm.providers import PRESETS, Endpoint, configuration, model_id
 from dndllm26.llm.repair import lenient_validate
 from dndllm26.llm.window import Window
 
@@ -220,15 +221,30 @@ class ModelService:
         self.catalog_timeout = settings.ollama_health_timeout_seconds
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
+        self._moved_to: Endpoint | None = None
         self._runtime = {
             role: {"status": "unverified", "detail": None, "updated_at": None} for role in _ROLES
         }
         self._catalog: dict[str, tuple[float, list[dict[str, Any]]]] = {}
         self._catalog_lock = asyncio.Lock()
+        self.reached = False  # whether it answered when it was last asked what it has
 
     @property
     def embedding_identity(self) -> str:
+        """The same for every Ollama on this PC: the numbers come from the model, and not from who runs it."""
+        if self.embedding_endpoint and self.embedding_endpoint == self._moved_to:
+            return f"ollama:{PRESETS['ollama'].url}"
         return self.embedding_endpoint.identity if self.embedding_endpoint else ""
+
+    def move_to(self, url: str) -> None:
+        """To another Ollama on this PC, with everything that was asked of the first."""
+        if self.endpoint.protocol != "ollama" or self.endpoint.base_url == url:
+            return
+        before, moved = self.endpoint, replace(self.endpoint, base_url=url)
+        if self.embedding_endpoint == before:
+            self.embedding_endpoint = moved
+        self.endpoint = self._moved_to = moved
+        self._catalog.clear()
 
     def configure_models(self, *, chat_model: str, utility_model: str, embed_model: str) -> None:
         for role, field, value in (
@@ -351,9 +367,14 @@ class ModelService:
             if not refresh and cached and monotonic() - cached[0] < 45:
                 return cached[1]
             native = endpoint.protocol == "ollama"
-            result = await self._json(
-                endpoint, "/api/tags" if native else "/models", timeout=self.catalog_timeout
-            )
+            try:
+                result = await self._json(
+                    endpoint, "/api/tags" if native else "/models", timeout=self.catalog_timeout
+                )
+            except ModelUnavailableError:
+                self.reached = False
+                raise
+            self.reached = True
             values = result.get("models" if native else "data")
             if not isinstance(values, list):
                 raise ModelResponseError("The endpoint did not return a model catalogue.")
@@ -371,6 +392,41 @@ class ModelService:
             models = [{"name": name, "capabilities": []} for name in sorted(names)[:500]]
             self._catalog[cache_key] = (monotonic(), models)
             return models
+
+    async def pull(self, model: str) -> AsyncIterator[int]:
+        """Brings a model (Ollama only), and says how many bytes are here so far, whatever they're bytes of."""
+        came: dict[str, int] = {}
+        async with self._response(self.endpoint, "/api/pull", {"model": model}) as response:
+            async for line in response.aiter_lines():
+                if not line.strip():
+                    continue
+                try:
+                    data = json.loads(line)
+                except ValueError as exc:
+                    raise ModelResponseError("Ollama sent something that can't be read.") from exc
+                if data.get("error"):
+                    raise ModelUnavailableError(f"{str(data['error'])[:200].rstrip('.')}.")
+                if data.get("status") == "success":
+                    return
+                if isinstance(data.get("digest"), str) and isinstance(data.get("completed"), int):
+                    came[data["digest"]] = data["completed"]
+                    yield sum(came.values())
+        raise ModelUnavailableError("It broke off.")
+
+    async def words_a_second(self) -> float | None:
+        """A first sentence, which also puts the model where it's quick (Ollama only)."""
+        if self.endpoint.protocol != "ollama" or not self.chat_model:
+            return None
+        path, body = _chat_request(
+            self.endpoint, self.chat_model, "You tell stories.",
+            "Say in two sentences that the fire is lit, the door is open, and a story may begin.",
+            stream=False, temperature=0.7, tokens=80, context_window=self.window.size,
+        )  # fmt: skip
+        data = await self._json(self.endpoint, path, body, timeout=max(self.timeout, 300))
+        try:
+            return int(data["eval_count"]) / (int(data["eval_duration"]) / 1e9) * 0.75
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            return None
 
     async def gpu_share(self) -> dict[str, int]:
         """How much of each loaded model sits on the graphics card, in percent (Ollama only).

@@ -15,6 +15,7 @@ from dndllm26.api.routes import (
     play,
     settings,
     stories,
+    storyteller,
 )
 
 router = APIRouter()
@@ -28,6 +29,7 @@ router.include_router(play.router)
 router.include_router(encounters.router)
 router.include_router(evening.router)
 router.include_router(settings.router)
+router.include_router(storyteller.router)
 router.include_router(catalog.router)
 router.include_router(heroes.backgrounds_router)
 router.include_router(backups.router)

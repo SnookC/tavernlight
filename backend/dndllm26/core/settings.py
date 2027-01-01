@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     vault_dir: Path | None = None
     vault_sync_seconds: float = Field(default=5.0, ge=1.0, le=600.0)
     voice_dir: Path = Path("data/voice")
+    storyteller_dir: Path = Path("data/storyteller")  # the game's own AI: its engine and its models
     voice_narrator: str = Field(default="bm_george", pattern=r"^[a-z]{2}_[a-z]{2,20}$")
 
     max_upload_bytes: int = Field(default=512 * 1024 * 1024, ge=1024, le=2 * 1024 * 1024 * 1024)
@@ -155,6 +156,10 @@ class Settings(BaseSettings):
     @property
     def resolved_lore_index_dir(self) -> Path:
         return self.resolve_path(self.lore_index_dir)
+
+    @property
+    def resolved_storyteller_dir(self) -> Path:
+        return self.resolve_path(self.storyteller_dir)
 
     @property
     def resolved_database_url(self) -> str:

@@ -3,6 +3,19 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.60.0",
+    title: "Nothing Else to Install",
+    items: [
+      "Nothing else to install. The setup brings its own Python, and the game brings its own AI: open it, press one button, and it's on its way. Nobody needs to install Ollama any more, or know what that is.",
+      "It looks at your graphics card and suggests one of three storytellers: the big one that this game was made with, one that's half the size and about twice as fast, and a little one for small cards. It says how much there is to bring, how long it will take, and whether there's room on your disk.",
+      "A broken line doesn't matter. It goes on from where it was, also after you've closed the window, and you can make your hero in the meantime. What arrives is checked before it's used.",
+      "You already have Ollama, so nothing changes for you. The game goes on using yours. If it's asleep when you open the game, the game wakes it, which used to be the commonest reason for \"Could not reach Ollama\".",
+      "Settings → Your storyteller: try another one whenever you like, and change back in a second. It says how many words a second it writes on your PC.",
+      "The AI ends when the game ends, even if the game crashes, so nothing stays behind on your graphics card.",
+      "All three storytellers may be used for anything, also in a game that's sold."
+    ]
+  },
+  {
     version: "1.59.0",
     title: "The Next Hill",
     items: [

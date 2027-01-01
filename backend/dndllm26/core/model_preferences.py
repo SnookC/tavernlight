@@ -9,6 +9,15 @@ from dndllm26.db.models import ModelProfilePreference, RuntimePreference, now_ut
 from dndllm26.llm.providers import configuration
 
 
+def remember_model(session: Session, settings: Settings, model: str) -> None:
+    """One model for the story and for the rules, which is quickest: it's read into memory once."""
+    preference = get_or_create_model_preferences(session, settings)
+    preference.chat_model = preference.utility_model = model
+    preference.updated_at = now_utc()
+    session.add(preference)
+    session.commit()
+
+
 def get_or_create_model_preferences(
     session: Session, settings: Settings
 ) -> RuntimePreference | ModelProfilePreference:

@@ -22,7 +22,7 @@ from dndllm26.api.middleware import (
 from dndllm26.api.routes import router
 from dndllm26.core.errors import AppError
 from dndllm26.core.logging import configure_logging
-from dndllm26.core.model_preferences import get_or_create_model_preferences
+from dndllm26.core.model_preferences import get_or_create_model_preferences, remember_model
 from dndllm26.core.resources import AppResources
 from dndllm26.core.settings import Settings
 from dndllm26.db.models import Hero  # noqa: F401 - ensures SQLModel metadata is registered
@@ -35,6 +35,7 @@ from dndllm26.game.play import recover_stale_operations
 from dndllm26.llm.client import ModelService
 from dndllm26.rag.store import RagStore
 from dndllm26.rag.worker import LoreIndexWorker
+from dndllm26.storyteller.service import Storyteller
 from dndllm26 import desktop
 from dndllm26.vault import VaultWorker
 
@@ -74,6 +75,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             narration_style=preference.narration_style,
         )
         app.state.resources = resources
+
+        def use(model: str) -> None:
+            with Session(engine) as session:
+                remember_model(session, resolved_settings, model)
+            models.configure_models(
+                chat_model=model, utility_model=model, embed_model=models.embed_model
+            )
+
+        resources.storyteller = Storyteller(resolved_settings.resolved_storyteller_dir, models, use)
+        await resources.storyteller.start()
         with Session(engine) as session:
             seed_default_heroes(session)
             grant_missing_starting_coins(session)
@@ -118,6 +129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await chronicle_worker.stop()
             with suppress(Exception):
                 await worker.stop()
+            with suppress(Exception):
+                await resources.storyteller.stop()
             with suppress(Exception):
                 await models.close()
             engine.dispose()

@@ -18,6 +18,11 @@ https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT License,
 https://github.com/thewh1teagle/kokoro-onnx). No code or content from other AI
 game-master projects is included.
 
+The game's own AI runs in Ollama (MIT License, Copyright (c) Ollama, https://github.com/ollama/ollama),
+which the game downloads from its makers when a player asks for it. The storytellers it offers are
+Qwen2.5 14B, Qwen2.5 7B and Qwen3.5 4B by Alibaba Cloud, and nomic-embed-text by Nomic AI, all under the
+Apache License 2.0. The setup comes with Python (PSF License, Copyright (c) Python Software Foundation).
+
 3D dice use @3d-dice/dice-box-threejs and its dice-hit sounds (MIT License,
 Copyright (c) 2022 3D Dice, https://github.com/3d-dice/dice-box-threejs), with
 three.js and cannon-es (MIT). The dice only show results the game has already rolled.

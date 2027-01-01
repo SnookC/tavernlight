@@ -423,6 +423,16 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Settings → Backups: Back up now keeps a copy of your save, say before a risky choice.",
       "Settings → Current adventure: rename, archive (hide it) or delete a campaign. Deleting asks you to type its name and backs up your save first."
     ]
+  },
+  {
+    title: "Your storyteller",
+    points: [
+      "The Game Master is an AI that lives on your own PC. Nothing that you write leaves it, there's nothing to pay, and once it's here it works without the internet.",
+      "Settings → Your storyteller offers three, and says which one suits your graphics card. The big one remembers the most, the quick one answers about twice as fast, and the little one is for a small card.",
+      "Bringing another one takes a while, once. You can close the window in the meantime, and if the line breaks off it goes on from where it was. Changing back takes a second.",
+      "If you've got Ollama on this PC, the game uses it, with the storytellers that are in it, and wakes it if it's asleep.",
+      "A turn that suddenly takes much longer usually means that the graphics card is short of memory. Close other programs that use it (games, video, another AI), or take the quick one."
+    ]
   }
 ];
 

@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from dndllm26.llm.client import ModelService
     from dndllm26.rag.store import RagStore
     from dndllm26.rag.worker import LoreIndexWorker
+    from dndllm26.storyteller.service import Storyteller
 
 
 @dataclass(slots=True)
@@ -21,3 +22,4 @@ class AppResources:
     rag: "RagStore"
     lore_worker: "LoreIndexWorker"
     narration_style: str = "balanced"
+    storyteller: "Storyteller | None" = None

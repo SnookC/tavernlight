@@ -1,4 +1,4 @@
 {
-  "version": "1.59.0",
-  "notes": "War with the land next door: four weeks to get ready, a battle on a drawn field, and a village that says it has always been yours. \"I hit him\" really starts a fight now, and if you fall in your own land your own people carry you home."
+  "version": "1.60.0",
+  "notes": "The game brings its own AI now: one button, and the storyteller that suits your graphics card is on its way. If you already have Ollama, it keeps using yours, and wakes it when it's asleep. Settings has a new \"Your storyteller\"."
 }

@@ -319,6 +319,18 @@ export type Health = {
   gpu_share?: Record<string, number>;
 };
 
+export type StorytellerChoice = {
+  key: string; name: string; model: string; told: string; best: boolean; here: boolean;
+  bring: number; warning: string; fits: boolean;
+};
+export type StorytellerView = {
+  state: "ready" | "elsewhere" | "asleep" | "missing" | "none" | "coming" | "failed";
+  own: boolean; can_bring: boolean; card: { name: string; gigabytes: number } | null; free: number;
+  model: string; failed: string; note: string;
+  coming: { choice: string; step: string; told: string; done: number; total: number; left: number | null } | null;
+  choices: StorytellerChoice[];
+};
+
 export type ModelRuntimeComponent = {
   status: "unverified" | "healthy" | "failed";
   detail: string | null;
