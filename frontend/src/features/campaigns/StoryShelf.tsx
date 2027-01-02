@@ -18,7 +18,7 @@ export function useStories(load: () => Promise<ReadyStory[]> = loadStories, want
   return stories;
 }
 
-/** Seventeen books to pick from. Says what each is about and nothing it hides. */
+/** Every book to pick from, or only those for the mood you're in. Says what each is about and nothing it hides. */
 export function StoryShelf({ stories, chosen, onChoose, playing }: {
   stories: ReadyStory[] | null;
   chosen: number | null;
@@ -26,12 +26,20 @@ export function StoryShelf({ stories, chosen, onChoose, playing }: {
   /** The one this campaign is in the middle of. */
   playing?: number | null;
 }) {
+  const [mood, setMood] = useState("");
   if (stories === null) return <p className="empty-note" role="status">Fetching the adventures...</p>;
   if (stories.length === 0) return <p className="empty-note" role="alert">The adventures couldn't be loaded. Close this and try again.</p>;
-  return (
+  const moods = [...new Set(stories.flatMap((story) => story.moods ?? []))];
+  const shown = mood ? stories.filter((story) => story.moods?.includes(mood)) : stories;
+  const away = stories.find((story) => story.number === chosen && !shown.includes(story));
+  return (<>
+    {moods.length > 1 && <div className="story-moods" role="group" aria-label="What do you feel like?">
+      {["", ...moods].map((one) => <button type="button" key={one} className="secondary" aria-pressed={mood === one} onClick={() => setMood(one)}>{one || "All"}</button>)}
+    </div>}
+    {away && <p className="hint" role="status">Chosen so far: {away.title}.</p>}
     <fieldset className="story-shelf">
       <legend className="sr-only">Ready-made adventures</legend>
-      {stories.map((story) => (
+      {shown.map((story) => (
         <label key={story.number} className="story-card">
           <input type="radio" name="ready-story" checked={chosen === story.number} disabled={playing === story.number}
             onChange={() => onChoose(story)} />
@@ -43,5 +51,5 @@ export function StoryShelf({ stories, chosen, onChoose, playing }: {
         </label>
       ))}
     </fieldset>
-  );
+  </>);
 }

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+import re
 
 from sqlmodel import Session, select
 
@@ -54,11 +55,37 @@ def _resources_max(character: Character) -> dict[str, int]:
     return spell_slots(character.character_class, character.level)
 
 
+_MAGIC = re.compile(
+    r"\b(?:cast\w*|spells?|magic\w*|conjur\w*|invok\w*|incant\w*|enchant\w*|chant\w*|weav\w*|channel\w*|summon\w*|arcane|runes?|prayers?|pray\w*)\b",
+    re.I,
+)
+_OF_MANY = frozenset("magic spell cast mass greater lesser".split())
+
+
+def was_named(spell: str, said: str, told: str) -> bool:
+    """Somebody has to have spoken of it. "I call upon the spirits of the earth" isn't Shield, whatever the list says."""
+    text = f"{said} {told}".casefold().replace("’", "'")
+    name = spell.casefold().replace("’", "'")
+    for found in re.finditer(rf"\b{re.escape(name)}\b", text):
+        # A shield may be a shield: near a word of magic, it's the spell.
+        if " " in name or _MAGIC.search(text[max(0, found.start() - 60) : found.end() + 60]):
+            return True
+    words = [one[:5] for one in re.findall(r"[a-z]{4,}", name) if one not in _OF_MANY]
+    # "She murmurs a prayer, and the wounds close": that's Cure Wounds, whoever tells it.
+    return any(
+        bool(_MAGIC.search(one))
+        and bool({word[:5] for word in re.findall(r"[a-z]{4,}", one)} & set(words))
+        for one in (said.casefold(), told.casefold())
+    )
+
+
 def spend_spells(
-    session: Session, campaign_id: int, cast: tuple[str, ...], paid: Sequence[str] = ()
+    session: Session, campaign_id: int, cast: tuple[str, ...], paid: Sequence[str] = (),
+    *, said: str = "", told: str = "",
 ) -> None:  # fmt: skip
     """Spend a slot for each leveled spell the story says was cast; cantrips are free, and so is
-    whatever the game has already taken the price of (`paid`)."""
+    whatever the game has already taken the price of (`paid`). With the player's words and the scene
+    at hand, only for spells that were really spoken of."""
     settled = {SPELLS[key].name.casefold() for key in paid if key in SPELLS}
     party = list(
         session.exec(
@@ -71,7 +98,7 @@ def spend_spells(
             who, spell = "", who
         spell = " ".join(spell.split()).strip(" .").casefold()
         who = " ".join(who.split()).casefold()
-        if spell in settled:
+        if spell in settled or ((said or told) and not was_named(spell, said, told)):
             continue
         casters = [
             character

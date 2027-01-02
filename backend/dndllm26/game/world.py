@@ -14,6 +14,7 @@ from dndllm26.game.prompts import (
 from dndllm26.game.schemas import ComeTrueOutput, WorldUpdateOutput
 from dndllm26.game.coins import without_coins
 from dndllm26.game.combat import normalise_npc_identity
+from dndllm26.game.has_it_already import bring_it_out
 from dndllm26.game.jobs import is_called
 from dndllm26.game.sensible import sensible
 from dndllm26.game.text import (
@@ -774,7 +775,11 @@ async def analyse_world_update(
         recent,
         scene="" if current.delve_room else dm_text,
         done=done,
-        errands=[*_offered_here(current, dm_text), *_errands(current, hurt=_hurt(hero))],
+        errands=[
+            *_offered_here(current, dm_text),
+            *bring_it_out(dm_text, hero.inventory if hero else ()),
+            *_errands(current, hurt=_hurt(hero)),
+        ],
         nobody=current.delve_room is not None,
         # Nobody has gone anywhere: the galley they didn't search is still there.
         earlier=[]

@@ -12,11 +12,11 @@ from dndllm26.game.goods import CONTENTS
 _MATTERS = (
     r"journals?|diary|ledgers?|logbook|letters?|maps?|keys?|amulets?|necklaces?|pendants?|medallions?|talismans?|rings?|potions?|elixirs?|antidotes?|"
     r"vials?|scrolls?|gems?|jewels?|rub(?:y|ies)|diamonds?|emeralds?|crowns?|badges?|seals?|documents?|deeds?|contracts?|permits?|writs?|warrants?|"
-    r"orbs?|artifacts?|relics?|idols?|statuettes?|crystals?|runestones?|tomes?|grimoires?|blueprints?|lanterns?|ropes?|grappling hooks?|bombs?|explosives?|poisons?"
+    r"holy water|orbs?|artifacts?|relics?|idols?|statuettes?|crystals?|runestones?|tomes?|grimoires?|blueprints?|lanterns?|ropes?|grappling hooks?|bombs?|explosives?|poisons?"
 )
 _BRINGS_OUT = re.compile(
-    rf"\b(?:hand(?:s|ing)?(?: over)?|give|giving|pull(?:s|ing)? (?:out|from)|take out|taking out|bring out|produce|present|show|offer|slip|hold (?:up|out)|unroll|unfold|throw|drink|"
-    rf"use|light|read from|point at)\b[^.!?;]{{0,40}}?\b(?P<how>a|an|my|the|some|this|these|his|her|their)\s+(?P<what>(?:(?!(?:a|an|my|the|some|this|these|his|her|their|and|to|with)\b)[\w’'-]+\s+){{0,3}}?(?P<thing>{_MATTERS}))\b",
+    rf"\b(?:hand(?:s|ing)?(?: over)?|give|giving|pull(?:s|ing)? (?:out|from)|take out|taking out|bring out|produce|present|show|offer|slip|hold (?:up|out)|unroll|unfold|throw|drink|pour\w*|sprinkl\w*|splash\w*|wav(?:e|ing)|swing\w*|brandish\w*|with|"
+    rf"use|light|read from|point at)\b[^.!?;]{{0,40}}?\b(?P<how>a|an|my|the|some|this|these|his|her|their)\s+(?P<what>(?:(?!(?:a|an|my|the|some|this|these|his|her|their|and|to|with)\b)[\w’'-]+\s+){{0,3}}?(?P<thing>{_MATTERS})(?: of (?:the |holy )?[\w’'-]+)?)\b",
     re.I,
 )
 _ASKS = re.compile(r"\b(?:ask\w*|look\w* for|search\w*|find|buy|want|need|tell me|where)\b", re.I)

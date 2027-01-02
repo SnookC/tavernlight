@@ -47,7 +47,7 @@ def _coming(scene: str) -> str:
 _RISES = {
     "tide": (r"tide|flood|water(?:s|line)?", r"ris(?:es|ing)|com(?:es|ing) in|creep(?:s|ing)|climb(?:s|ing)|lap(?:s|ping)|swell(?:s|ing)|returning"),
     "fire": (r"fires?|flames?|blaze|smoke", r"spread(?:s|ing)?|ris(?:es|ing)|creep(?:s|ing)|grow(?:s|ing)|climb(?:s|ing)|lick(?:s|ing)"),
-    "storm": (r"storm|thunder(?:heads?|clouds?)?|blizzard", r"approach(?:es|ing)|gather(?:s|ing)|com(?:es|ing)|clos(?:es|ing) in|brew(?:s|ing)|roll(?:s|ing) in"),
+    "storm": (r"storm|thunder(?:heads?|clouds?)?|blizzard", r"approach(?:es|ing)|gather(?:s|ing)|com(?:es|ing)|clos(?:es|ing) in|brew(?:s|ing)|roll(?:s|ing) in|intensif(?:ies|ying)|grow(?:s|ing)|worsen(?:s|ing)|rag(?:es|ing)|abating"),
 }  # fmt: skip
 _HERE_NOW = {
     "tide": "the water is here: over the planks or the stones, around the hero's boots, and it moves, lifts or carries off something that stood there",

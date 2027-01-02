@@ -17,6 +17,9 @@ _TO_THE_HERO = re.compile(
     r"[^.!?]{0,80}\b(?:you|your)\b|\byou (?:\w+ly )?(?:pocket|take|find|collect|receive|gain)\b",
     re.I,
 )
+_NOT_YET = re.compile(
+    r"stay here until then|are in the purse already|hasn't got|no coin has changed hands", re.I
+)
 _GOLD = re.compile(r"(?P<sum>(?:[\w,’'-]+\s+){1,4}?)(?:gold|gp)\b", re.I)
 
 
@@ -53,9 +56,14 @@ class Books:
     taken: dict[str, int] = field(default_factory=dict)  # jobs in hand, and how long
     there: dict[str, int] = field(default_factory=dict)  # moves at the place of each
     done: list[tuple[str, int]] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
 
     def look(
-        self, before: dict[str, Any], after: dict[str, Any], scenes: Sequence[str]
+        self,
+        before: dict[str, Any],
+        after: dict[str, Any],
+        scenes: Sequence[str],
+        notes: Sequence[str] = (),
     ) -> list[tuple[str, str]]:
         """What doesn't agree: (what it is, what was told)."""
         wrong: list[tuple[str, str]] = []
@@ -65,6 +73,8 @@ class Books:
             wrong.append(("Hit points that can't be", f"{hp} of {most}"))
         had, has = purse(before), purse(after)
         gold = max((told_of(one) for one in scenes), default=0)
+        if any(_NOT_YET.search(one) for one in notes):
+            gold = 0  # the game has said so itself: they pay when it's done
         if gold and has - had < gold * 100 * 0.9:
             story = " ".join(" ".join(scenes).split())
             wrong.append(
@@ -81,8 +91,12 @@ class Books:
         """Count the moves of every job in hand, and see which one has been paid."""
         jobs = detail.get("jobs") or {}
         open_ = [str(one["title"]) for key in ("taken", "owed") for one in jobs.get(key) or []]
+        lost = {str(one["title"]) for one in detail.get("quests") or [] if one.get("status") in {"failed", "abandoned"}}  # fmt: skip
         for title in list(self.taken):
-            if title not in open_:
+            if title in lost:
+                self.failed.append(title)
+                del self.taken[title]
+            elif title not in open_:
                 self.done.append((title, self.taken.pop(title)))
         for title in open_:
             self.taken[title] = self.taken.get(title, 0) + 1

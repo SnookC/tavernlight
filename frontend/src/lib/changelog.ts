@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.70.0",
+    title: "Five First Evenings",
+    items: [
+      "Five new adventures for a first evening. There were only two for level 1. Now there's also “Nobody Remembers Wednesday” (a village that has lost a day, on purpose), “The Goose War” (two villages, one goose, eighty pitchforks), “The Door Behind the Ovens” (a first dungeon under a bakery, with something down there that says please), “Seven Scarecrows” (they stand a little nearer to the house every morning) and “A Crown for One Evening” (you're about the same size as the missing prince, and supper is in an hour). Each has six or seven parts, its own people and secrets, and can be played at any level.",
+      "What are you in the mood for? The shelf has twenty-five adventures now, and a row of buttons above them: a first evening, funny, mystery, dungeon, spooky, schemes, or the long road.",
+      "You have a rope. When somebody in the story calls for something that's in your pack, such as a rope, a light or something to eat, the storyteller knows that you have it, and “Take the rope out of your pack” turns up among your ideas.",
+      "A spell slot is only spent on a spell that was really spoken of. Calling upon the spirits of the earth used to cost a Shield.",
+      "No roll for giving somebody a coin or a piece of bread, for asking for more information, or for putting a book back with a respectful nod.",
+      "A storm that “grows more intense” for three scenes breaks in the fourth, and “the secrets still linger” is gone from the last line.",
+      "A letter in the right hands is a letter delivered. When a job is only to carry something, handing it over in the right place finishes it, whatever becomes of the letter then. And a job is only lost by what happens to that job: a stranger who wouldn't take a letter once cost a hero the baron's dinner.",
+      "What you put back is gone from your pack. A sword goes back into its sheath and stays yours.",
+      "A level has to be dared for. A small task that the story made up on the way, and that ended without one check won or a fight, is done and brings no milestone. Jobs and the chapters of an adventure always count.",
+      "The old tower looms twice, and then it just stands there. Sentences that only say once more how dark it is, or that it's still raining, go when the last scenes have said so already."
+    ]
+  },
+  {
     version: "1.69.0",
     title: "The Long Evening",
     items: [

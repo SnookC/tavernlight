@@ -107,6 +107,7 @@ class Night:
     seconds: float = 0.0  # spent on turns
     jobs: list[tuple[str, int]] = field(default_factory=list)  # seen through, and in how many moves
     jobs_taken: int = 0
+    jobs_failed: list[str] = field(default_factory=list)
 
 
 class Rehearsals:
@@ -269,7 +270,8 @@ class Rehearsals:
             await self._moves(stage, began, player, where, said, books)
         finally:
             night.jobs += books.done
-            night.jobs_taken += len(books.done) + len(books.taken)
+            night.jobs_taken += len(books.done) + len(books.taken) + len(books.failed)
+            night.jobs_failed += books.failed
 
     async def _moves(
         self,
@@ -300,7 +302,8 @@ class Rehearsals:
             fresh = [turn for turn in detail.get("turns") or [] if turn["id"] not in said]
             said.update((turn["id"], turn) for turn in fresh)
             told = [str(turn["content"]) for turn in fresh if turn["speaker"] == "DM"]
-            for wrong, how in books.look(before, detail, told):
+            notes = [str(turn["content"]) for turn in fresh if turn["speaker"] == "System"]
+            for wrong, how in books.look(before, detail, told, notes):
                 self._find(wrong, where, f"{what}\n{how}")
             books.jobs(detail, there=Regular.is_there(detail, stage.place(detail)))
             before = detail
@@ -714,7 +717,8 @@ class Rehearsals:
             f"- Storyteller: {model}",
             f"- How it tells: {', '.join(named(self.book.manner(model))) or 'as it always has'}",
             f"- {night.evenings} evenings, {night.turns} turns, {night.scenes} scenes, {round(night.seconds / max(1, night.turns), 1)} seconds a turn",
-            f"- Jobs: {night.jobs_taken} taken, {len(night.jobs)} done and paid for{_in_moves(night.jobs)}",
+            f"- Jobs: {night.jobs_taken} taken, {len(night.jobs)} done and paid for{_in_moves(night.jobs)}"
+            + (f", {len(night.jobs_failed)} lost ({', '.join(night.jobs_failed)})" if night.jobs_failed else ""),
             f"- It ended: {night.ended or 'it is still going on'}", "", "## What went wrong in the scenes, before the game mended it", "",
             *([f"- {name}: {times} of {night.scenes}" for name, times in _named(night.wrong)] or ["- Nothing"]), "", "## Learned", "",
             *([f"- {one}" for one in night.learned] or ["- Nothing new"]), "", "## Helped once, which can be luck", "",

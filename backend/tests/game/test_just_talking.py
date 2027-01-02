@@ -127,6 +127,7 @@ def test_asking_the_price_is_free() -> None:
     [
         ('"I trace the faint footprints with my finger, then turn to Odile Crake with a determined look."', True),
         ("I climb onto the table and look around.", True),
+        ('"I carefully place the ledger back in its hiding spot, then turn to Calla with a respectful nod."', True),
         ("I turn to Odile and ask for more time.", False),
         ('I lean on the bar. "Let us through," I say.', False),
         ("Persuade the harbormaster", False),

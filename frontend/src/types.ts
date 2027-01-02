@@ -436,6 +436,8 @@ export type ReadyStory = {
   blurb: string;
   parts: number;
   finished: boolean;
+  /** What somebody feels like tonight: "Funny", "Spooky". */
+  moods?: string[];
 };
 
 export type ChoiceUpdate = {

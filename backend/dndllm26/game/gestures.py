@@ -172,6 +172,58 @@ def _named(who: str, line: str) -> str:
     return who if starts or not who.startswith(("The ", "A ", "An ")) else who[0].lower() + who[1:]
 
 
+# "The Old Finger looms in the distance, its silhouette dark against the sky", in the fifth scene running.
+_MOOD = re.compile(
+    r"\b(?:loom\w*|silhouettes?|ominous\w*|forebod\w*|cast(?:s|ing)? (?:\w+,? ){0,3}(?:shadows?|patterns?|glow|light)|brooding|eeri\w*|oppressive|unsettling\w*|"
+    r"(?:air|silence|atmosphere|tension)\b[^.!?]{0,30}\b(?:thick|heavy|palpable|tense|cold\w*)|weight of the|whispers? (?:through|warnings?)|"
+    r"(?:rain|wind|storm|snow|waves?|fog|mist)\b[^.!?]{0,40}\b(?:continues?|taps?|patters?|howls?|lash\w*|pelts?|gusts?|falls?|outside))\b",
+    re.I,
+)
+_CHANGES = re.compile(
+    r"\b(?:ceas\w*|stop\w*|dies? down|clear\w*|break\w*|sudden\w*|no longer|lifts?|for the first time|still(?=[,.])|worse|closer)\b",
+    re.I,
+)
+_TOO_OFTEN = 2  # of the last four scenes
+
+
+def _of_what(line: str) -> set[str]:
+    bare = _MOOD.sub(" ", line)
+    return {one[:6] for one in re.findall(r"[a-z]{4,}", bare.casefold()) if one not in _LITTLE} | {
+        one.casefold() for one in re.findall(r"\b(?:rain|wind|storm|snow|waves?|fog|mist|air|silence|tension)\b", line, re.I)
+    }  # fmt: skip
+
+
+def without_the_same_mood(text: str, told: Sequence[str]) -> str:
+    """The scene without the sentences that only say once more how dark the tower is, or that it's still raining."""
+    moods = [
+        [_of_what(line) for line in _SENTENCE.split(_QUOTED.sub(" ", scene)) if _MOOD.search(line)]
+        for scene in told[:4]
+    ]
+    first = True
+
+    def part(paragraph: str) -> str:
+        nonlocal first
+        kept, talking = [], False
+        for line in _SENTENCE.split(paragraph):
+            marks = re.findall(r"[“”\"]", line)
+            spoken = talking or bool(marks)
+            for mark in marks:
+                talking = {"“": True, "”": False}.get(mark, not talking)
+            mine = _of_what(line)
+            seen = sum(any(len(mine & one) >= max(1, min(2, len(mine) // 3)) for one in scene) for scene in moods)  # fmt: skip
+            old = (
+                not (first or spoken or _HAPPENS.search(line) or _CHANGES.search(line) or re.search(r"\byou\b", line, re.I))
+                and _MOOD.search(line) and seen >= _TOO_OFTEN
+            )  # fmt: skip
+            if not old:
+                kept.append(line)
+            first = first and not line.strip()
+        return " ".join(kept)
+
+    out = re.sub(r"\n{3,}", "\n\n", "\n".join(part(one) for one in text.split("\n"))).strip()
+    return out if len(out.split()) >= max(_ENOUGH_LEFT, 0.5 * len(text.split())) else text
+
+
 AGAIN = 6  # words in a row
 
 
@@ -276,7 +328,8 @@ def without_old_words(text: str, told: Sequence[str], action: str = "") -> str:
 
 
 def nothing_twice(text: str, told: Sequence[str], action: str = "") -> str:
-    return without_old_words(without_old_descriptions(without_old_gestures(text, told), told), told[:4], action)  # fmt: skip
+    told_once = without_the_same_mood(without_old_descriptions(without_old_gestures(text, told), told), told)  # fmt: skip
+    return without_old_words(told_once, told[:4], action)
 
 
 def _words(text: str) -> list[str]:

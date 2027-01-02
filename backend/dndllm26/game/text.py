@@ -390,7 +390,8 @@ _STOCK_END = re.compile(
     r"\bas you continue your (?:investigation|search|journey|quest|work|exploration)\b|"
     r"\b(?:might|may|could) (?:still )?hold (?:more |further |some )?(?:clues?|answers?|secrets?)\b|"
     r"\byou(?: now)? have (?:the|a|an) (?:\w+ )?(?:chance|opportunity) to\b|"
-    r"\b(?:secrets?|truth|answers?|clues?) (?:\w+ )?(?:remains?|stays?) (?:\w+ )?(?:hidden|elusive|buried|unknown|out of reach|a mystery)\b|"
+    r"\b(?:secrets?|truth|answers?|clues?) (?:\w+ )?(?:remains?|stays?) (?:\w+ )?(?:hidden|elusive|buried|unknown|out of reach|a mystery|locked|sealed|unspoken|untold)\b|"
+    r"\b(?:secrets?|questions?|mystery|mysteries) (?:still )?lingers?\b|\bpaves? the way (?:for|to)\b|\bweight of (?:your|the) (?:search|task|quest|mystery)\b|"
     r"\byou have no (?:more|further|other|new) (?:clues|leads)\b|\bmystery (?:still )?(?:remains|is) (?:still )?unsolved\b|\b(?:more|new) questions than answers\b|\b(?:offers?|yields?|gives?|provides?|reveals?|holds?) (?:you )?(?:no|nothing) (?:further|more|new|additional)\b|"
     r"^the (?:tension|atmosphere|mood|air|silence)\b[^.!?,]{0,50}\b(?:palpable|tense|thick|heavy|charged|unsettling|electric|oppressive)\b(?! (?:with|from|of)\b)[^.!?,]{0,40}[.!?]$|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
@@ -403,7 +404,7 @@ _ASKS_YOU = re.compile(
     r"^(?:(?:so|now|or),? )?(?:will|do|would|should|can|are) you\b[^\"“”]*\?$", re.I,
 )  # fmt: skip
 _LEFT_TO_WONDER = re.compile(
-    r",? (?:leaving|and leaves?) you (?:to (?:wonder|ponder|decide|question|contemplate|consider|reflect|process)|"
+    r",? (?:leaving|and leaves?) you(?: both| all| two| and [A-Z][\w'’-]+)? (?:to (?:wonder|ponder|decide|question|contemplate|consider|reflect|process)|"
     r"with (?:a sense|more questions|no answers|nothing but|an? (?:uneasy|unsettling|strange|lingering|newfound)))"
     r"[^.!?\"“”]*(?=[.!?])", re.I,
 )  # fmt: skip

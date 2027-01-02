@@ -176,7 +176,7 @@ def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick, monkeypatc
             story = rehearsals.evenings.read(view["stories"][0]["number"])
             assert story and {"gm", "player"} <= {one["who"] for one in story["lines"]}
             assert story["title"] and " a level" not in story["hero"]
-            assert story["end"].startswith("Level 1, ") and "gp" in story["end"], story["end"]
+            assert story["end"].startswith("Level ") and "gp" in story["end"], story["end"]
             report = rehearsals.last_report()
             assert CURE in report and "stumbled" not in report, report
             with Session(engine) as session:

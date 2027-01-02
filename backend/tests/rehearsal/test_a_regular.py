@@ -48,6 +48,8 @@ def test_the_story_and_the_purse_have_to_agree() -> None:
     assert "from 15 to 15 gp" in how
     assert books.look(before, _seen(), scene) == []  # once an evening is enough
     assert books.look(before, _seen(hp=12), [])[0][1] == "12 of 9"
+    notes = ["Lorcan Blythe pays when it's done: the 40 gp stay here until then."]
+    assert Books().look(before, _seen(), ["He hands you 40 gold and a key."], notes) == []
 
 
 def test_a_job_is_followed_to_the_money() -> None:
@@ -68,6 +70,12 @@ def test_a_job_is_followed_to_the_money() -> None:
         books.jobs(seen, there=there)
     assert books.done == [("The Highest Kite", 3)]
     assert books.there == {"The Highest Kite": 1}
+    lost = Books()
+    lost.jobs(taken, there=False)
+    lost.jobs(
+        {**_seen(), "quests": [{"title": "The Highest Kite", "status": "failed"}]}, there=False
+    )
+    assert lost.failed == ["The Highest Kite"] and not lost.done
     assert one.button(_seen(hp=3))[0] == "rest"
     assert one.button(_seen(hp=3)) is None  # not again right away
 

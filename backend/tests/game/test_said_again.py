@@ -92,3 +92,19 @@ def test_word_for_word_is_enough() -> None:
         without_old_words(told, last)
         == 'Thad steps closer. "That box belongs to my aunt," he says.'
     )
+
+
+def test_the_tower_looms_twice_and_then_it_just_stands_there() -> None:
+    from dndllm26.game.gestures import without_the_same_mood
+
+    last = [
+        "The Old Finger, the solitary tower of the burnt castle, stands dark and foreboding against the gray clouds.",
+        "You notice the Old Finger, the last standing tower of a burnt castle, its silhouette stark against the sky.",
+        "The rain is falling softly outside.",
+    ]
+    talk = "“Look, Tilda, I’m trying to keep this place safe,” Jarek says. Gil is still nearby, and he hops from one foot to the other while he waits for you."
+    told = f"{talk} The Old Finger looms ahead, its dark silhouette standing out against the gray clouds."
+    assert without_the_same_mood(told, last) == talk
+    assert without_the_same_mood(told, last[1:]) == told  # once is allowed
+    news = f"{talk} The Old Finger looms ahead, and its silhouette suddenly has a light in it."
+    assert without_the_same_mood(news, last) == news

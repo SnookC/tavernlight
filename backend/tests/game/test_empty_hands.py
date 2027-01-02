@@ -23,6 +23,7 @@ TOLD = [
     ("move", "what"),
     [
         ("I hand Odile a tattered journal and a vial of strange, luminescent liquid, saying, 'They were taken by the curse.'", "a tattered journal"),
+        ('I approach the centipedes with the vial of holy water. "Back off," I hiss.', "the vial of holy water"),
         ("I pull out an old amulet and hold it up.", "an old amulet"),
         ("I show the guard my royal warrant.", "the royal warrant"),
         ("I use the silver key on the door.", "the silver key"),

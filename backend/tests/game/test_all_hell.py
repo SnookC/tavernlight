@@ -56,6 +56,7 @@ def test_a_shake_of_the_head_is_the_players() -> None:
     [
         ("\"I pocket the note and nod to Sergeant Pell, then turn to Pip. 'We have to try, but it won't be easy. This curse is ancient and powerful.'\"", True),
         ('I turn to Pip. "You\'re right. It was a long night."', True),
+        ("\"I nod at Eliza, eyes narrowing. 'His satchel was a bit too secure for a regular patron.' \"", True),
         ('"We need to get through," I tell the guard.', False),
         ('I look at him. "We have to see the king."', False),
         ('"It is a fine day to lower that bridge, don\'t you think?"', False),
@@ -115,6 +116,8 @@ def test_only_the_game_speaks_for_the_game() -> None:
         "You have to decide what to do next, whether to assist Sergeant Dunya Pell in evacuating the area or search for another way.",
         "However, for now, you must consider other avenues to investigate.",
         "The path you take will determine whether you find safety or face new perils.",
+        "The mill's secrets remain locked away, and the weight of your search grows heavier with each fruitless glance around the darkened space.",
+        "The old mill’s secrets still linger, but Linus’s words and the coin you gave him might just pave the way for further revelations.",
     ],
 )
 def test_nor_what_the_choices_are(end) -> None:
@@ -148,3 +151,25 @@ def test_the_dead_arrive_even_when_a_scene_looks_elsewhere() -> None:
     assert "skeleton" in overdue_line("I look at the crack", [claws, other, claws, other, claws])
     assert overdue_line("I look at the crack", [claws, other, claws]) == ""
     assert overdue_line("I look at the crack", [other, claws, claws, claws]) == ""
+
+
+def test_you_and_goran_ponder_nothing() -> None:
+    from dndllm26.game.text import without_stock_endings
+
+    told = "“Thank you,” he whispers. He looks over his shoulder twice before he opens the door. With that, he hurries away, leaving you and Goran to ponder the next steps."
+    assert without_stock_endings(told).endswith("With that, he hurries away.")
+
+
+@pytest.mark.parametrize(
+    ("move", "rolls"),
+    [
+        ("I follow Linus’s lead, but before leaving, I slip a small coin into his hand, a silent promise of gratitude and protection.", False),
+        ("I give her some bread.", False),
+        ("I slip him a few coins so that he looks away.", True),
+    ],
+)  # fmt: skip
+def test_a_present_is_a_present(move, rolls) -> None:
+    from dndllm26.game.rules import what_was_tried
+
+    asks = RollDecisionOutput(action_summary="", requires_roll=True, ability="Charisma", skill="Deception", dc=15, reason="", lore_query="")  # fmt: skip
+    assert what_was_tried(asks, move).get("requires_roll", True) is rolls

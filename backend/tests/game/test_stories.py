@@ -31,7 +31,7 @@ from dndllm26.game.catalog import ENEMIES
 from dndllm26.game.combat import ENEMY_COSTS
 from dndllm26.game.play import _track_adventure, _track_quests
 from dndllm26.game.prompts import build_dm_prompt, build_world_update_messages
-from dndllm26.game.stories import STORIES, story_of
+from dndllm26.game.stories import STORIES, moods_of, story_of
 from dndllm26.game.stories.shape import LADDERS, Foe, muster
 from dndllm26.game.treasury import BY_NAME, identify
 from dndllm26.main import create_app
@@ -51,17 +51,25 @@ def _update(part: str = "", on_plot: bool = False, **more):
 
 
 def test_the_stories_have_numbers_that_never_change() -> None:
-    assert sorted(story.number for story in STORIES) == list(range(1, 21))
+    assert sorted(story.number for story in STORIES) == list(range(1, 26))
     told = [story.title for story in sorted(STORIES, key=lambda one: one.number)]
     assert told[:3] == ["The Shattered Gate", "Salt and Lanterns", "Mire of Whispers"]
     assert told[7] == "The Gilded Bazaar" and told[12:] == [
         "The Laughing Cure", "The Seventh Course", "The White Silence", "The City Under Glass",
         "The Wyrm's Ledger", "The Night Mail", "The Troll's Advocate", "A Vacancy in Hell",
+        "Nobody Remembers Wednesday", "The Goose War", "The Door Behind the Ovens", "Seven Scarecrows", "A Crown for One Evening",
     ]  # fmt: skip
     assert STORIES[0].title == "The Shattered Gate" and story_of(-1) is STORIES[0]
     assert story_of(1) is None and story_of(-99) is None
     levels = [story.level for story in STORIES]
     assert levels == sorted(levels) and levels[0] == 1
+
+
+def test_every_story_is_something_to_be_in_the_mood_for() -> None:
+    for story in STORIES:
+        moods = moods_of(story.number)
+        assert 1 <= len(moods) <= 4, story.title
+        assert ("First evening" in moods) is (story.level == 1), story.title
 
 
 @pytest.mark.parametrize("story", STORIES, ids=lambda story: story.title)
@@ -281,7 +289,7 @@ def test_the_guide_stays_a_sensible_length(engine) -> None:
 def test_through_the_api(settings) -> None:
     with TestClient(create_app(settings)) as client:
         listed = client.get("/api/stories").json()
-        assert len(listed) == 20 and "secrets" not in json.dumps(listed)
+        assert len(listed) == 25 and "secrets" not in json.dumps(listed)
         assert "Marrek" not in json.dumps(listed)
         hero = client.post("/api/heroes", json={"name": "Vex"}).json()
         made = client.post("/api/campaigns", json={

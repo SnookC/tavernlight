@@ -2739,6 +2739,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 /* The shelf of ready-made adventures */
+.story-moods { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.story-moods button { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: 13px; }
+.story-moods button[aria-pressed="true"] { border-color: var(--mauve); background: rgba(203, 166, 247, .16); color: var(--text); }
 .story-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .story-card { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: rgba(49, 50, 68, .45); cursor: pointer; font-weight: 400; }
 .story-card:has(input:checked) { border-color: var(--mauve); background: rgba(203, 166, 247, .11); }

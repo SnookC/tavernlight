@@ -468,6 +468,38 @@ def said_there(session: Session, campaign_id: int, action: str, place: str, told
     return ""
 
 
+_IS_TAKEN = re.compile(
+    r"\b(?:takes?|taking|accepts?|accepting|receives?|receiving|unfolds?|opens?|opening|breaks? the seal|slips? (?:it|the ring) on|"
+    r"(?:fingers|hands?) (?:close|closing|tighten|tightening|reach|reaching))\b",
+    re.I,
+)
+
+
+def delivered(session: Session, campaign_id: int, action: str, place: str, told: str) -> str:
+    """The title of the job that was only to carry something, when it has been handed over in the right place and taken.
+    Whatever becomes of the letter then is no business of the messenger."""
+    from dndllm26.game.coins import _quiet, gave_in_words
+    from dndllm26.game.open_air import place_of
+    from dndllm26.game.places import same_place
+
+    for job in open_jobs(session, campaign_id):
+        thing = str(job.get("gives") or "")
+        if not thing or not _HANDS_OVER.search(action):
+            continue
+        noun = thing.split()[-1] if " and " not in thing else thing.split()[0]
+        if not re.search(rf"\b{re.escape(noun)}\b", action, re.I):
+            continue
+        here = place or place_of(session, campaign_id)
+        refused = not gave_in_words(f"I give her the {thing}.", told, [thing])
+        if same_place(str(job["spot"]), here) and _IS_TAKEN.search(_quiet(told)) and not refused:
+            return str(job["title"])
+    return ""
+
+
+_HANDS_OVER = re.compile(
+    r"\b(?:give|hand|pass|deliver|hold|offer|put|place|present|bring|set|return|slip|slide)\w*\b",
+    re.I,
+)
 CLAIMS_COUNT = 6  # moves
 
 

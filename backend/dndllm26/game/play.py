@@ -1337,6 +1337,15 @@ def _is_about(quest: Quest, told: str) -> bool:
     return bool(about & _words(told))
 
 
+def _is_the_one(quest: Quest, active: Sequence[Quest], told: str) -> bool:
+    """Whether a scene is about this quest, and about none of the others more. To lose one takes more than to win it."""
+    if len(told.split()) < 12:
+        return True
+    there = _words(told)
+    about = {one.title: len(_words(f"{one.title} {one.objective}") & there) for one in active}
+    return about.get(quest.title, 0) >= max(2, *about.values())
+
+
 _MEET = re.compile(
     r"^(?:find|locate|meet|see|visit|speak (?:with|to)|talk (?:with|to)|confront|question|interrogate|warn|"
     r"thank|apologi[sz]e to|ask)\s+(?P<who>.+)$",
@@ -1439,6 +1448,34 @@ def _quest_cooldown_over(session: Session, campaign_id: int) -> bool:
 QUEST_MIN_TURNS = 2
 
 
+def _nothing_dared(session: Session, campaign_id: int, title: str) -> bool:
+    """A task that the story made up on the way, and that ended without a single check won or a fight: shoveling snow
+    beside a blacksmith is done, and nobody is a better druid for it. Jobs and the book's own chapters are never small."""
+    started = next(
+        (
+            event
+            for event in session.exec(
+                select(GameEvent)
+                .where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "quest_started")
+                .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+            ).all()
+            if _same_quest(str(json.loads(event.payload_json or "{}").get("title", "")), title)
+        ),
+        None,
+    )  # fmt: skip
+    if started is None:
+        return False
+    since = session.exec(
+        select(GameEvent.event_type, GameEvent.payload_json)
+        .where(GameEvent.campaign_id == campaign_id, GameEvent.id > started.id)
+        .where(GameEvent.event_type.in_(("dice_rolled", "combat_resolved", "job_taken")))  # type: ignore[attr-defined]
+    ).all()
+    return not any(
+        kind != "dice_rolled" or json.loads(payload or "{}").get("outcome") == "success"
+        for kind, payload in since
+    )
+
+
 def _quest_old_enough(session: Session, campaign_id: int, title: str) -> bool:
     """A quest the GM opened must stay open for two of the hero's turns before it can be done."""
     started = [
@@ -1527,9 +1564,12 @@ def _track_quests(
              if _met(one.title, dm_text) or (rich and _dug_up(one.title, dm_text))
              or _been_there(one, world_update.location, hour, dm_text)), ""
         )  # fmt: skip
-        from dndllm26.game.jobs import said_there
+        from dndllm26.game.jobs import delivered, said_there
 
         met = met or said_there(
+            session, campaign_id, world_update.said, world_update.location, dm_text
+        )
+        met = met or delivered(
             session, campaign_id, world_update.said, world_update.location, dm_text
         )
         world_update = replace(world_update, quest_completed=met) if met else world_update
@@ -1547,6 +1587,8 @@ def _track_quests(
         if done is not None and (
             found_it and rich_now or _quest_old_enough(session, campaign_id, done.title)
         ):
+            if _nothing_dared(session, campaign_id, done.title):
+                done.milestone_reward = 0
             finish_quest(session, campaign, done, dm_text)
             for twin in _same_riddle(session, campaign_id, done.title, active):
                 twin.milestone_reward = 0  # one ghost, one reward
@@ -1560,6 +1602,8 @@ def _track_quests(
         )
         if lost is not None and is_story_quest(session, campaign_id, lost.title):
             lost = None
+        if lost is not None and dm_text and not _is_the_one(lost, active, f"{world_update.said} {dm_text}"):  # fmt: skip
+            lost = None  # a letter that nobody will take says nothing of the baron's dinner
         if lost is not None and _quest_old_enough(session, campaign_id, lost.title):
             lost.status = "failed"
             session.add(lost)
@@ -1867,7 +1911,10 @@ def persist_narrative(
         ):
             asked.append(rolled.action_request_id)
         paid = cast_with(session, request.campaign_id, [one for one in asked if one])["spells"]
-        spend_spells(session, request.campaign_id, world_update.spells_cast, paid)
+        spend_spells(
+            session, request.campaign_id, world_update.spells_cast, paid,
+            said=world_update.said, told=dm_text,
+        )  # fmt: skip
     asked_for = (
         session.get(PendingRoll, request.pending_roll_id) if request.pending_roll_id else None
     )

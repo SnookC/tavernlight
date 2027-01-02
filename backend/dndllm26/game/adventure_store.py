@@ -23,7 +23,7 @@ from dndllm26.db.models import (
     Turn,
     now_utc,
 )
-from dndllm26.game.stories import BY_NUMBER, STORIES, story_of
+from dndllm26.game.stories import BY_NUMBER, STORIES, moods_of, story_of
 from dndllm26.game.stories.shape import Foe, Story, muster
 from dndllm26.game.types import AdventureSnapshot
 
@@ -208,6 +208,7 @@ def shelf(session: Session) -> list[dict[str, Any]]:
             "number": story.number, "title": story.title, "tone": story.tone,
             "setting": story.setting, "kind": story.kind, "level": story.level,
             "blurb": story.blurb, "parts": len(story.parts), "finished": story.number in told,
+            "moods": moods_of(story.number),
         }
         for story in STORIES
     ]  # fmt: skip

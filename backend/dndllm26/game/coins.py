@@ -238,6 +238,12 @@ _GIVES = re.compile(
     r"\b(?:i|and|then) (?:also |then |gladly |carefully )?(?:give|hand|pass|deliver|return)\b(?: over| back)?"
     r"(?P<rest>[^.!?;]{3,90})", re.I,
 )  # fmt: skip
+# "I place the ledger back in its hiding spot": then it isn't in the pack any more. A sword goes back into its sheath.
+_PUTS_BACK = re.compile(
+    r"\b(?:i|and|then) (?:\w+ly )?(?:put|place|lay|set|slip|leave|slide)\b (?P<rest>(?:the|his|her|their|this|that) [^.!?;,]{3,40}?) "
+    r"(?:back\b(?! (?:on|into|in|to|inside) (?:my|the|its) (?:\w+ )?(?:sheath|scabbard|pack|backpack|bag|belt|pocket|quiver|pouch|case|coat|cloak|satchel)\b)(?! on\b)|where (?:i|we) found)",
+    re.I,
+)
 _TURNED_DOWN = re.compile(
     r"\brefus|\bwon't take\b|\bwill not take\b|\bdeclin|\bkeep (?:it|them)\b|\bback to you\b|"
     r"\b(?:push|wave|hand|give|slide|press)(?:es|s)? (?:it|them|the \w+) (?:back|away|off)\b", re.I,
@@ -252,16 +258,25 @@ def gave_in_words(action: str, told: str, pack: Sequence[str]) -> list[str]:
     if _TURNED_DOWN.search(told):
         return []
     aside = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
+    if aside.count('"') < 2 and not aside.strip():
+        aside = action.strip().strip('"“”')  # the whole move in quotation marks
     given = " ".join(found["rest"].casefold() for found in _GIVES.finditer(aside))
-    if not given or re.search(r"\b(?:if|copy|half|some|show)\b", given):
+    given += " " + " ".join(found["rest"].casefold() for found in _PUTS_BACK.finditer(aside))
+    if not given.strip() or re.search(r"\b(?:if|copy|half|some|show)\b", given):
         return []
+    # "The ledger" is the unmarked ledger, as long as there's only one.
+    last = [(parsed := parse_entry(one)) and parsed[0].split()[-1] for one in pack]
     out = []
     for item in pack:
         parsed = parse_entry(item)
         if _coin(item) is not None or parsed is None or parsed[1] != 1:
             continue
+        noun = parsed[0].split()[-1]
+        called = re.escape(parsed[0]) + (
+            f"|{re.escape(noun)}" if len(noun) > 2 and last.count(noun) == 1 else ""
+        )
         if re.search(
-            rf"(?<!for )\b(?:the|my|this|that|his|her|their|a|an) (?:\w+ )?{re.escape(parsed[0])}\b",
+            rf"(?<!for )\b(?:the|my|this|that|his|her|their|a|an) (?:\w+ )?(?:{called})\b",
             given,
         ):
             out.append(item)

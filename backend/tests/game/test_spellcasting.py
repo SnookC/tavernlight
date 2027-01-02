@@ -42,7 +42,8 @@ def _cast(session: Session, campaign_id: int, key: str, *spells: str) -> None:
         choices=("Go on.",),
         spells_cast=spells,
     )
-    persist_narrative(session, request_id=action.request_id, dm_text="Story.", world_update=update)
+    told = f"Somebody casts {', '.join(one.rpartition(': ')[2] for one in spells)}."
+    persist_narrative(session, request_id=action.request_id, dm_text=told, world_update=update)
     session.commit()
 
 

@@ -127,6 +127,11 @@ _FOR_TRAPS = re.compile(
 _WITH_THE_BODY = {"stealth", "athletics", "acrobatics", "sleight of hand", "survival"}
 
 
+_SLIPS_A_COIN = re.compile(
+    r"\b(?:slip|press|drop|put|hand|give|toss|leave|offer)\w*\b[^.!?\"“”]{0,30}\b(?:coins?|gold|silver|copper|tip|bread|food|flowers?|apple)\b[^.!?\"“”]{0,30}\b(?:hand|palm|him|her|them|cup|bowl|pocket|as a (?:gift|thank))\b|"
+    r"\b(?:slip|press|hand|give|toss|offer)\w* (?:him|her|them|[A-Z][\w'’-]+) (?:a|some|two|three|a few|my) (?:\w+ )?(?:coins?|silver|copper|tip|bread|food|flowers?|apple)\b",
+    re.I,
+)
 _A_WORD = re.compile(
     r"\b(?:ask|say|tell|talk|speak|spoke|convinc|persua|offer|plead|beg|request|urg|suggest|explain|argu|promis|assur|reassur|invit|propos|bargain|haggl|"
     r"negotiat|appeal|apolog|calm|sooth|comfort|beckon|signal|wav|flirt|wink|charm|smil|bow|whisper|call|shout|show|giv|hand|present|try|trying|attempt|seduc|"
@@ -138,7 +143,8 @@ _A_WORD = re.compile(
 
 def _without_a_word(action: str) -> bool:
     """Something the hero only does: nobody is being won over by it."""
-    deed = action.strip().strip('"“” ')
+    bare = action.strip().strip('"“” ')
+    deed = re.sub(r"(?<=\w )[A-Z][\w'’-]+", "", bare)  # Calla isn't "call"
     return (
         bool(re.match(r"(?:i|we)\b(?!['’])", deed, re.I))
         and not re.search(r"[\"“”]|(?<!\w)['‘]\w", deed)
@@ -185,6 +191,11 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
             if skill != right.casefold() and meant_by.search(action):
                 ability = "Wisdom" if right in {"Animal Handling", "Insight"} else "Charisma"
                 return {"ability": ability, "skill": right}
+        if skill in {"deception", "persuasion"} and _SLIPS_A_COIN.search(action) and not _IN_EXCHANGE.search(action):  # fmt: skip
+            return {
+                "requires_roll": False,
+                "narration": "",
+            }  # a present: nobody has to be talked into that
         if skill == "deception" and _I_WILL.search(action) and not _MAKES_IT_UP.search(action):
             return {"ability": "Charisma", "skill": "Persuasion"}  # a promise is no lie
         if skill == "intimidation" and not _THREATENS.search(action):
@@ -438,7 +449,7 @@ _KIND_DEED = re.compile(
 
 
 _SMALL_FAVOUR = re.compile(
-    r"\bask\w*\b[^.!?]{0,40}\bfor (?:directions|the way|(?:some )?advice|(?:the |any |some )?(?:latest )?(?:news|gossip|rumou?rs?|stories)|(?:a )?recommendations?|(?:a )?suggestions?|the time)\b|"
+    r"\bask\w*\b[^.!?]{0,40}\bfor (?:directions|the way|(?:some )?advice|(?:the |any |some )?(?:latest )?(?:news|gossip|rumou?rs?|stories)|(?:a )?recommendations?|(?:a )?suggestions?|the time|(?:more |further |some )?(?:information|details)|more)\b|"
     r"\bask(?:s|ing)? (?:[\w']+ ){1,4}?to (?:show (?:me|us) (?:around|round|the way|how|the place|(?:his|her|their) \w+)|"
     r"explain|describe|introduce|sit|have a (?:drink|seat|bite)|join (?:me|us) for|say (?:it|that) again)\b", re.I,
 )  # fmt: skip
@@ -603,7 +614,7 @@ def _takes_it_on(action: str) -> bool:
 _ONLY_SAYS = re.compile(
     r"^(?:yes|aye|no|indeed|perhaps|maybe|well|oh|so|then|and|but|we (?:have to|must|should|can|need to|will|did|are)|we['’](?:ll|re|ve)|it(?:['’]s| is| was| won['’]t| will| isn['’]t| could)|"
     r"this(?: [\w-]+)? (?:is|was|could|might|will|must)|that(?:['’]s| is| was| must| could)|there(?:['’]s| is| are)|hold on|thank\w*|good\b|stay (?:strong|calm|with)|rest\b|don['’]t worry|"
-    r"you(?:['’]re| are) (?:right|safe|not alone|welcome|a good)|i(?:['’]m| am) (?:sorry|glad|here|ready)|he|she|they|the)\b",
+    r"you(?:['’]re| are) (?:right|safe|not alone|welcome|a good)|i(?:['’]m| am) (?:sorry|glad|here|ready)|he|she|they|the|his|her|their|my|some|somebody|someone|nobody|everybody|everyone|something|nothing|all)\b",
     re.I,
 )
 _WANTS_THEM_TO = re.compile(

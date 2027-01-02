@@ -8,6 +8,7 @@ import type { ReadyStory } from "../../types";
 import { AdventureDialog } from "../play/AdventureDialog";
 import { AdventureRow } from "../play/AdventureRow";
 import { CreateCampaignDialog, type CampaignDraft } from "./CreateCampaignDialog";
+import { StoryShelf } from "./StoryShelf";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -95,4 +96,20 @@ test("free play offers the shelf, and a finished tale has nothing left to steer"
   render(<AdventureRow adventure={{ book: "Salt and Lanterns", pull: "firm", story: 2, part: 6, parts: 6, finished: true }} onChoose={vi.fn()} onTurnThePage={vi.fn()} />);
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.getByRole("button", { name: "Choose an adventure" })).toBeInTheDocument();
+});
+
+test("the shelf can be narrowed down to a mood", async () => {
+  const shelf = [story(1, "The Shattered Gate", { moods: ["Mystery", "Dungeon"] }), story(22, "The Goose War", { moods: ["Funny"] })];
+  const { container } = render(<StoryShelf stories={shelf} chosen={1} onChoose={vi.fn()} />);
+  expect(screen.queryByText(/Chosen so far/)).toBeNull();
+  expect(screen.getAllByRole("radio")).toHaveLength(2);
+  await userEvent.click(screen.getByRole("button", { name: "Funny" }));
+  expect(screen.getByRole("button", { name: "Funny" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("radio", { name: /The Goose War/ })).toBeInTheDocument();
+  expect(screen.queryByRole("radio", { name: /The Shattered Gate/ })).toBeNull();
+  expect(screen.getByText("Chosen so far: The Shattered Gate.")).toBeInTheDocument();
+  const { axe } = await import("vitest-axe");
+  expect((await axe(container)).violations).toEqual([]);
+  await userEvent.click(screen.getByRole("button", { name: "All" }));
+  expect(screen.getAllByRole("radio")).toHaveLength(2);
 });

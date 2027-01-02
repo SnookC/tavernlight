@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from dndllm26.game.stories import (
     ashfall_road,
+    behind_the_ovens,
     city_under_glass,
     clockwork_abbey,
+    crown_for_one_evening,
     drowned_bell,
     embers_of_empire,
+    forgotten_wednesday,
     gilded_bazaar,
+    goose_war,
     green_king,
     hollow_crown,
     last_bridge,
@@ -17,6 +21,7 @@ from dndllm26.game.stories import (
     night_mail,
     pale_march,
     salt_and_lanterns,
+    seven_scarecrows,
     seventh_course,
     shattered_gate,
     trolls_advocate,
@@ -29,6 +34,11 @@ from dndllm26.game.stories.shape import Story
 STORIES: tuple[Story, ...] = (
     shattered_gate.STORY,
     salt_and_lanterns.STORY,
+    forgotten_wednesday.STORY,
+    goose_war.STORY,
+    behind_the_ovens.STORY,
+    seven_scarecrows.STORY,
+    crown_for_one_evening.STORY,
     mire_of_whispers.STORY,
     laughing_cure.STORY,
     night_mail.STORY,
@@ -49,6 +59,20 @@ STORIES: tuple[Story, ...] = (
     embers_of_empire.STORY,
 )
 BY_NUMBER = {story.number: story for story in STORIES}
+# What somebody feels like tonight, and the stories that are it. Most are two things.
+MOODS: dict[str, frozenset[int]] = {
+    "First evening": frozenset({1, 2, 21, 22, 23, 24, 25}),
+    "Funny": frozenset({2, 13, 18, 19, 20, 21, 22, 25}),
+    "Mystery": frozenset({1, 2, 4, 13, 14, 21, 24}),
+    "Dungeon": frozenset({1, 4, 7, 16, 23}),
+    "Spooky": frozenset({3, 6, 9, 13, 24}),
+    "Schemes": frozenset({8, 10, 14, 17, 19, 20, 25}),
+    "The long road": frozenset({5, 6, 11, 12, 15, 18}),
+}
+
+
+def moods_of(number: int) -> list[str]:
+    return [mood for mood, numbers in MOODS.items() if number in numbers]
 
 
 def story_of(document_id: int) -> Story | None:
