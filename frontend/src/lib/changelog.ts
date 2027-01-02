@@ -3,6 +3,20 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.74.0",
+    title: "First Words",
+    items: [
+      "An adventure begins with words that were written for it. All twenty-five have a first scene of their own now: somebody stands there, wants something, and something is wrong. It's there at once, without a minute of waiting, and with three first moves that fit. If you'd like another one, “Try another opening” still has the storyteller write it.",
+      "And so does every chapter. When a new one begins, the first idea leads there (“Have yourself rowed out to Gull Rock.”), and whoever takes it reads the lines that the chapter opens with. All 105 of them were there before, and the storyteller read them out when it thought of it.",
+      "Two hundred people find their own voices. Everybody in the twenty-five adventures now has a line in their own manner, which shows the storyteller how they talk: the troll who offers you a turnip, the clerk who came to count hedges, the forty-year-old boy who asks whether you've brought any post. They used to say, all of them, that it isn't safe here.",
+      "Who is it, in the dark? A rehearsing cleric struck at “the shadow” between the crates of a rat-infested cellar, and a Shadow came, undead, and killed her. Now it's what lives there: the rats. And a ghost that is a man on a rope, as everybody in the playhouse knows, fights like a man.",
+      "It smells of wet earth. In every second opening “the air is thick with the scent of” something. Now it smells of it. You don't “find yourself” in a kitchen any more either, you're in it, and nobody has to tell you that the tension is palpable.",
+      "No dice for kindness. “Can I help with anything?” asked a cleric, rolled an 8, and was told to stay out of it. Whoever greets, thanks, offers help or only walks up to somebody wants nothing that could be refused.",
+      "Two bandits guard a strongbox, and the strongbox stays with them until you've done something about it. Once it was in the pack at first sight, and its owner, who was in another town, paid for it.",
+      "Small things: a snake that “doesn't attack, sensing your readiness to strike” doesn't attack. Nobody says “you failed to convince me”, as if they'd seen the dice. Quietly watching is Perception, and no Stealth. Whoever storms over and demands an answer uses Intimidation. And a rehearsal waits for you before it begins an evening, not after."
+    ]
+  },
+  {
     version: "1.73.0",
     title: "At Home Somewhere",
     items: [

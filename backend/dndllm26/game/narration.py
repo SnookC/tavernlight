@@ -24,6 +24,7 @@ from dndllm26.game.telling import (
     whole_sentences,
     without_the_bad_part,
 )
+from dndllm26.game.plain_air import PlainAir
 from dndllm26.game.text import (
     MAX_DM_CHARS,
     leave_to_player,
@@ -49,7 +50,7 @@ async def bounded_narration(
     manner: Manner = AS_ALWAYS, taken: list[str] | None = None, so_far: str = "", named: str = "",
 ) -> AsyncIterator[str]:  # fmt: skip
     """The scene as it's written, and nobody new in it is called Elara. `named` has been met before."""
-    names = FreshNames(f"{system}\n{prompt}\n{named}\n{so_far}")
+    names, air = FreshNames(f"{system}\n{prompt}\n{named}\n{so_far}"), PlainAir()
     async with aclosing(
         _as_written(
             models,
@@ -63,9 +64,9 @@ async def bounded_narration(
         )  # fmt: skip
     ) as scene:
         async for fragment in scene:
-            if shown := names.feed(fragment):
+            if shown := air.feed(names.feed(fragment)):
                 yield shown
-    if shown := names.rest():
+    if shown := air.feed(names.rest()) + air.rest():
         yield shown
 
 

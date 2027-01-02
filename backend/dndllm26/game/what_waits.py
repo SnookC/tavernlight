@@ -117,21 +117,25 @@ def foes_line(action: str, waiting: tuple[str, int]) -> str:
 _MUSTER = re.compile(r"(?:^|fights as )(?P<count>\d+|one|an?) (?P<kind>[a-z' -]+)$", re.I)
 
 
+def mustered(foes: str) -> tuple[str, int]:
+    """“four giant rats”: what they are in the game, and how many. ('', 0) when nobody waits."""
+    from dndllm26.game.catalog import ENEMIES
+    from dndllm26.game.fate import PLURAL
+
+    found = _MUSTER.search(foes)
+    if not found:
+        return "", 0
+    kind = found["kind"].strip().casefold()
+    key = next((one for one in ENEMIES if kind in {one.replace("_", " "), PLURAL.get(one, one).casefold()}), "")  # fmt: skip
+    return (key, int(found["count"]) if found["count"].isdigit() else 1) if key else ("", 0)
+
+
 def whole_muster(
     session: Session, campaign_id: int, keys: Sequence[str], names: Sequence[str]
 ) -> tuple[Sequence[str], Sequence[str]]:
     """“Three rats come out”, says the story, and the job knew of four: then there are four."""
-    from dndllm26.game.catalog import ENEMIES
-    from dndllm26.game.fate import PLURAL
-
-    foes, _moves = foes_here(session, campaign_id)
-    found = _MUSTER.search(foes)
-    if not found or not keys:
-        return keys, names
-    count = int(found["count"]) if found["count"].isdigit() else 1
-    kind = found["kind"].strip().casefold()
-    key = next((one for one in ENEMIES if kind in {one.replace("_", " "), PLURAL.get(one, one).casefold()}), "")  # fmt: skip
-    if not key or any(one != key for one in keys) or len(keys) == count:
+    key, count = mustered(foes_here(session, campaign_id)[0])
+    if not key or not keys or any(one != key for one in keys) or len(keys) == count:
         return keys, names
     return [key] * count, (names if count == 1 else ())
 

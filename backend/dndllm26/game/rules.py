@@ -14,8 +14,11 @@ from dndllm26.game.honest import (
     honest_dc,
     is_talk,
     just_goes,
+    only_walks_up,
+    wants_nothing,
 )
 from dndllm26.game.downtime import long_move
+from dndllm26.game.stories.doorsteps import is_the_step
 from dndllm26.game.jobs import meant
 from dndllm26.game.paying import _sums, price_paid, short_of_money
 from dndllm26.game.coins import is_tall_tale, says_they_get
@@ -99,7 +102,7 @@ _A_BEAST_HERE = re.compile(rf"\b{_BEAST}\b", re.I)
 # Talking softly isn't sneaking.
 _SOFT_WORDS = re.compile(
     r"\b(?:talk|speak|say|sing|hum|whisper|ask|tell|laugh|call)\w*\b[^.!?,;]{0,25}\b(?:softly|quietly|gently)\b|"
-    r"\b(?:softly|quietly),? (?:talk|speak|say|ask|tell|sing|hum|laugh)\w*|"
+    r"\b(?:softly|quietly|silently),? (?:talk|speak|say|ask|tell|sing|hum|laugh|observ|watch|listen|wait|stand|sit|stud)\w*|"
     r"\b(?:peer|look|stare|gaze|aim|point|scan|search|glance)\w*\b[^.!?,;]{0,20}\bthe (?:\w+ )?shadows?\b|\bsilent(?:ly)? (?:nod|pray|offer|support|thank|promise)\w*", re.I,
 )  # fmt: skip
 # What the player says they do outranks the skill the referee thought of.
@@ -108,6 +111,7 @@ _WAYS_WITH_PEOPLE = (
      "Animal Handling"),
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:lie|bluff|pretend|fake|deceive|make up a story|invent a)\b|\bi (?:\w+ )?tell "
                 r"(?:him|her|them) a lie\b|\bpretending to be\b", re.I), "Deception"),
+    (re.compile(r"\b(?:confront|storm (?:up|over))\b[^.!?]{0,40}\bdemand\w*\b|\bdemand(?:ing)? (?:an answer|answers|the truth|to know)\b", re.I), "Intimidation"),
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:threaten|intimidate|scare|bully|menace)\b|\bor else\b", re.I), "Intimidation"),
     (re.compile(r"\bi (?:\w+ ){0,3}?(?:sing|dance|perform|juggle|recite|play (?:a|my|the) (?:\w+ )?(?:tune|song|lute|"
                 r"flute|harp|drums?|fiddle|air))\b|\bi (?:\w+ ){0,3}?(?:(?:walk|step|go|climb|get) (?:out |up )?on(?:to)? (?:the )?stage|"
@@ -946,6 +950,13 @@ async def decide_roll(
                 "encounter_enemies": [], "encounter_names": [], "action_summary": "",
             }
         )  # fmt: skip
+    if context.adventure and is_the_step(action, context.adventure.doorstep):
+        # The idea that leads into the next chapter: the hero goes there, and that's all.
+        return fallback.model_copy(
+            update={
+                "requires_roll": False, "claims_too_much": False, "narration": "", "encounter_enemies": [], "encounter_names": [],
+            }
+        )  # fmt: skip
     if what := _snatched(action, context):
         return fallback.model_copy(
             update={
@@ -1006,6 +1017,8 @@ async def decide_roll(
         just_goes(normalised.skill or "", action, _last_told(context))
         or hands_it_over(normalised.skill or "", action)
         or asks_around(normalised.skill or "", action)
+        or wants_nothing(normalised.skill or "", action)
+        or only_walks_up(normalised.skill or "", action)
     ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _no_call_for_it(normalised, action, context):

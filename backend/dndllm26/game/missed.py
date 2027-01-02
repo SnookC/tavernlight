@@ -49,8 +49,21 @@ def _said(found: re.Match[str]) -> str:
     return f"{who} {_verb(does, who)} {nothing}"
 
 
+# “And you failed to convince me,” said the hooded figure, who had seen the dice.
+_KNOWS_THE_DICE = re.compile(
+    r"\b(?P<and>(?:And|But|And yet|Yet),? )?(?P<you>[Yy]ou)(?:['’]ve| have)? failed to (?P<does>convince|persuade|impress|deceive|fool) (?P<who>me|us)\b"
+)
+_HAVE = {"convince": "convinced", "persuade": "persuaded", "impress": "impressed", "deceive": "fooled", "fool": "fooled"}  # fmt: skip
+
+
 def nobody_says_what_was_missed(text: str) -> str:
     """After a check that failed."""
+    text = _KNOWS_THE_DICE.sub(
+        lambda found: (
+            f"{found['and'] or ''}{found['you']} haven’t {_HAVE[found['does']]} {found['who']}"
+        ),
+        text,
+    )
     text = "".join(
         one if _QUOTED.fullmatch(one) else _NOT_ANY.sub(_said, one)
         for one in re.split(r"([“\"][^“”\"]*[”\"])", text)

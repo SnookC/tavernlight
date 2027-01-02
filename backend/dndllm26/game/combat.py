@@ -528,7 +528,7 @@ _NPC_ATTACK_RE = re.compile(
 # "He makes no move to attack", "ready to strike", "the attack": nobody has struck yet.
 _HOLDS_BACK_RE = re.compile(
     r"(?:\b(?:no|not|never|nor|without|cannot|if|unless|before|would|could|might|may|should|can|will|"
-    r"threat\w*|ready|prepar\w*|poised|about|refus\w*|hesitat\w*|instead of|rather than|stop\w*|avoid\w*|"
+    r"threat\w*|ready|readiness|chance|moment|opportunity|urge|prepar\w*|poised|about|refus\w*|hesitat\w*|instead of|rather than|stop\w*|avoid\w*|"
     r"expect\w*|fear\w*|wait\w*|tempted|unsure)\b|n['’]t\b)[^.!?;,]{0,28}$"
     r"|\b(?:the|an|any|this|that|these|those|of|by|recent|last|first|next|another|his|her|their|its|"
     r"your)\s+$",
@@ -1493,6 +1493,7 @@ def start_encounter(
     from dndllm26.game.jobs import foe_names, foes_of_the_job
 
     from dndllm26.game.lairs import grown
+    from dndllm26.game.in_the_dark import who_it_is
     from dndllm26.game.what_waits import whole_muster
 
     if there := delves.dwellers(session, campaign_id):
@@ -1500,6 +1501,7 @@ def start_encounter(
     elif prey := hunts.quarry(session, campaign_id):
         enemy_keys, display_names = prey
     else:
+        enemy_keys, display_names = who_it_is(session, campaign_id, enemy_keys, display_names)
         enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
         enemy_keys, display_names = whole_muster(session, campaign_id, enemy_keys, display_names)
         enemy_keys = grown(session, campaign_id, enemy_keys, display_names)

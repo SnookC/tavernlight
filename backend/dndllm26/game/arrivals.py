@@ -6,7 +6,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 import re
 
+from dndllm26.game.stories.doorsteps import steps_in
 from dndllm26.game.text import _SENTENCE
+from dndllm26.game.types import CampaignContext
 
 _ONLY_GOES = re.compile(
     r"^\W*(?:i |we )?(?:go|head|walk|return|travel|set out|make my way|go back|head back|walk back|hurry|ride)(?: back| over| on| out| straight)? (?:to|for) "
@@ -75,6 +77,21 @@ def without_a_line_from_the_book(told: str, read_aloud: str, before: Sequence[st
             left = re.sub(r"[ \t]{2,}", " ", told.replace(one.strip(), "", 1)).strip()
             told = left if len(left.split()) >= 15 else told
     return re.sub(r"\n{3,}", "\n\n", told)
+
+
+def first_words(context: CampaignContext, action: str) -> str:
+    """What a chapter of ours begins with, when this move leads into it: then nobody has to be asked to read it out."""
+    there = context.adventure
+    if there is None or not there.opens_with or context.world.delve:
+        return ""
+    return there.opens_with if steps_in(action, there.doorstep, there.places, there.current_title) else ""  # fmt: skip
+
+
+def goes_on_from(words: str) -> str:
+    return (
+        f"\n\nThe scene has begun already, with these words, which the player has just read:\n{words}\nGo on right after them, as if you had written them yourself: who is there, what "
+        "happens next, what somebody says. Don't tell again what these words have shown, and don't tell how the hero got there."
+    )
 
 
 def _plain(text: str) -> str:

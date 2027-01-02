@@ -611,6 +611,11 @@ def _adventure_block(context: CampaignContext) -> str:
         lines.append(f"Summary: {adventure.summary}")
         if adventure.npcs:
             lines.append("Key NPCs: " + _listed(adventure.npcs))
+            if any("; talks like this: " in one for one in adventure.npcs):
+                lines.append(
+                    "Nobody talks like anybody else here: “talks like this” is that person's own manner, in length, in tone and in what they think of. When they speak for the first "
+                    "time, they may say that very line, if it fits; after that they say other things in the same manner. Nobody else ever talks that way."
+                )
         if adventure.places:
             lines.append("Places: " + _listed(adventure.places))
         if adventure.hooks:
@@ -634,7 +639,8 @@ def _adventure_block(context: CampaignContext) -> str:
             )
         if adventure.read_aloud:
             lines.append(
-                "Read-aloud text you may use when the hero arrives: " + adventure.read_aloud
+                "When the hero arrives at this part's place, the scene begins with these words, exactly as they stand here, and goes on from them: "
+                + adventure.read_aloud
             )
     else:
         lines.append(
@@ -968,7 +974,8 @@ Relevant indexed lore:
 
 Write the first DM message. Establish where the heroes are, the immediate visible tension,
 and what they can do next. Name one person who is there and say what they want.{_opening_adventure_line(context) or context.world.beginning} Address the player-controlled protagonist only as you/your; never
-describe that protagonist as a separate person or choose an action for them. Start directly with the scene.
+describe that protagonist as a separate person or choose an action for them. Start directly with the scene:
+your first sentence is somebody doing something, or a thing that shouldn't be there. It isn't the weather, the time of day, a smell, or "the air".
 Hard limits: under {MAX_DM_CHARS} characters and under {MAX_DM_WORDS} words.
 """.strip()
     return system, user

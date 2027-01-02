@@ -1943,6 +1943,9 @@ def persist_narrative(
     )  # fmt: skip
     _track_quests(session, request.campaign_id, world_update, dm_text)
     _drop_stale_ideas(session, request.campaign_id, state)
+    from dndllm26.game.adventure_store import at_the_doorstep
+
+    at_the_doorstep(session, request.campaign_id)
     if world_update.quest_not_yet:
         add_event(
             session, request.campaign_id, "job_not_done", {"title": world_update.quest_not_yet}

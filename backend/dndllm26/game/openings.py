@@ -3,18 +3,27 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import timezone
 import json
+import re
 
 from sqlmodel import Session, select
 
 from dndllm26.game.lifecycle import playable_campaign
 from dndllm26.core.errors import ConflictError, NotFoundError, OperationInProgressError
-from dndllm26.db.models import CampaignOpening, Character, GameEvent, Turn, now_utc
+from dndllm26.db.models import (
+    CampaignAdventure,
+    CampaignOpening,
+    Character,
+    GameEvent,
+    Turn,
+    now_utc,
+)
 from dndllm26.game.campaigns import (
     add_event,
     build_campaign_context,
     get_or_create_world_state,
     touch_campaign,
 )
+from dndllm26.game.stories.first_scenes import FIRST, FirstScene
 from dndllm26.game.types import CampaignContext, WorldUpdate
 
 
@@ -25,6 +34,7 @@ class OpeningPreparation:
     idempotency_key: str
     context: CampaignContext
     replay_status: str | None = None
+    written: FirstScene | None = None  # an adventure of ours begins with our own words
 
 
 def _age_seconds(opening: CampaignOpening) -> float:
@@ -87,10 +97,33 @@ def prepare_opening(
             context,
             world=replace(context.world, beginning=_beginning(session, campaign_id, context)),
         ),
+        written=first_scene(session, campaign_id),
     )
 
 
 RESET = "opening_reset"
+
+
+def first_scene(session: Session, campaign_id: int) -> FirstScene | None:
+    """How a ready-made adventure begins, as it was written. Whoever throws that away gets one from the storyteller."""
+    link = session.get(CampaignAdventure, campaign_id)
+    thrown_away = session.exec(
+        select(GameEvent.id).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == RESET
+        )
+    ).first()
+    if link is None or link.current_position or thrown_away is not None:
+        return None
+    return FIRST.get(-link.document_id)
+
+
+def as_it_is_written(scene: FirstScene, context: CampaignContext) -> WorldUpdate:
+    """Where that is, who is there and what comes to mind: nobody has to be asked."""
+    first = re.split(r"(?<=[.!?…”])\s+", scene.text.replace("\n", " "))[:3]
+    return WorldUpdate(
+        location=scene.place, objective=context.world.active_objective, summary=" ".join(first)[:400],
+        choices=scene.moves, npcs=scene.people,
+    )  # fmt: skip
 
 
 def _beginning(session: Session, campaign_id: int, context: CampaignContext) -> str:

@@ -4,11 +4,12 @@ from the player's own PDFs, and the ready-made stories in stories/."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from pathlib import PurePath
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.db.models import (
@@ -21,10 +22,13 @@ from dndllm26.db.models import (
     LoreDocument,
     Quest,
     Turn,
+    WorldState,
     now_utc,
 )
 from dndllm26.game.story_people import cast, people_lines
 from dndllm26.game.stories import BY_NUMBER, STORIES, moods_of, story_of
+from dndllm26.game.stories.doorsteps import DOORSTEPS, in_print
+from dndllm26.game.stories.first_scenes import FIRST
 from dndllm26.game.stories.shape import Foe, Story, muster
 from dndllm26.game.types import AdventureSnapshot
 
@@ -69,6 +73,52 @@ def story_foes(session: Session, campaign_id: int, foes: Sequence[Foe]) -> tuple
     return tuple(lines)
 
 
+def _read_already(session: Session, campaign_id: int, index: int, read: str) -> bool:
+    """What's read out when the hero arrives is read out once. The first chapter begins with the opening."""
+    told = select(Turn.id).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+    if index:
+        first = max(re.split(r"[“”\"]|(?<=[.!?])\s", in_print(read)), key=len)[:80]
+        told = told.where(col(Turn.content).contains(first.strip()))
+    return session.exec(told.limit(1)).first() is not None
+
+
+def _told_lately(session: Session, campaign_id: int) -> str:
+    return "\n".join(
+        session.exec(
+            select(Turn.content).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+            .order_by(col(Turn.id).desc()).limit(120)
+        ).all()
+    )  # fmt: skip
+
+
+MOVES_TO_ARRIVE = 4
+
+
+def at_the_doorstep(session: Session, campaign_id: int) -> None:
+    """A new chapter has begun, and the hero isn't there yet: the first idea leads there. No commit."""
+    link = session.get(CampaignAdventure, campaign_id)
+    story = story_of(link.document_id) if link else None
+    if link is None or story is None or not link.current_position:
+        return
+    session.flush()
+    move = _story_snapshot(session, campaign_id, link, story).doorstep
+    reached = session.exec(
+        select(GameEvent).where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == "adventure_part_reached")
+        .order_by(col(GameEvent.id).desc())
+    ).first()  # fmt: skip
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    if not move or reached is None or state is None:
+        return
+    since = session.exec(
+        select(Turn.id).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM", col(Turn.created_at) > reached.created_at)
+    ).all()  # fmt: skip
+    if len(since) > MOVES_TO_ARRIVE:
+        return
+    ideas = [one for one in json.loads(state.choices_json or "[]") if one != move]
+    state.choices_json = json.dumps([move, *ideas[:3]], ensure_ascii=False)
+    session.add(state)
+
+
 def _story_snapshot(
     session: Session, campaign_id: int, link: CampaignAdventure, story: Story
 ) -> AdventureSnapshot:
@@ -76,18 +126,19 @@ def _story_snapshot(
     part = story.parts[index]
     following = story.parts[index + 1] if index + 1 < len(story.parts) else None
     pull = PULLS[adventure_pull(session, campaign_id)]
+    read = _read_already(session, campaign_id, index, part.read)
     return AdventureSnapshot(
         book=story.title,
         outline=tuple(one.title for one in story.parts),
         outline_here=index,
         current_title=part.title,
         summary=part.summary,
-        npcs=people_lines(story.number, part),
+        npcs=people_lines(story.number, part, _told_lately(session, campaign_id)),
         alive=tuple(name for name, _word, alive in cast(story.number) if alive),
         places=part.places,
         hooks=part.leads,
         secrets=part.secrets,
-        read_aloud=part.read,
+        read_aloud="" if read else part.read,
         next_title=following.title if following else "",
         turns_off_plot=link.turns_off_plot,
         steer_gently=pull[0],
@@ -98,6 +149,8 @@ def _story_snapshot(
         treasure=part.treasure,
         ends=part.ends,
         aftermath=following is None,
+        opens_with="" if read or not index else in_print(part.read),
+        doorstep="" if read or not part.read else DOORSTEPS.get((story.number, index), ""),
     )
 
 
@@ -254,6 +307,10 @@ def begin_story(session: Session, campaign_id: int, story: Story, *, met: bool) 
     )
     if met:
         _aim(session, campaign_id, goal)
+        if scene := FIRST.get(story.number):  # the scarecrows stand there in the evening
+            from dndllm26.game.campaigns import add_event
+
+            add_event(session, campaign_id, "clock", {"day": 1, "time": scene.time})
 
 
 def take_up_story(session: Session, campaign_id: int, number: int) -> Story:
@@ -329,5 +386,6 @@ def move_story_on(session: Session, campaign_id: int) -> dict[str, Any]:
     if link.current_position >= len(story.parts) - 1:
         raise ConflictError("This adventure has already been told.")
     reach_part(session, link, link.current_position + 1)
+    at_the_doorstep(session, campaign_id)
     session.commit()
     return adventure_detail(session, campaign_id) or {}

@@ -452,6 +452,11 @@ def _here(who: str, told: str, action: str = "") -> bool:
         if name[:1].isupper() and name.casefold() not in _NOT_A_NAME
     ] or [re.escape(who)]
     scene = re.sub(r"[\"“][^\"“”]*[\"”]", " ", told)
+    # "A strongbox the size of a pig, just as Edric Voss described": he's in town, behind his counter.
+    scene = re.sub(
+        rf"\b(?:as|what|that|which|who|whom|where|like|than|one) (?:{'|'.join(names)})(?: [A-Z][\w-]+)? (?:had |has |have )?(?:\w+ly )?(?:describ|said|says|told|tells|promis|mention|want|ask|warn|hir|sent|fear|instruct|request|spoke|need|pay|lost|miss)\w*",
+        " ", scene,
+    )  # fmt: skip
     if any(
         re.search(
             rf"(?<!for )(?<!from )(?<!of )(?<!about )\b{name}\b(?!(?: [A-Z][\w-]+)?['’]s (?!{_OF_A_FACE}))",

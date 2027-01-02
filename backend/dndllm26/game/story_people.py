@@ -10,6 +10,7 @@ import re
 from sqlmodel import Session
 
 from dndllm26.game.pronouns import known_as
+from dndllm26.game.stories.voices import in_their_words, plain
 from dndllm26.game.stories import BY_NUMBER
 from dndllm26.game.stories.shape import Part, Story
 
@@ -66,15 +67,17 @@ def cast(number: int) -> tuple[tuple[str, str, bool], ...]:
 _IS_A = {"she": " (a woman)", "he": " (a man)", "": ""}
 
 
-def people_lines(number: int, part: Part) -> tuple[str, ...]:
-    """Who is in this part, with what the GM should call them; and who is only spoken of here."""
+def people_lines(number: int, part: Part, told: str = "") -> tuple[str, ...]:
+    """Who is in this part, with what the GM should call them, and how they talk, as long as they haven't said that yet;
+    and who is only spoken of here."""
+    told = plain(told)
     known = {name: (word, alive) for name, word, alive in cast(number)}
     lines = []
     for line in part.people:
         who, dash, what = line.partition(" - ")
         named = _A_NAME.match(who)
         word = known.get(named[1], ("", False))[0] if named else ""
-        lines.append(f"{who}{_IS_A[word]}{dash}{what}")
+        lines.append(f"{who}{_IS_A[word]}{dash}{what}{in_their_words(number, who, told)}")
     here = " ".join(part.people)
     texts = " ".join(one for one in _texts(part) if one not in part.people)
     for name, (word, alive) in known.items():

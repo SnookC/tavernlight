@@ -160,3 +160,51 @@ def asks_a_thing(action: str, scene: str) -> bool:
         and not _IT_SPEAKS.search(f"{scene} {action}")
         and not re.search(r"\bcast\w*\b|\bknock\b", action, re.I)
     )
+
+
+_MEANS_WELL = re.compile(
+    r"\b(?:can|could|may|shall|how can|what can) (?:i|we) (?:be of |do to )?(?:help|assist|service)\b|\b(?:i|we)(?:['’]ll| will| can| would| want to| wish to| am here to| are here to|['’]m here to) (?:gladly |also )?"
+    r"(?:help|assist|keep (?:the )?(?:first )?watch|stand (?:guard|watch)|take (?:the )?(?:first |next )?watch|look into)\b|\b(?:offer(?:ing)?|lend(?:ing)?) (?:my |a |our |some )?(?:help|hand|assistance|aid|services|condolences)\b|"
+    r"\b(?:greetings|well met|good (?:morning|evening|day|afternoon)|hello|farewell|thank you|thanks)\b|\b(?:greet|thank|introduce myself|bow|nod|wave|bid \w+ (?:good|farewell))\b|"
+    r"\bask(?:ing)? (?:him |her |them )?for a word\b|\bcatch(?:ing)? (?:his|her|their|\w+['’]s) (?:eye|attention)\b|\b(?:get|go|have) some (?:rest|sleep)\b",
+    re.I,
+)
+_WANTS_MORE = re.compile(
+    r"\b(?:let (?:me|us)|may (?:i|we) (?!help|be of|assist)|can you|could you|would you|will you|please|must|have to|need you|trust me|believe|join|stop|don['’]t|do not|put (?:down|away)|lower|hand over|"
+    r"give (?:me|us)|sell|buy|pay|price|gold|coins?|reward|instead|unless|or else|calm(?! voice)|peace|weapons?|(?:both|all) (?:sides|of you)|listen to|hear me|convinc\w*|persuad\w*|assur\w*|reassur\w*|sooth\w*|"
+    r"charm\w*|flirt\w*|flatter\w*|impress\w*|lie|bluff|pretend\w*|threat\w*|demand\w*|insist\w*|beg\w*|plead\w*|argu\w*|confess|admit|secrets?|password|enter|pass(?:age)?|permission|allow)\b",
+    re.I,
+)
+
+
+def wants_nothing(skill: str, action: str) -> bool:
+    """“Can I help with anything?” asked a cleric, rolled an 8, and was told to stay out of it. Whoever greets, thanks or offers
+    help wants nothing that somebody could refuse."""
+    said = action.replace("’", "'")
+    return (
+        skill.casefold() in {"persuasion", "performance", "insight", "deception", ""}
+        and bool(_MEANS_WELL.search(said))
+        and not _WANTS_MORE.search(said)
+    )
+
+
+def only_walks_up(skill: str, action: str) -> bool:
+    """“I set down my lute and approach Peg, my hand on the hilt”: nobody has said a word yet."""
+    return (
+        skill.casefold() in {"persuasion", "deception"}
+        and not _QUOTED.search(action)
+        and not _SPEAKS.search(action)
+        and not _WANTS_MORE.search(action)
+        and bool(
+            re.search(
+                r"\b(?:approach|walk (?:up |over )?to|step (?:closer|up|toward)|sit (?:down )?(?:across|beside|next|with)|join \w+ at)\b",
+                action,
+                re.I,
+            )
+        )
+        and not re.search(
+            r"\b(?:smil\w*|hands? (?:up|raised|open)|open hands|gestur\w*|slow\w*|gentl\w*|soft\w*|friendly|unthreatening)\b",
+            action,
+            re.I,
+        )
+    )

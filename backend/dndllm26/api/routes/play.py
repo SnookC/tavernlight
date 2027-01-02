@@ -44,7 +44,13 @@ from dndllm26.game.narration import (
     ensure_second_person,
     told_afresh,
 )
-from dndllm26.game.arrivals import in_period, without_a_line_from_the_book
+from dndllm26.game.arrivals import (
+    first_words,
+    goes_on_from,
+    in_period,
+    without_a_line_from_the_book,
+)
+from dndllm26.game.plain_air import whole_again
 from dndllm26.game.missed import nobody_says_what_was_missed
 from dndllm26.game.up_front import only_shown
 from dndllm26.game.prompts import (
@@ -160,6 +166,13 @@ def _still_alive(context: CampaignContext) -> tuple[str, ...]:
 def _by_the_book(told: str, context: CampaignContext) -> str:
     aloud = context.adventure.read_aloud if context.adventure else ""
     return without_a_line_from_the_book(told, aloud, last_scenes(context, 12)) if aloud else told
+
+
+def _has_read(context: CampaignContext) -> CampaignContext:
+    """The chapter's first words are on the screen: the storyteller isn't asked to read them out as well."""
+    if context.adventure is None:
+        return context
+    return replace(context, adventure=replace(context.adventure, read_aloud=""))
 
 
 def _under_the_lid(context: CampaignContext, action: str) -> str:
@@ -322,8 +335,11 @@ async def stream_action(
                             "action_request_id": preparation.request_id,
                         },
                     )
+            opens = ""
+            if not (combat.starts or decision.claims_too_much):
+                opens = first_words(preparation.context, preparation.action_text)
             system, prompt = build_dm_prompt(
-                preparation.context,
+                _has_read(preparation.context) if opens else preparation.context,
                 preparation.action_text,
                 lore,
                 resources.narration_style,
@@ -334,12 +350,15 @@ async def stream_action(
                 else (),
                 claim=decision.claims_too_much and not combat.starts,
             )
+            prompt += goes_on_from(opens) if opens else ""
             scene = Scene(
                 system, prompt, preparation.context, preparation.action_text,
                 resources.narration_style, _under_the_lid(preparation.context, preparation.action_text),
             )  # fmt: skip
             system, prompt, manner = _as_taught(resources, system, prompt)
             yield emitter.emit("phase", {"status": "dm_streaming"})
+            if opens:
+                yield emitter.emit("narration_delta", {"content": f"{opens}\n\n"})
             parts: list[str] = []
             async for fragment in bounded_narration(
                 resources.models, system, prompt, narration_style=resources.narration_style,
@@ -385,17 +404,22 @@ async def stream_action(
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = _by_the_book(corrected, preparation.context)
                 corrected = in_period(only_shown(corrected, preparation.context.world))
-                corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
+                corrected = mend_quotes(
+                    without_echoes(corrected, [opens, *last_scenes(preparation.context)])
+                )
                 corrected = in_paragraphs(
-                    nothing_twice(
-                        without_your_move(plainly_noticed(corrected), preparation.action_text),
-                        last_scenes(preparation.context, LATELY),
-                        preparation.action_text,
+                    whole_again(
+                        nothing_twice(
+                            without_your_move(plainly_noticed(corrected), preparation.action_text),
+                            last_scenes(preparation.context, LATELY),
+                            preparation.action_text,
+                        )
                     )
                 )
                 if corrected != dm_text:
                     dm_text = corrected
-                    yield emitter.emit("narration_replace", {"content": dm_text})
+                    yield emitter.emit("narration_replace", {"content": "\n\n".join(filter(None, (opens, dm_text)))})  # fmt: skip
+                dm_text = "\n\n".join(filter(None, (opens, dm_text)))
 
             yield emitter.emit("phase", {"status": "utility_analyzing"})
             world_update = await analyse_world_update(
@@ -659,12 +683,14 @@ async def resolve_roll_stream(
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             if not combat_events:
                 corrected = in_paragraphs(
-                    nothing_twice(
-                        without_your_move(
-                            plainly_noticed(corrected), preparation.pending_roll.action_text
-                        ),
-                        last_scenes(preparation.context, LATELY),
-                        preparation.pending_roll.action_text,
+                    whole_again(
+                        nothing_twice(
+                            without_your_move(
+                                plainly_noticed(corrected), preparation.pending_roll.action_text
+                            ),
+                            last_scenes(preparation.context, LATELY),
+                            preparation.pending_roll.action_text,
+                        )
                     )
                 )
             strikes = CombatAssessment(starts=False)

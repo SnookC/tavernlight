@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -13,10 +14,11 @@ from dndllm26.api.schemas import validate_idempotency_key
 from dndllm26.api.sse import SseEmitter, stream_headers
 from dndllm26.core.errors import AppError, ModelResponseError
 from dndllm26.core.resources import AppResources
-from dndllm26.game.openings import complete_opening, fail_opening, prepare_opening
+from dndllm26.game.openings import as_it_is_written, complete_opening, fail_opening, prepare_opening
 from dndllm26.game.narration import bounded_narration, ensure_second_person
 from dndllm26.game.text import in_paragraphs, mend_quotes, trim_dm_text, without_stock_endings
 from dndllm26.game.prompts import build_campaign_intro_messages, protagonist_name
+from dndllm26.game.types import WorldUpdate
 from dndllm26.game.world import analyse_world_update
 
 logger = logging.getLogger(__name__)
@@ -41,6 +43,15 @@ def _error(exc: BaseException) -> tuple[str, str, str | None, bool]:
         None,
         True,
     )
+
+
+def _ideas(world_update: WorldUpdate) -> dict[str, object]:
+    return {
+        "choices": list(world_update.choices),
+        "location": world_update.location,
+        "objective": world_update.objective,
+        "summary": world_update.summary,
+    }
 
 
 @router.post("/stream")
@@ -74,6 +85,16 @@ async def stream_opening(
             yield emitter.emit("done", {"status": "complete", "authoritative_refresh": True})
             return
         try:
+            if preparation.written is not None:
+                yield emitter.emit("phase", {"status": "dm_streaming"})
+                for paragraph in re.split(r"(?<=\n\n)", preparation.written.text):
+                    yield emitter.emit("narration_delta", {"content": paragraph})
+                world_update = as_it_is_written(preparation.written, preparation.context)
+                with Session(resources.engine) as session:
+                    complete_opening(session, opening_id=preparation.opening_id, narration=preparation.written.text, world_update=world_update)  # fmt: skip
+                yield emitter.emit("choices_updated", _ideas(world_update))
+                yield emitter.emit("done", {"status": "complete", "authoritative_refresh": True})
+                return
             lore = []
             if preparation.context.lore_documents:
                 try:
@@ -120,15 +141,7 @@ async def stream_opening(
                     narration=narration,
                     world_update=world_update,
                 )
-            yield emitter.emit(
-                "choices_updated",
-                {
-                    "choices": list(world_update.choices),
-                    "location": world_update.location,
-                    "objective": world_update.objective,
-                    "summary": world_update.summary,
-                },
-            )
+            yield emitter.emit("choices_updated", _ideas(world_update))
             yield emitter.emit("done", {"status": "complete", "authoritative_refresh": True})
         except asyncio.CancelledError:
             with Session(resources.engine) as session:

@@ -198,6 +198,10 @@ class AdventureSnapshot:
     treasure: tuple[str, ...] = ()
     ends: str = ""
     aftermath: bool = False
+    opens_with: str = (
+        ""  # a chapter of ours that the hero hasn't come to yet: the first words of it
+    )
+    doorstep: str = ""  # and the move that leads there
 
 
 @dataclass(frozen=True, slots=True)

@@ -137,6 +137,9 @@ def turns_up(
         if not named and not any(same_place(one.spot, where) for where in places if where):
             continue
         given = [item for item in kept if re.search(rf"\b(?:{one.noun})\b", item, re.I)]
+        if given and not (won or _taken(one, action, told) or _asks_for(one, action)):
+            # “Two bandits are guarding an ornate strongbox”, and the books had it in the hero's pack.
+            kept, given = [item for item in kept if item not in given], []
         lying = open_find(session, campaign_id)
         seen = one.thing in lying
         if given or _taken(one, action, told) or (seen and _asks_for(one, action)):
