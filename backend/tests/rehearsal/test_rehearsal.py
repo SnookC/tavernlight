@@ -131,6 +131,7 @@ def _settings(tmp_path: Path) -> Settings:
 def quick(monkeypatch):
     monkeypatch.setattr(desktop.activity, "played_at", -1e9)
     monkeypatch.setattr(night, "MOVES", 6)
+    monkeypatch.setattr(night, "LONG", 6)
     # The dice of a pretend storyteller fall badly once in a while, and a good lesson that's dropped doesn't come back.
     # How sure it has to be is tested by itself.
     monkeypatch.setattr(night, "SURE_TWICE", 0.25)

@@ -91,12 +91,21 @@ class Stage:
     async def look(self, campaign: int) -> dict[str, Any]:
         return await self._ask("GET", f"/campaigns/{campaign}")
 
-    async def begin(self, name: str, folk: str, klass: str, chance: random.Random) -> Began:
+    async def does(self, campaign: int, button: str, body: dict[str, Any]) -> bool:
+        """A button pressed on the screen. The game may say no to it, and then the evening goes on without."""
+        code, _text = await self.post(f"/campaigns/{campaign}/{button}", body)
+        return code < 400
+
+    async def begin(
+        self, name: str, folk: str, klass: str, chance: random.Random, level: int = 1
+    ) -> Began:
         """A new hero in one of the ready-made adventures, or somewhere else, half the time each."""
         hero = await self._ask("POST", "/heroes", {"name": name, "ancestry": folk, "character_class": klass})  # fmt: skip
         story, body = "a story of its own", {}
         if chance.random() < 0.5:
-            shelf = [one for one in await self._ask("GET", "/stories") if one.get("level", 1) == 1]
+            shelf = [
+                one for one in await self._ask("GET", "/stories") if one.get("level", 1) == level
+            ]
             if shelf:
                 one = chance.choice(shelf)
                 story, body = str(one["title"]), {"adventure_story": one["number"], "title": one["title"]}  # fmt: skip
@@ -109,7 +118,9 @@ class Stage:
                 .removesuffix(".")
             )
             body = {"title": title, "setting": setting, "tone": tone}
-        made = await self._ask("POST", "/campaigns", {"protagonist_id": hero["id"], **body})
+        made = await self._ask(
+            "POST", "/campaigns", {"protagonist_id": hero["id"], "start_level": level, **body}
+        )
         await self.post(f"/campaigns/{made['id']}/opening/stream", {})
         return Began(made["id"], story, str(made.get("title") or story))
 

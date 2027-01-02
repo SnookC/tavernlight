@@ -84,7 +84,7 @@ export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) 
         {one.minutes === 480 && <MoonStar size={15} aria-hidden="true" />} {one.label}</button>)}
     </div>}
     {error && <p className="error" role="alert">{error}</p>}
-    {done && <p>{view.ended} {view.evenings} evenings and {view.turns} turns. {view.learned.length ? `It learned ${view.learned.length === 1 ? "one thing" : `${view.learned.length} things`}.` : "Nothing new that helps was found this time."}</p>}
+    {done && <p>{view.ended} {view.evenings} evenings and {view.turns} turns. {view.learned.length ? `It learned ${view.learned.length === 1 ? "one thing" : `${view.learned.length} things`}.` : "Nothing new that helps was found this time."}{view.jobs_taken ? ` It took ${view.jobs_taken === 1 ? "one job" : `${view.jobs_taken} jobs`} and saw ${view.jobs ?? 0} through to the money.` : ""}</p>}
     <Lessons lessons={view.lessons} onSet={(number, on) => void rehearsal.setLesson(number, on)} />
     <Compare view={view} onJudge={rehearsal.judge} />
     <RehearsalShelf stories={view.stories ?? []} />

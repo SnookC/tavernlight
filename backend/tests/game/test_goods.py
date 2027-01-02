@@ -149,3 +149,11 @@ def test_oil_burns_once(engine) -> None:
         assert combat._typed(session, mine, ogre, 4, "throw_alchemists_fire", events) == 9
         assert combat._typed(session, mine, ogre, 4, "throw_alchemists_fire", events) == 4
         assert len(events) == 1 and "goes up in flames" in events[0]
+
+
+def test_nobody_carries_their_pack_twice() -> None:
+    from dndllm26.game.catalog import CLASSES
+    from dndllm26.game.goods import CONTENTS
+
+    for name, one in CLASSES.items():
+        assert not set(one["equipment"]) & set(CONTENTS), name

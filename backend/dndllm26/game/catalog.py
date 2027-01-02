@@ -98,7 +98,7 @@ CLASSES: dict[str, dict[str, Any]] = {
         "ac": 14,
         "saves": ["strength", "constitution"],
         "skills": ["Athletics", "Survival"],
-        "equipment": ["greataxe", "handaxe (2)", "explorer's pack"],
+        "equipment": ["greataxe", "handaxe (4)"],
         "actions": ["weapon_attack", "rage", "reckless_attack"],
     },
     "Paladin": {

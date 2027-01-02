@@ -85,7 +85,8 @@ def overdue_line(action: str, scenes: Sequence[str]) -> str:
     """For the storyteller. `scenes` are the last ones, the newest first."""
     if not scenes or not (what := _coming(scenes[0])):
         return ""
-    before = sum(_coming(one) == what for one in scenes[1:3])
+    # A scene in between that looks somewhere else doesn't send them back into the ground.
+    before = sum(_coming(one) == what for one in scenes[1:6])
     ready = bool(_READY.search(action)) and not _BUSY.search(action)
     if before < (1 if ready else 2) or _KEEPS_AWAY.search(action):
         return ""

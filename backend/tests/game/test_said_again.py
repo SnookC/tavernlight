@@ -83,3 +83,12 @@ def test_whoever_is_asked_again_says_it_again() -> None:
     assert "professional" in without_old_words(told, LAST, "Were they made by a professional?")
     price = '"Thirty-five silver, no haggling. But you can look for free," he says.'
     assert without_old_words(price, ['"Thirty-five silver, no haggling," he says.']) == price
+
+
+def test_word_for_word_is_enough() -> None:
+    last = ['Thad narrows his eyes. "What are you up to now?" he calls out.']
+    told = 'Thad steps closer. "What are you up to now? That box belongs to my aunt," he says.'
+    assert (
+        without_old_words(told, last)
+        == 'Thad steps closer. "That box belongs to my aunt," he says.'
+    )

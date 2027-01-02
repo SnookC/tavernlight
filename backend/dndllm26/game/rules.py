@@ -600,12 +600,60 @@ def _takes_it_on(action: str) -> bool:
     )  # fmt: skip
 
 
+_ONLY_SAYS = re.compile(
+    r"^(?:yes|aye|no|indeed|perhaps|maybe|well|oh|so|then|and|but|we (?:have to|must|should|can|need to|will|did|are)|we['’](?:ll|re|ve)|it(?:['’]s| is| was| won['’]t| will| isn['’]t| could)|"
+    r"this(?: [\w-]+)? (?:is|was|could|might|will|must)|that(?:['’]s| is| was| must| could)|there(?:['’]s| is| are)|hold on|thank\w*|good\b|stay (?:strong|calm|with)|rest\b|don['’]t worry|"
+    r"you(?:['’]re| are) (?:right|safe|not alone|welcome|a good)|i(?:['’]m| am) (?:sorry|glad|here|ready)|he|she|they|the)\b",
+    re.I,
+)
+_WANTS_THEM_TO = re.compile(
+    r"\b(?:through|past|inside|enter|pass|speak|see (?:the|him|her|them|your|it)|let|give|need you|you (?:must|should|need|have to|can|could|will|owe)|price|gold|coins?|pay|"
+    r"king|queen|sent (?:me|us)|orders?|help (?:me|us)|guards?|authority|please|believe)\b|\?",
+    re.I,
+)
+
+
+_LENDS_A_HAND = re.compile(
+    r"\W*(?:i |we |let'?s )?(?:help|assist|aid|protect|comfort|accompany|escort) (?!me\b|us\b|myself\b)[^?\"“”]*$",
+    re.I,
+)
+_A_DEAL = re.compile(
+    r"\b(?:seems?|sounds?|is|that['’]s) (?:fair|reasonable|good to me|a fair price)\b|\b(?:it['’]s|that['’]s) a deal\b|\bdeal[.!,]|\bagreed\b|\bi accept\b|"
+    r"\bi['’]ll (?:take it|pay (?:it|that|you|him|her))\b|\bvery well\b",
+    re.I,
+)
+
+
+def _only_says(action: str) -> bool:
+    """ "We have to try, but it won't be easy", said to a friend: nobody has to be won over, and nothing is asked."""
+    move = action.strip()
+    if re.fullmatch(r'"\s*(?:I|We)\b[^"]*"', move):
+        move = move.strip('"')  # the whole move in quotation marks, and what's said in single ones
+    said = re.findall(
+        r"[\"“]([^\"“”]+)[\"”]|(?<!\w)['‘]((?:[^'’]|(?<=\w)['’](?=\w))+)['’](?!\w)", move
+    )
+    words = " ".join(" ".join(one) for one in said).strip()
+    if not words or any(
+        unlike.search(text)
+        for unlike, text in (
+            (_WANTS_THEM_TO, words), (_WANTS_SOMETHING, action), (_AGAINST_THEM, action)
+        )
+    ):  # fmt: skip
+        return False
+    return all(
+        _ONLY_SAYS.match(one.strip()) for one in re.split(r"(?<=[.!?])\s+", words) if one.strip()
+    )
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
     if skill in _OF_WORDS and (just_talks(action) or means_well(action)):
         return True
-    if skill == "persuasion" and _takes_it_on(action):
+    if skill == "persuasion" and (
+        _takes_it_on(action) or _only_says(action) or _LENDS_A_HAND.match(action)
+        or _A_DEAL.search(action) and not re.search(r"\?|\bbut\b|\bif\b|\bunless\b", action)
+    ):  # fmt: skip
         return True
     if skill == "persuasion" and _SMALL_FAVOUR.search(action) and not _AGAINST_THEM.search(action):
         return True  # nobody needs winning over to show a visitor around

@@ -207,7 +207,8 @@ def _stems(text: str) -> set[str]:
 
 def _is_told(clue: str, told: set[str]) -> bool:
     words = _stems(clue)
-    return len(words & told) >= max(3, (len(words) + 1) // 2)
+    # Half of it isn't enough: that a blacksmith's apprentice knows something about the wheel doesn't tell who bought it.
+    return len(words & told) >= max(3, -(-len(words) * 13 // 20))
 
 
 _FINDS_OUT = frozenset(
@@ -247,6 +248,7 @@ def note_clues(
             if line not in lines:  # two quests about one ghost share their clues
                 lines.append(line)
                 session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+            break  # one at a time: the next scene has room for the next
     if not lines and won and (won.casefold() in _FINDS_OUT or _LOOKS.search(action)):
         near = _stems(f"{action} {dm_text}")
         close = [

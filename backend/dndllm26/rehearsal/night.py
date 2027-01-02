@@ -39,15 +39,18 @@ from dndllm26.rehearsal.lessons import (
 from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.rehearsal.player import PERSONAS, Persona, Player, fight_move
 from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
+from dndllm26.rehearsal.books import Books
 from dndllm26.rehearsal.card import another_full_screen
 from dndllm26.rehearsal.evenings import Evenings
 from dndllm26.rehearsal.pairs import Choice, Pairs
+from dndllm26.rehearsal.regular import EVERY, LEVELS, LONG, Regular
 from dndllm26.rehearsal.stage import Began, Stage
 from dndllm26.rehearsal.ways import NAME, WAY, WAYS
 
 logger = logging.getLogger(__name__)
 
 MOVES = 14  # in an evening
+STUCK = 18  # moves at the place of a job, and it still isn't done
 PATIENCE = 75.0  # seconds after the player's last move before the rehearsal goes on
 SLOW = 90.0  # seconds for one turn: that's worth a line in the report
 ENOUGH = 5  # scenes with the same mistake before a lesson is tried against it
@@ -102,6 +105,8 @@ class Night:
     log: list[str] = field(default_factory=list)
     ended: str = ""
     seconds: float = 0.0  # spent on turns
+    jobs: list[tuple[str, int]] = field(default_factory=list)  # seen through, and in how many moves
+    jobs_taken: int = 0
 
 
 class Rehearsals:
@@ -230,12 +235,16 @@ class Rehearsals:
     async def _evening(self, stage: Stage, persona: Persona) -> None:
         night, chance = self.night, self._chance
         klass, folk, name = chance.choice(CLASSES), chance.choice(FOLK), chance.choice(NAMES)
+        level = 1
         player = Player(persona, self._models, chance)
-        player.hero = f"{name}, a level 1 {folk} {klass}"
+        if night.evenings % EVERY == 1:  # a long one, by somebody who sees a job through
+            player, level = Regular(self._models, chance), chance.choice(LEVELS)
+            persona = player.persona
+        player.hero = f"{name}, a level {level} {folk} {klass}"
         self._say(
             f"Evening {night.evenings + 1}: {name}, {folk} {klass}, played by {persona.called}"
         )
-        began = await stage.begin(name, folk, klass, chance)
+        began = await stage.begin(name, folk, klass, chance, level)
         said: dict[int, dict[str, Any]] = {}
         self._end = ""
         try:
@@ -255,9 +264,26 @@ class Rehearsals:
         said: dict[int, dict[str, Any]],
     ) -> None:
         """An evening's moves. What's said goes into `said`, by its number."""
+        night, books = self.night, Books()
+        try:
+            await self._moves(stage, began, player, where, said, books)
+        finally:
+            night.jobs += books.done
+            night.jobs_taken += len(books.done) + len(books.taken)
+
+    async def _moves(
+        self,
+        stage: Stage,
+        began: Began,
+        player: Player,
+        where: str,
+        said: dict[int, dict[str, Any]],
+        books: Books,
+    ) -> None:
         night = self.night
         same, last_place = 0, ""
-        for _ in range(MOVES):
+        before = await stage.look(began.campaign)
+        for _ in range(LONG if isinstance(player, Regular) else MOVES):
             if monotonic() >= night.until:
                 return
             await self._after_you()
@@ -271,7 +297,15 @@ class Rehearsals:
             if what == "over":
                 return
             detail = await stage.look(began.campaign)
-            said.update((turn["id"], turn) for turn in detail.get("turns") or [])
+            fresh = [turn for turn in detail.get("turns") or [] if turn["id"] not in said]
+            said.update((turn["id"], turn) for turn in fresh)
+            told = [str(turn["content"]) for turn in fresh if turn["speaker"] == "DM"]
+            for wrong, how in books.look(before, detail, told):
+                self._find(wrong, where, f"{what}\n{how}")
+            books.jobs(detail, there=Regular.is_there(detail, stage.place(detail)))
+            before = detail
+            if isinstance(player, Regular):
+                self._how_it_goes(player, books, stage, detail, where)
             self._end = self.evenings.how_they_are(detail)
             self._count(stage.notebook)
             place = json.dumps([stage.place(detail), stage.choices(detail)])
@@ -286,6 +320,17 @@ class Rehearsals:
             choices = stage.choices(detail)
             if not choices and not detail.get("pending_roll") and not stage.fighting(detail):
                 self._find("No suggested actions", where, stage.last_words(detail))
+
+    def _how_it_goes(
+        self, player: Regular, books: Books, stage: Stage, detail: dict[str, Any], where: str
+    ) -> None:
+        """A job that can't be got to, or that nothing finishes, is for whoever builds the game."""
+        if player.lost:
+            self._find("The place of a job couldn't be reached", where, f"{player.lost}\n{stage.last_words(detail)}")  # fmt: skip
+            player.lost = ""
+        for title, moves in books.there.items():
+            if moves == STUCK and title in books.taken:
+                self._find("A job that nothing finishes", where, f"{title}: {moves} moves at the right place.\n{stage.last_words(detail)}")  # fmt: skip
 
     async def _turn(self, stage: Stage, campaign: int, player: Player, where: str) -> str:
         detail = await stage.look(campaign)
@@ -313,7 +358,13 @@ class Rehearsals:
                 f"in a fight: {move['action_id']}",
                 detail,
             )
-        words = await player.move(stage.last_scene(detail), stage.choices(detail))
+        scene, choices = stage.last_scene(detail), stage.choices(detail)
+        if isinstance(player, Regular):
+            if (pressed := player.button(detail)) and await stage.does(campaign, *pressed):
+                detail = await stage.look(campaign)
+            words = await player.next(detail, stage.place(detail), scene, choices)
+        else:
+            words = await player.move(scene, choices)
         return await self._post(
             stage, f"/campaigns/{campaign}/actions/stream", {"content": words}, where, words, detail
         )
@@ -639,7 +690,7 @@ class Rehearsals:
         return {
             "running": self.running, "doing": night.doing, "began": night.began, "ended": night.ended, "minutes": night.minutes,
             "left": max(0, round((night.until - monotonic()) / 60)) if self.running else 0,
-            "evenings": night.evenings, "turns": night.turns, "scenes": night.scenes,
+            "evenings": night.evenings, "turns": night.turns, "scenes": night.scenes, "jobs": len(night.jobs), "jobs_taken": night.jobs_taken,
             "wrong": _named(night.wrong), "learned": night.learned, "tried": night.tried, "hopeful": night.hopeful, "unlearned": night.unlearned,
             "findings": [{"what": one.what, "where": one.where, "times": one.times} for one in night.findings],
             "log": night.log[-12:], "pairs": self.pairs.waiting(model), "judged": self.pairs.verdict(model), "stories": self.evenings.shelf(), "last": self._last if not night.began else None,
@@ -663,6 +714,7 @@ class Rehearsals:
             f"- Storyteller: {model}",
             f"- How it tells: {', '.join(named(self.book.manner(model))) or 'as it always has'}",
             f"- {night.evenings} evenings, {night.turns} turns, {night.scenes} scenes, {round(night.seconds / max(1, night.turns), 1)} seconds a turn",
+            f"- Jobs: {night.jobs_taken} taken, {len(night.jobs)} done and paid for{_in_moves(night.jobs)}",
             f"- It ended: {night.ended or 'it is still going on'}", "", "## What went wrong in the scenes, before the game mended it", "",
             *([f"- {name}: {times} of {night.scenes}" for name, times in _named(night.wrong)] or ["- Nothing"]), "", "## Learned", "",
             *([f"- {one}" for one in night.learned] or ["- Nothing new"]), "", "## Helped once, which can be luck", "",
@@ -732,6 +784,10 @@ class Rehearsals:
             return (self.home / "report.md").read_text(encoding="utf-8")
         except OSError:
             return ""
+
+
+def _in_moves(jobs: list[tuple[str, int]]) -> str:
+    return f" ({', '.join(f'{title} in {moves} moves' for title, moves in jobs)})" if jobs else ""
 
 
 def _what_broke(text: str) -> str:

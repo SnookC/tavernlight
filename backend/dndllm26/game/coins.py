@@ -161,6 +161,19 @@ _TELLS_OF_MONEY = re.compile(
 )  # fmt: skip
 
 
+_LAYS_HANDS_ON = re.compile(
+    r"\b(?:search|take|taking|loot|open|grab|gather|pocket|collect|rummag|look|examin|check|inspect|pick|steal|lift|dig|count|reach|empty|rob|claim|sell|work|earn|"
+    r"win|play|bet|gambl|pay|money|coins?|gold|silver|treasure|reward|purse|pouch|chest|find|explore|investigat|perform|sing|beg|ask for|help|deliver|bring|hand|give|"
+    r"return|finish|done|collect|strike|attack|fight|third|half|halves|split|share|divid|put|keep|stow|tuck)\w*\b", re.I,
+)  # fmt: skip
+_COMES_TO_YOU = re.compile(
+    r"\byou (?:[\w’'-]+ ){0,3}?(?:take|pocket|find|found|gather|collect|scoop|pick|discover|count|claim|uncover|open|pull|receive|earn|win|have|now have|catch)\b|"
+    r"\b(?:hands?|handing|gives?|giving|tosses|tossing|press(?:es|ing)?|slides?|sliding|drops?|dropping|pass(?:es|ing)?|push(?:es|ing)?|offers?|offering|pays?|paying|throws?|"
+    r"flicks?|leaves?|counts?|counting)\b[^.!?]{0,80}\b(?:you|your)\b",
+    re.I,
+)
+
+
 def count_coins(
     gained: Sequence[str],
     text: str,
@@ -192,6 +205,8 @@ def count_coins(
         if (amount in stated and worth <= most) or (amount in agreed and worth <= most // 8):
             plain = parse_entry(re.sub(r"(?<=\d),(?=\d{3})", "", item))
             kept.append(item if plain and plain[0] in COIN_VALUES else f"{amount} {name}")
+        elif said and not (_LAYS_HANDS_ON.search(said) or _COMES_TO_YOU.search(text)):
+            continue  # a chest that stands open in somebody's parlor, while the hero talks to her
         elif not (_TELLS_OF_MONEY.search(text) or _CHEST.search(text)):
             continue  # "handing you a small note": no money in that, whatever the list says
         elif recount and not counted:  # copper and silver split off it are part of the same find

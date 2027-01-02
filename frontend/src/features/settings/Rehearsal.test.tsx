@@ -36,7 +36,7 @@ it("says what it's doing, and can be stopped", () => {
 
 it("shows each lesson with its proof, and lets you put it away", async () => {
   const rehearsal = controls({
-    began: "2026-12-31T23:00", ended: "The time was up.", evenings: 9, turns: 120, scenes: 100, wrong: [["Lists your options", 20]], learned: ["a (b)"],
+    began: "2026-12-31T23:00", ended: "The time was up.", evenings: 9, turns: 120, scenes: 100, jobs: 2, jobs_taken: 3, wrong: [["Lists your options", 20]], learned: ["a (b)"],
     findings: [{ what: "No suggested actions", where: "Bard", times: 2 }], yours: { scenes: 40, wrong: [] },
     lessons: [{ number: 0, kind: "menu", name: "Lists your options", text: "End on something that happens.", before: 12, after: 2, of: 24, on: true, own: false, proved: true }]
   });
@@ -44,7 +44,7 @@ it("shows each lesson with its proof, and lets you put it away", async () => {
   expect(screen.getByText(/12 of 24 scenes before, 2 after/)).toBeInTheDocument();
   expect(screen.getByText("20 of 100")).toBeInTheDocument();
   expect(screen.getByText("None in 40 scenes.")).toBeInTheDocument();
-  expect(screen.getByText(/It learned one thing\./)).toBeInTheDocument();
+  expect(screen.getByText(/It learned one thing\. It took 3 jobs and saw 2 through to the money\./)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Save the report/ })).toHaveAttribute("href", "/api/rehearsal/report");
   fireEvent.click(screen.getByRole("checkbox"));
   expect(rehearsal.setLesson).toHaveBeenCalledWith(0, false);

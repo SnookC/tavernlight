@@ -75,6 +75,16 @@ def plainly_noticed(text: str) -> str:
     return once_is_enough(_KEEN.sub(said, text))
 
 
+# "System: you gain Inspiration": the game says that, when it's so, and the storyteller has only seen it say so.
+_THE_GAMES_OWN = re.compile(
+    r"(?:^|(?<=\n))[ \t]*[\[(*]*(?:system|roll|dice|game|note|encounter check|check)[\])*]*\s*:[^\n]*(?:\n|$)|"
+    r"(?:(?<=[.!?”\"])[ \t]+)System: [^\n]*?(?:[.!?](?=\s|$)|$)", re.I,
+)  # fmt: skip
+# "You can:", and then three lines with dashes: the buttons under the scene are there for that.
+_A_LIST_OF_MOVES = re.compile(
+    r"\n\s*(?:(?:you|[A-Z][\w'’-]+) (?:can|could|may|might)(?: now)?(?: [\w ]{1,24})?|[^\n:“”\"]{0,70}\b(?:options?|choices|proceed|do next|next move)\b[^\n:“”\"]{0,40})"
+    r"\s*:\s*\n\s*(?:[-*•–]|\d+[.)])\s.*\Z", re.I | re.S,
+)  # fmt: skip
 # 'Nessa Underhill: "Good timing."' is how a play is written down.
 _LIKE_A_PLAY = re.compile(
     r"(?:(?<=\n)|(?<=[.!?”\"] )|^)(?P<who>[A-Z][\w'’-]+(?: [A-Z][\w'’-]+){0,2}): (?=[\"“])"
@@ -93,6 +103,8 @@ def trim_dm_text(text: str) -> str:
         maxsplit=1,
         flags=re.IGNORECASE | re.DOTALL,
     )[0].strip()
+    clean = _A_LIST_OF_MOVES.sub("", _THE_GAMES_OWN.sub("", clean)).strip()
+    clean = re.sub(r"\n{3,}", "\n\n", clean)
     words = clean.split()
     if len(words) > MAX_DM_WORDS:
         clean = " ".join(words[:MAX_DM_WORDS]).rstrip()
@@ -118,12 +130,12 @@ _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“])|(?<=[.!?][\"”])\s+(?=[A-Z
 _DECIDES = re.compile(
     r"\byou (?:\w+ly |then |finally |now )?(?:decide|choose|resolve|opt|make up your mind|"
     r"set your mind|settle on|determine) (?:to|on|that)\b|"
-    r"\byou (?:\w+ly )?(?:nod|agree|accept)\b(?! at)|"
+    r"\byou (?:\w+ly )?(?:nod|agree|accept|shake your head|shrug)\b(?! at)|"
     r"\byou (?:\w+ly )?(?:consider|weigh|ponder|contemplate|mull over) (?:your|the|all your) (?:options|choices|next|possibilities)\b|"
     r"\byou (?:realize|realise|know|understand) (?:that )?you(?:'ll)? (?:need|must|should|have) to\b", re.I,
 )  # fmt: skip
 _NODS_AND = re.compile(
-    r"^You (?:\w+ly )?(?:nod|agree|accept)\b[^.!?,\"“”]{0,40},? (?:and|as|while) (?=[A-Z][\w'’-]+ )"
+    r"^You (?:\w+ly )?(?:nod|agree|accept|shake your head|shrug)\b[^.!?\"“”]{0,70}?,? (?:and|as|while|but) (?=[A-Z][\w'’-]+ )"
 )
 # "The boat leaves with the tide if you accept": nobody has decided anything.
 _UP_TO_YOU = re.compile(
@@ -383,6 +395,13 @@ _STOCK_END = re.compile(
     r"^the (?:tension|atmosphere|mood|air|silence)\b[^.!?,]{0,50}\b(?:palpable|tense|thick|heavy|charged|unsettling|electric|oppressive)\b(?! (?:with|from|of)\b)[^.!?,]{0,40}[.!?]$|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
 )  # fmt: skip
+# "What will you do? Will you fight the undead, help the sergeant, or hold the crack?": that's the player's to ask.
+_ASKS_YOU = re.compile(
+    r"\byou (?:have to|must|need to|will have to|should) (?:now )?(?:decide|choose|consider|find another|look for another|determine)\b|\bthe (?:path|choice|road|way) (?:that )?you (?:take|choose|make)\b|"
+    r"\b(?:choice|decision) is yours\b|"
+    r"^(?:(?:so|now|and),? )?(?:what|how|which|where) (?:will|do|would|are|should|can) you\b[^\"“”]*\?$|"
+    r"^(?:(?:so|now|or),? )?(?:will|do|would|should|can|are) you\b[^\"“”]*\?$", re.I,
+)  # fmt: skip
 _LEFT_TO_WONDER = re.compile(
     r",? (?:leaving|and leaves?) you (?:to (?:wonder|ponder|decide|question|contemplate|consider|reflect|process)|"
     r"with (?:a sense|more questions|no answers|nothing but|an? (?:uneasy|unsettling|strange|lingering|newfound)))"
@@ -409,7 +428,7 @@ def without_stock_endings(text: str) -> str:
     while True:
         cut = max((found.start() for found in _SENTENCE.finditer(told)), default=-1)
         last = told[cut:].strip() if cut > 0 else ""
-        if not last or re.search(r"[\"“”]", last) or not _STOCK_END.search(last):
+        if not last or re.search(r"[\"“”]", last) or not (_STOCK_END.search(last) or _ASKS_YOU.search(last)):  # fmt: skip
             break
         if cut < 60:
             break

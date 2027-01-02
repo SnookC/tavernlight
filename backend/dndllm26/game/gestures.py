@@ -4,7 +4,7 @@ stands without it."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 import re
 
 from dndllm26.game.text import _SENTENCE
@@ -227,8 +227,10 @@ def _means(sentence: str) -> frozenset[str]:
 _A_SUM = re.compile(r"\b(?:gold|silver|coppers?|gp|sp|cp|coins?)\b", re.I)
 
 
-def _is_old(sentence: str, said: Sequence[frozenset[str]], asked: frozenset[str] = frozenset()) -> bool:  # fmt: skip
+def _is_old(sentence: str, said: Sequence[frozenset[str]], asked: frozenset[str] = frozenset(), word_for_word: Collection[str] = ()) -> bool:  # fmt: skip
     mine = _means(sentence)
+    if len(words := _words(sentence)) >= 4 and " ".join(words) in word_for_word:
+        return not _A_SUM.search(sentence)  # "What are you up to now?", for the fourth time
     if _A_SUM.search(sentence) or len(mine & asked) >= 2:
         return False  # a price is a price, and whoever is asked again says it again
     if len(mine) < 3:
@@ -244,13 +246,17 @@ def without_old_words(text: str, told: Sequence[str], action: str = "") -> str:
         for line in re.split(r"(?<=[.!?])\s+", quote.strip("“”\""))
     ]  # fmt: skip
     asked = _means(action)
+    same = {
+        " ".join(_words(line)) for scene in told for quote in _QUOTED.findall(scene)
+        for line in re.split(r"(?<=[.!?])\s+", quote.strip("“”\""))
+    }  # fmt: skip
     if not said:
         return text
 
     def newer(found: re.Match[str]) -> str:
         quote = found.group(0)
         lines = re.split(r"(?<=[.!?])\s+", quote[1:-1].strip())
-        kept = [one for one in lines if not _is_old(one, said, asked)]
+        kept = [one for one in lines if not _is_old(one, said, asked, same)]
         if len(kept) == len(lines) or len(" ".join(kept).split()) < 3:
             return quote
         left = " ".join(kept)
@@ -263,7 +269,7 @@ def without_old_words(text: str, told: Sequence[str], action: str = "") -> str:
     last = _QUOTED.findall(lines[-1]) if len(lines) > 2 else []
     if (
         last and lines[-1][:1] in "“\"" and len(new.split()) - len(lines[-1].split()) >= 45
-        and all(_is_old(one, said, asked) for one in last)
+        and all(_is_old(one, said, asked, same) for one in last)
     ):  # fmt: skip
         new = new[: new.rstrip().rfind(lines[-1])].rstrip()
     return new

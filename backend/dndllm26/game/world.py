@@ -344,6 +344,12 @@ def _next_step(title: str, aim: str = "") -> str:
     return f"Ask who can help with “{title}”."
 
 
+_ALL_HELL = re.compile(
+    r"\b(?:chaos|panic\w*|scream\w*|under attack|attack(?:s|ed|ing)|undead|skelet\w*|dead soldiers?|bleed\w*|blood|flee(?:s|ing)?|on fire|ablaze|ambush\w*|"
+    r"collaps\w*|trapped|drown\w*|stampede|riot\w*)\b", re.I,
+)  # fmt: skip
+
+
 def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     """What the hero has taken on, as next moves: better than "follow a hunch"."""
     from dndllm26.game.delves.told import next_moves
@@ -403,6 +409,8 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
         for who, title, _line in current.work_on_offer[:2]
     ]
     moves += [f"See what is wrong at {place}." for place in current.troubled[:1]]
+    if _ALL_HELL.search(current.scene_summary):
+        return moves + last  # nobody asks what wool costs while the dead climb out of the ground
     if re.search(r"\b(?:evening|night)\b", current.clock) and current.work_on_offer:
         last.insert(0, "Find a bed for the night.")
     if current.trade_talk.startswith("Trade goods here"):  # not on a ghost ship

@@ -5,7 +5,7 @@ export const CLASS_KITS: Record<string, string[]> = {
   Cleric: ["mace", "shield", "scale mail", "holy symbol"],
   Wizard: ["quarterstaff", "spellbook", "component pouch"],
   Ranger: ["longbow", "shortsword", "leather armor", "healer's kit"],
-  Barbarian: ["greataxe", "handaxe (2)", "explorer's pack"],
+  Barbarian: ["greataxe", "handaxe (4)"],
   Paladin: ["longsword", "shield", "chain mail", "holy symbol"],
   Sorcerer: ["light crossbow", "component pouch", "dagger (2)"],
   Warlock: ["light crossbow", "leather armor", "arcane focus", "dagger (2)"],

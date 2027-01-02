@@ -3,6 +3,21 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.69.0",
+    title: "The Long Evening",
+    items: [
+      "Long evenings in the rehearsals. Until now every practice evening ended after fourteen moves, so nobody had ever rehearsed what comes later. Every fourth evening is now played by a regular: they take a job for pay, go where it leads, rest when they're hurt and come back for the money, at any level up to the fifth.",
+      "The rehearsal reads the books as well. After every move it compares the story with your sheet: gold that was handed over in the story and never reached the purse, hit points that can't be, a job that nobody can finish, a place that can't be reached. The report says how many jobs were seen through, and in how many moves.",
+      "Somebody else's chest isn't a find. A box of old coins standing open in a widow's parlor used to end up in your purse while you were only talking to her.",
+      "A clue is written down when the scene has really told it, one at a time. Before, half of the words were enough, and the note sometimes knew more than you did.",
+      "No roll for a remark to a friend, for “Help Elara”, or for saying that five gold pieces sounds fair.",
+      "While the dead climb out of the ground, nobody suggests asking what wool costs today. And the dead do arrive, even when a scene in between looks somewhere else.",
+      "The story ends where it should: no list of options under the opening, no “What will you do?”, no “the path you take will determine …”. The buttons are there for that.",
+      "“What are you up to now?” is asked once, and your hero no longer shakes their head or shrugs without you.",
+      "Barbarians begin with four handaxes, as in the 2024 rules, and with one explorer's pack instead of a pack and everything in it."
+    ]
+  },
+  {
     version: "1.68.0",
     title: "They Keep Their Word",
     items: [

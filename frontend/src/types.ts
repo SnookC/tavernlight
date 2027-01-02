@@ -327,7 +327,7 @@ export type InnerVoices = {
 };
 export type RehearsalView = {
   running: boolean; doing: string; began: string; ended: string; minutes: number; left: number;
-  evenings: number; turns: number; scenes: number; wrong: [string, number][];
+  evenings: number; turns: number; scenes: number; wrong: [string, number][]; jobs?: number; jobs_taken?: number;
   learned: string[]; tried: string[]; unlearned: string[];
   findings: { what: string; where: string; times: number }[]; log: string[];
   last: { began: string; ended: string; evenings: number; turns: number; learned: string[]; findings: number } | null;
