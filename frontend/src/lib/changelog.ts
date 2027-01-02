@@ -3,6 +3,16 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.79.0",
+    title: "An End in Sight",
+    items: [
+      "Fixed: what a job is about could stand in plain sight for a whole evening without the game noticing. After three scenes it's laid on the table now: \"Here for the taking\".",
+      "Fixed: a job could go on forever at the right place. After eight scenes there the storyteller brings it to an end that you can reach with your next move.",
+      "Agreeing to what somebody has just asked you for needs no dice any more. \"We need to talk in private.\" \"Lead the way.\" And off you go.",
+      "The rehearsal no longer reports a fight as \"nothing has changed\", nor gold that still lies in its chest as gold that was lost."
+    ]
+  },
+  {
     version: "1.78.0",
     title: "Nobody Spends It for You",
     items: [

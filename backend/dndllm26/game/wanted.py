@@ -10,7 +10,7 @@ import json
 import re
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from dndllm26.db.models import Character, Turn, WorldState
 from dndllm26.game.job_list import BY_KEY
@@ -146,10 +146,39 @@ def turns_up(
             kept = [item for item in kept if item not in given]
             _carry(session, campaign_id, [one.thing], [])
             _say(session, campaign_id, f"In your pack: the {one.thing}. {one.who} is waiting for it.")  # fmt: skip
-        elif won and not seen and _shown(one, told):
+        elif not seen and (
+            (won and _shown(one, told)) or _stands_there(session, campaign_id, one, told)
+        ):
             lay_open(session, campaign_id, [*lying, one.thing])
             _say(session, campaign_id, f"Here for the taking: the {one.thing}, which {one.who} wants back. Say that you take it, or use the card.")  # fmt: skip
     return kept
+
+
+IN_SIGHT = 3  # scenes
+
+
+def _stands_there(session: Session, campaign_id: int, one: Wanted, told: str) -> bool:
+    """The sea-green trunk stood in the corner of the attic from the second scene on. It was leaned over, unlocked and looked into for
+    eighteen moves, and nobody had ever said that it was found."""
+    words = [
+        word
+        for word in re.findall(r"[a-z]{3,}", one.thing.casefold())
+        if word not in {"the", "and"}
+    ]
+
+    def is_there(scene: str) -> bool:
+        return any(
+            all(re.search(rf"\b{word}\b", line, re.I) for word in words) and not _ISNT.search(line)
+            for line in _sentences(_SPOKEN.sub(" ", scene))
+        )
+
+    if len(words) < 2 or not is_there(told):
+        return False
+    lately = session.exec(
+        select(Turn.content).where(Turn.campaign_id == campaign_id, Turn.speaker == "DM")
+        .order_by(col(Turn.id).desc()).limit(8)
+    ).all()  # fmt: skip
+    return sum(is_there(scene) for scene in lately if scene != told) >= IN_SIGHT - 1
 
 
 def _asks_for(one: Wanted, action: str) -> bool:

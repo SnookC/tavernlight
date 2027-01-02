@@ -265,6 +265,28 @@ def only_talks(skill: str, action: str) -> bool:
     )
 
 
+_INVITES = re.compile(
+    r"\b(?:we (?:need|have|ought|should) to (?:talk|speak)|(?:talk|speak) (?:in private|privately|somewhere|elsewhere)|(?:come|walk|go) with me|follow me|this way|(?:can|could|will|would) you (?:please )?(?:help|come|follow)|"
+    r"please,? (?:help|come|you have to help)|i need your help|help (?:me|us)|meet me|lead (?:me|us|the way)|sit down|have a seat)\b", re.I,
+)  # fmt: skip
+_GOES_ALONG = re.compile(
+    r"\b(?:lead (?:the way|on)|after you|of course|gladly|very well|all right|agreed|yes|let's (?:go|talk|speak|sit|find)|i(?:'ll| will) (?:come|help|follow|go)|i'm (?:coming|listening)|show me the way|we can (?:talk|speak))\b|"
+    r"^\W*(?:i |we )?(?:\w+ly )?(?:follow|go (?:along )?with|accompany) (?:him|her|them|[A-Z])", re.I,
+)  # fmt: skip
+
+
+def goes_along(skill: str, action: str, scene: str) -> bool:
+    """“We need to talk in private,” she whispers. “Lead the way,” says the hero, rolls a 4, and she can't trust them yet. Nobody has to be
+    talked into what they've just asked for themselves."""
+    if skill.casefold() not in {"persuasion", "performance", "insight", ""}:
+        return False
+    last = " ".join(_QUOTED.findall(scene.replace("’", "'"))[-2:])
+    said = action.replace("’", "'")
+    return bool(_INVITES.search(last) and _GOES_ALONG.search(said)) and not _WANTS_MORE.search(
+        re.sub(r"\breassur\w+", " ", said)
+    )
+
+
 def means_nothing_by_it(skill: str, action: str) -> bool:
     """“I nod to Doctor Cole, then glance back at the library door, wondering if I should check inside”: and the dice said that the
     librarian didn't like it. Whoever nods, sighs and looks over a shoulder hasn't tried anything yet."""

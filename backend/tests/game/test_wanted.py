@@ -190,3 +190,37 @@ def test_the_regular_brings_it_back(engine) -> None:
         regular.errand({"jobs": {"taken": [job]}}, "the road")
         == f"I go back to Edric Voss and bring them the {BOX}."
     )
+
+
+def test_what_stands_in_plain_sight_can_be_taken(engine) -> None:
+    """The sea-green trunk stood in the corner for eighteen moves, and the hero went on looking for it."""
+    with Session(engine) as session:
+        cid, (job,) = _with_jobs(session, "trunk")
+        scenes = (
+            "The man crosses his arms. “It's mine,” he says, pointing at the sea-green trunk in the corner.",
+            "“They say that there's a sea-green trunk,” he says.",
+            "The old actor steps closer to the sea-green trunk, his gaze wary.",
+            "As you reach into the sea-green trunk, a splinter bites your finger.",
+        )
+        for number, told in enumerate(scenes):
+            session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+            session.flush()
+            _after(session, cid, "Inspect it.", job["spot"], told, won=False)
+            assert bool(open_find(session, cid)) == (number == 3), told
+        assert open_find(session, cid) == ["sea-green trunk"]
+        _after(session, cid, "I take the trunk.", job["spot"], "He shouts after you.", won=False)
+        assert "sea-green trunk" in _pack(session, cid)
+
+
+def test_a_rumor_of_it_isnt_the_thing(engine) -> None:
+    with Session(engine) as session:
+        cid, (job,) = _with_jobs(session, "trunk")
+        for told in (
+            "There is no sign of the sea-green trunk.",
+            "You're looking for the sea-green trunk, and find dust.",
+            "The sea-green trunk must be somewhere else.",
+        ) * 2:
+            session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+            session.flush()
+            _after(session, cid, "Look around.", job["spot"], told, won=False)
+        assert not open_find(session, cid)

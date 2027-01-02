@@ -992,3 +992,24 @@ def test_nobody_holds_the_door_for_a_thief() -> None:
     job = {"who": "Wilmot", "foes": "", "spot": "a bakery across the square"}
     assert _let_in({**job, "key": "recipe"}) == "" == _let_in({**job, "key": "wanted_meg"})
     assert "Wilmot" in _let_in({**job, "key": "choir"})
+
+
+def test_a_job_comes_to_an_end(engine) -> None:
+    """Eighteen moves at the right place, and nothing to finish it with."""
+    with Session(engine) as session:
+        cid = _town(session, level=2)
+        offer = {
+            **_offer(BY_KEY["choir"], jobs._party(session, cid), random.Random(1)),
+            "spot": "the choir loft",
+        }
+        give(session, cid, offer, milestone=1)
+        for number in range(8):
+            assert "time for the end" not in jobs.for_the_gm(session, cid)[0], number
+            add_event(
+                session, cid, "choices_updated", {"location": "The Choir Loft", "choices": []}
+            )
+            session.commit()
+        assert "time for the end" in jobs.for_the_gm(session, cid)[0]
+        add_event(session, cid, "choices_updated", {"location": "The Market", "choices": []})
+        session.commit()
+        assert "time for the end" not in jobs.for_the_gm(session, cid)[0]

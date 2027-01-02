@@ -137,3 +137,13 @@ def test_somebody_writes_letters(monkeypatch) -> None:
     turn = {"id": 1, "speaker": "System", "content": "A letter has come for you, from Edric Voss."}
     night._with_the_letter([turn], {"post": came})
     assert turn["content"].endswith("You had written: And you?\nIt says: All's well.")
+
+
+def test_what_lies_in_a_chest_isnt_in_the_purse_yet() -> None:
+    assert (
+        told_of(
+            "The chest clicks open. Inside, you find a small pouch containing 80 gp. The coins glimmer."
+        )
+        == 0
+    )
+    assert told_of("Inside, you find a pouch containing 80 gp, and you tuck it away.") == 80

@@ -39,12 +39,25 @@ def purse(detail: dict[str, Any]) -> int:
     return sum(COIN_VALUES[one[0]] * one[1] for one in found if one and one[0] in COIN_VALUES)
 
 
+# “Inside, you find a small pouch containing 80 gp”: that lies there until the player takes it.
+_LIES_THERE = re.compile(
+    r"\byou (?:\w+ly )?(?:find|see|spot|discover|notice|uncover|reveal)\b[^.!?]*\b(?:containing|contains|holding|full of|filled with|inside)\b|"
+    r"\b(?:inside|within|in it),? (?:you (?:\w+ly )?(?:find|see|spot|discover|notice)|there (?:is|are)|lies?)\b", re.I,
+)  # fmt: skip
+_TAKES = re.compile(r"\b(?:take|pocket|gather|scoop|grab|stow|tuck|collect|slip)\b", re.I)
+
+
 def told_of(scene: str) -> int:
     """How much gold this scene puts into the hero's hand, in so many words."""
     best = 0
     for line in re.split(r"(?<=[.!?])[\"”]?\s+", scene):
         bare = re.sub(r"[\"“][^\"”]*[\"”]", " ", line)
-        if not _TO_THE_HERO.search(bare) or _WILL_PAY.search(line) or _ONLY_TALK.search(bare):
+        if (
+            not _TO_THE_HERO.search(bare)
+            or _WILL_PAY.search(line)
+            or _ONLY_TALK.search(bare)
+            or (_LIES_THERE.search(bare) and not _TAKES.search(bare))
+        ):
             continue
         for found in _GOLD.finditer(line):
             best = max(best, *numbers_in(found["sum"]), 0)

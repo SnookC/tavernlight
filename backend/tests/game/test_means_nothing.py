@@ -65,3 +65,17 @@ def test_a_conversation_has_only_begun(action: str) -> None:
 )  # fmt: skip
 def test_but_this_one_wants_something(action: str) -> None:
     assert not only_talks("Persuasion", action)
+
+
+def test_nobody_is_talked_into_what_they_asked_for() -> None:
+    from dndllm26.game.honest import goes_along
+
+    asked = "She nods. “You're looking for answers, aren't you?” she whispers. “I know something, but it's dangerous. We need to talk in private.”"
+    lead = '"I nod reassuringly. "Lead the way, Merewen. There\'s a quiet tavern near here where we won\'t be overheard."'
+    assert goes_along("Persuasion", lead, asked)
+    assert goes_along(
+        "Persuasion", "“Of course,” I say. “I'll come.”", "“Please help us,” he says."
+    )
+    assert not goes_along("Persuasion", lead, "“Leave me alone,” she says.")
+    assert not goes_along("Persuasion", "“Of course, but give me ten gold first.”", asked)
+    assert not goes_along("Stealth", "I follow her.", asked)

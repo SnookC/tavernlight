@@ -356,14 +356,18 @@ class Rehearsals:
             notes = [str(turn["content"]) for turn in fresh if turn["speaker"] == "System"]
             for wrong, how in books.look(before, detail, told, notes):
                 self._find(wrong, where, f"{what}\n{how}")
-            books.jobs(detail, there=Regular.is_there(detail, stage.place(detail)))
+            books.jobs(
+                detail,
+                there=Regular.is_there(detail, stage.place(detail)) and not stage.fighting(detail),
+            )
             before = detail
             if isinstance(player, Regular):
                 self._how_it_goes(player, books, stage, detail, where)
             self._end = self.evenings.how_they_are(detail)
             self._count(stage.notebook)
             place = json.dumps([stage.place(detail), stage.choices(detail)])
-            same = same + 1 if place == last_place else 0
+            # In a fight the place stays the same, as it should.
+            same = same + 1 if place == last_place and not stage.fighting(detail) else 0
             last_place = place
             if same == 5:
                 self._find(

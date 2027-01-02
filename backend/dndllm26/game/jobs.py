@@ -477,6 +477,41 @@ def under_way(session: Session, campaign_id: int, title: str, place: str) -> boo
     return not spot or len(scenes) >= LONG_ENOUGH or any(at_the_spot(spot, one) for one in been)
 
 
+LONG_AT_IT = 8  # scenes at the place of a job
+
+
+def _to_an_end(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
+    """Eighteen moves in the right attic, and nothing came of any of them: at a table the GM would have seen it on the clock."""
+    from dndllm26.game.places import at_the_spot
+
+    taken = next(
+        (
+            one.id for one in session.exec(
+                select(GameEvent).where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == TAKEN)
+                .order_by(col(GameEvent.id).desc())
+            ).all()
+            if json.loads(one.payload_json or "{}").get("title") == job["title"]
+        ), None,
+    )  # fmt: skip
+    if taken is None:
+        return ""
+    scenes = session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated", col(GameEvent.id) > taken,
+        )
+    ).all()  # fmt: skip
+    there = [
+        at_the_spot(job["spot"], str(json.loads(one or "{}").get("location") or ""))
+        for one in scenes
+    ]
+    if sum(there) < LONG_AT_IT or not there[-1]:
+        return ""
+    return (
+        f" The hero has been at this place for {sum(there)} scenes, and it's time for the end: what the job is about (the thing, the one behind it, or the hour that was "
+        "waited for) is right here in this scene, in plain sight, and the next move can settle it. A failed roll costs something, but it takes this away from nobody."
+    )
+
+
 def _carry(session: Session, campaign_id: int, into: list[str], out: list[str]) -> None:
     from dndllm26.game.inventory import apply_inventory_changes
 
@@ -891,7 +926,7 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"{one['title']}: {one['who']}, {one['role']}, pays the hero {one['pay']} gp when {one['done']}. "
             f"Where: {one['spot']}.{foes}{_carried(one)}{wanted_line(one, things)} {secret} "
             f"{one['who']} pays the hero exactly {one['pay']} gp when it's done, nothing before, and asks no money for it."
-            f"{_let_in(one)}"
+            f"{_let_in(one)}{_to_an_end(session, campaign_id, one)}"
         )
     for one in owed(session, campaign_id):
         lines.append(

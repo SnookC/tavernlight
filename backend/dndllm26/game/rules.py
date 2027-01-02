@@ -19,6 +19,7 @@ from dndllm26.game.honest import (
     wants_nothing,
     looks_right_there,
     means_nothing_by_it,
+    goes_along,
     only_talks,
 )
 from dndllm26.game.downtime import long_move
@@ -1037,6 +1038,7 @@ async def decide_roll(
         or looks_right_there(normalised.skill or "", action)
         or means_nothing_by_it(normalised.skill or "", action)
         or only_talks(normalised.skill or "", action)
+        or goes_along(normalised.skill or "", action, _last_told(context))
     ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _no_call_for_it(normalised, action, context):
