@@ -517,5 +517,77 @@ JOBS: tuple[Job, ...] = (
             "The god does sign them. It thinks that he's funny.",
             "Each pardon moves the guilt onto somebody else, and one child in the next village has most of it."),
         "cult", 2, foe="Saint Barnaby Crumb", foe_is="m", alive=True),
+    # --- At home in one kind of place only: see _NEEDS in jobs.py ---
+    Job("snow_bell", "The Bell on the Saddle", "a bell warden",
+        "That bell rings when the snow is about to come down. Somebody rings it on clear days, and now nobody runs any more.",
+        "the bell rings only when it should", ("the bell frame on the saddle", "the warden's hut above the tree line"), (
+            "Somebody has put salt on the rope for the goats: he wants the village empty for one night.",
+            "The bell is right. Something is turning over in its sleep under the old ice."), "wolves"),
+    Job("bellwether", "Old Duke Went Over the Top", "a herder",
+        "My bellwether went over the top, and forty head went after him, because that's what sheep are like. Bring him down and they'll come.",
+        "Old Duke and the flock are down again", ("the scree above the black tarn", "a hanging valley with one way in"), (
+            "Old Duke is standing guard: there's a lost child asleep among the sheep, and it's warm there.",
+            "Something up there has been calling them by name. It has most of the voices right."), "nests"),
+    Job("footprints", "Somebody Else's Footprints", "a trapper",
+        "There's a second line of footprints beside mine. They start where I stopped to eat. They don't start anywhere else.",
+        "nobody walks beside the trapper any more", ("the trapline north of the pass", "a cabin snowed in to the eaves"), (
+            "It's the partner he left behind in a storm nine winters ago, and he only wants his half of the lunch.",
+            "The prints are newer than his, and they're going the other way: somebody walks in front of him, backward."), "haunted"),
+    Job("kiln", "Charcoal and Silence", "a charcoal burner",
+        "My kiln has gone out three nights running, and there's a handprint on it. A small one. Wet.",
+        "the kiln burns through the night", ("the burners' clearing", "the old kiln by the brook"), (
+            "A child of the wood folk puts it out: her own tree is marked for Thursday.",
+            "The hand is his own. He walks in his sleep, and there's something in that kiln he doesn't want burned."), "fey"),
+    Job("hind", "Gone, I Said, Not Dead", "a forester",
+        "There's a white hind in the wood, and the duke hunts on Saturday. I want her out of here by then. Gone, I said. Not dead.",
+        "the white hind is out of the duke's wood", ("the beech hangers at first light", "a clearing that isn't on the forester's map"), (
+            "From midnight to one she's somebody's daughter, in a wet cloak, and would like to be told what year it is.",
+            "The forester's own arrow killed her mate. She has led four hunters into the bog since."), "beasts"),
+    Job("forty_keys", "Forty Keys and No Address", "a landlady",
+        "My lodger left owing nothing, and left these. One of them opened my pantry this morning. From the inside.",
+        "the keys are with whoever they belong to", ("the third-floor back room", "the left-luggage cellar by the coach yard"), (
+            "The lodger was a burglar who never took a thing: he only liked to know that he could.",
+            "Thirty-nine fit doors in this town. The fortieth fits the same door every night, and it's never where it was."),
+        "haunted", gives="ring of forty keys"),
+    Job("cats", "Eleven Cats, in Parts", "a judge",
+        "Eleven cats on one wall, every night, in parts. I hang people in the morning, and I would like to be fair about it.",
+        "the judge has slept a night through", ("the wall behind the law courts", "a fishmonger's yard at midnight"), (
+            "They sing for an old woman who used to feed them. She's dead, and she's conducting.",
+            "A boy puts herring there for a copper a night. The man who pays him has a brother up before the judge on Monday."), "", 0),
+    Job("trunk", "One Trunk, Sea-Green", "a coach master",
+        "One trunk, sea-green, and a lady who has asked for it every morning since spring. I gave it to the wrong man.",
+        "the green trunk is back with the coach master", ("a pawnshop with its shutters down", "the attic of a traveling actor"), (
+            "The man who has it can't open it either, and hasn't slept since: it's packed from the inside.",
+            "The lady packed it forty years ago. She hasn't got a day older since, and would like to start."), "raiders", wants="sea-green trunk"),
+    Job("sow", "The Sow and the Ring", "a farmer with a fine sow",
+        "My prize sow has eaten my wife's ring, and the fair is tomorrow. I can't open the sow. I can't tell my wife.",
+        "the ring is in the farmer's hand", ("a sty as clean as a parlor", "the fairground pens"), (
+            "The sow never ate it. His wife sold it, to pay for the sow, and can't tell him either.",
+            "The man in the next pen has a very good idea of what's in the sow, and a knife, and no patience."), "", 0, who="m", wants="swallowed wedding ring"),
+    Job("echo_well", "The Well That Answers Back", "a caravan guide",
+        "You shout your name in, and it shouts back another. My camel boy has been Yusra ever since, and he comes when you call it.",
+        "the boy has his own name back", ("the well at Third Camp", "a dry cistern among the tamarisks"), (
+            "Yusra fell in as a girl, and has waited sixty years for somebody to go home in her place.",
+            "It gives back whatever name you were nearly given. The guide hasn't dared to shout, and asks the hero what they'd do."), "desert"),
+    Job("salt", "A Debt of Salt", "a salt trader",
+        "Nine bars, white as teeth, under the fourth dune from the red rock. I've been back. The dune has moved.",
+        "the nine bars of salt are with the trader", ("the walking dunes", "a buried caravanserai with one chimney showing"), (
+            "The dune walks because somebody under it turns over. The salt is what keeps him there.",
+            "The trader buried more than salt, and he'd rather be told about the other thing in private."), "desert", wants="nine bars of salt"),
+    Job("figurehead", "She Was Smiling When I Carved Her", "a figurehead carver",
+        "I carved her for the Constancy, and now the crew won't sail, because she's frowning. I carved her smiling. I swear it.",
+        "the Constancy has put to sea", ("the Constancy, at the end of the long quay", "a dry dock with one lamp"), (
+            "She has seen the rot under the waterline. So has the owner, and he's insured.",
+            "The second mate takes a little off every night with a penknife. He's in love, and doesn't want to leave."), "", 0),
+    Job("sand_door", "Somebody Sweeps the Step", "a cockle woman",
+        "There's a door in the sand that shows at the lowest tide. I've known it forty years. Since spring, somebody sweeps the step.",
+        "the cockle woman knows who sweeps the step", ("the flats at lowest water", "the sandbar beyond the last stakes"), (
+            "They're getting ready for a visitor, and she's the only one they have ever seen up here.",
+            "The crew of a ship that went down with all hands keep house there. They're short of soap, and of news."), "drowned", who="f"),
+    Job("river_toll", "The River Has Changed Its Mind", "a miller's widow",
+        "The river left its bed on Sunday night. It's in my neighbor's field now, going uphill. I have a mill, and no river.",
+        "the river runs past the mill again", ("the dry bed below the mill", "the neighbor's field, which is wet"), (
+            "The neighbor asked it nicely, and left a bowl of cream. Nobody has asked it anything in a hundred years.",
+            "It's going round something that lies across its bed since Sunday, and hasn't woken up yet."), "swamp", who="f"),
 )  # fmt: skip
 BY_KEY = {job.key: job for job in JOBS}

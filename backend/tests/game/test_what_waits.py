@@ -11,7 +11,7 @@ from dndllm26.game.campaigns import add_event, build_campaign_context
 from dndllm26.game.job_list import JOBS
 from dndllm26.game.play import _track_quests
 from dndllm26.game.prompts import build_dm_prompt
-from dndllm26.game.what_waits import beaten, foes_here, foes_line
+from dndllm26.game.what_waits import beaten, drags, foes_here, foes_line, opening_line
 from tests.game.test_messenger import _update, _with_jobs
 
 
@@ -77,3 +77,17 @@ def test_beaten_is_done(engine, name, status, there, done) -> None:
 def test_only_jobs_with_somebody_to_beat() -> None:
     assert all(job.ladder and not job.wants and not job.gives for job in JOBS if job.by_force)
     assert sum(job.by_force for job in JOBS) >= 18
+
+
+def test_after_a_while_the_way_lies_open(engine) -> None:
+    with Session(engine) as session:
+        cid, (job,) = _with_jobs(session, "quarrel")
+        assert drags(session, cid) == ("", 0)
+        _at(session, cid, job["spot"], 7)
+        assert drags(session, cid) == (job["done"], 7) and not opening_line(drags(session, cid))
+        _at(session, cid, job["spot"], 1)
+        assert job["done"] in opening_line(drags(session, cid))
+        _system, prompt = build_dm_prompt(build_campaign_context(session, cid, turn_limit=10), "I look around.", [])  # fmt: skip
+        assert "the way to that lies open" in prompt
+        _at(session, cid, job["spot"], 1)
+        assert not opening_line(drags(session, cid))

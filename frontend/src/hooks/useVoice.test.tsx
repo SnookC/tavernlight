@@ -11,6 +11,7 @@ import { useVoice } from "./useVoice";
 class FakeAudio {
   static instances: FakeAudio[] = [];
   src: string;
+  volume = 1;
   paused = true;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -23,10 +24,12 @@ class FakeAudio {
 let voiceState = "ready";
 let canInstall = false;
 let fetchCalls: string[] = [];
+let spoken: { text: string; speed: number }[] = [];
 
 beforeEach(() => {
   FakeAudio.instances = [];
   fetchCalls = [];
+  spoken = [];
   voiceState = "ready";
   canInstall = false;
   window.localStorage.clear();
@@ -41,8 +44,9 @@ beforeEach(() => {
     if (url.endsWith("/voice/segments")) {
       return Response.json({ segments: [
         { text: "The gate creaks.", speaker: "Narrator", voice: "bm_george" },
-        { text: "Who goes there?", speaker: "Mara", voice: "bf_emma" }] });
+        { text: "Who goes there?", speaker: "Mara", voice: "bf_emma", speed: 0.93, volume: 0.6, pause: 0.01 }] });
     }
+    if (url.endsWith("/voice/speak")) spoken.push(JSON.parse(String(init?.body)));
     if (url.endsWith("/voice/speak")) return new Response("RIFF", { headers: { "Content-Type": "audio/wav" } });
     return new Response("{}", { status: 404 });
   }));
@@ -145,4 +149,16 @@ test("a fight that's played by ear is read out, blow by blow, and a fight on the
   expect(heard()).toEqual([]);
   rerender(<Harness turns={[...second, blow(4, "Odo hits Snag for 9 damage (radiant).")]} fight="Mira, it's your turn." />);
   await waitFor(() => expect(heard()).toEqual(["Odo hits Snag for 9 damage.\n\nMira, it's your turn."]));
+});
+
+test("a whisper is spoken slowly and softly", async () => {
+  const { rerender } = render(<Harness turns={[dm(1, "Old.")]} />);
+  await userEvent.click(await screen.findByRole("button"));
+  rerender(<Harness turns={[dm(1, "Old."), dm(2, "The gate creaks. “Who goes there?” Mara whispers.")]} />);
+  await waitFor(() => expect(FakeAudio.instances).toHaveLength(1));
+  expect(FakeAudio.instances[0]!.volume).toBe(1);
+  act(() => FakeAudio.instances[0]!.finish());
+  await waitFor(() => expect(FakeAudio.instances).toHaveLength(2));
+  expect(FakeAudio.instances[1]!.volume).toBe(0.6);
+  expect(spoken.map((one) => one.speed)).toEqual([1, 0.93]);
 });

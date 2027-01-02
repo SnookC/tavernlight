@@ -2,6 +2,28 @@
 export type SettingIdea = { title: string; tone: string; setting: string };
 
 export const SETTING_IDEAS: SettingIdea[] = [
+  // Nobody has written these yet: they're for a story of your own.
+  { title: "Eleven Guests and a Snowstorm", tone: "cozy, suspicious and well fed",
+    setting: "The only inn on a mountain pass, snowed in for a week with eleven guests, one locked room and a very good cook." },
+  { title: "The Town That Moves", tone: "wandering, warm and a little mad",
+    setting: "A town on the backs of six enormous tortoises, which walks all summer and has just stopped, for the first time anybody remembers, in front of a wood." },
+  { title: "Second-Hand Gods", tone: "irreverent, big-hearted mystery",
+    setting: "A market city where forgotten gods are sold by the crate: cheap, lonely and mostly harmless, until somebody starts buying them all." },
+  { title: "Low Tide", tone: "salty, superstitious and quietly funny",
+    setting: "A fishing village whose harbor empties once a year down to the doors of an older village, and this year the doors are open." },
+  { title: "The Examination", tone: "scheming, studious and dangerous",
+    setting: "A university of magic in its last week of exams; the dean is missing, the library has barricaded itself, and the hero is on the list of students." },
+  { title: "Nine Chimneys", tone: "haunted, tender and slow",
+    setting: "A great house in the hills that the hero has just inherited from nobody they knew, with nine chimneys, eight fireplaces and a staff who won't say how long they've been there." },
+  { title: "The Longest Market", tone: "bustling, greedy and full of smells",
+    setting: "A road a hundred miles long with a stall on every yard of it, one law for each mile, and a caravan that has to reach the far end before the new moon." },
+  { title: "What the Miners Woke", tone: "close, dark and stubbornly brave",
+    setting: "A mining town that lives from a mine that was closed for a reason; the company has opened it again, and the lamps down there are burning the wrong color." },
+  { title: "Two Towns and a Road", tone: "tense, muddy and hopeful",
+    setting: "A forest road between two towns that haven't spoken in thirty years, and the one inn in the middle where both of them send their letters." },
+  { title: "The Understudy", tone: "theatrical, quick and full of masks",
+    setting: "A traveling theater on its way to play before a king, whose lead actor was a spy; now somebody has to play the part, on the stage and off it." },
+  // And these are also ready-made adventures, with secrets of their own.
   { title: "The Shattered Gate", tone: "tense heroic fantasy",
     setting: "A frontier city built above sealed ruins where old oaths are failing." },
   { title: "Salt and Lanterns", tone: "swashbuckling, warm and witty",

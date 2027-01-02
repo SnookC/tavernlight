@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import io
+import json
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ import threading
 import urllib.request
 import wave
 from array import array
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,43 @@ class Segment:
     text: str
     speaker: str
     voice: str
+    speed: float = 1.0
+    volume: float = 0.9
+    pause: float = 0.0  # seconds of silence before it
+
+
+# How something is said is in the words around it: “Run,” she whispers.
+_DELIVERY: tuple[tuple[re.Pattern[str], float, float], ...] = (
+    (re.compile(r"\b(?:whisper\w*|murmur\w*|mutter\w*|breath(?:es|ed)|hushed|hiss\w*|under (?:his|her|their) breath|barely audible|voice (?:\w+ )?(?:low|drop\w*|sink\w*)|in a low voice|lowers? (?:his|her|their) voice|quietly|softly)\b", re.I), 0.93, 0.6),
+    (re.compile(r"\b(?:shout\w*|yell\w*|bellow\w*|roar\w*|scream\w*|cr(?:y|ies) out|cries|calls? out|boom\w*|thunder\w*|shriek\w*|barks?|at the top of)\b", re.I), 1.06, 1.0),
+)  # fmt: skip
+_PACE: tuple[tuple[re.Pattern[str], float], ...] = (
+    (re.compile(r"\b(?:urgent\w*|hurried\w*|breathless\w*|panic\w*|frantic\w*|quickly|babbl\w*|blurt\w*|stammer\w*|excited\w*|rush\w*|desperate\w*)\b", re.I), 1.09),
+    (re.compile(r"\b(?:slowly|drawl\w*|solemn\w*|grave(?:ly)?|weak(?:ly)?|dying|weary|wearily|tired\w*|thoughtful\w*|sighs?|hesitat\w*|carefully|yawn\w*)\b", re.I), 0.91),
+)  # fmt: skip
+_OF_THEIR_KIND: tuple[tuple[re.Pattern[str], float], ...] = (
+    (re.compile(r"\b(?:old|elderly|aged|ancient|grizzled|gray-haired|white-haired|grandmother|grandfather|granny|gaffer|crone|elder|seventy|eighty|ninety)\b", re.I), 0.94),
+    (re.compile(r"\b(?:child|boy|girl|kid|urchin|apprentice|nine years|ten years|goblin|kobold|gnome|imp|sprite|pixie)\b", re.I), 1.06),
+    (re.compile(r"\b(?:giant|ogre|troll|golem|treant|ent|dragon|wyrm|bear|stone)\b", re.I), 0.86),
+)  # fmt: skip
+
+
+def delivery(around: str, who: str) -> tuple[float, float]:
+    """How fast and how loud a line is spoken, from what stands beside it and from who speaks."""
+    speed, volume = 1.0, 0.9
+    for pattern, pace, loud in _DELIVERY:
+        if pattern.search(around):
+            speed, volume = pace, loud
+            break
+    for pattern, pace in _PACE:
+        if pattern.search(around):
+            speed *= pace
+            break
+    for pattern, pace in _OF_THEIR_KIND:
+        if pattern.search(who):
+            speed *= pace
+            break
+    return round(min(1.25, max(0.78, speed)), 2), volume
 
 
 # Spoken narration tells the story; the dice tray already showed the numbers.
@@ -102,7 +140,8 @@ def guess_gender(*texts: str) -> str | None:
     return None
 
 
-def voice_for(name: str, gender: str | None) -> str:
+def voice_for(name: str, gender: str | None, taken: Collection[str] = ()) -> str:
+    """Theirs, whoever else is there: as long as there are enough voices, nobody shares one."""
     pool = (
         FEMALE_VOICES
         if gender == "f"
@@ -110,8 +149,44 @@ def voice_for(name: str, gender: str | None) -> str:
         if gender == "m"
         else (FEMALE_VOICES + MALE_VOICES)
     )
-    digest = hashlib.sha256(name.casefold().encode()).digest()
-    return pool[digest[0] % len(pool)]
+    first = hashlib.sha256(name.casefold().encode()).digest()[0] % len(pool)
+    turn = [*pool[first:], *pool[:first]]
+    return next((one for one in turn if one not in taken), turn[0])
+
+
+class Cast:
+    """Who speaks with which voice, in every campaign, for good. In a file beside the voices."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self._path = path
+        self._lock = threading.Lock()
+        self._known: dict[str, dict[str, str]] = {}
+        try:
+            self._known = json.loads(path.read_text("utf-8")) if path and path.is_file() else {}
+        except (OSError, ValueError):
+            self._known = {}
+
+    def voice(self, campaign: int | None, name: str, gender: str | None, here: Sequence[str] = ()) -> str:  # fmt: skip
+        """`here`: the others in this scene, whose voices are taken."""
+        with self._lock:
+            theirs = self._known.setdefault(str(campaign or 0), {})
+            key = name.casefold()
+            pool = FEMALE_VOICES if gender == "f" else MALE_VOICES if gender == "m" else None
+            if key in theirs and (pool is None or theirs[key] in pool):
+                return theirs[key]
+            others = {theirs[one.casefold()] for one in here if one.casefold() in theirs and one.casefold() != key}  # fmt: skip
+            theirs[key] = voice_for(name, gender, others)
+            self._keep()
+            return theirs[key]
+
+    def _keep(self) -> None:
+        if self._path is None:
+            return
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._path.write_text(json.dumps(self._known, ensure_ascii=False), "utf-8")
+        except OSError:
+            pass  # the voices are a matter of luck then, as they used to be
 
 
 def _npc_entries(npcs: Sequence[str]) -> list[tuple[str, str, list[str]]]:
@@ -128,12 +203,19 @@ def _npc_entries(npcs: Sequence[str]) -> list[tuple[str, str, list[str]]]:
     return entries
 
 
+def _somebody_elses(before: str, name: str) -> bool:
+    first = re.search(r"([A-Z][\w’'-]+) $", before)
+    return bool(first) and first[1].casefold() not in _TITLES and first[1] not in name.split()
+
+
 def _mentions(text: str, entries: list[tuple[str, str, list[str]]]) -> list[tuple[int, str, str]]:
     """(position, word as written, canonical name) for each NPC mention."""
     found = []
     for canonical, _description, words in entries:
         for word in words:
             for match in re.finditer(rf"\b{re.escape(word)}\b", text):
+                if word != canonical and _somebody_elses(text[: match.start()], canonical):
+                    continue  # "Edmund Tallow says": his wife Agnes Tallow doesn't
                 found.append((match.start(), match.group(0), canonical))
     return sorted(found)
 
@@ -163,7 +245,12 @@ def _chunks(text: str, limit: int = MAX_SEGMENT) -> list[str]:
     return [chunk for chunk in chunks if re.search(r"\w", chunk)]
 
 
-def split_segments(text: str, npcs: Sequence[str], narrator: str) -> list[Segment]:
+def split_segments(
+    text: str, npcs: Sequence[str], narrator: str, *, genders: Mapping[str, str] | None = None,
+    cast: Cast | None = None, campaign: int | None = None,
+) -> list[Segment]:  # fmt: skip
+    """`genders`: "f" or "m" for those of whom the game knows it."""
+    known = genders or {}
     entries = _npc_entries(npcs)
     descriptions = {canonical: description for canonical, description, _ in entries}
     segments: list[Segment] = []
@@ -177,11 +264,19 @@ def split_segments(text: str, npcs: Sequence[str], narrator: str) -> list[Segmen
         if mentions:
             last_named = mentions[-1][2]
         for chunk in _chunks(piece):
-            segments.append(Segment(chunk, "Narrator", narrator))
+            segments.append(Segment(chunk, "Narrator", narrator, pause=_breath()))
+
+    fresh = False  # the next line begins a paragraph
+
+    def _breath() -> float:
+        nonlocal fresh
+        rest, fresh = (0.35 if fresh and segments else 0.0), False
+        return rest
 
     for paragraph in re.split(r"\n\s*\n", text):
         if not paragraph.strip():
             continue
+        fresh = True
         cursor = 0
         quotes = list(_QUOTE.finditer(paragraph))
         for index, match in enumerate(quotes):
@@ -204,13 +299,19 @@ def split_segments(text: str, npcs: Sequence[str], narrator: str) -> list[Segmen
                 label = canonical = last_named
             else:
                 label, canonical = "Stranger", ""
-            gender = guess_gender(attribution) or guess_gender(
+            gender = known.get(canonical) or guess_gender(attribution) or guess_gender(
                 lead_in, descriptions.get(canonical, "")
-            )
+            )  # fmt: skip
             key = canonical or f"stranger-{gender or 'x'}"
-            voice = voice_for(key, gender if canonical == "" else _stable_gender(canonical, gender))
+            settled = gender if canonical == "" else _stable_gender(canonical, gender)
+            voice = (
+                cast.voice(campaign, key, settled, [one[0] for one in entries])
+                if cast is not None
+                else voice_for(key, settled)
+            )
+            speed, volume = delivery(f"{lead_in} {attribution}", f"{canonical} {descriptions.get(canonical, '')}")  # fmt: skip
             for chunk in _chunks(spoken):
-                segments.append(Segment(chunk, label if canonical else "Stranger", voice))
+                segments.append(Segment(chunk, label if canonical else "Stranger", voice, speed, volume, _breath()))  # fmt: skip
             if canonical:
                 last_named = canonical
             cursor = match.end()
@@ -290,6 +391,7 @@ class VoiceService:
         self.download_mb, self.what = download_mb, what
         self.voice_dir = voice_dir
         self.cache_dir = voice_dir / "cache"
+        self.cast = Cast(voice_dir / "cast.json")
         self.narrator = narrator if VOICE_NAME.match(narrator) else NARRATOR_DEFAULT
         self.files = dict(files if files is not None else FILES)
         self.engine_factory = engine_factory
@@ -466,6 +568,11 @@ class VoiceService:
             total -= oldest.stat().st_size
             oldest.unlink(missing_ok=True)
 
-    def segments(self, text: str, npcs: Sequence[str]) -> list[dict[str, str]]:
+    def segments(
+        self, text: str, npcs: Sequence[str], *, campaign: int | None = None, genders: Mapping[str, str] | None = None
+    ) -> list[dict[str, object]]:  # fmt: skip
         spoken = speech_text(text)
-        return [asdict(segment) for segment in split_segments(spoken, npcs, self.narrator)]
+        return [
+            asdict(segment)
+            for segment in split_segments(spoken, npcs, self.narrator, genders=genders, cast=self.cast, campaign=campaign)
+        ]  # fmt: skip

@@ -125,7 +125,7 @@ def is_talk(skill: str, action: str) -> bool:
 
 
 _ASKS_AROUND = re.compile(
-    r"^\W*(?:i |we )?ask (?:who|what|where|when|why|how|whether|if|about|around|for directions|(?:some|any)(?:one|body)(?: nearby)? (?:what|who|where|about))\b",
+    r"^\W*(?:i |we )?ask (?:who|what|where|when|why|how|whether|if|about|around|for directions|(?:some|any)(?:one|body)(?: nearby)? (?:what|who|where|about)|[^.!?]{2,45}? for (?:clues|information|news|directions|advice|(?:his|her|their) (?:side|story|view|opinion|version)))\b",
     re.I,
 )
 _FOR_MORE_THAN_WORDS = re.compile(

@@ -10,7 +10,8 @@ export type VoiceStatus = {
   progress?: number;
   download_mb?: number;
 };
-type Segment = { text: string; speaker: string; voice: string };
+/** `pause`: seconds of silence before it. */
+type Segment = { text: string; speaker: string; voice: string; speed?: number; volume?: number; pause?: number };
 const STORAGE_KEY = "tavernlight.voice";
 
 function storedOn(): boolean {
@@ -24,7 +25,7 @@ async function fetchClip(segment: Segment, signal: AbortSignal): Promise<string>
   const response = await fetch(`${API_BASE}/voice/speak`, {
     method: "POST", signal,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: segment.text, voice: segment.voice })
+    body: JSON.stringify({ text: segment.text, voice: segment.voice, speed: segment.speed ?? 1 })
   });
   if (!response.ok) throw new Error(`Voice failed (${response.status})`);
   return URL.createObjectURL(await response.blob());
@@ -77,8 +78,12 @@ export function useVoice(campaignId: number | null, turns: Turn[] | null, fight:
         const following = segments[index + 1];
         next = following ? fetchClip(following, controller.signal) : null;
         if (controller.signal.aborted) return;
+        const line = segments[index]!;
+        if (line.pause) await new Promise((resolve) => window.setTimeout(resolve, line.pause! * 1000));
+        if (controller.signal.aborted) return;
         await new Promise<void>((resolve) => {
           const clip = new Audio(url);
+          clip.volume = Math.min(1, Math.max(0, line.volume ?? 1));
           audio.current = clip;
           clip.onended = () => resolve();
           clip.onerror = () => resolve();

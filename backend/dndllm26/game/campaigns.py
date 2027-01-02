@@ -434,6 +434,7 @@ def _context(
             jobs=_jobs_for_the_gm(session, campaign_id),
             in_hand=_in_hand(session, campaign_id),
             foes_wait=_foes_wait(session, campaign_id),
+            at_it=_at_it(session, campaign_id),
             agreed=_agreed(session, campaign_id, json.loads(state.npcs_json), characters),
             least_dc=_least_dc(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
@@ -443,6 +444,7 @@ def _context(
             been_there=_been_there(session, campaign_id),
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
+            on_a_story=_on_a_story(session, campaign_id),
             said_before=_said_before(session, campaign_id, json.loads(state.npcs_json), characters),
             words_given=_words_given(session, campaign_id, json.loads(state.npcs_json), characters),
             trade_talk=_trade_talk(session, campaign_id),
@@ -840,7 +842,11 @@ def _who_is_who(
         *(one.who for one, _bad in owned(session, campaign_id)[:8]),
         *(one.name for one in _remembered(session, campaign_id)[:12]),
     ]
-    return he_or_she(session, campaign_id, names)
+    from dndllm26.game.story_people import words_of
+
+    of_the_book = words_of(session, campaign_id)
+    known = {name for name, _word in of_the_book}
+    return (*of_the_book, *(one for one in he_or_she(session, campaign_id, names) if one[0] not in known))  # fmt: skip
 
 
 def _settled(session: Session, campaign_id: int) -> bool:
@@ -1297,6 +1303,12 @@ def _troubled(session: Session, campaign_id: int) -> tuple[str, ...]:
     return tuple(place.title for place, bad in owned(session, campaign_id) if bad)
 
 
+def _on_a_story(session: Session, campaign_id: int) -> bool:
+    """A ready-made adventure is going on, and the hero hasn't wandered off from it."""
+    adventure = adventure_snapshot(session, campaign_id)
+    return adventure is not None and bool(adventure.ends) and not adventure.aftermath and adventure.turns_off_plot < 4  # fmt: skip
+
+
 def _stalled(session: Session, campaign_id: int) -> int:
     from dndllm26.game.stalls import moves_without_progress
 
@@ -1391,6 +1403,12 @@ def _agreed(
     from dndllm26.game.agreed import from_the_story
 
     return from_the_story(session, campaign_id, _everybody_known(session, campaign_id, here, party))
+
+
+def _at_it(session: Session, campaign_id: int) -> tuple[str, int]:
+    from dndllm26.game.what_waits import drags
+
+    return drags(session, campaign_id)
 
 
 def _foes_wait(session: Session, campaign_id: int) -> tuple[str, int]:

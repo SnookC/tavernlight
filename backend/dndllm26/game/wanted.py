@@ -30,9 +30,12 @@ class Wanted:
 def _noun(thing: str) -> str:
     last = thing.split(" of ")[-1] if " of " in thing else thing
     word = re.escape(last.split()[-1])
-    return {"strongbox": "strongbox|box", "chest": "chest|sea chest", "parrot": "parrot|bird"}.get(
-        word, word
-    )
+    return {
+        "trunk": "trunk|box",
+        "strongbox": "strongbox|box",
+        "chest": "chest|sea chest",
+        "parrot": "parrot|bird",
+    }.get(word, word)
 
 
 def wanted(session: Session, campaign_id: int) -> list[Wanted]:

@@ -3,7 +3,10 @@ a cellar with a flashlight. Two things that a scene can't get wrong without anyb
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import re
+
+from dndllm26.game.text import _SENTENCE
 
 _ONLY_GOES = re.compile(
     r"^\W*(?:i |we )?(?:go|head|walk|return|travel|set out|make my way|go back|head back|walk back|hurry|ride)(?: back| over| on| out| straight)? (?:to|for) "
@@ -54,3 +57,25 @@ def in_period(told: str) -> str:
     for what, instead in _NOT_YET_INVENTED:
         told = what.sub(instead, told)
     return told
+
+
+def without_a_line_from_the_book(told: str, read_aloud: str, before: Sequence[str]) -> str:
+    """“Seven courses, seven wines, and only one door between the kitchen and the hall.” That's what the feast begins with, and not what a vagrant in a
+    prison ends with. A line that the book gives to be read out stands at the beginning, with the others, and once."""
+    lines = {_plain(one) for one in _SENTENCE.split(read_aloud) if len(one.split()) >= 6}
+    if not lines:
+        return told
+    here = [one for one in _SENTENCE.split(told.replace("\n", " ")) if _plain(one) in lines]
+    if not here:
+        return told
+    earlier = _plain(" ".join(before))
+    first = _plain(next(iter(_SENTENCE.split(told.strip())), ""))
+    for one in here:
+        if _plain(one) in earlier or len(here) == 1 and _plain(one) != first:
+            left = re.sub(r"[ \t]{2,}", " ", told.replace(one.strip(), "", 1)).strip()
+            told = left if len(left.split()) >= 15 else told
+    return re.sub(r"\n{3,}", "\n\n", told)
+
+
+def _plain(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", text.casefold()))

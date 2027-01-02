@@ -96,7 +96,18 @@ def segments(
     payload: SegmentsIn, request: Request, session: Session = Depends(get_session)
 ) -> dict[str, object]:
     npcs = voice_cast(session, payload.campaign_id) if payload.campaign_id is not None else []
-    return {"segments": _service(request).segments(payload.text, npcs)}
+    words = _he_or_she(session, payload.campaign_id, npcs) if payload.campaign_id is not None else {}  # fmt: skip
+    return {"segments": _service(request).segments(payload.text, npcs, campaign=payload.campaign_id, genders=words)}  # fmt: skip
+
+
+def _he_or_she(session: Session, campaign_id: int, npcs: list[str]) -> dict[str, str]:
+    """What the game knows of them, from the adventure and from what has been told."""
+    from dndllm26.game.pronouns import he_or_she
+    from dndllm26.game.story_people import words_of
+
+    names = [one.partition(",")[0].partition("(")[0].partition(" - ")[0].strip() for one in npcs]
+    told = {**dict(he_or_she(session, campaign_id, names)), **dict(words_of(session, campaign_id))}
+    return {name: "f" if word == "she" else "m" for name, word in told.items() if word in {"he", "she"}}  # fmt: skip
 
 
 def voice_cast(session: Session, campaign_id: int) -> list[str]:

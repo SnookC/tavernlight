@@ -132,6 +132,12 @@ def _real_reason(extracted: WorldUpdateOutput) -> str:
     }
     if not re.search(r"[a-z]{3}", reason, re.I):
         return ""  # "," is no reason
+    if re.fullmatch(
+        r"\W*(?:none|no(?:ne)? (?:yet|awarded|given|reason)|nothing|no|not applicable|n/?a|null|empty|false)\W*",
+        reason,
+        re.I,
+    ):
+        return ""  # "Bram gains Inspiration: None."
     return "" if reason.casefold().strip(" .") in echoes else reason
 
 
@@ -408,7 +414,10 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     # Whoever isn't here can't be asked: that used to be answered by somebody else, who knew nothing of it.
     moves += [
         f"{'Ask' if who in current.scene_summary else 'Go and see'} {who} about “{title}”."
-        for who, title, _line in current.work_on_offer[:2]
+        # “Go and see Marta about the ferry”, while the dead climb out of the market square: not now.
+        for who, title, _line in (
+            [] if current.on_a_story and current.stalled < 3 else current.work_on_offer[:2]
+        )
     ]
     moves += [f"See what is wrong at {place}." for place in current.troubled[:1]]
     if _ALL_HELL.search(current.scene_summary):

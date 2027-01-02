@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.73.0",
+    title: "At Home Somewhere",
+    items: [
+      "Fourteen new jobs, and each is at home somewhere. In the mountains: a bell that rings on clear days, a bellwether who went over the top, and footprints that start where you stopped to eat. In the woods: a kiln with a small wet handprint, and a white hind who has to be gone by Saturday. In a city: forty keys without an address, eleven cats singing in parts, and a sea-green trunk. In the desert, a well that answers with another name. By the sea, a figurehead who has stopped smiling. That makes 93.",
+      "No more shipwrecks half an hour from a mountain pass: work that needs the sea, the snow or the desert only turns up where there is some.",
+      "Ten new places to begin a story of your own: a town on the backs of six tortoises, a market for second-hand gods, a house with nine chimneys and eight fireplaces, and seven more. “Try another idea” shows them first.",
+      "What you miss, nobody tells you. “The draft from the door is warm, but you fail to notice it” is gone. After a check that went wrong you hear what you do see, and what it costs.",
+      "The story first. While the dead climb out of the market square, nobody suggests that you go and see somebody about a ferry. Ideas about other work wait until the adventure has come to a halt; the board is open all the same.",
+      "A line that an adventure gives to be read out stands at the beginning, and once. One about seven courses and seven wines had turned up at the end of a scene with a vagrant in a prison.",
+      "Listen to them. When the storyteller reads to you, people now speak the way they're told to: a whisper is a whisper, a shout is a shout, somebody in a hurry talks faster, the old farmer takes his time, and a troll takes even longer. There's a breath between two paragraphs as well.",
+      "Nobody lends their voice to somebody else. As long as there are enough voices, everybody in a scene has one of their own, and keeps it for the whole campaign, also after you've closed the game. Whether it's a man or a woman who speaks, the game knows from the adventure and from the story, and no longer guesses.",
+      "After a while, the way lies open. When you've been at the place of a job for eight moves and it still isn't done, the storyteller shows you something definite that would bring it about.",
+      "A way that ends. On the third move of doing nothing but going on, you're there. A rehearsing paladin had climbed down the same well for six moves, and the steps always went on into the darkness.",
+      "Small things: nobody gains Inspiration for “None” any more, asking somebody for clues needs no roll, and “You throw down their weapons” is “You lay down all weapons”."
+    ]
+  },
+  {
     version: "1.72.0",
     title: "An Honest Table",
     items: [

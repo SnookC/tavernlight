@@ -139,6 +139,7 @@ class WorldSnapshot:
     ventures: tuple[tuple[str, str, int, int], ...] = ()  # money out: (who, title, gold, day due)
     the_rich: str = ""  # the list of the rich, for when the player asks
     rich_talk: str = ""  # whom the hero has just become richer than
+    on_a_story: bool = False  # an adventure is under way, and the last scenes had to do with it
     stalled: int = 0  # moves in one place that nothing came of
     mysteries: tuple[Mystery, ...] = ()  # what is behind the open quests
     claimed_done: tuple[str, ...] = ()  # jobs said to be done twice already, and not believed
@@ -158,6 +159,10 @@ class WorldSnapshot:
         "",
         0,
     )  # what makes this place dangerous, and the moves that the hero has been here
+    at_it: tuple[str, int] = (
+        "",
+        0,
+    )  # what the job at this place needs, and the moves that the hero has been at it
     agreed: tuple[tuple[str, str], ...] = ()  # (who, what they asked for): the hero has said yes
     in_hand: tuple[str, ...] = ()  # "Bring Edric Voss the goldsmith's strongbox."
     words_given: tuple[Word, ...] = ()  # who promised the hero coin in the story, and hasn't paid

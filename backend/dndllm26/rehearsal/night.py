@@ -294,6 +294,7 @@ class Rehearsals:
         self._say(
             f"Evening {night.evenings + 1}: {name}, {folk} {klass}, played by {persona.called}"
         )
+        await self._after_you()  # an opening takes the storyteller too
         began = await stage.begin(name, folk, klass, chance, level)
         said: dict[int, dict[str, Any]] = {}
         self._end = ""

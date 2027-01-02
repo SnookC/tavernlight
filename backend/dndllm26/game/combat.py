@@ -7186,7 +7186,7 @@ def _yield(session: Session, encounter: Encounter, actor: Combatant, events: lis
     encounter.status = "defeat"
     session.add(encounter)
     _clear_encounter_conditions(session, encounter)
-    events.append(f"{actor.name} throws down their weapons and surrenders to {captors}.")
+    events.append(f"{actor.name} lays down all weapons and surrenders to {captors}.")
     state = session.exec(
         select(WorldState).where(WorldState.campaign_id == encounter.campaign_id)
     ).first()

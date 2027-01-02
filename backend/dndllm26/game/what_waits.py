@@ -168,3 +168,35 @@ def _kind_in(kind: str, said: str) -> bool:
     from dndllm26.game.fate import PLURAL
 
     return kind in said or PLURAL.get(kind.replace(" ", "_"), f"{kind}s").casefold() in said
+
+
+DRAGS = 8  # moves at the place of a job, and it still isn't done
+
+
+def drags(session: Session, campaign_id: int) -> tuple[str, int]:
+    """What has to come about for the job at this place, and how many moves the hero has been at it."""
+    from dndllm26.game.jobs import open_jobs
+    from dndllm26.game.places import same_place
+    from dndllm26.game.wanted import wanted
+
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    here = state.current_location if state else ""
+    held = {one.title for one in wanted(session, campaign_id) if one.held}
+    for job in open_jobs(session, campaign_id) if here else []:
+        if job["title"] in held or not same_place(str(job["spot"]), here):
+            continue
+        event = _taken_at(session, campaign_id, job["title"])
+        if event is not None:
+            return str(job["done"]), _moves_there(session, campaign_id, event, str(job["spot"]))
+    return "", 0
+
+
+def opening_line(at_it: tuple[str, int]) -> str:
+    """For the storyteller: every fourth move from the eighth on, the way lies open."""
+    done, moves = at_it
+    if not done or moves < DRAGS or (moves - DRAGS) % 4:
+        return ""
+    return (
+        f"The hero has been at this place for {moves} moves, and the job is done when {done}. In this scene the way to that lies open. Show one definite thing that would bring it about, "
+        "right here, and whom or what it takes, so plainly that the hero only has to do it. No new riddle, no new name, and nobody sends them somewhere else."
+    )

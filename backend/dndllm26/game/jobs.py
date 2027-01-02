@@ -13,7 +13,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from dndllm26.core.errors import ConflictError, NotFoundError
-from dndllm26.db.models import Character, GameEvent, Quest, Turn, WorldState
+from dndllm26.db.models import Campaign, Character, GameEvent, Quest, Turn, WorldState
 from dndllm26.game.dice import RandomSource
 from dndllm26.game.job_list import BY_KEY, JOBS, MEN, WOMEN, Job
 from dndllm26.game.stories.shape import Foe, muster
@@ -100,6 +100,38 @@ def _same_trouble(offer: dict[str, Any], done: str) -> bool:
     return bool(named & {one.casefold().rstrip("s") for one in _TROUBLES.findall(offer["title"])})
 
 
+# No wreck on the reef, half an hour from a mountain pass.
+_SEA = r"sea|seaside|harbou?r|port|coast\w*|island|isle|bay|ships?|beach|ocean|reef|tide|fish\w*|docks?|pirates?|sail\w*|gulls?|lighthouse"
+_HIGH = r"mountains?|pass|peaks?|snow\w*|winter|north\w*|ice|icy|frozen|frost|highlands?|cliffs?"
+_WOODS = r"forest\w*|woods?|woodland|trees?|village|valley|hunt\w*|wild\w*"
+_STREETS = r"city|cities|town|streets?|harbou?r|port|market|capital|quarter|guilds?|bridges"
+_SANDS = r"desert|dunes?|sands?|oasis|caravan|salt flats?"
+_NEEDS = {
+    **dict.fromkeys(
+        ("wreck", "lighthouse", "nets", "wanted_ship", "figurehead", "sand_door"), _SEA
+    ),
+    **dict.fromkeys(("snowed", "snow_bell", "bellwether", "footprints"), _HIGH),
+    **dict.fromkeys(("kiln", "hind"), _WOODS),
+    **dict.fromkeys(("forty_keys", "cats", "trunk"), _STREETS),
+    **dict.fromkeys(("sandglass", "echo_well", "salt"), _SANDS),
+}
+
+
+def _where(session: Session, campaign_id: int) -> str:
+    campaign = session.get(Campaign, campaign_id)
+    state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
+    return (
+        f"{campaign.title} {campaign.setting} {state.current_location if state else ''}"
+        if campaign
+        else ""
+    )
+
+
+def _fits(job: Job, where: str) -> bool:
+    needs = _NEEDS.get(job.key)
+    return not needs or not where.strip() or bool(re.search(rf"\b(?:{needs})\b", where, re.I))
+
+
 def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, Any]]:
     """What's on offer these days: the same until the days are over or a job is taken. `ago`: what hung
     there so many boards back."""
@@ -109,7 +141,9 @@ def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, A
     dice = random.Random(
         f"jobs:{campaign_id}:{current_time(session, campaign_id)[0] // LASTS - ago}"
     )
-    order = dice.sample(JOBS, len(JOBS))
+    order = [
+        job for job in dice.sample(JOBS, len(JOBS)) if _fits(job, _where(session, campaign_id))
+    ]
     had = {one["key"] for one in _events(session, campaign_id, TAKEN)}
     met = frozenset(one["who"] for one in _events(session, campaign_id, TAKEN))
     met |= {one.name for one in party}  # the priest who walks beside you isn't also the fishwife

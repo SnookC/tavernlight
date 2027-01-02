@@ -313,7 +313,7 @@ def _make(
         foe.name = name
         session.add(foe)
     kept = f" {_up(_lesson_line(lessons[0]))}." if lessons else ""
-    who = f"{name}" if was == name else f"{_the(was)} has a name: {name}"
+    who = f"{name}" if was == name else f"{_the(was, why)} has a name: {name}"
     _write(session, campaign_id, "made", name=name, first=first, kind=kind, why=why, day=day, lessons=lessons,
            said=f"{name} {why}.")  # fmt: skip
     line = f"{who}. {first} {why}. This isn't over.{kept.replace(' Wears', f' {first} wears', 1) if kept else ''}"
@@ -321,9 +321,9 @@ def _make(
     _tell(session, campaign_id, line)
 
 
-def _the(name: str) -> str:
+def _the(name: str, why: str = "") -> str:
     plain = re.sub(r"\s+\d+$", "", name).casefold()
-    return f"The {plain} who got away"
+    return f"The {plain} who {'beat you' if why.startswith(('beat you', 'killed')) else 'got away'}"
 
 
 def _up(text: str) -> str:

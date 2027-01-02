@@ -7,12 +7,15 @@ import random
 import re
 from typing import Any
 
-from dndllm26.game.combat import _monster_target
+from dndllm26.game.combat import _enemy_template, _monster_target
 from dndllm26.game.places import head_of, same_place
 from dndllm26.llm.client import ModelService
 from dndllm26.rehearsal.books import hero_of
 from dndllm26.rehearsal.player import Persona, Player
 
+_NOT_THEM = frozenset(
+    ("commoner", "guard", "noble", "priest")
+)  # the cook isn't what makes the kitchen dangerous
 LONG = 45  # moves
 EVERY = 4  # every fourth evening is theirs, and the second one of a night
 LEVELS = (1, 1, 2, 3, 4, 5)
@@ -76,7 +79,11 @@ class Regular(Player):
                 return f"I go to {spot}."
             self.here += 1
             # What guards the place won't go away by itself, and somebody has to find out how the game fights.
-            if self.here % 5 == 4 and (foe := _monster_target(scene)[0]):
+            if (
+                self.here % 5 == 4
+                and (foe := _monster_target(scene)[0])
+                and _enemy_template(foe) not in _NOT_THEM
+            ):
                 return f"I attack the {foe.casefold()}!"
         self.tries = 0
         return ""

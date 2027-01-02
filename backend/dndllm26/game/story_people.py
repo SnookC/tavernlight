@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from functools import lru_cache
 import re
 
+from sqlmodel import Session
+
 from dndllm26.game.pronouns import known_as
 from dndllm26.game.stories import BY_NUMBER
 from dndllm26.game.stories.shape import Part, Story
@@ -111,4 +113,17 @@ def alive_hint(name: str) -> str:
     return (
         f"\n\n{name} is alive, and the adventure still needs them. Write this scene again without a body: whoever or whatever was found there is somebody or something else, "
         f"and {name} is only spoken of, unless your notes say that they're here."
+    )
+
+
+def words_of(session: Session, campaign_id: int) -> tuple[tuple[str, str], ...]:
+    """(name, "he" or "she") for the people of the adventure that a campaign plays."""
+    from dndllm26.db.models import CampaignAdventure
+
+    link = session.get(CampaignAdventure, campaign_id)
+    number = -link.document_id if link is not None else 0
+    return (
+        tuple((name, word) for name, word, _alive in cast(number) if word)
+        if number in BY_NUMBER
+        else ()
     )

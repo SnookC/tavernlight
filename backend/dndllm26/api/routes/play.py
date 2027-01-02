@@ -44,7 +44,8 @@ from dndllm26.game.narration import (
     ensure_second_person,
     told_afresh,
 )
-from dndllm26.game.arrivals import in_period
+from dndllm26.game.arrivals import in_period, without_a_line_from_the_book
+from dndllm26.game.missed import nobody_says_what_was_missed
 from dndllm26.game.up_front import only_shown
 from dndllm26.game.prompts import (
     build_dm_prompt,
@@ -154,6 +155,11 @@ def _still_alive(context: CampaignContext) -> tuple[str, ...]:
         return ()
     fallen = " ".join(context.world.fallen_foes)
     return tuple(one for one in context.adventure.alive if one.split()[-1] not in fallen)
+
+
+def _by_the_book(told: str, context: CampaignContext) -> str:
+    aloud = context.adventure.read_aloud if context.adventure else ""
+    return without_a_line_from_the_book(told, aloud, last_scenes(context, 12)) if aloud else told
 
 
 def _under_the_lid(context: CampaignContext, action: str) -> str:
@@ -377,6 +383,7 @@ async def stream_action(
                 corrected = nobody_changed(corrected, preparation.context.world.just_played)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
+                corrected = _by_the_book(corrected, preparation.context)
                 corrected = in_period(only_shown(corrected, preparation.context.world))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
                 corrected = in_paragraphs(
@@ -645,6 +652,9 @@ async def resolve_roll_stream(
             corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
             corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
+            if not combat_events and preparation.dice_roll.outcome == "failure":
+                corrected = nobody_says_what_was_missed(corrected)
+            corrected = _by_the_book(corrected, preparation.context)
             corrected = in_period(only_shown(corrected, preparation.context.world))
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             if not combat_events:
