@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.81.0",
+    title: "Through to the End",
+    items: [
+      "A job that has gone on for eight scenes at the right place has a button of its own now: \"See “Take One Bite” through to its end.\" Press it, and what everybody has been waiting for happens in that very scene. 1.79 only asked the storyteller for it, and the storyteller didn't always listen.",
+      "Where something has to be fought first, the button says so: \"Attack the giant rats!\""
+    ]
+  },
+  {
     version: "1.80.0",
     title: "Where It Lies",
     items: [

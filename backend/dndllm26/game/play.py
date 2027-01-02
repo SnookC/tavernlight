@@ -1620,6 +1620,9 @@ def _track_quests(
         from dndllm26.game.what_waits import beaten
 
         met = met or (by_force := beaten(session, campaign_id))
+        from dndllm26.game.see_it_through import ended
+
+        met = met or (by_force := ended(session, campaign_id, world_update.said))
         by_rule = met
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
@@ -1965,6 +1968,9 @@ def persist_narrative(
     from dndllm26.game.on_paper import worth_reading
 
     worth_reading(session, request.campaign_id)
+    from dndllm26.game.see_it_through import offer
+
+    offer(session, request.campaign_id)
     from dndllm26.game.post import arrive
 
     arrive(session, request.campaign_id)

@@ -126,6 +126,9 @@ class Regular(Player):
     async def next(self, detail: dict[str, Any], place: str, scene: str, choices: list[str]) -> str:
         if self.tries <= TRIES + 2 and (move := self.errand(detail, place, scene)):
             return move
+        through = next((one for one in choices if one.startswith("See “") or self._chance.random() < 0.5 and one.startswith("Attack the ")), "")  # fmt: skip
+        if through:
+            return through
         about = ""
         for job in (detail.get("jobs") or {}).get("taken") or []:
             about = next(

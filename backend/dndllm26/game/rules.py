@@ -24,6 +24,7 @@ from dndllm26.game.honest import (
 )
 from dndllm26.game.downtime import long_move
 from dndllm26.game.in_the_dark import nobody_there
+from dndllm26.game.see_it_through import ends_it
 from dndllm26.game.stories.doorsteps import is_the_step
 from dndllm26.game.on_paper import only_reads
 from dndllm26.game.jobs import meant
@@ -1039,6 +1040,7 @@ async def decide_roll(
         or means_nothing_by_it(normalised.skill or "", action)
         or only_talks(normalised.skill or "", action)
         or goes_along(normalised.skill or "", action, _last_told(context))
+        or ends_it(action, context.world.jobs)
     ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _no_call_for_it(normalised, action, context):

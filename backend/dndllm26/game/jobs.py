@@ -480,7 +480,7 @@ def under_way(session: Session, campaign_id: int, title: str, place: str) -> boo
 LONG_AT_IT = 8  # scenes at the place of a job
 
 
-def _to_an_end(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
+def time_to_end(session: Session, campaign_id: int, job: dict[str, Any]) -> str:
     """Eighteen moves in the right attic, and nothing came of any of them: at a table the GM would have seen it on the clock."""
     from dndllm26.game.places import at_the_spot
 
@@ -926,7 +926,7 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"{one['title']}: {one['who']}, {one['role']}, pays the hero {one['pay']} gp when {one['done']}. "
             f"Where: {one['spot']}.{foes}{_carried(one)}{wanted_line(one, things)} {secret} "
             f"{one['who']} pays the hero exactly {one['pay']} gp when it's done, nothing before, and asks no money for it."
-            f"{_let_in(one)}{_to_an_end(session, campaign_id, one)}"
+            f"{_let_in(one)}{time_to_end(session, campaign_id, one)}"
         )
     for one in owed(session, campaign_id):
         lines.append(
