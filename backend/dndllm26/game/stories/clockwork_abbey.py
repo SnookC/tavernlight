@@ -60,7 +60,7 @@ STORY = Story(
                 "Perception 13: the scratched name, felt with a fingertip, reads Ansel",
             ),
             foes=(Foe("clockwork", "the abbey's own guardians, unsure who belongs"),),
-            treasure=("the brass wren", "a jar labelled 'Tuesday, do not open'"),
+            treasure=("the brass wren", "a jar labeled 'Tuesday, do not open'"),
             secrets=(
                 "The birds in order: 'She was ill. I asked the clock for one more day. It gave me "
                 "all of them. I am so sorry. I have gone below to give them back.'",
@@ -128,7 +128,7 @@ STORY = Story(
             "has. Up the tower, across the great wheel, to the empty socket. Once the gear is in, "
             "somebody has to wind it: with it goes Imre's last hour, and Ansel wants to be the "
             "one. When the clock strikes, every monk remembers at once.",
-            read="The great wheel fills the tower from wall to wall, and at its centre is a hole "
+            read="The great wheel fills the tower from wall to wall, and at its center is a hole "
             "the size of your fist. Behind you, on every landing, brass is standing up.",
             people=(
                 "The Regulator - will listen to Ansel, or to the abbot's tune",

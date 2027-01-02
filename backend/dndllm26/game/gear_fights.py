@@ -242,7 +242,7 @@ def swallows(
         )
         if left - level <= 0:
             lose(character, stone.name)
-            events.append("The stone turns grey and drops. It has had its fill.")
+            events.append("The stone turns gray and drops. It has had its fill.")
         one.resources_json = character.resources_json
         session.add_all([one, character])
         return True

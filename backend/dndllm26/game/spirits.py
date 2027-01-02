@@ -32,7 +32,7 @@ GROWS = (
 )  # so many points, the magic it has then, and the level of hero it takes
 MAX_WORDS = 300
 NAMES = (
-    "Grief", "Old Reason", "Merrily", "Last Word", "Patience", "Argument", "Sister Cold", "Halfmoon", "Candour", "Thirst", "Good Morning",
+    "Grief", "Old Reason", "Merrily", "Last Word", "Patience", "Argument", "Sister Cold", "Halfmoon", "Candor", "Thirst", "Good Morning",
     "Verdict", "Tomorrow", "Widow's Thanks", "Mild Regret", "The Understudy",
 )  # fmt: skip
 MANNERS = (
@@ -431,7 +431,7 @@ def talk_prompt(session: Session, campaign_id: int, spirit: Spirit, words: str) 
     system = (
         f"You are {spirit.name}, a {spirit.weapon} with a mind of its own, in a fantasy adventure. Your way of talking is {spirit.manner}. "
         f"You {re.sub(r'^(wants|was|has|loves|can.t|is)', _first_person, PURPOSES[spirit.purpose].wants)}. You belong to "
-        f"{hero.name if hero else 'a hero'}, and you're {_mood(spirit).replace('of you', 'of them')} towards them. Answer as the {spirit.weapon}, "
+        f"{hero.name if hero else 'a hero'}, and you're {_mood(spirit).replace('of you', 'of them')} toward them. Answer as the {spirit.weapon}, "
         "in the first person, in at most 60 words. Speak only: no narration, no actions, no stage directions. You know what your bearer "
         "knows and no more. You make no promises about gold, magic or what happens next."
     )

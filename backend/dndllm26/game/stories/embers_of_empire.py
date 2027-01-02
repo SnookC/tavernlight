@@ -18,7 +18,7 @@ STORY = Story(
             "Find out what the key opens.",
             "A key of white bronze that's warm at dawn. A scholar dies bringing it, or nearly. "
             "Within a day three parties come for it: the legions of the new Empress in enamelled "
-            "armour; an order that has sworn to melt it; and a polite old man who says it's his. "
+            "armor; an order that has sworn to melt it; and a polite old man who says it's his. "
             "The key opens the Orrery of Kharat, by which the Old Empire set the seasons to suit "
             "itself, until it set the sky on fire.",
             read="It's too heavy for its size, and the teeth move a little when you aren't "
@@ -101,7 +101,7 @@ STORY = Story(
         Part(
             "The March on Kharat",
             "Cross the burning land to the capital.",
-            "The sky over the east is the wrong colour. The legions march through a country where "
+            "The sky over the east is the wrong color. The legions march through a country where "
             "noon lasts for days. Everybody the hero ever helped might turn up here: ask the "
             "player who they'd write to, and let the letters be answered. A battle on the glass "
             "plain, a truce at a well, a night that comes by accident and is precious.",

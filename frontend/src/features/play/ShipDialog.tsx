@@ -21,7 +21,7 @@ function useDeed(onAct: Act) {
 
 function Head({ title, onClose }: { title: string; onClose: () => void }) {
   return (
-    <div className="modal-head"><div><span className="eyebrow">In the harbour</span><h2 id="ship-title">{title}</h2></div>
+    <div className="modal-head"><div><span className="eyebrow">In the harbor</span><h2 id="ship-title">{title}</h2></div>
       <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /></button></div>
   );
 }

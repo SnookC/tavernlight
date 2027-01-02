@@ -108,7 +108,7 @@ STORY = Story(
                 "Investigation 15 beneath the new carpet",
                 "Insight 14 on Lady Imre: she looks at the river whenever she says “my daughter”",
             ),
-            foes=(Foe("haunted", "the old house itself: armour, swords and what's left of Lord Pell's temper"), Foe("soldiers", "Corwin's gamekeepers")),
+            foes=(Foe("haunted", "the old house itself: armor, swords and what's left of Lord Pell's temper"), Foe("soldiers", "Corwin's gamekeepers")),
             treasure=("the poker", "the grain ledger, in the lord's own hand", "wand of secrets, in the study desk"),
             secrets=("Lord Pell lies in the ice house, whole, in his socks",),
             leads=("The girl got out by the window. There was only one light by the river that night",),
@@ -141,10 +141,10 @@ STORY = Story(
         Part(
             "The Last Day",
             "Win the case.",
-            "Percival Strake sums up in nine minutes, beautifully. The jury has already written it down. Then it's the defence's turn. There's a poker, a ledger, a body in its socks, "
+            "Percival Strake sums up in nine minutes, beautifully. The jury has already written it down. Then it's the defense's turn. There's a poker, a ledger, a body in its socks, "
             "and perhaps a child who has to walk the whole length of that room and tell a troll that he may stop lying now. Corwin has forty men "
             "in the gallery and a horse at the side door. When the word goes against him, he won't wait to be asked.",
-            read="It's so quiet that you can hear the ink dry. Mudge is looking at his feet. “Has the defence anything to add,” says Dame Orla Finch, and puts down her pen, "
+            read="It's so quiet that you can hear the ink dry. Mudge is looking at his feet. “Has the defense anything to add,” says Dame Orla Finch, and puts down her pen, "
             "and folds her hands, and for the first time in three days looks straight at you.",
             people=(
                 "Dame Orla Finch - has waited sixty years for a case like this one",

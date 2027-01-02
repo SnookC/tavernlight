@@ -49,7 +49,7 @@ PATHS: dict[str, dict[str, Path]] = {
         ),
         "world_tree": Path(
             "Path of the World Tree",
-            "The strength of a cosmic tree: lend vigour to friends and drag foes to you.",
+            "The strength of a cosmic tree: lend vigor to friends and drag foes to you.",
             (
                 (3, "Vitality of the Tree", "Your rage gives you temporary HP equal to your "
                  "level, and each turn it lasts it gives a friend 2d6 (3d6 from level 9, 4d6 "
@@ -99,7 +99,7 @@ PATHS: dict[str, dict[str, Path]] = {
             (
                 (3, "Combat Inspiration", "Whoever holds your Inspiration die can also use it to "
                  "turn aside a blow that only just lands."),
-                (3, "Martial Training", "Trained with every weapon, medium armour and shields."),
+                (3, "Martial Training", "Trained with every weapon, medium armor and shields."),
                 (6, "Extra Attack", "Strike twice when you attack, and a cantrip takes the place "
                  "of only one blow."),
                 (14, "Battle Magic", "After you cast a spell as your action, you strike once as a "
@@ -110,7 +110,7 @@ PATHS: dict[str, dict[str, Path]] = {
             "College of Dance",
             "Never standing still, never where the blow falls.",
             (
-                (3, "Dazzling Footwork", "Without armour or a shield your AC is 10 + your "
+                (3, "Dazzling Footwork", "Without armor or a shield your AC is 10 + your "
                  "Dexterity and Charisma bonuses, and you have advantage on Performance."),
                 (3, "Agile Strikes", "When you give out Bardic Inspiration you also strike a foe "
                  "up close, for your Inspiration die + your Dexterity bonus."),
@@ -393,7 +393,7 @@ PATHS: dict[str, dict[str, Path]] = {
     "Paladin": {
         "devotion": Path(
             "Oath of Devotion",
-            "The knight in shining armour: a weapon that glows with your will.",
+            "The knight in shining armor: a weapon that glows with your will.",
             (
                 (3, "Sacred Weapon", "Channel Divinity: for the fight, add your Charisma bonus to "
                  "your attack rolls."),
@@ -580,7 +580,7 @@ PATHS: dict[str, dict[str, Path]] = {
             "Draconic Sorcery",
             "A dragon's blood, and in time its wings.",
             (
-                (3, "Draconic Resilience", "One more HP for each level, and without armour your "
+                (3, "Draconic Resilience", "One more HP for each level, and without armor your "
                  "AC is 10 + your Dexterity and Charisma bonuses."),
                 (6, "Elemental Affinity", "Choose an element: you resist it, and spells of that "
                  "kind add your Charisma bonus to their damage."),

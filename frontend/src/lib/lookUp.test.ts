@@ -6,7 +6,7 @@ const rules = [
   { title: "Opportunity attack", group: "A turn", text: "They get a swing. It takes their reaction." },
   { title: "Armor", group: "Arms", text: "Light armor adds your Dexterity." }
 ];
-const sections = [{ title: "Fights", points: ["Shield and Counterspell are reactions.", "Your AC comes from the armour you wear."] }];
+const sections = [{ title: "Fights", points: ["Shield and Counterspell are reactions.", "Your AC comes from the armor you wear."] }];
 
 test("the rule of that name comes first, then those that speak of it", () => {
   expect(lookUp("react", rules, sections)!.rules.map((rule) => rule.title)).toEqual(["Reaction", "Opportunity attack"]);

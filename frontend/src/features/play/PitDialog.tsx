@@ -5,7 +5,7 @@ import { gold } from "../../lib/purse";
 import type { PitView } from "../../types";
 
 const ODDS: Record<string, string> = {
-  Easy: "You're the favourite.", Fair: "A fair match.", Hard: "Few people have their money on you.", Deadly: "Nobody has their money on you."
+  Easy: "You're the favorite.", Fair: "A fair match.", Hard: "Few people have their money on you.", Deadly: "Nobody has their money on you."
 };
 
 /** The board of the fighting pit: who's next, what it pays, and a bet on oneself. */

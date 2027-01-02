@@ -32,7 +32,7 @@ it("pulls one lever at a time", async () => {
 
 it("turns the dials and presses them together", async () => {
   const act = draw(device("dials", { signs: ["sun", "moon", "star", "wave", "flame"], dials: 4 }, { past: [{ tried: ["sun", "sun", "moon", "star"], white: 1, grey: 2 }] }));
-  expect(screen.getByText(/1 white, 2 grey/)).toBeInTheDocument();
+  expect(screen.getByText(/1 white, 2 gray/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /Dial 1: sun/ }));
   fireEvent.click(screen.getByRole("button", { name: /Dial 1: moon/ }));
   fireEvent.click(screen.getByRole("button", { name: "Press" }));

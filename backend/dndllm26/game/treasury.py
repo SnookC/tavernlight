@@ -155,11 +155,11 @@ _ITEMS: tuple[Item, ...] = (
           ac=1, saves=1),
     _worn("ring of protection", "rare", "+1 AC and +1 to every saving throw", attune=True, ac=1,
           saves=1, kind="ring"),
-    _worn("bracers of defense", "rare", "+2 AC while you wear no armour and carry no shield",
+    _worn("bracers of defense", "rare", "+2 AC while you wear no armor and carry no shield",
           attune=True, bare_ac=2),
     _worn("cloak of displacement", "rare", "the first attack against you each round is made with "
           "disadvantage", attune=True, blur=True),
-    _worn("robe of the archmagi", "legendary", "AC 15 + Dexterity without armour, advantage on "
+    _worn("robe of the archmagi", "legendary", "AC 15 + Dexterity without armor, advantage on "
           "saves against spells, and +2 to your spells' attacks and save DC", attune=True,
           classes=("Sorcerer", "Warlock", "Wizard"), robe_ac=15, save_advantage=("spells",),
           spell_attack=2, spell_dc=2),
@@ -1120,7 +1120,7 @@ def _identify(name: str) -> Item | None:
     if _VULNERABLE.match(name) and base_name(name) in _armor_bases():
         return Item(name, "armor", "rare", "half damage from one kind of weapon", attune=True,
                     base=base_name(name), brittle=True, curse="the other two kinds of weapon hurt "
-                    "you twice as much, with the armour on or off")  # fmt: skip
+                    "you twice as much, with the armor on or off")  # fmt: skip
     from dndllm26.game.ammunition import missile
 
     if shot := missile(name):

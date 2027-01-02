@@ -423,13 +423,13 @@ def _tell_harm(c: Casting, hurt: Sequence[tuple[Combatant, int, bool]]) -> None:
 STATE_LINES = {
     "restrained": "held fast", "blinded": "blinded", "baned": "shaken by the bane",
     "prone": "thrown to the ground", "sleeping": "fast asleep",
-    "entranced": "lost in the colours", "drowsy": "sagging with sleep",
+    "entranced": "lost in the colors", "drowsy": "sagging with sleep",
     "paralyzed": "frozen in place", "frightened": "frightened", "fleeing": "running in terror",
     "maddened": "mad-eyed, and turning on friends", "swayed": "listening, weapons lowered",
     "sheep": "bleating: on four hooves and covered in wool", "banished": "gone from this world",
     "enclosed": "shut in a shimmering sphere", "confused": "confused",
     "sluggish": "slowed to a crawl", "exposed": "outlined in light", "laughing":
-    "helpless with laughter", "commanded": "grovelling", "retching": "retching",
+    "helpless with laughter", "commanded": "groveling", "retching": "retching",
     "poisoned": "poisoned", "stunned_long": "stunned", "stunned": "stunned",
     "weakened": "weakened", "cursed": "cursed", "dancing": "dancing", "petrifying":
     "stiffening to stone", "phantom": "clawing at something that isn't there",

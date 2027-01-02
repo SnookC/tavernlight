@@ -94,7 +94,7 @@ def sheet_markdown(session: Session, character: Character) -> str:
         f"- AC: {character.armor_class}"
         if not magic_ac
         else f"- AC: {character.armor_class + magic_ac} (with magic items)",
-        f"- Armour: {worn_label(character)}",
+        f"- Armor: {worn_label(character)}",
         f"- Speed: {speed_for(character)} ft",
         f"- Weapon: {_weapon_line(character)}",
         f"- Proficiency bonus: +{proficiency_bonus(character.level)}",

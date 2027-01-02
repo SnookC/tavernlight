@@ -159,9 +159,7 @@ STORY = Story(
                 "If the hero takes the crown they'll rule well for forty years and never once "
                 "be there",
             ),
-            leads=(
-                "Vess will need somebody to write to its neighbours. The east is not answering",
-            ),
+            leads=("Vess will need somebody to write to its neighbors. The east is not answering",),
             ends="the crown is worn, broken or lost, and the Tenant is dealt with",
         ),
         Part(

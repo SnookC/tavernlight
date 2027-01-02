@@ -34,7 +34,7 @@ STORY = Story(
                 "Persuasion 13 stops a crossbowman",
             ),
             foes=(Foe("wolves", "young wolves who don't hold with talking"),),
-            treasure=("boots of the winterlands from the armoury, on loan",),
+            treasure=("boots of the winterlands from the armory, on loan",),
             secrets=(
                 "A white coat hangs in the captain's chest. His wife Ilse left it when she died",
                 "It is a wolf's skin, and hers",
@@ -138,7 +138,7 @@ STORY = Story(
             "than the gate, looking at a small grave with a jar of dried flowers on it.",
             people=(
                 "Runa Ferro - whatever she chooses must be her own choice",
-                "The Winter King - would like to know what her favourite flower was",
+                "The Winter King - would like to know what her favorite flower was",
                 "Captain Ferro - finally opens the gate",
             ),
             places=("the gate", "the chapel yard", "the field of wolves"),
@@ -154,7 +154,7 @@ STORY = Story(
                 ),
             ),
             treasure=(
-                "cloak of the bat, once Ilse's travelling cloak",
+                "cloak of the bat, once Ilse's traveling cloak",
                 "the King's thanks: a white opal, 200 gp",
             ),
             secrets=("If he's killed, winter ends, and next year nobody makes it stop",),
@@ -168,7 +168,7 @@ STORY = Story(
             "sheep that are left and argue about it. Runa has a place in two houses. The captain "
             "sleeps for two days.",
             people=(
-                "Lopes-in-Front - practising the word 'spring'",
+                "Lopes-in-Front - practicing the word 'spring'",
                 "Mirel - has started putting meat in the soup",
             ),
             leads=("The flood has uncovered the roof of a drowned temple down the valley",),

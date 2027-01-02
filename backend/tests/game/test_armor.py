@@ -62,8 +62,8 @@ def test_the_sheet_says_what_is_worn() -> None:
     from dndllm26.game.armor import worn_label
 
     assert worn_label(_hero("Fighter", ["chain mail", "shield"])) == "Chain mail and shield"
-    assert worn_label(_hero("Rogue", ["shortbow"])) == "No armour"
-    assert worn_label(_hero("Wizard", ["chain mail"])) == "No armour (not trained for chain mail)"
+    assert worn_label(_hero("Rogue", ["shortbow"])) == "No armor"
+    assert worn_label(_hero("Wizard", ["chain mail"])) == "No armor (not trained for chain mail)"
     assert worn_label(_hero("Monk", [])) == "Unarmored Defense"
 
 

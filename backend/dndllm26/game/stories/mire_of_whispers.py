@@ -48,7 +48,7 @@ STORY = Story(
             "A jetty at the end of the longest walk, a bell, a punt, and black water as still as a "
             "floor. Someone has been diving here at night: there is a rope, a cork float and a "
             "print of a webbed glove. Faces look up from a hand's breadth down. If the bell is "
-            "rung they all turn towards it.",
+            "rung they all turn toward it.",
             read="The jetty ends in the middle of nothing. Below its last board, just under the "
             "surface, somebody's grandmother is looking at you.",
             people=("Old Bettany - rings the bell, says the names, won't look down",),
@@ -65,7 +65,7 @@ STORY = Story(
                 "name",
             ),
             leads=("The punt's track goes to the island nobody visits, Sallow Hump",),
-            ends="the hero follows the track towards Sallow Hump",
+            ends="the hero follows the track toward Sallow Hump",
         ),
         Part(
             "The Fever Year",

@@ -94,7 +94,7 @@ test("an action that only works on some foes says so and waits for one of them",
       { id: 12, character_id: null, name: "Bandit", side: "enemy", lane: "front", initiative: 9, max_hp: 11,
         current_hp: 11, armor_class: 12, conditions: [], death_successes: 0, death_failures: 0, defeated: false }],
     legal_actions: [{ id: "hold_person", label: "Hold Person", requires_target: true, target_type: "enemy",
-      description: "Paralyse a person", resource: null, only_targets: [12] }]
+      description: "Paralyze a person", resource: null, only_targets: [12] }]
   };
   render(<EncounterPanel encounter={mixed} disabled={false} onAct={onAct} />);
   const button = screen.getByRole("button", { name: /Hold Person/ });

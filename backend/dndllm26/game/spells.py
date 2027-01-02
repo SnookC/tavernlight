@@ -87,7 +87,7 @@ SPELLS: dict[str, Spell] = {
                         FIRE),
     "ray_of_frost": _s("Ray of Frost", 0, "SW", "attack", "A beam of cold that hobbles the foe.",
                        "1d8", COLD, state="slowed"),
-    "sacred_flame": _s("Sacred Flame", 0, "C", "save", "Light falls on a foe; armour is no help.",
+    "sacred_flame": _s("Sacred Flame", 0, "C", "save", "Light falls on a foe; armor is no help.",
                        "1d8", HOLY, save=DEX, half=False),
     "shocking_grasp": _s("Shocking Grasp", 0, "SW", "attack", "A jolt by touch: the foe can't "
                          "take a parting swing until its next turn.", "1d8", SHOCK,
@@ -128,7 +128,7 @@ SPELLS: dict[str, Spell] = {
     "chromatic_orb": _s("Chromatic Orb", 1, "SW", "attack", "An orb of whichever element suits "
                         "the foe worst, once you know it.", "3d8", ANY_ELEMENT, choose=True,
                         up="1d8"),
-    "color_spray": _s("Color Spray", 1, "BSW", "save", "Dazzling colours blind the foes near you "
+    "color_spray": _s("Color Spray", 1, "BSW", "save", "Dazzling colors blind the foes near you "
                       "for a turn.", save=CON, state="blinded", lasts="turn", catches=2,
                       far=False),
     "command": _s("Command", 1, "BCP", "save", "One word: Grovel. The foe drops prone and loses "
@@ -178,7 +178,7 @@ SPELLS: dict[str, Spell] = {
                     "2d6 cold to the foe and one beside it.", "1d10", PIERCE, up="1d6"),
     "inflict_wounds": _s("Inflict Wounds", 1, "C", "save", "Flesh withers at your touch.", "2d10",
                          ROT, save=CON, up="1d10", far=False),
-    "mage_armor": _s("Mage Armor", 1, "SW", "ward", "Without armour, your AC is at least 13 + "
+    "mage_armor": _s("Mage Armor", 1, "SW", "ward", "Without armor, your AC is at least 13 + "
                      "Dex.", state="mage_armor"),
     "magic_missile": _s("Magic Missile", 1, "SW", "bolt", "Three darts that never miss.",
                         "3d4+3", FORCE, up="1d4+1"),
@@ -338,7 +338,7 @@ SPELLS: dict[str, Spell] = {
     "hunger_of_hadar": _s("Hunger of Hadar", 3, "K", "bolt", "A void of cold and whispering "
                           "tentacles.", "2d6", COLD, state="blinded", lasts="turn", focus=True,
                           field="lingers", catches=4, up="1d6"),
-    "hypnotic_pattern": _s("Hypnotic Pattern", 3, "BSKW", "save", "Swirling colours daze up to "
+    "hypnotic_pattern": _s("Hypnotic Pattern", 3, "BSKW", "save", "Swirling colors daze up to "
                            "six foes until they're hurt or shaken.", save=WIS, state="entranced",
                            focus=True, catches=6),
     "lightning_arrow": _s("Lightning Arrow", 3, "R", "smite", "Your arrow turns to lightning: 4d8 "
@@ -532,7 +532,7 @@ SPELLS: dict[str, Spell] = {
                           "7d8+30", ROT, save=CON),
     "fire_storm": _s("Fire Storm", 7, "CDS", "save", "Sheets of roaring flame.", "7d10", FIRE,
                      save=DEX, catches=10),
-    "prismatic_spray": _s("Prismatic Spray", 7, "BSW", "save", "Rays of every colour.", "12d6",
+    "prismatic_spray": _s("Prismatic Spray", 7, "BSW", "save", "Rays of every color.", "12d6",
                           ANY_ELEMENT, choose=True, save=DEX, catches=6),
     "regenerate": _s("Regenerate", 7, "BCD", "heal", "Even lost limbs grow back.", "4d8+15",
                      who="ally"),
@@ -576,7 +576,7 @@ SPELLS: dict[str, Spell] = {
     "psychic_scream": _s("Psychic Scream", 9, "BSKW", "save", "Minds shatter: foes who fail are "
                          "stunned until they save.", "14d6", MIND, save=INT, state="stunned_long",
                          lasts="save", catches=10),
-    "prismatic_wall": _s("Prismatic Wall", 9, "BW", "save", "A wall of every colour: whoever looks at it may go "
+    "prismatic_wall": _s("Prismatic Wall", 9, "BW", "save", "A wall of every color: whoever looks at it may go "
                          "blind.", save=CON, state="blinded", lasts="save", catches=8),
     "storm_of_vengeance": _s("Storm of Vengeance", 9, "D", "save", "Thunder now; then acid rain, lightning, hail and "
                              "freezing wind, turn after turn.", "2d6", THUNDER, save=CON, half=False, catches=20,

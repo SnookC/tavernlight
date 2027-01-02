@@ -39,7 +39,7 @@ class House:
 HOUSES = (
     House("spice", "the House with Blue Shutters", "Osric Pell, spice merchant", "Four floors, blue shutters, and a smell of cloves that you can follow in the dark.",
           ("a saffron box in chased gold", "a set of scales with silver pans", "a ledger that somebody would pay to have back")),
-    House("judge", "the Judge's Lodging", "Justice Amity Crowe, who has never let anybody off", "A thin grey house that seems to be looking at you over its spectacles.",
+    House("judge", "the Judge's Lodging", "Justice Amity Crowe, who has never let anybody off", "A thin gray house that seems to be looking at you over its spectacles.",
           ("a gavel with an opal in the handle", "a portrait of a stern man with a lazy eye", "a drawer of confiscated rings"), 1.1, 1),
     House("widow", "Widow Marchbanks's", "the Widow Marchbanks, four times a widow", "Roses, lace curtains, and four brass plates by the door, one for each husband.",
           ("a necklace that all four of them paid for", "a silver tea service, engraved “To Humphrey”", "a very good wig")),
@@ -50,7 +50,7 @@ HOUSES = (
     House("bank", "the Counting House in Eel Lane", "Garrick & Garrick, moneylenders", "No sign. No windows below the second floor. One door, and it opens inwards.",
           ("a bag of uncut stones", "a pair of bearer bonds", "forty years of other people's wedding rings"), 1.4, 2),
     House("captain", "Anchor Rest", "Captain Boll, retired, mostly", "A house built like a ship, with a mast in the garden and somebody on watch, out of habit.",
-          ("a jewelled sextant", "a parrot cage in solid silver", "a map case, sealed")),
+          ("a jeweled sextant", "a parrot cage in solid silver", "a map case, sealed")),
     House("priest", "the Dean's Garden House", "Dean Ormond, who has given up everything but the best", "A modest little door in a high wall. Behind it, seven kinds of marble.",
           ("a chalice that belongs in the temple", "a prayer book with gold clasps", "a case of the communion wine, the other one"), 1.2, 0),
     House("clock", "Tock's", "Barnaby Tock, clockmaker", "It ticks. All of it does: the door, the gutters, the cat.",
@@ -75,7 +75,7 @@ WALL = (
         Way("Throw a bottle into the next street", "Sleight of Hand", 12, "He goes to look. They always go to look.", "It lands on a roof, rolls all the way back, and falls at his feet."))),
     Obstacle("ivy", "old ivy, up to the second floor", "There's ivy up to the second floor. It's a hundred years old, and it looks as if it would hold a person, and it's thinking about it.", (
         Way("Climb it", "Athletics", 12, "It holds. A family of sparrows looks at you with contempt.", "It lets go of the wall, a yard at a time, like somebody taking off a glove."),
-        Way("Climb it lightly", "Acrobatics", 12, "You go up it like a rumour.", "A flowerpot goes the other way."),
+        Way("Climb it lightly", "Acrobatics", 12, "You go up it like a rumor.", "A flowerpot goes the other way."),
         Way("Talk the sparrows round first", "Animal Handling", 13, "Not a cheep. One of them moves over.", "Forty sparrows have something to say about it."))),
     Obstacle("dinner", "a dinner party, with a great many coaches", "Lights, music and coaches: they've got guests tonight. It's the best night of the year to come in by the front door, if one looks as if one ought to.", (
         Way("Walk in as if you were late", "Performance", 13, "You hand somebody your hat. It's a lovely party.", "“And you are?” says the hostess, with all of her teeth."),
@@ -137,7 +137,7 @@ LOCK = (
         Way("Pick up the whole thing", "Athletics", 15, "You'll open it at home. It's only a matter of the knees.", "It was standing on something. The something clicks."))),
     Obstacle("bookcase", "a door behind a bookcase", "There's no safe. There's a library, and one shelf with no dust on it.", (
         Way("Which book has been read to pieces?", "Investigation", 13, "“A History of Drains”, volume two. The bookcase swings like a gate.", "It was “A History of Drains”, but volume one is wired to the kitchen."),
-        Way("There's a draught. Follow it", "Perception", 13, "It comes from behind the atlas. So does the wall.", "It comes from the door, that has just been opened."),
+        Way("There's a draft. Follow it", "Perception", 13, "It comes from behind the atlas. So does the wall.", "It comes from the door, that has just been opened."),
         Way("What would a person like that be ashamed of having read?", "Insight", 14, "“Only a Milkmaid.” It opens at once.", "They weren't ashamed of it at all. They're holding the next volume, in the doorway."))),
     Obstacle("ward", "a magic lock that asks a question", "There's a brass face on the door of the vault. It opens one eye. “Whose house is this?” it says.", (
         Way("“Mine”, in the owner's voice", "Performance", 14, "“Quite right, sir,” says the brass face.", "“You've got a cold, sir,” says the brass face. “I'll wake somebody.”"),
@@ -153,20 +153,20 @@ LOCK = (
         Way("From above, by a rope", "Athletics", 14, "Head down, one hand, and you even close the lid.", "Head down, one hand, and then the lamp."))),
 )  # fmt: skip
 OUT = (
-    Obstacle("dawn", "it'll be getting light", "It's later than you thought. There's a line of grey over the roofs, and under it the milkman, the lamplighter, and somebody with a broom.", (
+    Obstacle("dawn", "it'll be getting light", "It's later than you thought. There's a line of gray over the roofs, and under it the milkman, the lamplighter, and somebody with a broom.", (
         Way("Take the broom that's leaning by the door", "Deception", 12, "“Morning,” says the milkman. “Morning,” you say. You sweep yourself round the corner.", "“That's my broom,” says somebody."),
         Way("Over the roofs", "Acrobatics", 13, "The sun comes up. From here you can see the whole town, and it can't see you.", "A slate goes, and then its friends."),
         Way("In the milk cart", "Stealth", 12, "It's a slow ride, and a cold one, and nobody looks into a milk cart.", "The milkman looks into the milk cart."))),
     Obstacle("patrol", "the watch, changing over", "The watch is changing over, right in front of the gate: six of the old ones, six of the new ones, and a sergeant who likes to talk.", (
         Way("March out with the old ones", "Performance", 13, "Left, right, left, right. At the corner somebody wishes you good night, by a name that isn't yours.", "“You,” says the sergeant. “Since when have we been seven?”"),
         Way("Wait till he's told the one about the goat", "Stealth", 12, "Everybody knows the one about the goat. Everybody shuts their eyes at the end.", "You laugh. Everybody else has heard it."),
-        Way("There was a cellar with a coal hole", "Survival", 12, "It comes out in the next street. You come out a different colour.", "It comes out between the sergeant's boots."))),
-    Obstacle("neighbour", "a neighbour who can't sleep", "There's an old lady at the window across the street, in a nightcap, with a cup of tea. She's looking straight at you. She raises the cup.", (
+        Way("There was a cellar with a coal hole", "Survival", 12, "It comes out in the next street. You come out a different color.", "It comes out between the sergeant's boots."))),
+    Obstacle("neighbour", "a neighbor who can't sleep", "There's an old lady at the window across the street, in a nightcap, with a cup of tea. She's looking straight at you. She raises the cup.", (
         Way("Raise your hat", "Persuasion", 12, "She draws the curtain, with tact. She never liked them.", "She rings for her maid, and the maid rings for somebody else."),
         Way("Be a drunk who has got the wrong house", "Performance", 12, "You sing. You fall over a bush. She shakes her head, and shuts the window.", "You sing. Lights go on, in all the houses, one after the other."),
         Way("Back in, and out by the kitchen", "Stealth", 13, "The cat holds the door for you, more or less.", "The cook gets up early."))),
     Obstacle("friend", "somebody else, with the same idea", "There's somebody on the wall, coming the other way, with a sack. An empty one. He looks at yours, and he isn't pleased.", (
-        Way("“Third floor's still full. Mind the bells”", "Persuasion", 13, "Honour among thieves: he gives you a leg up.", "“Halves,” he says, a great deal too loudly."),
+        Way("“Third floor's still full. Mind the bells”", "Persuasion", 13, "Honor among thieves: he gives you a leg up.", "“Halves,” he says, a great deal too loudly."),
         Way("Show him what you've got in your other hand", "Intimidation", 13, "He remembers that he's left the kettle on, and goes back the way that he came.", "He's got one, too, and drops it, on a greenhouse."),
         Way("Be quicker", "Athletics", 13, "You're over, down, and in the crowd before he's finished being surprised.", "Both of you go over. The wall comes too."))),
 )  # fmt: skip

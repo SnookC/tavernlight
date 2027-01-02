@@ -36,7 +36,7 @@ STORY = Story(
                 "Survival 15 to scout the Host's vanguard",
             ),
             foes=(Foe("goblins", "raiders ahead of the Host, among the carts"),),
-            treasure=("the town's one good suit of armour, +1 chain mail",),
+            treasure=("the town's one good suit of armor, +1 chain mail",),
             secrets=(
                 "The council has voted, five to four, to blow the bridge with the refugees "
                 "still on it",
@@ -58,7 +58,7 @@ STORY = Story(
                 "Captain Florian Reeve - deserter, once much loved",
                 "Marrow-Anne - hill giantess, knits; knows how Hroth thinks",
             ),
-            places=("the reed harbour", "Fort Constance", "Marrow-Anne's cave"),
+            places=("the reed harbor", "Fort Constance", "Marrow-Anne's cave"),
             checks=(
                 "Persuasion 16, less with a gift that's more than a gift",
                 "Intimidation will work on the fort once, and be remembered",
@@ -139,7 +139,7 @@ STORY = Story(
             read="Behind you, thirteen thousand people are trying not to run. In front there's a "
             "chestnut stall, a toll booth, and Hroth, ducking under the arch.",
             people=(
-                "King Hroth - cloud-grey, clever, frightened for his own",
+                "King Hroth - cloud-gray, clever, frightened for his own",
                 "Provost Molloy - one finger raised",
                 "Master Ashby - under the arch with a slow match and wet matches",
             ),

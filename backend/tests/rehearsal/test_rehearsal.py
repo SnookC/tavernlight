@@ -167,6 +167,10 @@ def test_it_plays_learns_and_leaves_everything_alone(tmp_path, quick, monkeypatc
             lesson = proved[0]
             assert lesson["after"] < lesson["before"] <= lesson["of"]
             assert dict(view["wrong"])["Reads out the rules"] >= 5
+            assert view["stories"], "what it has played can be read"
+            story = rehearsals.evenings.read(view["stories"][0]["number"])
+            assert story and {"gm", "player"} <= {one["who"] for one in story["lines"]}
+            assert story["title"] and " a level" not in story["hero"]
             report = rehearsals.last_report()
             assert CURE in report and "stumbled" not in report, report
             with Session(engine) as session:

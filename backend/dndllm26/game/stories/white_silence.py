@@ -6,7 +6,7 @@ STORY = Story(
     number=15,
     title="The White Silence",
     tone="vast, cold and quietly heroic",
-    setting="The last harbour before the ice, where a ship lost for forty years has been seen again, frozen upright, with "
+    setting="The last harbor before the ice, where a ship lost for forty years has been seen again, frozen upright, with "
     "lamps burning in her cabin windows.",
     kind="an expedition into the ice",
     level=6,
@@ -14,16 +14,16 @@ STORY = Story(
     "aboard her. This morning a letter came from her captain, and the ink was still wet.",
     parts=(
         Part(
-            "Last Harbour",
+            "Last Harbor",
             "Outfit an expedition to the Patient Heart.",
             "Nethermost: forty houses, one inn, no trees. The letter is addressed to a daughter who was four when the ship "
-            "sailed and is now the harbour master. It says: do not come. She means to go, and she needs people. There are "
+            "sailed and is now the harbor master. It says: do not come. She means to go, and she needs people. There are "
             "dogs, sledges and three guides who disagree. What the hero takes along will matter: furs, oil, food, rope. "
             "Somebody in the inn is asking the same questions, with more money.",
             read="The gulls stop here, and so do the roads. Beyond the last house there's a pole with a bell on it, and beyond "
             "the bell there's nothing at all, very bright, all the way up.",
             people=(
-                "Harbour Master Signe Aldane - forty-four, practical, sleeps with the letter under her pillow",
+                "Harbor Master Signe Aldane - forty-four, practical, sleeps with the letter under her pillow",
                 "Uki - ice guide, laughs seldom and always at the right moment",
                 "Professor Lucan Drey - rich, charming, wants what the ship went to find",
             ),

@@ -16,7 +16,7 @@ STORY = Story(
         Part(
             "The Reading of the Will",
             "Hear what you've been left, and by whom.",
-            "He comes at breakfast, small and grey and apologetic, and lays out nine forms. Duke Ossifrage of the Ninth Toll has departed this existence. His sole heir is "
+            "He comes at breakfast, small and gray and apologetic, and lays out nine forms. Duke Ossifrage of the Ninth Toll has departed this existence. His sole heir is "
             "the hero. Three others dispute it. The heir must take the seat within nine days, or the estate falls to its creditors, and with it the founding "
             "charter of the hero's home town, that somebody signed four hundred years ago without reading the back. The first of the others has already sent "
             "somebody to make sure that there's no heir.",
@@ -43,8 +43,8 @@ STORY = Story(
             "Get to the Ninth Toll with your names, shadows and souls in order.",
             "The road goes down through three borders, and each has a customs house. The first wants to know what they have to declare, and won't take “nothing” for an answer. The "
             "second takes a shadow as a deposit. The third is on fire. There's a river of ink, with a ferry; there's an inn where nobody has ever checked out. "
-            "People recognise the ring. Some bow. Some start to run ahead with the news.",
-            read="It isn't hot. That's the first surprise. It's a long grey road in an evening that doesn't end, with milestones, and on each milestone, neatly carved, one thing "
+            "People recognize the ring. Some bow. Some start to run ahead with the news.",
+            read="It isn't hot. That's the first surprise. It's a long gray road in an evening that doesn't end, with milestones, and on each milestone, neatly carved, one thing "
             "that you've been meaning to put right.",
             people=(
                 "Inspector Vellum - customs, incorruptible, desperately lonely",
@@ -91,14 +91,14 @@ STORY = Story(
             "Dinner for Four Heirs",
             "Sit at one table with those who want your seat, and get up from it.",
             "Three claims, three guests. General Ashgrave claims by conquest, and has brought his army as far as the soup. Lady Verdigris claims by marriage: she was the duke's wife for an "
-            "afternoon. The Honourable Mister Null claims by contract, and nobody can remember what he looks like. No weapon may be drawn while there's bread on the table. "
+            "afternoon. The Honorable Mister Null claims by contract, and nobody can remember what he looks like. No weapon may be drawn while there's bread on the table. "
             "Everything that's said at this table is binding. Ashgrave eats very fast.",
             read="Four chairs, four candles, one loaf. “How charming,” says the lady in green. “It looks exactly like a person.” The General is already buttering his third piece "
             "of bread, and looking at you while he does it.",
             people=(
                 "General Ashgrave - huge, scarred, honest in his way, tired of paper",
                 "Lady Verdigris - clever, bitter, was really fond of him",
-                "The Honourable Mister Null - you've forgotten him already",
+                "The Honorable Mister Null - you've forgotten him already",
                 "Moth - pours, and spills one drop, next to the hero's glass",
             ),
             places=("the long table", "the terrace over the vineyard", "the pantry, where the bread is"),

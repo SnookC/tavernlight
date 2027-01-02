@@ -73,7 +73,7 @@ def good_named(name: str) -> str:
 
 # Words that say what kind of place it is, not which.
 _ANY_MARKET = frozenset(
-    "market marketplace bazaar fair docks dock harbor harbour port wharf warehouse square stalls "
+    "market marketplace bazaar fair docks dock harbor harbor port wharf warehouse square stalls "
     "stall street quarter district central main town city old new eastern western northern southern "
     "east west north south near outside inside at in of the and by busy crowded trading post house "
     "company trader traders merchant merchants general store emporium provisions".split()

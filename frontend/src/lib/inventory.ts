@@ -56,7 +56,7 @@ const CATALOG: { match: RegExp; icon: string; description: string }[] = [
   { match: /potion of supreme healing/, icon: "standing-potion", description: "Drink it to regain 10d4 + 20 hit points." },
   { match: /greater healing|potion of greater/, icon: "standing-potion", description: "Drink it to regain 4d4 + 4 hit points." },
   { match: /healing potion|potion of healing/, icon: "standing-potion", description: "Drink it to regain 2d4 + 2 hit points." },
-  { match: /potion|elixir|philter/, icon: "magic-potion", description: "A magical draught. Its effect may be unknown." },
+  { match: /potion|elixir|philter/, icon: "magic-potion", description: "A magical draft. Its effect may be unknown." },
   { match: /^boots of elvenkind$/, icon: "leather-boot", description: "Magic: advantage on Stealth checks while carried." },
   { match: /^cloak of elvenkind$/, icon: "cloak", description: "Magic: advantage on Stealth checks while carried." },
   { match: /^eyes of the eagle$/, icon: "spyglass", description: "Magic: advantage on Perception checks while carried." },

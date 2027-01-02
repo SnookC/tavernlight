@@ -48,8 +48,8 @@ _IRON = (
     "caltrops", "chain", "crowbar", "firearm bullets", "grappling hook", "iron pot", "iron spikes", "sling bullets",
 )  # fmt: skip
 TRADE: dict[str, Trade] = {
-    "smith": Trade("Smith's tools", "blades, shields, metal armour and ironware", _IRON),
-    "leatherworker": Trade("Leatherworker's tools", "leather and hide armour, slings, whips, packs and pouches",
+    "smith": Trade("Smith's tools", "blades, shields, metal armor and ironware", _IRON),
+    "leatherworker": Trade("Leatherworker's tools", "leather and hide armor, slings, whips, packs and pouches",
                            ("leather armor", "studded leather armor", "hide armor", "sling", "whip", "backpack",
                             "map case", "parchment", "pouch", "quiver", "waterskin")),
     "woodcarver": Trade("Woodcarver's tools", "bows, crossbows, arrows, staffs and wands",
@@ -59,7 +59,7 @@ TRADE: dict[str, Trade] = {
     "carpenter": Trade("Carpenter's tools", "clubs, staffs, chests, ladders and torches",
                        ("club", "greatclub", "quarterstaff", "barrel", "chest", "ladder", "pole", "portable ram",
                         "torch")),
-    "weaver": Trade("Weaver's tools", "padded armour, clothes, nets, tents and rope",
+    "weaver": Trade("Weaver's tools", "padded armor, clothes, nets, tents and rope",
                     ("padded armor", "basket", "bedroll", "blanket", "fine clothes", "net", "robe", "rope", "sack",
                      "string", "tent", "traveler's clothes")),
     "alchemist": Trade("Alchemist's supplies", "acid, alchemist's fire, oil and perfume",

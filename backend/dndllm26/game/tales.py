@@ -61,9 +61,9 @@ TALES = (
         "{name} sleeps through a night of rain for the first time in years.",
     ),
     Tale(
-        "colours", "The Colours", ("Fighter", "Barbarian", "Ranger"),
+        "colours", "The Colors", ("Fighter", "Barbarian", "Ranger"),
         "What's at the bottom of my pack? A blanket. No, leave it, it's an old one, and it's folded the way that it has to be folded.",
-        "It's a flag. The colours of the Fourth of Harrow. There were two hundred of us on a hill, and then there were about thirty, and somebody "
+        "It's a flag. The colors of the Fourth of Harrow. There were two hundred of us on a hill, and then there were about thirty, and somebody "
         "put this in my hands and I ran with it. Everybody thinks that I saved it. I was running before I had it.",
         "Our old sergeant keeps an inn now, the Broken Drum. I've been past the door four times. I want to give it back, and tell her how it "
         "really was, and then she can do what she likes about it.",
@@ -75,7 +75,7 @@ TALES = (
             Way("Tell her what {name} has done since", "hero", "Persuasion", 14),
         ),
         "The sergeant hears it to the end. “We were all running,” she says. “I was in front of you. You were the only one who picked something up.” "
-        "The colours hang over the bar now, and there's a chair under them that nobody but {name} may sit in.",
+        "The colors hang over the bar now, and there's a chair under them that nobody but {name} may sit in.",
         "The sergeant takes the flag, folds it again, the right way, and says: “Thank you for bringing it back. Now go.” Outside, {name} breathes out. "
         "“That's fair,” says {name}. “That's what I came for, I think. Fair.”",
     ),
@@ -228,13 +228,13 @@ TALES = (
         "He has the school at Three Pines now, the other one. He's not a bad man. I don't think that he knows. I want that bout again, with nobody shaking their head. I don't care "
         "if I lose it. That's not true. But I want it.",
         "the school at Three Pines",
-        "Swept sand, forty students on their knees, and a man with grey in his beard who goes pale, and then bows very low.",
+        "Swept sand, forty students on their knees, and a man with gray in his beard who goes pale, and then bows very low.",
         (
             Way("Let {name} fight it, and shout", "companion", "Athletics", 13),
             Way("Tell him first what the roof cost", "hero", "Persuasion", 14),
             Way("Find what the old master wrote down about it", "hero", "Investigation", 14),
         ),
-        "It lasts until the lamps are lit. In the end the man with the grey beard is sitting on the sand, laughing, with a split lip. “I knew,” he says. “I've known since "
+        "It lasts until the lamps are lit. In the end the man with the gray beard is sitting on the sand, laughing, with a split lip. “I knew,” he says. “I've known since "
         "that night. I've been waiting eleven years for somebody to come and knock me down.” He has forty students bow to {name}.",
         "{name} loses. It's close, and it's clean, and nobody shook their head. {name} lies on the sand and looks at the roof. “It's a good roof,” says {name}, and "
         "gets up, and bows, and there's something lighter in the way that {name} walks out of there.",
@@ -338,7 +338,7 @@ TALES = (
     Tale(
         "door", "The Name on the Door", ("Barbarian", "Wizard", "Monk"),
         "Where I come from, everybody's name is over the door. You can put your hand up and feel your great-grandmother. It's a good way to do it. Mostly.",
-        "They chiselled mine out. There was a marriage that would've ended a feud, and it was mine, and I said no in front of both families. People died in that feud after that. "
+        "They chiseled mine out. There was a marriage that would've ended a feud, and it was mine, and I said no in front of both families. People died in that feud after that. "
         "Not many. I could tell you their names. They're over the door.",
         "My grandmother is ninety, and she's sent me a chisel. No letter: a chisel. I think that I know what it means. The Hall of the Long Door has a feast on, and everybody "
         "will be there who ever threw a cup at me. I want to go home for an evening.",

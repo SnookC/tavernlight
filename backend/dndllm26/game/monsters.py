@@ -91,7 +91,7 @@ MONSTERS: dict[str, Monster] = {
     "rust_monster": Monster(
         "Rust Monster", 27, 14, 3, "1d8+1", (1, 1, 1, -4, 1, -2), 2, "monstrosity",
         r"rust monsters?", "rust monsters, metal-eaters", "rust monsters",
-        "Its feelers rot metal armour: -1 AC for the rest of the fight. Leather is safe.",
+        "Its feelers rot metal armor: -1 AC for the rest of the fight. Leather is safe.",
         corrodes=True,
     ),
     "lion": Monster(
@@ -108,7 +108,7 @@ MONSTERS: dict[str, Monster] = {
         r"townsfolk|bakers?|cooks?|weavers?|clerks?|scribes?|old (?:man|woman|men|women))(?!['’])",
         "ordinary people with no training for a fight: farmers, miners, merchants, sailors, "
         "servants, the old", "commoners",
-        "No fighter at all: one good hit ends it. What people say of you afterwards is another "
+        "No fighter at all: one good hit ends it. What people say of you afterward is another "
         "matter.",
         fate="captured", loot=("2d6", "sp", 1), people=True,
     ),
@@ -130,7 +130,7 @@ MONSTERS: dict[str, Monster] = {
     "ghast": Monster(
         "Ghast", 36, 13, 5, "2d6+3", (3, 3, 0, 0, 0, -1), 4, "undead",
         r"ghasts?", "ghasts, stinking lords of ghouls", "ghasts",
-        "Its claws can paralyse even elves (Constitution DC 10).",
+        "Its claws can paralyze even elves (Constitution DC 10).",
         fearless=True, paralyses=10, resists=("necrotic",), immune=("poison",),
     ),
     "giant_constrictor": Monster(
@@ -164,7 +164,7 @@ MONSTERS: dict[str, Monster] = {
     "will_o_wisp": Monster(
         "Will-o'-Wisp", 22, 19, 4, "2d8", (-5, 9, 0, 1, 2, 0), 4, "undead",
         r"will[- ]o['’]?[- ]?(?:the[- ])?wisps?|corpse lights?|ghost lights?",
-        "will-o'-wisps, lights that lure travellers", "will-o'-wisps",
+        "will-o'-wisps, lights that lure travelers", "will-o'-wisps",
         "Almost impossible to hit, and lightning does nothing. Area magic finds it best.",
         lane="back", fearless=True,
         resists=("acid", "cold", "fire", "necrotic", "thunder"), immune=("lightning", "poison"),
@@ -185,7 +185,7 @@ MONSTERS: dict[str, Monster] = {
     "knight": Monster(
         "Knight", 52, 18, 5, "2d6+3", (3, 0, 4, 0, 2, 2), 5, "humanoid",
         r"(?:black |dark |robber )?knights?|cavaliers?|templars?", "knights, templars", "knights",
-        "Plate armour and two greatsword blows a turn.",
+        "Plate armor and two greatsword blows a turn.",
         attacks=2, fate="captured", loot=("3d6", "gp", 1), people=True,
     ),
     "green_hag": Monster(
@@ -239,7 +239,7 @@ MONSTERS: dict[str, Monster] = {
     "black_pudding": Monster(
         "Black Pudding", 85, 7, 5, "4d8+6", (3, -3, 3, -5, -2, -5), 7, "ooze",
         r"black puddings?", "black puddings, great acid oozes", "black puddings",
-        "Acid that eats armour. Blades, cold, acid and lightning do nothing to it: use fire.",
+        "Acid that eats armor. Blades, cold, acid and lightning do nothing to it: use fire.",
         fearless=True, corrodes=True, 
         immune=("acid", "cold", "lightning", "slashing"),
     ),
@@ -477,7 +477,7 @@ MONSTERS: dict[str, Monster] = {
     "lich": Monster(
         "Lich", 135, 17, 12, "4d10", (0, 10, 10, 12, 9, 3), 24, "undead",
         r"lich(?:es)?|undead (?:wizards?|sorcerers?|kings?)", "liches", "liches",
-        "Spells that kill, a touch that paralyses (Constitution DC 18), and three refusals to die.",
+        "Spells that kill, a touch that paralyzes (Constitution DC 18), and three refusals to die.",
         lane="back", archer=True, great=True, fearless=True, magic_resist=True,
         legendary=3, paralyses=18, loot=("10d6", "gp", 10),
         resists=("cold", "lightning", "necrotic"), immune=("poison",),

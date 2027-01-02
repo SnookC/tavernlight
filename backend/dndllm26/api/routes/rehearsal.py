@@ -62,6 +62,15 @@ async def report(rehearsals: Rehearsals = Depends(_rehearsals)) -> Response:
     )  # fmt: skip
 
 
+@router.get("/evenings/{number}")
+async def evening(number: int, rehearsals: Rehearsals = Depends(_rehearsals)) -> dict[str, Any]:
+    """One of the stories that it has played."""
+    told = rehearsals.evenings.read(number)
+    if told is None:
+        raise NotFoundError("That evening isn't on the shelf any more.")
+    return told
+
+
 @router.post("/pairs/{number}")
 async def judge(
     number: int, payload: JudgeIn, rehearsals: Rehearsals = Depends(_rehearsals)

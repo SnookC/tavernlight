@@ -48,4 +48,4 @@ def test_the_gm_knows_what_armour_each_hero_wears(engine) -> None:
         _system, user = build_dm_prompt(
             build_campaign_context(session, cid, turn_limit=4), "I wait.", []
         )
-    assert "(no armour)" in user
+    assert "(no armor)" in user

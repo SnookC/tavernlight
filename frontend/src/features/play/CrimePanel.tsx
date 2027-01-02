@@ -70,7 +70,7 @@ export function HeistCard({ heist, disabled = false, onAct }: { heist: Heist; di
       {heist.stage === "seen" && <><p className="voyage-told">Lamps, shouting, and boots in the street. There's a moment left to decide something.</p>
         <div className="chase-moves">{move({ do: "run" }, "Run", "and keep what's in the sack, if you get away")}{move({ do: "fight" }, "Fight the watch", "the town won't forget it soon")}{move({ do: "yield" }, "Hold out both hands", "you lose the sack, and see a judge")}</div></>}
       {court && <><p className="voyage-told">“{gp(heist.fine ?? 0)},” says the judge, “or {heist.days} days.”</p>
-        <div className="chase-moves">{heist.can_pay && move({ do: "pay" }, `Pay ${gp(heist.fine ?? 0)}`)}{move({ do: "serve" }, `Serve ${heist.days} days`)}{!heist.talked && move({ do: "talk" }, "Say something in your own defence", "Persuasion, DC 15: half of it")}{!heist.tried && move({ do: "slip" }, "Be gone in the morning", "Sleight of Hand, DC 16; or twice the fine and twice the days")}</div></>}
+        <div className="chase-moves">{heist.can_pay && move({ do: "pay" }, `Pay ${gp(heist.fine ?? 0)}`)}{move({ do: "serve" }, `Serve ${heist.days} days`)}{!heist.talked && move({ do: "talk" }, "Say something in your own defense", "Persuasion, DC 15: half of it")}{!heist.tried && move({ do: "slip" }, "Be gone in the morning", "Sleight of Hand, DC 16; or twice the fine and twice the days")}</div></>}
       <p role="status" className="market-note">{court ? note : ""}</p>
       {error && <p role="alert" className="error-text">{error}</p>}
     </section>

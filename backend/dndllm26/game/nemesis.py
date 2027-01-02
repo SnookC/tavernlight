@@ -82,12 +82,12 @@ HIDEOUTS = (
 # What a fight teaches, what the scar is called, and how it's said.
 SCARS = {
     "ward:fire": "the Burned", "ward:cold": "Frostbite", "ward:lightning": "Stormscar", "ward:acid": "the Pitted", "ward:poison": "the Green",
-    "ward:necrotic": "the Grey", "ward:radiant": "Half-Blind", "ward:force": "Cracked-Rib", "ward:psychic": "the Sleepless",
+    "ward:necrotic": "the Gray", "ward:radiant": "Half-Blind", "ward:force": "Cracked-Rib", "ward:psychic": "the Sleepless",
     "ward:thunder": "the Deaf", "armour": "Half-Hand", "shield": "One-Eye", "will": "the Unforgiving", "wary": "Never-Sleeps",
     "venom": "the Patient",
 }  # fmt: skip
 SAYS = {
-    "armour": "wears heavier armour since your blade got through (AC +1)",
+    "armour": "wears heavier armor since your blade got through (AC +1)",
     "shield": "carries a shield now, for your arrows (AC +1)",
     "will": "has trained against spells that take hold of a mind or a body (+3 on saving throws)",
     "wary": "sleeps badly and looks behind the door: there's no surprising them any more",

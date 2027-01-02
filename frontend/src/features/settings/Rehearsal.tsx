@@ -2,6 +2,7 @@ import { CircleStop, Download, GraduationCap, MoonStar } from "lucide-react";
 import type { RehearsalControls } from "../../hooks/useRehearsal";
 import { useState } from "react";
 import type { RehearsalView, ScenePair } from "../../types";
+import { RehearsalShelf } from "./RehearsalShelf";
 
 const LENGTHS = [{ minutes: 30, label: "Half an hour" }, { minutes: 120, label: "Two hours" }, { minutes: 480, label: "All night" }];
 
@@ -86,6 +87,7 @@ export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) 
     {done && <p>{view.ended} {view.evenings} evenings and {view.turns} turns. {view.learned.length ? `It learned ${view.learned.length === 1 ? "one thing" : `${view.learned.length} things`}.` : "Nothing new that helps was found this time."}</p>}
     <Lessons lessons={view.lessons} onSet={(number, on) => void rehearsal.setLesson(number, on)} />
     <Compare view={view} onJudge={rehearsal.judge} />
+    <RehearsalShelf stories={view.stories ?? []} />
     <Mistakes title="Mistakes in rehearsal, before the game mended them" scenes={view.scenes} wrong={view.wrong} />
     <Mistakes title="And in your own games" scenes={view.yours.scenes} wrong={view.yours.wrong} />
     {(done || view.last) && <><p className="hint">{found ? `${found === 1 ? "One thing" : `${found} things`} turned up that a lesson can't mend. It's all in the report, for whoever builds the game.` : "Nothing turned up that a lesson can't mend."}</p>

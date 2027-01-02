@@ -270,7 +270,7 @@ def choices_for(
         return (Choice("symbol", f"A {focus}", 0, 7, (focus,)),)
     if key == "smithy":
         magic = _smithed() if level >= 9 else ()
-        return _gear(frozenset({"Weapons", "Armour"})) + magic
+        return _gear(frozenset({"Weapons", "Armor"})) + magic
     if key == "workshop":
         magic = _magic(frozenset({"wondrous"})) if level >= 9 else ()
         return _gear(frozenset({"Supplies"})) + magic

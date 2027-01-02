@@ -3,6 +3,15 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.65.0",
+    title: "Read What It Played",
+    items: [
+      "Read what it played. The evenings that your storyteller rehearses used to be thrown away. Now the newest twelve stay in Settings → Rehearsals, and you can read each from the first scene to the last move: who the hero was, what the bot tried, and how your storyteller dealt with it.",
+      "American spelling everywhere. The game mixed \"armour\", \"grey\" and \"rumour\" with the American words of the rulebooks. About 400 sentences now agree: armor, gray, rumor, harbor, traveler. What you type is understood either way.",
+      "Rehearsed adventures get proper titles, and the players that the bot pretends to be have better names."
+    ]
+  },
+  {
     version: "1.64.0",
     title: "You Be the Judge",
     items: [
@@ -129,7 +138,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "It Wasn't There on Tuesday",
     items: [
       "Doors to other worlds. From level 5 there's a door somewhere in town that wasn't there on Tuesday (the Journal has it under Places). It stays for ten days. Eight worlds lie behind it, with a sky of their own each: a wood that's a bit too loud, your own town with nobody in it, a place made of wheels, a hall where they fight all night and wake up fine, the nine courts below, a city of brass, a sea of stars, and one that isn't finished.",
-      "Every world has one law, and it tells you: an hour isn't an hour in the Bright Wood; the Grey weighs on you; there's no luck in the Works, and every d20 is a 10; in the Loud Hall nobody stays down; in the Nine Courts you may sign for anything, and get the bill at the door; the City of Brass is as hot as it looks; in the Silver Sea you go as fast as you think; and in the Unmade nobody knows how hard a thing is until you've done it.",
+      "Every world has one law, and it tells you: an hour isn't an hour in the Bright Wood; the Gray weighs on you; there's no luck in the Works, and every d20 is a 10; in the Loud Hall nobody stays down; in the Nine Courts you may sign for anything, and get the bill at the door; the City of Brass is as hot as it looks; in the Silver Sea you go as fast as you think; and in the Unmade nobody knows how hard a thing is until you've done it.",
       "There are 48 scenes in there, with three or more ways to go about each. What goes right earns a mark, and at the heart of every world somebody takes marks: for a charm, for something useful, or for a blessing that's yours for good. Or follow the thread home, whenever you like.",
       "He, she or they: say once how people speak of your hero, when you make one or later in the Journal under Your wishes. Nobody says 'sir' to a heroine after that, and a land's title follows.",
       "Quests that went quiet are put away. A storyteller opens one for every odd boulder, and a hundred scenes later it was still turning up in the scenery. What nobody has mentioned for eighty turns goes into a drawer in the Journal, and comes out again with one click. Looking into something that's yours by now is over too.",
@@ -145,7 +154,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "A Chair of One's Own",
     items: [
       "A land of your own. From level 5 there are three to be had: marshes that the crown has given away four times already, five villages in the hills that haven't agreed since the flood, and the best nine villages between here and the sea, for 60,000 gp. Whoever owns the Valley has that one for nothing.",
-      "Each has a map, in the colours of the season, with its villages on it and everything that you've built.",
+      "Each has a map, in the colors of the season, with its villages on it and everything that you've built.",
       "Love, order and grain are what matters. Grain comes in with the autumn and goes with the winter, order slips by itself, and love has to be earned. Three kinds of taxes, and people have a view of each.",
       "Every week somebody comes for a word with you: two women and one pig, a bridge troll with papers, twelve men in a hayloft, a dragon that wants a receipt. There are forty-five of them, each with three ways to answer, and none without a price. Some have a sequel. When something's nearly gone, that's who comes next, and it won't wait.",
       "Fifteen things to build, from a granary to a playhouse, and a statue of you that does nothing whatever.",
@@ -162,7 +171,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "First you find out what it eats, what it minds and where it sleeps. Whoever knows what it minds takes away what makes it worse than its kind.",
       "Then come the days on its trail. Follow the tracks, wait by the water, climb up and look, lay out bait. A bad day lets it know that it's hunted, and then it may come to you, by night, on ground that it has chosen.",
       "Get there unseen and the ground is yours: a pit, nets, something in its food, a place out of the wind, or a barrier across its way home. At half its strength it breaks away and leaves a trail of blood, and in its lair it stays and fights.",
-      "Afterwards you choose whether it's made into something, sold whole, or left where it lies. Something of it goes on your wall. Five new deeds.",
+      "Afterward you choose whether it's made into something, sold whole, or left where it lies. Something of it goes on your wall. Five new deeds.",
       "Paying for peace at somebody's door now makes peace, also when there's a market round the corner. The money used to go, and the grudge used to stay.",
       "One handshake closes one deal. \"I'll buy the harbor. Deal!\" also took a job hunting a mad doctor. And whoever you've just paid doesn't ask to see the money first any more.",
       "A road takes hours. Four roads in one night was a little quick.",
@@ -177,7 +186,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Quicker on its feet: in a long campaign the screen was drawn in two seconds after every move, and now takes a fraction of one. A wizard's spell book, for one, was written out afresh fifteen hundred times for each look at it, also when nobody in the party was a wizard.",
       "An old score can end without blood. At the door of somebody who swore revenge you can put down a blood price, or only say that you're sorry, and mean it. Persuasion decides, and whoever says it badly has a fight on their hands.",
       "You can do it in words, too: \"I pay her the sum, and tell her again how sorry I am.\"",
-      "Four new sorts of old places to explore: a theatre where the leading man still waits for his review, a cathedral of wax, an observatory that found a star too many, and a ship that went into the ice forty years ago with its lanterns lit. Sixteen titles in all.",
+      "Four new sorts of old places to explore: a theater where the leading man still waits for his review, a cathedral of wax, an observatory that found a star too many, and a ship that went into the ice forty years ago with its lanterns lit. Sixteen titles in all.",
       "The game master knows whether the one who hates you is a she or a he. Somebody's mother isn't called Rusk and \"he\" any more.",
       "When a venture has gone wrong and you find out why, you get back what was lost. For a while it was the whole stake, on top of what had already come home.",
       "A new deed: An Open Hand.",
@@ -192,10 +201,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       "Far places: twelve of them on a map in the Journal, days from any town. The Well at the World's Elbow, the Stair of Ten Thousand, the Hall With No Roof, the City That Went Away... Each asks a little of whoever comes, and gives something that can't be bought, sold or lost.",
       "Charms and blessings by the 2024 rules: a young hero may carry home a charm of vitality or of heroism. From level 11 it's a blessing, and it stays.",
-      "Real travelling: choose the pace every morning, 18, 24 or 30 miles a day, and find the way by Survival against the country. Mountains and marshes let nobody hurry.",
+      "Real traveling: choose the pace every morning, 18, 24 or 30 miles a day, and find the way by Survival against the country. Mountains and marshes let nobody hurry.",
       "The sky matters on the road: rain and fog slow you down, a storm halves the day, and out in killing cold or heat everybody makes a Constitution save.",
       "Food matters, too: a ration each a night, and whoever is best at Survival looks for more when the packs get light.",
-      "Twenty-four things that can happen on the way: an inn that isn't on the map, a toll collector with thirty archers and a ledger, a bear who has found the bacon, a star too many in the Plough.",
+      "Twenty-four things that can happen on the way: an inn that isn't on the map, a toll collector with thirty archers and a ledger, a bear who has found the bacon, a star too many in the Plow.",
       "And sometimes somebody's waiting there. If you saw them first, you can let them go by. You can also talk, throw them the food, or fight.",
       "Three new deeds: Over the Hills, Something That Can't Be Sold and Worn-Out Boots.",
       "Over the sea you can sell your cargo anywhere on the island. The brothers who are casting the great bell buy your copper up at the monastery, at the price of the day.",
@@ -206,9 +215,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.51.0",
     title: "What Cora Found",
     items: [
-      "Overseas, \"the harbor\" is the harbour you're in. Whoever had a look around a foreign port could find that their own ship wouldn't sell her cargo to anybody, or sail.",
+      "Overseas, \"the harbor\" is the harbor you're in. Whoever had a look around a foreign port could find that their own ship wouldn't sell her cargo to anybody, or sail.",
       "A ship bought with a handshake is a ship. If somebody on the quay sells you the Seafarer's Promise, she lies there with her name on her, a mate aboard, and in her hold whatever cargo was thrown in.",
-      "Whoever sells a galley for 500 gold is up to something, and the harbour master says so.",
+      "Whoever sells a galley for 500 gold is up to something, and the harbor master says so.",
       "Sell your cargo in words: \"I sell the brothers my copper.\" It's weighed and paid at the price of the day. And the buyers know that price now: one of them offered 1,500 gold for 43,000 gold's worth of copper, and your own wizard called it fair.",
       "Bring Down the Bell is paid when the bell is on the ground and silent. For a while it said that the bell founder had to be. Two more jobs had the same mistake in them.",
       "\"She's mine!\" doesn't found a mine called She's Mine any more."
@@ -239,7 +248,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.49.0",
     title: "A Ship of Your Own",
     items: [
-      "A ship of your own! In any harbour you can buy one at the Player's Handbook's price: a keelboat, a sailing ship, a longship, a warship, a galley or an airship. Give her a name, and meet your first mate.",
+      "A ship of your own! In any harbor you can buy one at the Player's Handbook's price: a keelboat, a sailing ship, a longship, a warship, a galley or an airship. Give her a name, and meet your first mate.",
       "A sea chart with nine ports, each with its own look, its own talk on the quay, and its own wants. Vashti will give a lot for timber, as nothing taller than a goat grows there. Kettle Bay is cheap, as nobody there has paid for it.",
       "Trade twelve kinds of cargo by the ton, from grain to silk, at the book's prices. Load what's cheap here and dear there, and sell it with a Persuasion check when you land.",
       "At sea the wind blows as it likes, and 24 things can happen: a storm, a derelict with the table laid for nine, a ship's bell in the fog that isn't yours, somebody in the biscuits, a wedding on deck, ice, singing, pirates. Each has two or three ways to go about it.",
@@ -277,7 +286,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "It watches what you do. Please it, and its magic grows, to +2 from level 5 and +3 from level 11. Cross it, and it takes a Charisma save to be forgiven, or it's plain steel until you've made it up to it. Its card in the Journal says what it likes.",
       "And you can talk to it: write to it on its card, and it answers in its own voice.",
       "Both are part of the last page now, when you end the tale.",
-      "Fixed: checks that the game rolls by itself (at the dice table, at feasts, at old devices, over prices, in downtime) forgot some rules. Exhaustion, being poisoned or frightened, loud armour, a halfling's Luck and a rogue's Reliable Talent count there too now."
+      "Fixed: checks that the game rolls by itself (at the dice table, at feasts, at old devices, over prices, in downtime) forgot some rules. Exhaustion, being poisoned or frightened, loud armor, a halfling's Luck and a rogue's Reliable Talent count there too now."
     ]
   },
   {
@@ -285,13 +294,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Somebody Remembers You",
     items: [
       "Somebody remembers you: when a leader or a named enemy gets away from you, or you run from them, they may make it personal. A new card in the Journal shows who it is, what they've learned and what they've done since.",
-      "They learn from how you fight. Burn them, and next time they wear a charm against fire. Hit them too easily, and they've bought better armour. Charm them, and they've had their will hardened. Others put poison on their blade, or stop letting you surprise them.",
+      "They learn from how you fight. Burn them, and next time they wear a charm against fire. Hit them too easily, and they've bought better armor. Charm them, and they've had their will hardened. Others put poison on their blade, or stop letting you surprise them.",
       "They keep busy between meetings: hiring men, putting a price on your head, buying drinks for everybody who ever saw you fight, having a magic weapon made with your name on it, and writing you letters. And one day they're on the road, waiting.",
       "You don't have to wait for them. Ask around in town where they are (Investigation, Persuasion or Intimidation, DC 13, once a day), go there, and call them out. Sometimes they write and tell you themselves.",
       "It ends when you end it: with the sword, by handing them over, or by talking it out in the fight. Whoever is only locked up may be out again after a month. Whoever you kill may have a sister.",
       "Settling an old score is a milestone, and there's a deed for it: An Old Score.",
       "If your nemesis kills your hero, the story says so by name, and whoever comes after inherits the quarrel.",
-      "The game master is told who they are and what they've done, so that they turn up in talk and rumours, too.",
+      "The game master is told who they are and what they've done, so that they turn up in talk and rumors, too.",
       "Fixed: a named enemy who came back sometimes had a new name in the fight.",
       "1.45.0 (Riddles and Maps) comes in the same update: its list is below this one."
     ]
@@ -352,7 +361,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.41.0",
     title: "Endings",
     items: [
-      "The end of the tale. When you feel your story is told, the Journal has a new button: End the tale. The Game Master writes the last page, out of everything that has happened: what became of you, of your companions, and of the people who loved or hated you. You can say what you'd wish for your hero. Nobody stops you from playing on afterwards.",
+      "The end of the tale. When you feel your story is told, the Journal has a new button: End the tale. The Game Master writes the last page, out of everything that has happened: what became of you, of your companions, and of the people who loved or hated you. You can say what you'd wish for your hero. Nobody stops you from playing on afterward.",
       "Heroes go on. Keep a hero for another adventure and they stand in your Hero Library as they are now: level, gear, gold, feats, spells and all. Begin a new campaign with them, and its foes are matched to what they've become. Companions can go on to a tale of their own too.",
       "Make a book of it. Your campaign as one file to keep: a title page, the company with their portraits, chapters named after the places you were, the people you met, and the last page. The dice are folded away until you ask for them. It opens in any browser, prints well, and needs nothing else. It's in Settings, and beside the ending.",
       "Surprise me. One button makes a whole hero: a folk, a class, a past that suits it, a name, and a reason to be on the road. Change whatever you like, or press it again."
@@ -405,7 +414,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.37.0",
     title: "Borrowed Shapes",
     items: [
-      "Polymorph on your own side. In a fight there is a button for each beast worth being: a friend, or you, becomes a giant ape at level 7 or a tyrannosaurus rex at 8, with the beast's armour, its attacks, and all its hit points on top of your own. When those are gone the spell is over. Turning a foe into a sheep works as before.",
+      "Polymorph on your own side. In a fight there is a button for each beast worth being: a friend, or you, becomes a giant ape at level 7 or a tyrannosaurus rex at 8, with the beast's armor, its attacks, and all its hit points on top of your own. When those are gone the spell is over. Turning a foe into a sheep works as before.",
       "Shapechange, True Polymorph and Animal Shapes work in fights too. Shapechange makes you any creature you have met, up to your own level: fight one dragon, and from then on you can be one, breath and all, and still cast your spells.",
       "In the story: \"I polymorph Brom into an elephant\", \"I turn into a rat and slip under the door\". The shape lasts up to an hour, while the caster concentrates. The Game Master knows what such a body can do, and that it can't speak.",
       "Take back is a real undo now. It puts back coins, quests, businesses, debts, days and people's feelings, along with the story. Only what the dice have decided stands: a roll, a fight, a wound. The button says why when it can't.",
@@ -443,10 +452,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Fixed: a fight could start with an \"Opponent\" who wasn't there, because a trap had \"nothing left to shoot\".",
       "Fixed: after a fight beside an open chest the story could pocket \"the treasure\", and you got another sum while the chest stayed full.",
       "Fixed: ten silver coins on a fallen bandit could be counted as a hoard.",
-      "Traps you've disarmed stay disarmed. Opening the chest afterwards takes no roll.",
+      "Traps you've disarmed stay disarmed. Opening the chest afterward takes no roll.",
       "Go to sleep in your own inn and you wake up in your own inn, in the morning. \"I go home to sleep\" is a night's rest now, and \"not tonight\" no longer makes it evening.",
       "\"Investigate the wreck\" is done when you've looked into the wreck. Suggestions no longer send you there every other move either: the one you haven't seen for longest comes first.",
-      "Gems and jewels count towards your fortune.",
+      "Gems and jewels count toward your fortune.",
       "The one who names a price for your things is the one who buys them, also when you've only just met. And two people called Voss are two people: a yes to one is no longer a job with the other.",
       "\"You get it when I've seen it, and not before\" now means that nothing is paid yet, if the dice agree.",
       "When somebody has a story to tell, the GM is told to tell it: who did what, and where. \"He begins to share the tale\" is no tale."
@@ -530,7 +539,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.30.0",
     title: "The menagerie",
     items: [
-      "212 new creatures, every one the 2024 rules give away: ancient dragons in ten colours, angels and devils, krakens, djinn, nagas, sphinxes, werebears, mephits, dinosaurs, sharks, and the goat. 329 in all, with their own numbers, tricks, and pictures on the map.",
+      "212 new creatures, every one the 2024 rules give away: ancient dragons in ten colors, angels and devils, krakens, djinn, nagas, sphinxes, werebears, mephits, dinosaurs, sharks, and the goat. 329 in all, with their own numbers, tricks, and pictures on the map.",
       "They are found by their names. If the story says otyugh, you fight an otyugh. Attack a cat and it's a cat, not a bandit.",
       "Trouble on the road now comes from the land you are in: forest, hills, mountains, swamp, coast, sea, desert, snow, grassland, underground or town, by day or by night, and to the measure of your party.",
       "What you meet is doing something, and it isn't always after your blood. Some of it would rather have food, coin, or you gone. Unicorns, centaurs and silver dragons mean no harm unless you start it.",
@@ -597,7 +606,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "\"Tell me who paid you\" counts as a question, and gets a name for an answer.",
       "\"Roz, fill the hold with silk for 5,000, and Tam loads salt for 1,600\" sends off both cargoes.",
       "Trouble at one of your businesses is over when the story settles it, and an owner can look into it down a mine too.",
-      "Small quests end when they should: with a confession, or when you've met the person you were to meet. Going to see somebody no longer counts towards the next level, and what you just finished doesn't start over.",
+      "Small quests end when they should: with a confession, or when you've met the person you were to meet. Going to see somebody no longer counts toward the next level, and what you just finished doesn't start over.",
       "The ideas under the story make more sense: \"Investigate the boulder\", \"Go and see the Magistrate\", and people keep their whole name."
     ]
   },
@@ -658,14 +667,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.27.0",
     title: "Your own cargo",
     items: [
-      "Own the barges, the ship or the fleet, and they carry cargo of your own: buy the salt, wait two weeks, and keep all of the profit. It's in the Journal under Fortune, or say it: I load my barges with salt for 1,500 gold. It doesn't count towards your two ventures.",
+      "Own the barges, the ship or the fleet, and they carry cargo of your own: buy the salt, wait two weeks, and keep all of the profit. It's in the Journal under Fortune, or say it: I load my barges with salt for 1,500 gold. It doesn't count toward your two ventures.",
       "The man behind it all fights under his own name, and like the foe the job is about. Before, Kellen the false tax collector was \"Bandit\", fell over in one blow, and then talked on.",
       "A job that hung on the notice board in the last two weeks can still be taken, if you ask for it by name. Ask about a tax collector, and the GM knows which job that is.",
       "The sun no longer rises in the afternoon.",
       "The GM doesn't walk you off to the river when all you said was yes.",
       "An answer isn't lost any more when the GM sums up your question first.",
       "\"I say the name and watch his face\" is Insight. A plain question to somebody needs no roll, in quotes or out of them.",
-      "Pick a pocket and fail, and there's nothing to look at under the lamp afterwards.",
+      "Pick a pocket and fail, and there's nothing to look at under the lamp afterward.",
       "Something to read in your hands? \"Read the letter\" is one of the ideas."
     ]
   },
@@ -763,7 +772,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "\"I keep watch all evening\" takes the evening, and supper and bed after a long day is a night's sleep.",
       "Going to see somebody puts you where they are, and no longer in a place called \"Runa Skarsgate\".",
       "When the GM runs short of ideas for your next move, the game fills in with real ones: who has work here and what it is, whom to look for now you're at the spot, a rest when you're badly hurt. \"Take a moment to plan your next move\" is the last resort.",
-      "Say what you need, or ask what it costs, and the trader names the real price: a rapier 25 gold, leather armour 10.",
+      "Say what you need, or ask what it costs, and the trader names the real price: a rapier 25 gold, leather armor 10.",
       "Whoever is raised from the dead is told so: that they were dead, who brought them in, and what was sold.",
       "\"I'll sleep here tonight, if I may\" is a night's sleep.",
       "A healing potion offered at full health no longer writes \"regains 0 HP\"."
@@ -833,7 +842,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.25.0",
     title: "Made by hand",
     items: [
-      "Make things yourself: Downtime has Make something. Arrows, armour, potions, lanterns, rope: half the shop price in material, and a day for every 10 gp it's worth, as in the 2024 rules. Big work carries on another time.",
+      "Make things yourself: Downtime has Make something. Arrows, armor, potions, lanterns, rope: half the shop price in material, and a day for every 10 gp it's worth, as in the 2024 rules. Big work carries on another time.",
       "Wizards, clerics and other casters can write spell scrolls of what they have ready.",
       "Learn a trade: eleven of them, taught by the week. Farmers, hermits, scribes and druids already know one, and artisans choose theirs.",
       "\"I spend the day carving arrows\" does just that, and friends who know the trade share the work.",
@@ -1101,7 +1110,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Backgrounds went from the old list to eighteen, with all sixteen from the new book. Each raises your abilities (+2 and +1, or +1 to three), trains two skills and brings a feat. Two feats are new: Musician and Tavern Brawler.",
       "Changed: new heroes get their ability increases from the background, no longer from their ancestry. Heroes you already have keep their scores.",
       "Halflings can hide behind a friend, elves keep the better watch in camp, drow, dwarves and orcs see 120 feet in the dark, and nobody is slower than 30 feet any more.",
-      "Rumours need somebody to tell them. Out in the wild the button waits until you're back among people, like the Market.",
+      "Rumors need somebody to tell them. Out in the wild the button waits until you're back among people, like the Market.",
       "The game reloads your hero, spells and pack about three times faster after every move. (How fast the GM writes still depends on the model.)"
     ]
   },
@@ -1126,7 +1135,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Class by class",
     items: [
       "The Market opens only where somebody is selling: a shop, a market, an inn or a peddler on the road. In town, Look for a shop fills in your next move.",
-      "Each shop has its own goods. A smithy has weapons and armour, an apothecary potions, an inn rooms and rations, and a market or general store has everything.",
+      "Each shop has its own goods. A smithy has weapons and armor, an apothecary potions, an inn rooms and rations, and a market or general store has everything.",
       "All twelve classes now have what the 2024 rules give them from level 1 to 20, on a new card on the Party sheet with what's still to come.",
       "Barbarians: Brutal Strike, Instinctive Pounce and a Relentless Rage. Fighters: Tactical Mind, Tactical Shift, Studied Attacks and Indomitable.",
       "Rogues: Devious Strikes (daze, blind or knock out), two effects with one Sneak Attack, Slippery Mind and Stroke of Luck. Your Sneak Attack dice pay for them.",
@@ -1145,12 +1154,12 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Bards, clerics, druids, sorcerers, warlocks and wizards now have four paths each too, by the 2024 rules, with features up to level 18.",
       "Bards: Lore, Valor, Dance and Glamour. Clerics: Life, War, Light and Trickery. Druids: Moon, Land, Sea and Stars.",
       "Sorcerers: Draconic, Wild Magic, Aberrant and Clockwork. Warlocks: Fiend, Archfey, Celestial and Great Old One. Wizards: Evoker, Abjurer, Diviner and Illusionist.",
-      "Wild Shape is new. Choose your beast on the Party sheet, 18 of them from a wolf to a mammoth. You keep your own HP and get temporary HP on top, and you fight with the beast's armour and attacks. You can change back as a bonus action.",
+      "Wild Shape is new. Choose your beast on the Party sheet, 18 of them from a wolf to a mammoth. You keep your own HP and get temporary HP on top, and you fight with the beast's armor and attacks. You can change back as a bonus action.",
       "Wild Magic surges for real: 25 things that can happen, from a flumph who wants to help to a turn as a potted plant.",
       "Diviners wake with d20s already rolled. The dice window offers them in place of your own roll, and in a fight one can settle a foe's next save.",
       "Sorcerers have sorcery points, which their paths spend. More uses for them come with the next update.",
       "Dragon spirits, phantoms and something with too many eyes can join the fight, each with a place on the map.",
-      "Changed: paths from before keep their name and now work as the book says. A bard of Valor wears medium armour and carries a shield instead of having +2 AC, an abjurer's ward lasts from one fight to the next, a warlock of the Archfey steps through mist instead of frightening everyone.",
+      "Changed: paths from before keep their name and now work as the book says. A bard of Valor wears medium armor and carries a shield instead of having +2 AC, an abjurer's ward lasts from one fight to the next, a warlock of the Archfey steps through mist instead of frightening everyone.",
       "Fixed: ogres, trolls and other big foes can be shoved, grabbed and knocked down. Only the truly huge can't."
     ]
   },
@@ -1194,7 +1203,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Heroes start with an origin feat from their background: a soldier hits harder, a sage knows a little magic, a criminal acts sooner. Humans pick a second one, and an extra skill. If your hero is human, both are waiting on the Party sheet now.",
       "Lucky heroes have luck points to spend on a dice check for advantage.",
       "Epic boons open at level 19: turn a miss into a hit, or stand back up from a blow that should have felled you.",
-      "Fighting styles grew from four to nine, among them Protection, Interception, Great Weapon Fighting and Blind Fighting. Defense now needs armour and Archery a ranged weapon, as in the book.",
+      "Fighting styles grew from four to nine, among them Protection, Interception, Great Weapon Fighting and Blind Fighting. Defense now needs armor and Archery a ranged weapon, as in the book.",
       "Weapon training, saving throws and double proficiency can all come from feats, and the Party sheet counts them.",
       "The dice dialog is tidier, and says plainly why you have advantage or disadvantage.",
       "Changed: Alert adds your proficiency bonus to initiative instead of 5, by the 2024 rules.",
@@ -1223,7 +1232,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.2.0",
     title: "The Treasury",
     items: [
-      "The game used to know about 15 magic items. It now knows more than 130, plus enchantments that can sit on any weapon or armour: flame tongues, frost brands, dragon and giant slayers, vorpal blades, mithral, adamantine, armour of fire resistance and so on. Each one does what it says in the fight and in your checks.",
+      "The game used to know about 15 magic items. It now knows more than 130, plus enchantments that can sit on any weapon or armor: flame tongues, frost brands, dragon and giant slayers, vorpal blades, mithral, adamantine, armor of fire resistance and so on. Each one does what it says in the fight and in your checks.",
       "Attunement works as in the book. Some items need an hour's quiet with you before they do anything, and you can be attuned to three at most. A rest fills your free places by itself, and the new Magic items list on the Party sheet lets you choose. Items you were already using stay in use.",
       "Potions: giant strength, heroism, speed, invisibility, resistance to each kind of damage, and healing potions up to supreme. Drink them in a fight as a bonus action, or from the Party sheet beforehand. They last until your next rest or until the time of day changes.",
       "Wands and staffs cast from their own charges, with their own save DC: fireballs, lightning, webs, cures, cones of cold. They get some charges back each long rest, and using the very last one risks the wand.",
@@ -1232,7 +1241,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The market has a small Magic shelf that changes every week and from town to town, and it now buys magic items at half their worth.",
       "Six days with a magic manual or tome raises an ability by 2 for good.",
       "Everyday wonders (a bag of holding, an immovable rod, boots of levitation) work in the story: the GM is told what you carry and what it does.",
-      "Hover any item to see what it does. Its colour shows how rare it is.",
+      "Hover any item to see what it does. Its color shows how rare it is.",
       "Fixed: a critical hit doubled your damage bonus as well as your dice. Now only the dice are doubled, as in the book. Foes already did it right.",
       "Fixed: the help said hiding takes a roll of 13. It's 15."
     ]
@@ -1243,7 +1252,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       "Fights now happen on a drawn battlefield. There are sixteen kinds of place, picked from where you are in the story: forests, roads, caves, crypts, taverns, ships, castles, swamps, snowfields, deserts, lava and more. It gets dark at night, and rain, snow and fog fall on you too.",
       "Everyone in the fight has a token. All 116 monsters have their own picture, and big monsters get big tokens. Heroes show their class, or the portrait you gave them.",
-      "The ring around a token shows how hurt it is: exactly for your party, roughly for foes. Hits shake the token and the damage floats up. Someone knocked prone lies on their side, someone hidden fades, and the fallen turn grey.",
+      "The ring around a token shows how hurt it is: exactly for your party, roughly for foes. Hits shake the token and the damage floats up. Someone knocked prone lies on their side, someone hidden fades, and the fallen turn gray.",
       "Click a token to target it. The line under the map gives the details. If you prefer the old boxes, choose \"Show as a list\", and the game remembers.",
       "Fixed: \"I attack the wolves\" now brings more than one wolf, and a winter wolf is no longer called \"Wolf\" because you once met an ordinary one.",
       "Fixed: if a foe knocks you down before your first turn, you now stand up as your turn begins, as in the book."
@@ -1254,7 +1263,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "The Bestiary",
     items: [
       "65 new monsters, for 116 in all, and every level from 1 to 20 now has something to fear. Low levels get stirges, imps, spies, cockatrices, crocodiles and rust monsters. The middle gets mummies, ghosts, knights, hags, winter wolves, golems, elementals, hydras and medusas. The top gets vampire lords, storm giants, purple worms, balors, pit fiends and a lich.",
-      "Each has its own trick. A stirge hangs on and drinks. A rust monster eats metal armour. A hydra regrows unless you burn it. A medusa's eyes turn you to stone. A mummy's glare terrifies.",
+      "Each has its own trick. A stirge hangs on and drinks. A rust monster eats metal armor. A hydra regrows unless you burn it. A medusa's eyes turn you to stone. A mummy's glare terrifies.",
       "Damage types matter now. Fire does nothing to a fire elemental and double to a mummy, and a mace shatters skeletons for double damage. The fight log says when a foe is immune, resistant or vulnerable, and studying a foe tells you what hurts it.",
       "Venom is real: a giant spider's bite now burns for 2d8 more, half on a Constitution save. Before, it only gave you a penalty. Dwarves shrug off half of it.",
       "Wolves, dire wolves and big cats drag you to the ground unless you make a Strength save.",
@@ -1342,14 +1351,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.98.2",
     title: "Lodging by the book",
     items: [
-      "A room at the inn now costs 5 sp per traveller, the Player's Handbook's modest lodging, instead of 5 sp for the whole party. Alone, Mira still pays 5 sp. The Market shows the price for your party."
+      "A room at the inn now costs 5 sp per traveler, the Player's Handbook's modest lodging, instead of 5 sp for the whole party. Alone, Mira still pays 5 sp. The Market shows the price for your party."
     ]
   },
   {
     version: "0.98.1",
     title: "Save cantrips by the book",
     items: [
-      "Sacred Flame and Vicious Mockery work as in the book: the foe makes a saving throw against your spell save DC (Dexterity for Sacred Flame, Wisdom for Vicious Mockery) and takes nothing if it makes it. Before, they used an attack roll against the foe's armour. A Vicious Mockery that lands still leaves the foe hindered.",
+      "Sacred Flame and Vicious Mockery work as in the book: the foe makes a saving throw against your spell save DC (Dexterity for Sacred Flame, Wisdom for Vicious Mockery) and takes nothing if it makes it. Before, they used an attack roll against the foe's armor. A Vicious Mockery that lands still leaves the foe hindered.",
       "Fight buttons now show cantrip damage at your level (2d8 at level 5, and so on), and spell help says which spells a save halves."
     ]
   },
@@ -1393,7 +1402,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.96.7",
     title: "Shop when you ask to",
     items: [
-      "In town, typing a move like \"I buy a healing potion\" or \"I sell my old armour\" shows a note with an Open the Market button. The Market takes the right coin and puts the goods in your pack, which the story alone doesn't always do."
+      "In town, typing a move like \"I buy a healing potion\" or \"I sell my old armor\" shows a note with an Open the Market button. The Market takes the right coin and puts the goods in your pack, which the story alone doesn't always do."
     ]
   },
   {
@@ -1536,7 +1545,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.92.3",
     title: "Know before you buy",
     items: [
-      "The Market marks armour, shields and weapons the shopper isn't trained for (\"Not trained\"), and asks a second time before buying one. Armour you aren't trained for adds nothing to your AC: a monk once paid 5 gp for padded armour that did nothing.",
+      "The Market marks armor, shields and weapons the shopper isn't trained for (\"Not trained\"), and asks a second time before buying one. Armor you aren't trained for adds nothing to your AC: a monk once paid 5 gp for padded armor that did nothing.",
       "Cheap goods fetch at least a copper apiece: selling a torch no longer pays \"0 cp\".",
       "When a companion's Sacred Flame or Vicious Mockery fails, the foe dodges or shrugs it off, rather than being \"missed\" (those spells are saves, not attacks)."
     ]
@@ -1585,7 +1594,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.90.8",
     title: "Readable pickers",
-    items: ["A few dropdowns (like who a companion heals in Patch up) were grey with pale text and hard to read. Every dropdown now matches the rest of the app."]
+    items: ["A few dropdowns (like who a companion heals in Patch up) were gray with pale text and hard to read. Every dropdown now matches the rest of the app."]
   },
   {
     version: "0.90.7",
@@ -1597,7 +1606,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Smarter cleric companions, safer selling",
     items: [
       "A cleric companion of level 2 or more heals with Divine Spark (Channel Divinity) before spending a spell slot, saving the slots for later.",
-      "The Market asks twice before you sell the armour a hero is wearing or the weapon they're wielding."
+      "The Market asks twice before you sell the armor a hero is wearing or the weapon they're wielding."
     ]
   },
   {
@@ -1657,7 +1666,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Limited-use features had the same count at level 10 as at level 1. They now grow as in the 2024 Player's Handbook:",
       "Rage: 2, then 3 at level 3, 4 at 6 and 5 at 12. Second Wind: 2, then 3 at level 4 and 4 at 10. Channel Divinity (Turn Undead): 2 from level 2, 3 from 6. Wild Shape: 3 from level 6. A monk's Flurry of Blows runs on Focus Points, one per monk level.",
       "Bardic Inspiration is now your Charisma bonus (at least 1) instead of a flat 2.",
-      "Levelling up adds the new uses straight away, like new spell slots.",
+      "Leveling up adds the new uses straight away, like new spell slots.",
       "Second Wind, Channel Divinity and Wild Shape come back one use per short rest, as the 2024 rules have it. Action Surge and Focus Points come back in full."
     ]
   },
@@ -1688,10 +1697,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.87.0",
     title: "The Market",
     items: [
-      "A new Market button in the World panel, whenever you're somewhere that isn't the wild. Buy healing potions, rations, rope, arrows, weapons and armour at Player's Handbook prices, for whichever hero you choose. The coins come out of their purse, with change.",
+      "A new Market button in the World panel, whenever you're somewhere that isn't the wild. Buy healing potions, rations, rope, arrows, weapons and armor at Player's Handbook prices, for whichever hero you choose. The coins come out of their purse, with change.",
       "Sell gear back for half price. Gems, magic items and odd finds are still sold through the story, to whoever the GM puts in front of you.",
       "Shops are shut at night, and there's no market out in the wild or in the middle of a fight.",
-      "Every purchase and sale is written into the story so the Game Master knows, and buying armour updates your AC straight away."
+      "Every purchase and sale is written into the story so the Game Master knows, and buying armor updates your AC straight away."
     ]
   },
   {
@@ -1715,7 +1724,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Clearer when a hero falls",
     items: [
       "When the whole party falls, the panel now names your hero, not whichever companion was written down last.",
-      "The \"who carries it on\" buttons looked greyed out. They now look like buttons you can press, and their text is easier to read.",
+      "The \"who carries it on\" buttons looked grayed out. They now look like buttons you can press, and their text is easier to read.",
       "Fallen heroes on the Party sheet are easier to read.",
       "The story panel can be scrolled with the keyboard: Tab to it and use the arrow keys."
     ]
@@ -1805,16 +1814,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: "0.84.1",
-    title: "Mira's armour",
+    title: "Mira's armor",
     items: [
-      "Fixed: the sample hero, Mira Voss, was made without the leather armour her AC 14 assumed, so the new armour rule dropped her to 13. Mira now gets that leather armour back (once), and her AC is 14 again.",
-      "When a hero's AC changes because of armour bought, found, given or dropped, the story log says so (\"Mira Voss: Studded leather armor, AC 14 → 15\").",
-      "Companions who join along the way arrive with the AC their armour gives."
+      "Fixed: the sample hero, Mira Voss, was made without the leather armor her AC 14 assumed, so the new armor rule dropped her to 13. Mira now gets that leather armor back (once), and her AC is 14 again.",
+      "When a hero's AC changes because of armor bought, found, given or dropped, the story log says so (\"Mira Voss: Studded leather armor, AC 14 → 15\").",
+      "Companions who join along the way arrive with the AC their armor gives."
     ]
   },
   {
     version: "0.84.0",
-    title: "Armour everywhere",
+    title: "Armor everywhere",
     items: ["The GM sees each hero's up-to-date AC even on the very first scene of a new campaign, before the Party tab has been opened."]
   },
   {
@@ -1829,7 +1838,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.83.8",
     title: "Magic you actually use",
     items: [
-      "Magic items now help only when they're in use: a +1 weapon only when it's the one you fight with, +1 armour only when it's the armour you wear (a wizard can't wear +1 chain mail), a magic shield only with a hand free, and bracers of defense only without armour or a shield. Cloaks and rings of protection still always help.",
+      "Magic items now help only when they're in use: a +1 weapon only when it's the one you fight with, +1 armor only when it's the armor you wear (a wizard can't wear +1 chain mail), a magic shield only with a hand free, and bracers of defense only without armor or a shield. Cloaks and rings of protection still always help.",
       "Before, a +1 dagger tucked in the pack quietly improved a bow; that's fixed."
     ]
   },
@@ -1843,13 +1852,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Know your weapons",
     items: [
       "Fights with, under Inventory, marks any weapon your hero isn't trained with (\"greataxe (untrained: no proficiency bonus)\"), so you know before you pick it.",
-      "Ask the GM knows what armour each hero wears."
+      "Ask the GM knows what armor each hero wears."
     ]
   },
   {
     version: "0.83.5",
-    title: "Armour for sale",
-    items: ["Shopkeepers now know the price of every armour, from padded (5 gp) and studded leather (45 gp) to a breastplate (400 gp) and plate (1,500 gp)."]
+    title: "Armor for sale",
+    items: ["Shopkeepers now know the price of every armor, from padded (5 gp) and studded leather (45 gp) to a breastplate (400 gp) and plate (1,500 gp)."]
   },
   {
     version: "0.83.4",
@@ -1862,30 +1871,30 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.83.3",
     title: "Quiet, everyone",
     items: [
-      "When the party sneaks together, a companion in noisy armour rolls with disadvantage too, and the group check says so (\"chain mail is noisy\").",
+      "When the party sneaks together, a companion in noisy armor rolls with disadvantage too, and the group check says so (\"chain mail is noisy\").",
       "The README now lists tonight's additions."
     ]
   },
   {
     version: "0.83.2",
-    title: "Clanking armour",
+    title: "Clanking armor",
     items: [
-      "Heavy armour and some medium armour (padded, scale mail, half plate, ring mail, chain mail, splint, plate) give disadvantage on Stealth, as in the rules, when sneaking in the story or hiding in a fight. Leather, studded leather, hide, chain shirt and breastplate are quiet.",
-      "The GM now knows what armour each hero wears, and your downloaded hero sheet lists it."
+      "Heavy armor and some medium armor (padded, scale mail, half plate, ring mail, chain mail, splint, plate) give disadvantage on Stealth, as in the rules, when sneaking in the story or hiding in a fight. Leather, studded leather, hide, chain shirt and breastplate are quiet.",
+      "The GM now knows what armor each hero wears, and your downloaded hero sheet lists it."
     ]
   },
   {
     version: "0.83.1",
     title: "What you're wearing",
-    items: ["Party cards now say where the AC comes from: \"AC 18 (Chain mail and shield)\", \"AC 13 (No armour)\", or why armour you carry doesn't help (\"not trained for chain mail\")."]
+    items: ["Party cards now say where the AC comes from: \"AC 18 (Chain mail and shield)\", \"AC 13 (No armor)\", or why armor you carry doesn't help (\"not trained for chain mail\")."]
   },
   {
     version: "0.83.0",
-    title: "Armour matters",
+    title: "Armor matters",
     items: [
-      "Your AC now comes from the armour you actually carry, as in the rules: leather 11 + Dex, studded leather 12 + Dex, chain shirt 13 + Dex (up to +2), chain mail 16, plate 18, and a shield adds 2. Your class decides what you can wear (a wizard gets nothing from chain mail). Barbarians and monks keep their Unarmored Defense.",
-      "Buy, find, give away or drop armour and your AC follows. Magic armour, cloaks and rings still add their bonus on top.",
-      "Heads-up for existing heroes: someone carrying no armour now has 10 + Dex. Mira, for one, carries none, so her AC is 13; leather armour costs 10 gp and brings it back to 14."
+      "Your AC now comes from the armor you actually carry, as in the rules: leather 11 + Dex, studded leather 12 + Dex, chain shirt 13 + Dex (up to +2), chain mail 16, plate 18, and a shield adds 2. Your class decides what you can wear (a wizard gets nothing from chain mail). Barbarians and monks keep their Unarmored Defense.",
+      "Buy, find, give away or drop armor and your AC follows. Magic armor, cloaks and rings still add their bonus on top.",
+      "Heads-up for existing heroes: someone carrying no armor now has 10 + Dex. Mira, for one, carries none, so her AC is 13; leather armor costs 10 gp and brings it back to 14."
     ]
   },
   {
@@ -2003,7 +2012,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.77.1",
     title: "Travel light",
     items: [
-      "Clear out junk: under Inventory on the Party tab, Give or leave behind now lets you leave things behind for good (it asks once more first). It works travelling alone too."
+      "Clear out junk: under Inventory on the Party tab, Give or leave behind now lets you leave things behind for good (it asks once more first). It works traveling alone too."
     ]
   },
   {
@@ -2025,7 +2034,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.76.0",
     title: "Rumours",
     items: [
-      "Need a lead? Listen for rumours in the Journal: the GM offers three things you could chase around where you are (a paying job, a danger or mystery, something tied to your story), now and then one hinting at your hero's own goal. Follow this puts it in your next move, ready to change. Rumours can be wrong, and the GM keeps them in mind.",
+      "Need a lead? Listen for rumors in the Journal: the GM offers three things you could chase around where you are (a paying job, a danger or mystery, something tied to your story), now and then one hinting at your hero's own goal. Follow this puts it in your next move, ready to change. Rumors can be wrong, and the GM keeps them in mind.",
       "The Party sheet calls your character \"your hero\" and its sections are easier to click."
     ]
   },
@@ -2135,7 +2144,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Tell the GM what you'd like",
     items: [
       "The Journal has two new boxes. More of this, please: tell the GM what you enjoy (puzzles, haunted places, banter with companions) and it offers more of it when it fits.",
-      "My hero's own goal: the GM now and then lets a hint, a rumour or a chance toward it turn up, without ever handing it over for free."
+      "My hero's own goal: the GM now and then lets a hint, a rumor or a chance toward it turn up, without ever handing it over for free."
     ]
   },
   {
@@ -2157,7 +2166,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.69.0",
     title: "Know your enemy",
     items: [
-      "New Study action in fights: recall what you know of a foe with the right knowledge skill (Religion for the undead, History for people, Nature for beasts, Arcana for the rest). Success tells you its toughness, armour, how hard it hits and its tricks.",
+      "New Study action in fights: recall what you know of a foe with the right knowledge skill (Religion for the undead, History for people, Nature for beasts, Arcana for the rest). Success tells you its toughness, armor, how hard it hits and its tricks.",
       "What you learn goes straight into the Foes faced notes, with no need to beat two of them first, and it stays learned for that kind of foe."
     ]
   },
@@ -2169,7 +2178,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.68.0",
     title: "The world moves on",
-    items: ["After you spend a few days in downtime, the GM opens your next scene by showing something that changed while you were busy: news, a rumour, or a foe or group making its move."]
+    items: ["After you spend a few days in downtime, the GM opens your next scene by showing something that changed while you were busy: news, a rumor, or a foe or group making its move."]
   },
   {
     version: "0.67.3",
@@ -2391,12 +2400,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.49.0",
     title: "Hold Person",
-    items: ["New spell for clerics, bards, wizards, sorcerers, warlocks and druids from level 3: Hold Person. A person (not a beast or monster) who fails a Wisdom save is paralysed: it loses its turns, everyone hits it more easily, and rogues get a Sneak Attack opening. It tries to break free each turn, and the spell needs concentration. It can turn up on scrolls too."]
+    items: ["New spell for clerics, bards, wizards, sorcerers, warlocks and druids from level 3: Hold Person. A person (not a beast or monster) who fails a Wisdom save is paralyzed: it loses its turns, everyone hits it more easily, and rogues get a Sneak Attack opening. It tries to break free each turn, and the spell needs concentration. It can turn up on scrolls too."]
   },
   {
     version: "0.48.1",
     title: "Monsters crit too",
-    items: ["As in the rules, a monster's (or companion's) natural 20 is now a critical hit that rolls extra damage dice, and a natural 1 always misses, however weak your armour."]
+    items: ["As in the rules, a monster's (or companion's) natural 20 is now a critical hit that rolls extra damage dice, and a natural 1 always misses, however weak your armor."]
   },
   {
     version: "0.48.0",
@@ -2605,7 +2614,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Spell scrolls",
     items: [
       "Spell scrolls can turn up as loot: mages, priests and cultists sometimes carry one, and great foes may guard one. Shops may sell them too, at a price.",
-      "In a fight, a spellcaster who can cast spells of the scroll's level can read it to cast the spell once without using a slot. Even a cleric can read a Scroll of Fireball. The scroll crumbles afterwards.",
+      "In a fight, a spellcaster who can cast spells of the scroll's level can read it to cast the spell once without using a slot. Even a cleric can read a Scroll of Fireball. The scroll crumbles afterward.",
       "Scrolls of Cure Wounds and Healing Word can also be read from Patch up between fights."
     ]
   },
@@ -2618,7 +2627,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.29.0",
     title: "Deeds and renown",
     items: [
-      "The Journal now has Deeds: 13 pieces of renown to earn, like First Blood, Dragonslayer, Giant-Killer, Bane of the Dead, Against the Odds (win a Deadly fight), Fortune's Favourite and Back from the Dead.",
+      "The Journal now has Deeds: 13 pieces of renown to earn, like First Blood, Dragonslayer, Giant-Killer, Bane of the Dead, Against the Odds (win a Deadly fight), Fortune's Favorite and Back from the Dead.",
       "A deed is announced the moment you earn it and is yours for good. Deeds you earned before this update count too, from your next win or finished quest.",
       "The GM knows your renown, so now and then people who've heard of your deeds may treat you differently."
     ]
@@ -2634,8 +2643,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     version: "0.27.6",
-    title: "Dragons of every colour",
-    items: ["Dragons now come in five colours, each with its own breath. White dragons breathe freezing cold over the whole party, blue and black dragons breathe a line of lightning or acid down your front rank, green dragons leave anyone who fails poisoned, and red dragons (or a dragon of unknown colour) still breathe fire. Every dragon guards a hoard."]
+    title: "Dragons of every color",
+    items: ["Dragons now come in five colors, each with its own breath. White dragons breathe freezing cold over the whole party, blue and black dragons breathe a line of lightning or acid down your front rank, green dragons leave anyone who fails poisoned, and red dragons (or a dragon of unknown color) still breathe fire. Every dragon guards a hoard."]
   },
   {
     version: "0.27.5",
@@ -2764,12 +2773,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.24.2",
     title: "Seven new monsters",
-    items: ["The GM can now send gnolls, ghouls, harpies, veterans, gargoyles, mimics and minotaurs at you, each with its own trick:", "Ghoul claws can paralyse (elves are immune). Harpies swoop past your front line. Gargoyles take half damage from ordinary weapons, so magic weapons and spells shine. Mimics stick to whoever they hit. A minotaur's first hit is a charging gore.", "Minotaurs and mimics sometimes guard a magic item, and Foes faced in the Journal notes each trick once you've met them."]
+    items: ["The GM can now send gnolls, ghouls, harpies, veterans, gargoyles, mimics and minotaurs at you, each with its own trick:", "Ghoul claws can paralyze (elves are immune). Harpies swoop past your front line. Gargoyles take half damage from ordinary weapons, so magic weapons and spells shine. Mimics stick to whoever they hit. A minotaur's first hit is a charging gore.", "Minotaurs and mimics sometimes guard a magic item, and Foes faced in the Journal notes each trick once you've met them."]
   },
   {
     version: "0.24.1",
     title: "Number keys in fights, AC with magic",
-    items: ["In a fight, press 1 to 9 to pick an action. The number shows on each button, and keys are ignored while you're typing.", "The status strip and Party tab now show your AC with magic armour, rings and cloaks included. Hover it on the Party tab to see the split."]
+    items: ["In a fight, press 1 to 9 to pick an action. The number shows on each button, and keys are ignored while you're typing.", "The status strip and Party tab now show your AC with magic armor, rings and cloaks included. Hover it on the Party tab to see the split."]
   },
   {
     version: "0.24.0",
@@ -2784,7 +2793,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.23.8",
     title: "Magic items",
-    items: ["Magic gear in your pack now counts in fights. A +1 longsword adds to hit and damage, +1 armour or a shield adds AC, and a cloak or ring of protection adds +1 AC. Hover the item to see what it does.", "Trolls, giants, wights and ogres sometimes carry one, and a dragon's hoard always does. Items the GM hands out work too, and your hero sheet shows the AC with magic included."]
+    items: ["Magic gear in your pack now counts in fights. A +1 longsword adds to hit and damage, +1 armor or a shield adds AC, and a cloak or ring of protection adds +1 AC. Hover the item to see what it does.", "Trolls, giants, wights and ogres sometimes carry one, and a dragon's hoard always does. Items the GM hands out work too, and your hero sheet shows the AC with magic included."]
   },
   {
     version: "0.23.7",
@@ -2804,7 +2813,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.23.4",
     title: "The GM knows your class features",
-    items: ["The Game Master now sees each hero's class features and how many uses are left (Rage, Lay on Hands, Wild Shape and the rest), so the story can honour them, and won't let you use one you've spent."]
+    items: ["The Game Master now sees each hero's class features and how many uses are left (Rage, Lay on Hands, Wild Shape and the rest), so the story can honor them, and won't let you use one you've spent."]
   },
   {
     version: "0.23.3",
@@ -2879,7 +2888,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.21.9",
     title: "Class badges",
-    items: ["Each class has its own coloured badge (an axe for Barbarians, a flame for Sorcerers, and so on) on party cards and in the hero library, so a party reads at a glance."]
+    items: ["Each class has its own colored badge (an axe for Barbarians, a flame for Sorcerers, and so on) on party cards and in the hero library, so a party reads at a glance."]
   },
   {
     version: "0.21.8",
@@ -2934,7 +2943,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.21.0",
     title: "Barbarians and Paladins",
     items: [
-      "Two new classes. Barbarians (d12 hit dice) can Rage twice per long rest: +2 weapon damage and half damage from blows for the rest of the fight. Paladins wear heavy armour, heal with Lay on Hands, and from level 2 spend spell slots on Divine Smite, Cure Wounds and Bless.",
+      "Two new classes. Barbarians (d12 hit dice) can Rage twice per long rest: +2 weapon damage and half damage from blows for the rest of the fight. Paladins wear heavy armor, heal with Lay on Hands, and from level 2 spend spell slots on Divine Smite, Cure Wounds and Bless.",
       "Both get Extra Attack at level 5.",
       "Fixed: the proficiency bonus now rises to +4 at level 9, as in the rules.",
       "Condition notes now say that poison, fear and exhaustion also mean disadvantage on checks, and how each one ends."
@@ -2993,7 +3002,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.19.9",
     title: "Read the enemy",
-    items: ["Like a GM behind the screen, the fight no longer shows enemies' hit points and armour class. You see how hurt they look instead: Unhurt, Hurt, Bloodied, Near death or Down. Your party's numbers are still shown."]
+    items: ["Like a GM behind the screen, the fight no longer shows enemies' hit points and armor class. You see how hurt they look instead: Unhurt, Hurt, Bloodied, Near death or Down. Your party's numbers are still shown."]
   },
   {
     version: "0.19.8",
@@ -3125,7 +3134,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.17.5",
     title: "New slots right away",
-    items: ["Spell slots you gain by levelling up are ready immediately instead of after your next long rest."]
+    items: ["Spell slots you gain by leveling up are ready immediately instead of after your next long rest."]
   },
   {
     version: "0.17.4",
@@ -3265,7 +3274,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "0.11.0",
     title: "The GM remembers",
     items: [
-      "Older events are summarised into a Story so far that the GM reads every turn, so long campaigns aren't forgotten. It's in the Journal and your vault."
+      "Older events are summarized into a Story so far that the GM reads every turn, so long campaigns aren't forgotten. It's in the Journal and your vault."
     ]
   },
   {

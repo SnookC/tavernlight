@@ -6,7 +6,7 @@ STORY = Story(
     number=5,
     title="Ashfall Road",
     tone="desperate survival",
-    setting="A caravan route across a land of grey ash after a mountain burned; water is worth "
+    setting="A caravan route across a land of gray ash after a mountain burned; water is worth "
     "more than gold.",
     kind="survival on a caravan road",
     level=3,
@@ -20,7 +20,7 @@ STORY = Story(
             "Three things go wrong before they have left: a wheel, a stowaway, and a water barrel "
             "that has been drilled. Introduce four or five people the player can grow fond of. "
             "Keep a count of the water: eight days at the start, eleven to go.",
-            read="Grey from here to the edge of the world, and a road marked with poles so that "
+            read="Gray from here to the edge of the world, and a road marked with poles so that "
             "you can find it when it's under your feet. A woman with a ledger looks you over and "
             "writes something down.",
             people=(
@@ -42,7 +42,7 @@ STORY = Story(
             ends="the wagons are on the road",
         ),
         Part(
-            "The Grey Days",
+            "The Gray Days",
             "Keep the wagons together through the ash.",
             "Four days of travel, played as three or four short scenes: a storm of ash with a rope "
             "from wagon to wagon; a buried village with a chimney still smoking; a quarrel over "
@@ -100,7 +100,7 @@ STORY = Story(
             "Choose: the caravan's road, or the mountain's.",
             "The ember is waking, and the ash falls thicker. If it isn't returned, the last wells "
             "will boil this year. If the hero leaves the wagons, Berit has six fighters and a bad "
-            "stretch ahead. Let the player split the party of travellers, persuade the Ember Folk "
+            "stretch ahead. Let the player split the party of travelers, persuade the Ember Folk "
             "to escort the wagons, or take everybody up. No choice is free, and people remember "
             "who was asked.",
             read="The chest has burned a square into the wagon bed. At the fork in the road the "

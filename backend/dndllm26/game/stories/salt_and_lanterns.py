@@ -6,9 +6,9 @@ STORY = Story(
     number=2,
     title="Salt and Lanterns",
     tone="swashbuckling, warm and witty",
-    setting="A harbour town of smugglers and lamplighters, where the lighthouse keeper vanished "
+    setting="A harbor town of smugglers and lamplighters, where the lighthouse keeper vanished "
     "the night a ghost ship came in.",
-    kind="harbour mystery with smugglers",
+    kind="harbor mystery with smugglers",
     level=1,
     blurb="The lighthouse went dark, a ship with no crew sailed in on the tide, and everybody in "
     "town has a story about where they were that night. Some of the stories are true.",
@@ -17,16 +17,16 @@ STORY = Story(
             "The Ship with No Crew",
             "Find out what came in with the ghost ship.",
             "The town of Lanternmouth wakes to a schooner on the sandbar, the Patient Margit, sails "
-            "set, supper laid, nobody aboard. The harbourmaster will pay for a look before the "
+            "set, supper laid, nobody aboard. The harbormaster will pay for a look before the "
             "tide takes her at noon. In the hold are forty empty lamp-oil casks that never held "
             "oil, and something that got in through the hull and hasn't left.",
             read="She sits on the bar as neat as a toy, every sail set and drawing. There are "
             "eight bowls on the galley table. The soup in them is still warm.",
             people=(
-                "Harbourmaster Odile Crake - brisk, broke, hates paperwork about the dead",
+                "Harbormaster Odile Crake - brisk, broke, hates paperwork about the dead",
                 "Finnick Bow - ferryman, talks without stopping, sees everything",
             ),
-            places=("the Patient Margit on the sandbar", "the harbour office", "the fish quay"),
+            places=("the Patient Margit on the sandbar", "the harbor office", "the fish quay"),
             checks=(
                 "Perception 12: wet footprints lead off the ship, not on",
                 "Investigation 13: false bottoms in the casks, dusted with green powder",
@@ -132,7 +132,7 @@ STORY = Story(
             "Decide who steers by the light tonight.",
             "Orne's ship comes in for the last cargo. Lit, the lighthouse guides her safely to the "
             "smugglers' cove; dark, she strikes the bar. The hero can light it, move it, trick the "
-            "ship into the harbour and the harbourmaster's arms, board her in the dark or make a "
+            "ship into the harbor and the harbormaster's arms, board her in the dark or make a "
             "deal. A chase over rooftops or decks suits this.",
             read="Out past the bar a shape with no lights is feeling its way in. Behind you the "
             "great lamp is full of clean oil, and Josune is holding out the taper.",
@@ -142,7 +142,7 @@ STORY = Story(
             ),
             places=("the lamp room", "the bar", "the deck of the Quiet Word"),
             checks=(
-                "Survival or Nature 13 to shift the light and bring the ship to harbour",
+                "Survival or Nature 13 to shift the light and bring the ship to harbor",
                 "Acrobatics 13 in the rigging",
                 "Persuasion 14 gets Perpetua to stand up before the town",
             ),

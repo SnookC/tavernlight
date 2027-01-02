@@ -270,7 +270,7 @@ def sells(shop: Shop, item: str, shelf: str) -> bool:
     if "general" in shop.kinds:
         return True
     return (
-        ("arms" in shop.kinds and (shelf in {"Weapons", "Armour"} or item in _ARMS))
+        ("arms" in shop.kinds and (shelf in {"Weapons", "Armor"} or item in _ARMS))
         or ("stables" in shop.kinds and shelf == "Stables")
         or ("potions" in shop.kinds and (shelf == "Potions" or item in _REMEDIES))
         or ("magic" in shop.kinds and (shelf in {"Magic", "Potions"} or item == "diamond"))

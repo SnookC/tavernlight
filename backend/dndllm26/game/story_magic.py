@@ -435,7 +435,7 @@ def _done_now(session: Session, cast: Cast, dice: RandomSource | None) -> None:
 
         for friend in cast.on:
             if worn_armor(friend):
-                raise ConflictError(f"Mage Armor doesn't work over armour: {friend.name} wears it.")
+                raise ConflictError(f"Mage Armor doesn't work over armor: {friend.name} wears it.")
             _lay(friend, "mage_armor")
             cast.lines.append(f"{friend.name}'s AC is at least 13 + Dexterity until a long rest.")
     elif key == "death_ward":

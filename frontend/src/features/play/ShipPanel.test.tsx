@@ -15,17 +15,17 @@ const yard: ShipYard = {
 };
 const ship: Ship = {
   owned: true, name: "the Second Thoughts", hull: "sailing ship", key: "sailing_ship", hp: 260, max_hp: 300, crew: 6, mood: "is content", mate: "Big Ansa", about: "first mate, sings the orders", hands: 20,
-  wages: 40, tons: 100, load: 5, worth: 4333, gold: 9000, here: true, port: "home", place: "the harbour, Riverbend", miles: 48, say: "",
+  wages: 40, tons: 100, load: 5, worth: 4333, gold: 9000, here: true, port: "home", place: "the harbor, Riverbend", miles: 48, say: "",
   cargo: [{ good: "wine", name: "wine in barrels", tons: 5, paid: 2000 }],
   ports: [
-    { key: "home", name: "The harbour, Riverbend", x: 9, y: 38, been: true, miles: 0, days: 0, cheap: [], dear: [], talk: "Home.", look: "" },
-    { key: "gullhaven", name: "Gullhaven", x: 27, y: 47, been: false, miles: 180, days: 4, cheap: ["salt"], dear: ["wine in barrels"], talk: "They salt everything here.", look: "Grey roofs." }],
+    { key: "home", name: "The harbor, Riverbend", x: 9, y: 38, been: true, miles: 0, days: 0, cheap: [], dear: [], talk: "Home.", look: "" },
+    { key: "gullhaven", name: "Gullhaven", x: 27, y: 47, been: false, miles: 180, days: 4, cheap: ["salt"], dear: ["wine in barrels"], talk: "They salt everything here.", look: "Gray roofs." }],
   repair: { points: 40, gold: 800, days: 4 }, leave: 120,
   goods: [{ key: "salt", name: "salt", each: 40, book: 50, stock: 200, wanted: 0 }, { key: "wine", name: "wine in barrels", each: 210, book: 200, stock: 40, wanted: 60 }],
   voyage: null
 };
 
-it("sells ships in a harbour, to those who can pay", async () => {
+it("sells ships in a harbor, to those who can pay", async () => {
   const act = vi.fn(async () => "Yours.");
   render(<ShipPanel ship={yard} onAct={act} onSay={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: "Look at the ships" }));
@@ -35,11 +35,11 @@ it("sells ships in a harbour, to those who can pay", async () => {
   await waitFor(() => expect(act).toHaveBeenCalledWith({ do: "buy", what: "keelboat", name: "Patience" }));
 });
 
-it("shows the way to a harbour", () => {
+it("shows the way to a harbor", () => {
   const say = vi.fn();
-  render(<ShipPanel ship={{ ...yard, for_sale: [], say: "I go to the harbour." }} onAct={async () => ""} onSay={say} />);
-  fireEvent.click(screen.getByRole("button", { name: "Go to the harbour" }));
-  expect(say).toHaveBeenCalledWith("I go to the harbour.");
+  render(<ShipPanel ship={{ ...yard, for_sale: [], say: "I go to the harbor." }} onAct={async () => ""} onSay={say} />);
+  fireEvent.click(screen.getByRole("button", { name: "Go to the harbor" }));
+  expect(say).toHaveBeenCalledWith("I go to the harbor.");
 });
 
 it("picks a port on the chart, and sails", async () => {

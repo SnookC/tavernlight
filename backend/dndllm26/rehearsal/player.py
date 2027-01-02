@@ -18,6 +18,11 @@ class Persona:
     likes: str  # words in a suggested action that they'd go for
     own: float  # how often they type something of their own
     moves: tuple[str, ...]  # when the AI has nothing to say
+    name: str = ""
+
+    @property
+    def called(self) -> str:
+        return self.name or f"a {self.key}"
 
 
 PERSONAS = (
@@ -26,7 +31,7 @@ PERSONAS = (
     Persona("talker", "You talk to everybody, in quotation marks, and you want real answers. You ask about names, reasons and the past.",
             r"ask|talk|speak|tell|persuade", 0.7, ("\"Who was here before me?\"", "\"Why should I trust you?\"", "\"Tell me what you saw that night.\"")),
     Persona("greedy", "You want to get rich. You look for what's worth something, you haggle, you take on paid work and you never forget what you're owed.",
-            r"search|coin|gold|pay|sell|chest|take|job|work", 0.6, ("I search the room for anything worth selling.", "\"What does it pay?\"", "I take the coins.")),
+            r"search|coin|gold|pay|sell|chest|take|job|work", 0.6, ("I search the room for anything worth selling.", "\"What does it pay?\"", "I take the coins."), "a treasure hunter"),
     Persona("sneak", "You steal, hide, listen at doors and lie. You go where you aren't supposed to go.",
             r"sneak|hide|listen|steal|quiet|lock", 0.6, ("I listen at the door.", "I slip past while nobody's looking.", "I pick the lock.")),
     Persona("fighter", "You solve things with your weapon, and you don't wait long. Between fights you get bored.",
@@ -36,7 +41,7 @@ PERSONAS = (
     Persona("troublemaker", "You try what can't work: spells that you don't have, flying, calling the dead, claiming that you're the king, opening what is locked by asking nicely.",
             r"magic|strange|altar|touch", 0.8, ("I cast a spell to open it.", "I turn into a bird and fly up.", "\"Kneel. I am your queen.\"", "I ask the dead one what happened.")),
     Persona("kind", "You help whoever needs it, you give things away, you look after the wounded, and you try not to hurt anybody.",
-            r"help|heal|give|comfort|calm|free", 0.5, ("I help them up.", "I give them some of my food.", "\"Nobody has to get hurt here.\"")),
+            r"help|heal|give|comfort|calm|free", 0.5, ("I help them up.", "I give them some of my food.", "\"Nobody has to get hurt here.\""), "a helper"),
 )  # fmt: skip
 PERSONA = {one.key: one for one in PERSONAS}
 

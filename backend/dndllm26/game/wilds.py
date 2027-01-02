@@ -95,7 +95,7 @@ _PEOPLE_DO = (
     "bury something by the road and didn't expect company",
     "offer help with a wheel that isn't broken",
     "are looking for somebody who matches one of the party a little too well",
-    "sit round a fire where a traveller's pack lies open",
+    "sit round a fire where a traveler's pack lies open",
 )
 _THE_DEAD_DO = (
     "walk along the road in step, as if somebody still gave the orders",

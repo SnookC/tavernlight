@@ -11,7 +11,7 @@ from dndllm26.core.errors import ConflictError, ValidationError
 from dndllm26.db.models import Character, Turn
 
 STYLES: dict[str, dict[str, str]] = {
-    "defense": {"name": "Defense", "summary": "+1 AC while you wear armour."},
+    "defense": {"name": "Defense", "summary": "+1 AC while you wear armor."},
     "dueling": {
         "name": "Dueling",
         "summary": "+2 damage with a melee weapon held in one hand.",

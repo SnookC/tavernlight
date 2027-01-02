@@ -89,7 +89,7 @@ def _levers(dice: random.Random, _seed: str, _attempt: int) -> tuple[str, dict, 
     for lever in pulls:
         start = _toggle(start, lever)
     return (
-        "Get all six up. Each lever moves its neighbours too.",
+        "Get all six up. Each lever moves its neighbors too.",
         {"pulls": sorted(pulls)}, {"start": start},
     )  # fmt: skip
 
@@ -98,7 +98,7 @@ def _dials(dice: random.Random, _seed: str, _attempt: int) -> tuple[str, dict, d
     code = [dice.choice(SIGNS) for _ in range(4)]
     return (
         "Set the four signs and press. The dust in the slot falls into place: a white grain for each sign that's right and in its "
-        "place, and a grey one for each that's right and somewhere else.",
+        "place, and a gray one for each that's right and somewhere else.",
         {"code": code}, {"signs": list(SIGNS), "dials": 4},
     )  # fmt: skip
 
@@ -221,7 +221,7 @@ def _after_dials(device: Device, moves: list[list[str]]) -> State:
         if exact == len(code):
             state.solved, state.said = True, "Four white grains. The dials sink into the wall."
             break
-        state.said = f"{exact} white, {alike} grey."
+        state.said = f"{exact} white, {alike} gray."
     return _count(state, TURNS, len(moves))
 
 

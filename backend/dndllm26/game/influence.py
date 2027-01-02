@@ -52,7 +52,7 @@ def _named(name: str, text: str) -> bool:
 
 # Surnames that are also things: only with a capital letter are they people.
 _WORDS_TOO = frozenset(
-    "stone grey gray slate moss dove crane finch bright brand keel coil rook hale dell voss frost winter snow "
+    "stone gray gray slate moss dove crane finch bright brand keel coil rook hale dell voss frost winter snow "
     "wood woods hill hills river rivers field fields brook marsh reed thorn thorne rose lily ivy hazel ash "
     "oak birch elm fox wolf hawk raven swan drake bell cook baker smith miller fisher hunter mason carter "
     "cooper potter tanner weaver shepherd farmer debtor guard stout pickle spoon comb crumb penny silver "

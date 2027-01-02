@@ -20,7 +20,7 @@ _CONDITIONS = {
     "restrained": "restrained (its attacks have disadvantage, attacks against it advantage)",
     "asleep": "asleep",
     "sleeping": "asleep (loses its turns until hurt)",
-    "entranced": "lost in a pattern of colours (loses its turns until hurt or shaken)",
+    "entranced": "lost in a pattern of colors (loses its turns until hurt or shaken)",
     "confused": "confused (may waste its turn or strike a friend)",
     "hasted": "quickened (+2 defense and one more weapon attack a turn)",
 }
@@ -160,7 +160,7 @@ def describe_action(key: str) -> str:
         return (
             "Spend your action recalling what you know of a foe (Religion for the undead, History "
             "for people, Nature for beasts, Arcana for the rest; DC 12, or 15 for great foes). "
-            "Success tells you its toughness, armour, how hard it hits and its tricks, and it goes "
+            "Success tells you its toughness, armor, how hard it hits and its tricks, and it goes "
             "into your Foes faced notes."
         )
     if key == "help":
@@ -199,7 +199,7 @@ def describe_action(key: str) -> str:
     if key in {"cunning_trip", "cunning_withdraw", "cunning_poison"}:
         trade = {
             "cunning_trip": "the foe makes a Dexterity save or falls prone (not huge foes)",
-            "cunning_withdraw": "you slip back to the back lane afterwards, with no parting swing",
+            "cunning_withdraw": "you slip back to the back lane afterward, with no parting swing",
             "cunning_poison": "the foe makes a Constitution save or is poisoned, disadvantage on its "
             "attacks for the rest of the fight (you need a poisoner's kit)",
         }[key]

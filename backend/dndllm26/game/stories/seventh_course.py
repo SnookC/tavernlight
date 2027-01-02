@@ -165,7 +165,7 @@ STORY = Story(
             "anything else. The treaty lies by the jam. Whoever is left alive signs it or doesn't, and will do what "
             "the taster advises. Madame Fontaigne has been waiting all night for somebody to say something about the fish.",
             people=(
-                "Madame Fontaigne - offers the hero a job, which is a very great honour",
+                "Madame Fontaigne - offers the hero a job, which is a very great honor",
                 "Pip - has been given Jory Lamb's boots, and is growing into them",
             ),
             leads=(

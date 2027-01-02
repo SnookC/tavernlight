@@ -215,7 +215,7 @@ _MORE: dict[str, dict[str, Any]] = {
                            "four times."},
     "lich": {"magic_resist": False, "legendary": 4, "paralyses": 20, "resists": ("cold", "lightning"),
              "immune": ("necrotic", "poison"),
-             "trait": "Bursts of killing magic, a touch that paralyses (Constitution DC 20), and four refusals to die."},
+             "trait": "Bursts of killing magic, a touch that paralyzes (Constitution DC 20), and four refusals to die."},
 }  # fmt: skip
 for _key, _changes in _MORE.items():
     PACK.setdefault(_key, {}).update(_changes)

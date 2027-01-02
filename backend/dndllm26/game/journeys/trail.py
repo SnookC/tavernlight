@@ -77,7 +77,7 @@ EVENTS = (
     Event("sick_village", "A Yellow Rag", "grassland forest hills coast swamp",
           "There's a yellow rag on the first gate, and on the second. A woman on a doorstep holds up her hand: no nearer. Then she looks again, at your packs.", (
         Choice("Stay a day, and do what you can", Effect("It was the well. You show them how to boil it. They've got nothing, and they give you half of it.", days=1, food=4, heart=True), "Medicine", 13,
-               Effect("You do what you can. It's the washing and the carrying, mostly. By the end you're grey yourself.", days=1, tired=True)),
+               Effect("You do what you can. It's the washing and the carrying, mostly. By the end you're gray yourself.", days=1, tired=True)),
         Choice("Leave them food, and go on", Effect("You put it down on a stone, half way. When you look back it's gone, and she's still holding up her hand, but differently.", food=-3, heart=True)),
         Choice("Go round", Effect("It's sensible. Nobody says anything for some miles.", miles=-3)),
     )),
@@ -92,16 +92,16 @@ EVENTS = (
     )),
     Event("fog_bells", "Bells in the Fog", "swamp coast hills forest",
           "The fog comes up to your chin. Somewhere in it there are bells, small ones, going round you in a ring. They get slower when you walk, and stop when you stop.", (
-        Choice("Walk towards them", Effect("Goats. Forty goats, and a boy who's been lost since noon. He isn't lost, he says: he just doesn't know where you are. He knows everywhere else.", guide=True), "Perception", 13,
+        Choice("Walk toward them", Effect("Goats. Forty goats, and a boy who's been lost since noon. He isn't lost, he says: he just doesn't know where you are. He knows everywhere else.", guide=True), "Perception", 13,
                Effect("There aren't any goats.", fight="fey")),
-        Choice("Sit down, back to back, until it lifts", Effect("It lifts towards evening. There's a hoofprint a yard from your foot.", miles=-12)),
+        Choice("Sit down, back to back, until it lifts", Effect("It lifts toward evening. There's a hoofprint a yard from your foot.", miles=-12)),
         Choice("Ring one of your own", Effect("There's a silence, as if somebody had been corrected. Then one bell goes off to the east, clear as a pointing finger, and you follow it out.", miles=4), "Performance", 14,
                Effect("They like it. They come closer.", fight="fey")),
     )),
     Event("rockfall", "Loose", "mountains hills",
           "One pebble comes down past you, tick, tick, tick, as if somebody up there were trying to attract your attention. Then the whole slope starts to talk.", (
         Choice("Run", Effect("You feel the wind of it on the back of your neck.", miles=2), "Acrobatics", 14, Effect("You outrun most of it.", hurt="3d10")),
-        Choice("Get under the overhang, all of you, and hold on to somebody", Effect("It goes on for a very long time. Afterwards the path has gone, and the view's much better.", miles=-5)),
+        Choice("Get under the overhang, all of you, and hold on to somebody", Effect("It goes on for a very long time. Afterward the path has gone, and the view's much better.", miles=-5)),
         Choice("See what it's uncovered", Effect("Under the slope there was a door, and behind the door somebody's savings. They've got no more use for them.", gold=3), "Investigation", 14,
                Effect("It wasn't finished.", hurt="4d10")),
     )),
@@ -109,7 +109,7 @@ EVENTS = (
           "There's a hut, and in it an old couple who've put three people to bed and have two blankets left. “It'll shut tonight,” says the old man, and nods at the pass.", (
         Choice("Cross it now, before the snow does", Effect("You're over the top as the first flakes come. Behind you the pass closes like a book.", miles=10), "Survival", 15,
                Effect("It shuts with you in the middle of it.", tired=True, hurt="2d6", miles=-4)),
-        Choice("Stay, and shovel for your supper", Effect("Two days of soup, cards and shovelling. He cheats. She tells you how.", days=2, food=3, heart=True)),
+        Choice("Stay, and shovel for your supper", Effect("Two days of soup, cards and shoveling. He cheats. She tells you how.", days=2, food=3, heart=True)),
         Choice("Pay the old man to come along", Effect("He goes up it like a goat, talking all the way. She's packed him two lunches.", gold=-2, guide=True)),
     )),
     Event("lights", "Somebody With a Lantern", "swamp",
@@ -170,7 +170,7 @@ EVENTS = (
     Event("toll", "A Reasonable Man", "hills forest grassland mountains",
           "A rope across the road, and a table with a cloth on it. The man behind it has a ledger, spectacles, and thirty archers in the trees. “Good morning,” he says. “It's a tenth.”", (
         Choice("Pay it", Effect("He gives you a receipt. It turns out to be good for a year, on all the roads in this country, and he's drawn you a map on the back.", gold=-3, guide=True)),
-        Choice("Ask to see the ledger", Effect("“Nobody ever asks,” he says, very moved. You find a mistake in his favour. He waves you through.", heart=True), "Investigation", 15,
+        Choice("Ask to see the ledger", Effect("“Nobody ever asks,” he says, very moved. You find a mistake in his favor. He waves you through.", heart=True), "Investigation", 15,
                Effect("You find nothing. He takes a fifth, for the time.", gold=-5)),
         Choice("Tell him what happened to the last man who said that to you", Effect("He takes his spectacles off, and thinks about it, and unties the rope."), "Intimidation", 15,
                Effect("He sighs, and shuts the ledger. It seems to be a signal.", fight="raiders")),
@@ -209,7 +209,7 @@ EVENTS = (
                Effect("You get them out. It takes some skin.", hurt="4d6", heart=True)),
     )),
     Event("stars", "Too Many Stars", ANY,
-          "It's a clear night, the clearest that you've ever seen. After a time one of you says it: there's one too many in the Plough. It's looking for somebody.", (
+          "It's a clear night, the clearest that you've ever seen. After a time one of you says it: there's one too many in the Plow. It's looking for somebody.", (
         Choice("Wave", Effect("It dips. It stays over you all night, and in the morning there's dew everywhere but on your blankets.", heart=True)),
         Choice("Steer by it", Effect("It goes along ahead of you like a lad with a torch.", miles=10), "Arcana", 15, Effect("It's not looking for you. It's looking for the sea.", miles=-8)),
         Choice("Pull your blanket over your head", Effect("Very wise.")),

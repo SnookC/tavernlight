@@ -5,7 +5,7 @@ from dndllm26.game.stories.shape import Foe, Part, Story
 STORY = Story(
     number=8,
     title="The Gilded Bazaar",
-    tone="lively, colourful and scheming",
+    tone="lively, colorful and scheming",
     setting="A sprawling desert market city where anything can be bought, including names, "
     "memories and the last breath of a djinn.",
     kind="a heist in a desert market",
@@ -23,7 +23,7 @@ STORY = Story(
             read="Saffron, brass, a camel with opinions. 'And what name shall I put?' asks the "
             "letter-writer, and dips her pen. You open your mouth. It takes a moment too long.",
             people=(
-                "Yasmin al-Habra - letter-writer, sharp, deals in small favours",
+                "Yasmin al-Habra - letter-writer, sharp, deals in small favors",
                 "Uncle Dov - sells memories in vials, samples free",
                 "The Weigher - masked master of the House of Weights",
             ),
@@ -108,7 +108,7 @@ STORY = Story(
             "and you cannot read it.",
             people=(
                 "The Weigher - calm voice, empty mask, never lies",
-                "Azhar - the djinn of the vault, thin as smoke, very dry humour",
+                "Azhar - the djinn of the vault, thin as smoke, very dry humor",
                 "Lady Ferouze - paddle raised",
             ),
             places=("the auction hall", "the stair of scales", "the vault of jars"),

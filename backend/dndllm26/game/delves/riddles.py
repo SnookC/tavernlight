@@ -84,7 +84,7 @@ RIDDLES = (
            ("smoke", "the smoke"), "There's none of it without its father."),
     Riddle("I drink through my feet and wear my best clothes in summer. In winter, when you'd want a coat, I stand there without one.",
            ("a tree", "tree", "trees", "an oak", "oak"), "Birds pay it no rent."),
-    Riddle("Feed me, and I live. Give me a drink, and I die. I've cooked your supper and eaten your neighbour's house.",
+    Riddle("Feed me, and I live. Give me a drink, and I die. I've cooked your supper and eaten your neighbor's house.",
            ("fire", "a fire", "flame", "a flame", "flames", "the fire"), "Keep it in the hearth."),
 )  # fmt: skip
 

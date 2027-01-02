@@ -3431,6 +3431,17 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .rehearsal-now p span { color: var(--muted); }
 .rehearsal-now button, .rehearsal-report { justify-self: start; }
 .rehearsal-report { display: inline-flex; align-items: center; gap: 7px; width: fit-content; text-decoration: none; }
+.rehearsal-shelf { display: grid; gap: 10px; }
+.rehearsal-shelf h4, .rehearsal-shelf > p { margin: 0; }
+.rehearsal-shelf ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rehearsal-shelf button { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; white-space: normal; }
+.rehearsal-shelf button svg { flex: none; margin-top: 3px; }
+.rehearsal-shelf strong { display: block; }
+.rehearsal-story { display: grid; gap: 14px; max-height: 60vh; margin-top: 8px; padding: 14px 16px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 11px; line-height: 1.65; }
+.rehearsal-story > div { display: grid; gap: 8px; }
+.rehearsal-story p { margin: 0; }
+.rehearsal-story .player { padding-left: 12px; border-left: 3px solid var(--gold); font-weight: 600; }
+.rehearsal-story .roll, .rehearsal-story .note { color: var(--muted); font-size: 14px; }
 .rehearsal-compare { display: grid; gap: 10px; }
 .rehearsal-compare p { margin: 0; }
 .rehearsal-compare h4 { margin-bottom: 0; }

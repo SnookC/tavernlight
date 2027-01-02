@@ -176,7 +176,7 @@ SURGES: tuple[Surge, ...] = (
     Surge("A bead of fire flies from {hero}'s mouth.", _crowd, _cast("fireball")),
     Surge("Darts of light pour from {hero}'s sleeves.", _flat(6), _cast("magic_missile", slot=5)),
     Surge("Copies of {hero} step out of the air.", _flat(6), _cast("mirror_image")),
-    Surge("A cloud of colours rolls over the foes.", _crowd, _cast("confusion")),
+    Surge("A cloud of colors rolls over the foes.", _crowd, _cast("confusion")),
     Surge("Something behind {hero} is terrifying, and only they can see it.", _flat(0), _afraid),
     Surge("{hero} is somewhere else.", _flat(2), _elsewhere),
     Surge("A sour green smell goes through the room.", _flat(2), _poison),

@@ -1079,7 +1079,7 @@ BEASTS: dict[str, Beast] = {
         scores=(21, 8, 15),
     ),
     "sabre_tooth": Beast(
-        "Sabre-Toothed Tiger",
+        "Saber-Toothed Tiger",
         2,
         "large",
         13,

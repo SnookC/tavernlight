@@ -98,8 +98,8 @@ def buy_in_words(session: Session, campaign_id: int, said: str) -> tuple[str, in
         return "", 0  # less than was asked: that takes talking
     if gold < kind.price:
         return (
-            f"No ship changes hands: a {kind.name} costs {kind.price:,} gp wherever ships are sold, and the harbour master won't "
-            f"stamp papers that say {gold:,} gp. Something is wrong with this sale, and the harbour master says so. No coin is paid."
+            f"No ship changes hands: a {kind.name} costs {kind.price:,} gp wherever ships are sold, and the harbor master won't "
+            f"stamp papers that say {gold:,} gp. Something is wrong with this sale, and the harbor master says so. No coin is paid."
         ), 0  # fmt: skip
     if purse_copper(hero) < gold * 100:
         return "", 0  # an empty purse has a line of its own

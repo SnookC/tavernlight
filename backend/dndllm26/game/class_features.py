@@ -35,7 +35,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
         (1, "Rage", "As a bonus action: half damage from weapons, claws and fangs, advantage when "
          "you shove or grab, and 2 more damage with your weapon (3 from level 9, 4 from 16). A "
          "short rest brings one use back."),
-        (1, "Unarmored Defense", "Without armour your AC is 10 + your Dexterity and Constitution "
+        (1, "Unarmored Defense", "Without armor your AC is 10 + your Dexterity and Constitution "
          "bonuses."),
         (1, "Weapon Mastery", _MASTERY),
         (2, "Danger Sense", "Advantage on Dexterity saves."),
@@ -82,7 +82,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
     "Cleric": _with_raises(
         USUAL,
         (1, "Spellcasting", _CASTS),
-        (1, "Divine Order", "Protector: trained with martial weapons and heavy armour. "
+        (1, "Divine Order", "Protector: trained with martial weapons and heavy armor. "
          "Thaumaturge: one more cantrip, and your Wisdom bonus on Arcana and Religion."),
         (2, "Channel Divinity", "Twice, three times from level 6, four from 18; a short rest "
          "brings one back. Turn Undead makes the undead save or flee. Divine Spark heals a friend "
@@ -103,9 +103,9 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
         (1, "Spellcasting", _CASTS),
         (1, "Druidic", "The secret language of druids: you leave and read hidden signs in it, in the "
          "story. You always have Speak with Animals ready."),
-        (1, "Primal Order", "Warden: trained with martial weapons and medium armour. Magician: one "
+        (1, "Primal Order", "Warden: trained with martial weapons and medium armor. Magician: one "
          "more cantrip, and your Wisdom bonus on Arcana and Nature."),
-        (2, "Wild Shape", "As a bonus action become a beast: its armour and attacks, your own HP "
+        (2, "Wild Shape", "As a bonus action become a beast: its armor and attacks, your own HP "
          "and your level in temporary HP. Twice, three times from level 6, four from 17; a short "
          "rest brings one back."),
         (2, "Wild Companion", "A use of Wild Shape, or a spell slot, calls a familiar in an animal's "
@@ -143,7 +143,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
         USUAL,
         (1, "Martial Arts", "Bare hands and simple weapons strike with a d6, d8 from level 5, d10 "
          "from 11, d12 from 17, and use Dexterity."),
-        (1, "Unarmored Defense", "Without armour or shield your AC is 10 + your Dexterity and "
+        (1, "Unarmored Defense", "Without armor or shield your AC is 10 + your Dexterity and "
          "Wisdom bonuses."),
         (2, "Focus", "As many points as your level, all back on a short rest. Flurry of Blows, "
          "Patient Defense and Step of the Wind run on them."),
@@ -157,7 +157,7 @@ FEATURES: dict[str, tuple[Feature, ...]] = {
          "foe is stunned. Even if it saves, the next attack on it has advantage."),
         (6, "Empowered Strikes", "Your blows count as magical."),
         (7, "Evasion", "Nothing from a blast you dodge, half from one you don't."),
-        (9, "Acrobatic Movement", "Without armour or shield you run up walls and across water, in "
+        (9, "Acrobatic Movement", "Without armor or shield you run up walls and across water, in "
          "the story, with advantage where a check is asked for it."),
         (10, "Heightened Focus", "Flurry of Blows is three strikes. Patient Defense also gives "
          "temporary HP: two martial arts dice."),

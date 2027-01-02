@@ -410,7 +410,7 @@ class ModelService:
             self.reached = True
             values = result.get("models" if native else "data")
             if not isinstance(values, list):
-                raise ModelResponseError("The endpoint did not return a model catalogue.")
+                raise ModelResponseError("The endpoint did not return a model catalog.")
             names = set()
             for entry in values[:2000]:
                 if not isinstance(entry, dict):

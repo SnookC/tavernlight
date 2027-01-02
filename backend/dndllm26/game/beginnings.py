@@ -50,13 +50,13 @@ BEGINNINGS: tuple[tuple[str, str], ...] = (
     ("Ranger Druid guide outlander", "A hunting party has lost its lord and found his boots, side by side, at the edge of a pool a foot deep."),
     ("Wizard Sorcerer Warlock sage scribe", "A teacher whom the hero buried last spring has sent back an old essay, marked, with a note: 'See me.'"),
     ("Wizard sage scribe", "A library is selling its books by weight. One of them has been shelved behind a chain, and it's just said: 'Not to him.'"),
-    ("Sorcerer Warlock", "Every candle in the room has turned to lean towards the hero. The landlord has seen it too, and is quietly locking the door."),
-    ("Warlock", "The hero's patron has never asked for a small favour before. It's to be at this corner, at this hour, and to say 'yes' to the first question."),
+    ("Sorcerer Warlock", "Every candle in the room has turned to lean toward the hero. The landlord has seen it too, and is quietly locking the door."),
+    ("Warlock", "The hero's patron has never asked for a small favor before. It's to be at this corner, at this hour, and to say 'yes' to the first question."),
     ("Bard entertainer", "The hero is in the middle of a song when a stranger at the back joins in, with a last verse that nobody has written yet."),
     ("Bard entertainer noble", "A grand house has hired the hero to play all night and on no account to stop, whatever they see."),
     ("Monk hermit", "The gate of the hero's old monastery stands open. Nobody's there. The rice is cooking."),
     ("noble merchant guild_artisan artisan", "The hero's signet has been used to seal a contract, this morning, two streets from here. The ink isn't dry."),
-    ("sailor outlander", "The tide has gone out, and hasn't stopped. The harbour is lying on its side, and there's something out there on the sand with lights in it."),
+    ("sailor outlander", "The tide has gone out, and hasn't stopped. The harbor is lying on its side, and there's something out there on the sand with lights in it."),
 )  # fmt: skip
 
 

@@ -334,9 +334,12 @@ export type RehearsalView = {
   lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; on: boolean; own: boolean; proved?: boolean }[];
   yours: { scenes: number; wrong: [string, number][] };
   pairs?: ScenePair[];
+  stories?: RehearsalStory[];
   judged?: { way: string; changed: number; plain: number; same: number }[];
   revealed?: { number: number; changed: "a" | "b"; way: string; taken: string[] };
 };
+export type RehearsalStory = { number: number; title: string; hero: string; by: string; moves: number };
+export type PlayedEvening = RehearsalStory & { lines: { who: "gm" | "player" | "roll" | "note"; text: string }[] };
 export type ScenePair = { number: number; action: string; a: string; b: string };
 export type StorytellerChoice = {
   key: string; name: string; model: string; told: string; best: boolean; here: boolean;

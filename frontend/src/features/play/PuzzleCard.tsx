@@ -59,7 +59,7 @@ export function PuzzleCard({ puzzle, disabled = false, onAct }: {
         </div>
         {state.past.length > 0 && <ol className="puzzle-grains" aria-label="What you've tried">
           {state.past.map((one, index) => <li key={index}><span>{(one.tried as string[]).map((sign, at) => <Sign key={at} name={sign} size={18} />)}</span>
-            <span className="sr-only">{(one.tried as string[]).join(", ")}: </span>{one.white} white, {one.grey} grey</li>)}
+            <span className="sr-only">{(one.tried as string[]).join(", ")}: </span>{one.white} white, {one.grey} gray</li>)}
         </ol>}
       </>}
       {kind === "scales" && <>

@@ -20,8 +20,8 @@ if TYPE_CHECKING:
 EVENT = "rumours_heard"
 COUNT = 3
 RUMOUR_SYSTEM = (
-    "You are the game master of a solo tabletop fantasy game. You write short rumours, job offers "
-    "and strange happenings the hero could overhear. Output only the rumours, one per line."
+    "You are the game master of a solo tabletop fantasy game. You write short rumors, job offers "
+    "and strange happenings the hero could overhear. Output only the rumors, one per line."
 )
 _BULLET = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s*")
 
@@ -29,7 +29,7 @@ _BULLET = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s*")
 def rumour_prompt(context: CampaignContext) -> str:
     world = context.world
     goal = (
-        f"The hero's own goal: {world.hero_goal}. One rumour may hint toward it.\n"
+        f"The hero's own goal: {world.hero_goal}. One rumor may hint toward it.\n"
         if world.hero_goal
         else ""
     )
@@ -43,9 +43,9 @@ Established facts: {"; ".join(world.facts[-12:]) or "none yet"}
 Known people: {", ".join(world.npcs[-10:]) or "no one yet"}
 Groups: {"; ".join(world.factions) or "none yet"}
 {goal}{more}{avoid}
-Write three different rumours the hero could hear around {world.current_location}: a paying job,
+Write three different rumors the hero could hear around {world.current_location}: a paying job,
 a danger or mystery, and something tied to what is already established. Each one line, under 30
-words, concrete (a name, a place, a reward or a strange detail), in plain words. Rumours can be
+words, concrete (a name, a place, a reward or a strange detail), in plain words. Rumors can be
 wrong. No numbering, no titles."""
 
 
@@ -78,7 +78,7 @@ async def hear_rumours(session: Session, models: ModelService, campaign_id: int)
     if active_encounter(session, campaign_id):
         raise ConflictError("No time for gossip in the middle of a fight.")
     if not people_about(session, campaign_id):
-        raise ConflictError("There's nobody out here to hear a rumour from.")
+        raise ConflictError("There's nobody out here to hear a rumor from.")
     context = build_campaign_context(session, campaign_id, turn_limit=6)
     text = await models.chat_text(
         RUMOUR_SYSTEM,

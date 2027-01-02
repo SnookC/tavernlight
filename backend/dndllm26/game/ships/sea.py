@@ -78,11 +78,11 @@ class Port:
 MILES = 9.0  # for one step on the chart
 HOME = "home"
 PORTS = (
-    Port("gullhaven", "Gullhaven", 27, 47, "Grey roofs, grey gulls, and nets hung out like washing. Everybody waves, and everybody counts your masts.",
+    Port("gullhaven", "Gullhaven", 27, 47, "Gray roofs, gray gulls, and nets hung out like washing. Everybody waves, and everybody counts your masts.",
          ("salt", "timber"), ("wine", "glass"), "They salt everything here. They'd salt the soup, if it weren't soup already."),
     Port("amber", "Port Amber", 39, 24, "Steep streets, copper domes and a customs house bigger than the temple.",
          ("copper", "glass"), ("ginger", "silk"), "Port Amber will buy anything that smells of somewhere else."),
-    Port("tin_isles", "the Tin Isles", 24, 13, "Nine black rocks with chimneys on them. The harbour lamps are lit at noon.",
+    Port("tin_isles", "the Tin Isles", 24, 13, "Nine black rocks with chimneys on them. The harbor lamps are lit at noon.",
          ("iron", "copper", "silver"), ("grain", "wine"), "There's silver under the third island, and nobody has had a decent loaf since spring."),
     Port("norrhavn", "Norrhavn", 47, 6, "Turf roofs under snow, sealskin boats, and a mead hall with its doors wide open.",
          ("wool", "timber"), ("salt", "ginger"), "They'll trade you a year's wool for a pot of ginger, and throw in a cousin."),
@@ -92,7 +92,7 @@ PORTS = (
          ("wine", "wool"), ("copper", "glass"), "The brothers are building a bell that can be heard on the mainland. They're short of copper."),
     Port("vashti", "Vashti", 82, 50, "White walls, blue awnings and ten thousand people who are all selling something to each other.",
          ("ginger", "cloves"), ("timber", "wool", "iron"), "In Vashti a plank costs more than a peppercorn. Nothing taller than a goat grows there."),
-    Port("caldera", "Caldera", 76, 20, "A harbour inside a dead volcano, and the water's warm. They say dead. They say it quite firmly.",
+    Port("caldera", "Caldera", 76, 20, "A harbor inside a dead volcano, and the water's warm. They say dead. They say it quite firmly.",
          ("glass", "iron"), ("grain", "cloves"), "They blow glass over the vents, and nothing will grow but thistles."),
     Port("sunder", "Sunder", 94, 33, "The end of the road from the east: camels on the quay, lanterns of paper, bales with the sand still in them.",
          ("silk", "ginger"), ("silver", "copper", "wool"), "Silk comes out of the desert once a month, and they want silver for it, by weight."),

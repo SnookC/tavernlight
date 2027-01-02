@@ -20,7 +20,7 @@ test("hand two potions to a friend", async () => {
   expect(onGive).toHaveBeenCalledWith("healing potion", 2, 2);
 });
 
-test("travelling alone you can still leave things behind, after a second click", async () => {
+test("traveling alone you can still leave things behind, after a second click", async () => {
   const user = userEvent.setup();
   const onDrop = vi.fn(async () => undefined);
   render(<GiveForm name="Mira" entries={["rusty nails (4)"]} others={[]} onGive={vi.fn()} onDrop={onDrop} />);

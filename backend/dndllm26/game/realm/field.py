@@ -136,7 +136,7 @@ MEASURE = {one.key: one for one in MEASURES}
 MOMENTS = (
     # --- How it begins ------------------------------------------------------------------------------------
     Moment("fog", "Seven in the Morning", "There's fog. Somewhere in it are a great many people who don't want to be there, and some of them are yours. Somebody coughs, and {ours} others find that they need to cough too.", "middle", (
-        Move("Say something to your people", Turn("You say about eleven words. Nobody agrees afterwards on which ones, but a man called Wat has them on his gravestone, sixty "
+        Move("Say something to your people", Turn("You say about eleven words. Nobody agrees afterward on which ones, but a man called Wat has them on his gravestone, sixty "
              "years later, and he's the one who threw the ladle.", heart=2, line=1), ("Persuasion", "Performance", "Religion"), 14,
              Turn("You've forgotten the middle. They cheer all the same, which is worse.", heart=-1)),
         Move("Go at them while they can't see", Turn("You come out of the fog a good deal nearer than either of you thought.", line=2, foes=-5), ("Stealth", "Survival"), 15,
@@ -260,7 +260,7 @@ MOMENTS = (
     Moment("barley", "The Barley's Moving", "There's no wind, and the barley's moving. It's as high as a man's chest, and it's moving toward you, in about sixty places.", "left", (
         Move("Lie down, and let them come", Turn("They come out of the barley looking for you, and find you at the height of their knees.", line=2, foes=-4), ("Stealth", "Perception"), 14,
              Turn("It was hares.", line=-1)),
-        Move("Meet them in there", Turn("Nobody sees anything. Afterwards there's a good deal of flat barley, in the shape of a wheel, and people will come from far away and say that it was fairies.", line=2, heart=1), fight="soldiers"),
+        Move("Meet them in there", Turn("Nobody sees anything. Afterward there's a good deal of flat barley, in the shape of a wheel, and people will come from far away and say that it was fairies.", line=2, heart=1), fight="soldiers"),
         Move("Ask for that field's owner", Turn("Old Marl Tanner goes to the edge of the field, and says what she thinks about it. All sixty stand up.", theirs=-2), ("Persuasion", "Insight"), 14,
              Turn("She thinks that it's your fault.", heart=-1)),
     ), country="grassland"),
@@ -269,7 +269,7 @@ MOMENTS = (
              Turn("It's wet wood. Now everybody's got the same color, and that's black.", heart=-1)),
         Move("Attack while nobody can count", Turn("They think that you're twice as many. By the time that they've wiped their eyes, you very nearly are.", line=2), ("Deception", "Stealth"), 15,
              Turn("You've fought for a quarter of an hour, very bravely, against the Third Village.", men=-5, heart=-1)),
-        Move("Begin with the snowballs", Turn("It starts as a joke. It goes on as one. There are a good many things that one can't do to somebody afterwards.", theirs=-2, line=-1, heart=1)),
+        Move("Begin with the snowballs", Turn("It starts as a joke. It goes on as one. There are a good many things that one can't do to somebody afterward.", theirs=-2, line=-1, heart=1)),
     ), season="winter"),
     # --- And how it ends ----------------------------------------------------------------------------------------
     Moment("horse", "{Champion}", "And there, across the field, is {champion}, under a flag with {arms} on it. You've seen each other. It goes quiet around the two of you, as it does in a room when somebody's said a name.", "middle", (
@@ -283,7 +283,7 @@ MOMENTS = (
         Move("Go first", Turn("You go first. You don't look round. That's the whole of it: you don't look round, and there they all are.", line=3, heart=2), ("Athletics", "Persuasion", "Intimidation"), 15,
              Turn("You go first. You look round.", line=-2, heart=-1)),
         Move("Let them come, one last time", Turn("They come as far as the stakes, and stop there, and lean on them. Somebody begins to laugh. That's the end of it, really.", line=3, theirs=-1), needs="ditch"),
-        Move("Keep them for the evening, when they're tired", Turn("You've held a pie back. It's the last one, and it's for the last rank. Nobody could say afterwards why that should have settled it.", line=3, heart=1), needs="fed"),
+        Move("Keep them for the evening, when they're tired", Turn("You've held a pie back. It's the last one, and it's for the last rank. Nobody could say afterward why that should have settled it.", line=3, heart=1), needs="fed"),
         Move("Hold what you've got", Turn("You hold what you've got.", line=1)),
     ), when="last"),
 )  # fmt: skip

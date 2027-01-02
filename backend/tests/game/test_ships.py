@@ -49,7 +49,7 @@ class Dice:
 
 
 def harbour(
-    session: Session, *, gold: int = 60_000, level: int = 5, place: str = "The harbour, Riverbend"
+    session: Session, *, gold: int = 60_000, level: int = 5, place: str = "The harbor, Riverbend"
 ) -> int:
     campaign_id = make_party(session, companions=0)
     hero = protagonist(session, campaign_id)
@@ -145,7 +145,7 @@ def test_ships_are_bought_in_a_harbour(session: Session) -> None:
         voyage.buy(session, campaign_id, "keelboat")
     inland = harbour(session, place="The Gilded Otter, a tavern")
     seen = voyage.view(session, inland)
-    assert seen["for_sale"] == [] and seen["say"] == "I go to the harbour."
+    assert seen["for_sale"] == [] and seen["say"] == "I go to the harbor."
 
 
 def test_buying_one_costs_what_the_book_says(session: Session) -> None:
@@ -223,7 +223,7 @@ def test_there_and_landed(session: Session) -> None:
     assert current_time(session, campaign_id)[0] == day + 4
     assert gold(session, campaign_id) == before - 4 * 40
     where = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).one()
-    assert where.current_location == "The harbour at Gullhaven"
+    assert where.current_location == "The harbor at Gullhaven"
     out = voyage.unload(session, campaign_id, Always(15))
     assert out["profit"] > 0 and not ship(session, campaign_id)["cargo"]
 
@@ -372,10 +372,10 @@ def test_the_story_cannot_put_the_hero_ashore(session: Session) -> None:
 
 def test_the_harbor_over_the_sea_is_still_over_the_sea(session) -> None:
     cid = harbour(session)
-    at = "The harbour at the Isle of Bells"
+    at = "The harbor at the Isle of Bells"
     assert voyage.in_port(session, cid, at, "The harbor", "") == "The harbor"  # no ship, no sea
     voyage.buy(session, cid, "sailing_ship")
-    assert voyage.in_port(session, cid, "The harbour, Riverbend", "The market", "") == "The market"
+    assert voyage.in_port(session, cid, "The harbor, Riverbend", "The market", "") == "The market"
     state = voyage.read(session, cid)
     state["port"] = "isle_of_bells"
     voyage._put(session, cid, state)

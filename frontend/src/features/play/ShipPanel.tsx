@@ -16,10 +16,10 @@ export function ShipPanel({ ship, disabled = false, onAct, onSay }: {
   if (!ship.owned) return (
     <section className="rail-panel ship-panel">
       <PanelTitle id="ship" icon={<Sailboat size={16} aria-hidden="true" />}>A ship of your own</PanelTitle>
-      <p>{ship.for_sale.length ? "There are ships for sale along the quay, from a keelboat for 3,000 gp upwards." : "You could afford one. Ships are sold in harbours, and from there you'd sail with your own cargo from port to port."}</p>
+      <p>{ship.for_sale.length ? "There are ships for sale along the quay, from a keelboat for 3,000 gp upwards." : "You could afford one. Ships are sold in harbors, and from there you'd sail with your own cargo from port to port."}</p>
       <div className="job-actions">{ship.for_sale.length
         ? <button type="button" className="secondary" disabled={disabled} onClick={() => setOpen(true)}><Sailboat size={14} aria-hidden="true" />Look at the ships</button>
-        : <button type="button" className="secondary" disabled={disabled} onClick={() => onSay(ship.say)}><Compass size={14} aria-hidden="true" />Go to the harbour</button>}</div>
+        : <button type="button" className="secondary" disabled={disabled} onClick={() => onSay(ship.say)}><Compass size={14} aria-hidden="true" />Go to the harbor</button>}</div>
       {open && ship.for_sale.length > 0 && <YardDialog yard={ship} onAct={onAct} onClose={() => setOpen(false)} />}
     </section>
   );

@@ -111,7 +111,7 @@ def test_dice_coin_quests_and_revival_deeds(engine) -> None:
         session.flush()
         titles = {deed.title for deed in award_deeds(session, cid)}
         assert {
-            "Fortune's Favourite",
+            "Fortune's Favorite",
             "Treasure Seeker",
             "Word Kept",
             "Back from the Dead",

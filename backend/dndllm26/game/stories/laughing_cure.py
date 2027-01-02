@@ -142,7 +142,7 @@ STORY = Story(
             read="The water is perfectly still. Above it hang two hundred years of lost things: spoons, dolls, a church "
             "bell. Then the water breathes in.",
             people=(
-                "Doctor Ambrose Lisle - laughing now, and apologising for it",
+                "Doctor Ambrose Lisle - laughing now, and apologizing for it",
                 "Old Nan Tarry - lowers the rope, says a prayer to nobody",
             ),
             places=("the first well", "the hanging rubbish", "the cistern"),

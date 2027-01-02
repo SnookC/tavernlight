@@ -93,7 +93,7 @@ MENAGERIE: dict[str, Monster] = {
     ),
     "draft_horse": Monster(
         "Draft Horse", 15, 10, 6, "1d4+4", (4, 0, 2, -4, 0, -2), 1, "beast",
-        r"draft horses?|draught horses?|cart ?horses?|plough ?horses?", "", "draft horses",
+        r"draft horses?|draught horses?|cart ?horses?|pl(?:ough|ow) ?horses?", "", "draft horses",
         "Patient until it isn't. Mind the back end.",
         shy=True, lands=("grassland", "town"),
     ),
@@ -148,7 +148,7 @@ MENAGERIE: dict[str, Monster] = {
     "giant_fire_beetle": Monster(
         "Giant Fire Beetle", 4, 13, 1, "=1", (-1, 0, 1, -5, -2, -4), 1, "beast",
         r"(?:giant )?fire ?beetles?|glow ?beetles?", "", "giant fire beetles",
-        "It glows for days, even afterwards. Miners like them.",
+        "It glows for days, even afterward. Miners like them.",
         resists=("fire",), lands=("underground",),
     ),
     "giant_frog": Monster(
@@ -484,7 +484,7 @@ MENAGERIE: dict[str, Monster] = {
     "gray_ooze": Monster(
         "Gray Ooze", 22, 9, 3, "2d8+1", (1, -2, 3, -5, -2, -4), 2, "ooze",
         r"gr[ae]y (?:oozes?|slimes?)", "", "gray oozes",
-        "It looks like wet stone. Its touch eats metal armour: -1 AC for the rest of the fight.",
+        "It looks like wet stone. Its touch eats metal armor: -1 AC for the rest of the fight.",
         resists=("acid", "cold", "fire"), fearless=True, corrodes=True, lands=("underground",),
     ),
     "hippogriff": Monster(
@@ -658,7 +658,7 @@ MENAGERIE: dict[str, Monster] = {
     "grick": Monster(
         "Grick", 54, 14, 4, "1d12+2", (2, 2, 0, -4, 2, -3), 4, "aberration",
         r"gricks?", "", "gricks",
-        "A worm the colour of the rock, with a beak among its tentacles. Two attacks a turn.",
+        "A worm the color of the rock, with a beak among its tentacles. Two attacks a turn.",
         attacks=2, lands=("underground",),
     ),
     "hunter_shark": Monster(
@@ -717,7 +717,7 @@ MENAGERIE: dict[str, Monster] = {
     ),
     "saber_toothed_tiger": Monster(
         "Saber-Toothed Tiger", 52, 13, 6, "2d6+4", (6, 5, 2, -4, 1, -1), 4, "beast",
-        r"sab(?:er|re)[- ]?tooth(?:ed)?(?: (?:tigers?|cats?))?|smilodons?", "", "sabre-toothed tigers",
+        r"sab(?:er|re)[- ]?tooth(?:ed)?(?: (?:tigers?|cats?))?|smilodons?", "", "saber-toothed tigers",
         "Two blows a turn with teeth like daggers.",
         attacks=2, lands=("arctic", "hills"),
     ),
@@ -754,7 +754,7 @@ MENAGERIE: dict[str, Monster] = {
     "ankylosaurus": Monster(
         "Ankylosaurus", 68, 15, 6, "1d10+4", (6, 0, 2, -4, 1, -3), 5, "beast",
         r"ankylosaurus(?:es)?", "", "ankylosauruses",
-        "Armour with a club on the end. Two swings a turn, and whoever they hit goes flying.",
+        "Armor with a club on the end. Two swings a turn, and whoever they hit goes flying.",
         attacks=2, drops=True, huge=True, lands=("forest", "grassland"),
     ),
     "blue_dragon_wyrmling": Monster(
@@ -808,7 +808,7 @@ MENAGERIE: dict[str, Monster] = {
     "chuul": Monster(
         "Chuul", 76, 16, 6, "1d10+4", (4, 0, 3, -3, 0, -3), 7, "aberration",
         r"chuuls?", "", "chuuls",
-        "Pincers that hold on, and feelers that paralyse whoever they hold (Constitution DC 13).",
+        "Pincers that hold on, and feelers that paralyze whoever they hold (Constitution DC 13).",
         attacks=2, immune=("poison",), paralyses=13, lands=("swamp", "underground", "coast"),
     ),
     "couatl": Monster(

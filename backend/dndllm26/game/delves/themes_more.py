@@ -8,7 +8,7 @@ from dndllm26.game.delves.themes import Theme
 MORE: tuple[Theme, ...] = (
     Theme(
         "playhouse",
-        ("The Drowned Lyceum", "The Theatre That Never Closed", "The Playhouse at Gallows End", "The Hall of the Last Encore"),
+        ("The Drowned Lyceum", "The Theater That Never Closed", "The Playhouse at Gallows End", "The Hall of the Last Encore"),
         "It shut the night the curtain fell on the leading man. People who live near it still hear applause.",
         "a doorway with half its gold leaf left, and a poster that has tonight's date on it",
         "haunted",
@@ -67,7 +67,7 @@ MORE: tuple[Theme, ...] = (
              "The black honey is two hundred years old. It heals, and it makes people very honest for an hour."),
             ("the Dancing Floor", "a floor worn smooth, with a pattern in it like a figure of eight",
              "The pattern says where something is, how far and which way. It's a map, for anybody who can read a dance."),
-            ("the Beekeeper's Parlour", "a rocking chair, a teapot and a shelf of books, all under a skin of wax",
+            ("the Beekeeper's Parlor", "a rocking chair, a teapot and a shelf of books, all under a skin of wax",
              "It's kept just as she left it. They're fond of her."),
             ("the Ventilation Shaft", "a wind that comes and goes like breath, out of ten thousand wings",
              "If the wind stops, the wax begins to soften, and the ceiling's made of it."),
@@ -154,7 +154,7 @@ MORE: tuple[Theme, ...] = (
             ("the Carpenter's Shop", "coffins, half of them finished, very good work, and one much smaller than the rest",
              "The small one was never used. That's the best news in the ship."),
             ("the Chart House", "a compass that turns slowly, and never stops",
-             "It isn't broken. The ship's still moving. She has been all along, with the ice, towards something."),
+             "It isn't broken. The ship's still moving. She has been all along, with the ice, toward something."),
             ("the Powder Room", "copper hoops, felt slippers, and forty kegs under a skin of frost",
              "It would move the ice. It would move a good deal else, too."),
             ("the Purser's Cabin", "ledgers, a strongbox, and a wall of pencil strokes in fives, from the floor to the ceiling",

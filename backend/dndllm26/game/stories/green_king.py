@@ -51,7 +51,7 @@ STORY = Story(
             people=(
                 "Sir Prickle - eleven inches tall, deadly serious",
                 "Maud Lowe - taken forty-eight years ago; keeps the King's house, isn't unhappy",
-                "The owls - buy left socks, first memories, the colour of your eyes",
+                "The owls - buy left socks, first memories, the color of your eyes",
             ),
             places=("the bridge without a river", "the owl market", "Maud's cottage"),
             checks=(
@@ -167,7 +167,7 @@ STORY = Story(
             "Walk home through a wood that stays put.",
             "The aftermath. Hesper and Maud, eighty and nineteen, on one bench. A village that "
             "must learn to rotate its crops. Wenna opens the bakery late. Tam's hair has a first "
-            "grey thread, and he shows it to everybody.",
+            "gray thread, and he shows it to everybody.",
             people=("Wenna Tarrow - 'You'll come back for the harvest. It'll be terrible.'",),
             leads=("A rider in black livery: the old king of Vess is dead, and there's no heir",),
         ),

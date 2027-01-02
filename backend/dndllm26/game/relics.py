@@ -442,7 +442,7 @@ def _wonder(c: Casting, target: Combatant | None) -> None:
         add_state(c.caster, "shrunken")
         c.events.append(f"{c.caster.name} shrinks to half the size: weapon blows deal 1d4 less.")
     elif fate <= 82:
-        _as_spell(c, "blinding_flare", foe, said="Coloured light bursts from the wand.")
+        _as_spell(c, "blinding_flare", foe, said="Colored light bursts from the wand.")
     elif fate <= 87:
         _as_spell(c, "invisibility", c.caster)
     elif fate <= 92:

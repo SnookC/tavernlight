@@ -402,7 +402,7 @@ COLLECTORS = (
         "who is polite, carries a folding chair, and sits down outside your door until it's settled",
     ),
     ("Brother Tally", "a monk who forgives everything except arithmetic"),
-    ("Big Odrin", "who hates this work, says so, apologises, and does it"),
+    ("Big Odrin", "who hates this work, says so, apologizes, and does it"),
     ("the Marl twins", "who finish each other's threats and argue about the grammar"),
     ("Old Perpetua", "who has never raised her voice, and has never had to come twice"),
 )

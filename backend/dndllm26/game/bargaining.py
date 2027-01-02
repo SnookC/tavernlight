@@ -117,7 +117,7 @@ def bargain_line(action: str, context: CampaignContext, *, won: bool) -> str:
     from dndllm26.game.market import price_text
 
     if won and _PAYS_LATER.search(action.replace("’", "'")):
-        return "They agree to be paid afterwards, as the hero said: no coin changes hands in this scene."
+        return "They agree to be paid afterward, as the hero said: no coin changes hands in this scene."
     deal = bargain(action, context, rolled=True)
     if deal is None:
         return ""

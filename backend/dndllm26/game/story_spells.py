@@ -38,7 +38,7 @@ STORY: dict[str, StorySpell] = {
                          "5-foot cube, for a minute. Anyone who touches it sees through it.",
                          span="scene"),
     "prestidigitation": _s("Prestidigitation", 0, "BSKW", "A harmless trick: light or snuff a "
-                           "candle, clean or soil something, warm or flavour food, make a mark or a "
+                           "candle, clean or soil something, warm or flavor food, make a mark or a "
                            "trinket that fades."),
     "thaumaturgy": _s("Thaumaturgy", 0, "C", "A sign of your god's power: a booming voice, "
                       "flickering flames, a harmless tremor, a door flying open."),
@@ -49,7 +49,7 @@ STORY: dict[str, StorySpell] = {
     "message": _s("Message", 0, "BDSW", "A whisper only one creature within 120 feet can hear, and "
                   "it can whisper back."),
     "friends": _s("Friends", 0, "BSKW", "Someone nearby is charmed for a minute if they fail a "
-                  "Wisdom save. Afterwards they know you did it. It never works on anyone you're "
+                  "Wisdom save. Afterward they know you did it. It never works on anyone you're "
                   "fighting, or twice in a day on the same person.", save=WIS, focus=True,
                   span="scene"),
     "mending": _s("Mending", 0, "BCDSW", "A single break or tear no longer than a foot is whole "
@@ -65,7 +65,7 @@ STORY: dict[str, StorySpell] = {
                                ritual=True, span="hour"),
     "charm_person": _s("Charm Person", 1, "BDSKW", "One person is charmed for an hour if they fail "
                        "a Wisdom save, and takes you for a friend: advantage on your checks to "
-                       "win them over. Harm ends it, and afterwards they know.", save=WIS,
+                       "win them over. Harm ends it, and afterward they know.", save=WIS,
                        span="hour", only="people"),
     "speak_with_animals": _s("Speak with Animals", 1, "BDRK", "For ten minutes you can talk with "
                              "beasts. They tell you what they've seen, as beasts see it.",
@@ -344,7 +344,7 @@ STORY: dict[str, StorySpell] = {
         "A friend dead for no more than ten days lives again with 1 HP, and is weak for four "
         "days.", now=True),
     "seeming": _s("Seeming", 5, "BSW", 
-        "For eight hours your whole party looks like somebody else: faces, clothes, armour.", span="day", who="party"),
+        "For eight hours your whole party looks like somebody else: faces, clothes, armor.", span="day", who="party"),
     "tree_stride": _s("Tree Stride", 5, "DR", 
         "For a minute you walk into one tree and out of another of its kind within 500 feet.", focus=True, span="scene"),
     "wall_of_force": _s("Wall of Force", 5, "W", 

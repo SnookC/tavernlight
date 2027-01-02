@@ -68,7 +68,7 @@ PETITIONS = (
     )),
     Petition("troll", "A Troll With Papers", "Grumbold, a bridge troll, in spectacles",
              "He's got a contract. It was signed by whoever had the chair before whoever had the chair before you. One goat a month, and the right to say “Who goes there?” It's perfectly legal.", (
-        Way("Honour it", So("He shakes your hand, with two fingers, so as not to break it. Nobody robs anybody on that road again. He's always asking who goes there.", order=2, grain=-1)),
+        Way("Honor it", So("He shakes your hand, with two fingers, so as not to break it. Nobody robs anybody on that road again. He's always asking who goes there.", order=2, grain=-1)),
         Way("Read it more carefully than he has", So("Page nine: “or a reasonable supply of riddles.” He's delighted. Goats were only ever something to do.", order=2), "Investigation", 15,
             So("Page nine: “or the holder's own left boot.” You hadn't noticed page nine. He had.", order=1, gold=-.5)),
         Way("Tear it up", So("He takes his spectacles off, folds them, and puts them in a case. “Well,” he says.", fight="giants", love=1)),
@@ -82,14 +82,14 @@ PETITIONS = (
     )),
     Petition("hayloft", "Twelve Men in the Hayloft", "a farmer, whispering",
              "They walked out of somebody else's war in the rain, and into his hay. The youngest is fifteen, and has asked whether they can stay until it stops. The war, he means.", (
-        Way("They were never here. Nor's the hay", So("In spring there are twelve new hands at the plough. One of them's very good with bees.", love=2, folk=2, then="asked_for")),
+        Way("They were never here. Nor's the hay", So("In spring there are twelve new hands at the plow. One of them's very good with bees.", love=2, folk=2, then="asked_for")),
         Way("Give them bread, and a night, and a road", So("They're gone by morning. They've mended the roof, as well as they could, in the dark.", love=1, grain=-1)),
         Way("Give them back to whoever they ran from", So("The officer counts them, and signs for them, like flour. The farmer doesn't take his hat off to you again.", love=-3, order=2, gold=1)),
     )),
     Petition("asked_for", "The Officer Has a List", "an officer with a list, and forty men who'd rather be in bed",
              "There are twelve names on it. He reads them out very slowly in the market, and nobody looks at anybody. One of the names is that of the man who's holding his horse.", (
         Way("Lie to his face", So("“What a shame,” you say. He looks at you, and at the man with the horse. “Yes,” he says, after a while, and folds up the list. “It is, isn't it.”", love=3), "Deception", 15,
-            So("He counts the ploughmen, twice. He's good at counting. He takes eleven, and doesn't say which one he's missed.", love=-1, folk=-2)),
+            So("He counts the plowmen, twice. He's good at counting. He takes eleven, and doesn't say which one he's missed.", love=-1, folk=-2)),
         Way("Buy them out", So("Twelve names, so much a name. He gives you a receipt, and the boy of fifteen puts it in a frame.", love=2), costs=3),
         Way("Close the gate", So("“I see,” he says. Behind him forty men get down from their horses, without much hurry.", love=2, fight="raiders")),
     ), only_then=True),
@@ -116,10 +116,10 @@ PETITIONS = (
         Way("Give him a job", So("It turns out that what he's best at is talking to people who've come about their taxes.", gold=1, love=1)),
     )),
     Petition("heir_again", "The True Lord, With Friends", "a young man in better boots",
-             "He's back. It seems that a neighbour of yours has always believed in him. There are some twenty men behind him who've been paid to believe in him as well.", (
+             "He's back. It seems that a neighbor of yours has always believed in him. There are some twenty men behind him who've been paid to believe in him as well.", (
         Way("Offer him the chair, and the accounts", So("He reads the accounts. He reads the letter from the eel farmers. He gets as far as the drains. “I may have been mistaken,” he says.", order=2, love=1), "Persuasion", 15,
             So("He sits down in it. It takes you a fortnight, and a lawyer, to get him up again.", order=-2, gold=-2)),
-        Way("Pay his friends more than your neighbour does", So("They believe in you now. It's wonderful what a fresh mind can do.", order=1), costs=3),
+        Way("Pay his friends more than your neighbor does", So("They believe in you now. It's wonderful what a fresh mind can do.", order=1), costs=3),
         Way("Turn him out, and them with him", So("“I'd hoped that you'd say that,” says the largest of them.", order=2, fight="raiders")),
     ), only_then=True),
     Petition("barrel", "A Barrel on the Doorstep", "nobody. It was just there, this morning",
@@ -140,7 +140,7 @@ PETITIONS = (
              "Her village hasn't spoken to his since the business with the bell. They'd like to get married on the border. They'd like somebody to come.", (
         Way("Marry them yourself, and invite everybody", So("They come, to see who else will. By midnight there are forty people on the bridge, singing two different songs at once, and neither side will stop first.", love=3), "Performance", 13,
             So("They come, and stand on the two sides of the road. It's the quietest dance that you've ever seen. But they came.", love=1), costs=1),
-        Way("Ask about the business with the bell", So("There were two bells. They'd been swapped by mistake, a hundred years ago, on the same cart. You've never heard such a silence, or such a noise afterwards.", love=3, order=1), "History", 15,
+        Way("Ask about the business with the bell", So("There were two bells. They'd been swapped by mistake, a hundred years ago, on the same cart. You've never heard such a silence, or such a noise afterward.", love=3, order=1), "History", 15,
             So("Everybody tells you about it, at the same time. It's a bad moment to be standing in the middle.", order=-1)),
         Way("Tell them to run", So("They send you a card each year, from a little further off.", love=1, folk=-1)),
     )),
@@ -174,7 +174,7 @@ PETITIONS = (
         Way("Coin is coin", So("They find some. It was under the eels.", gold=1, love=-1, order=1)),
     )),
     Petition("gallows", "They've Already Built the Gallows", "a crowd, and a man in the middle of it",
-             "There was a fire, and somebody died in it. He'd quarrelled with them. That's all that they've got, and they've brought a rope.", (
+             "There was a fire, and somebody died in it. He'd quarreled with them. That's all that they've got, and they've brought a rope.", (
         Way("Go and look at the ashes", So("It began in the chimney, and on the inside. You make them all put their hands in and feel the soot. Nobody looks at him on the way home. They take the gallows down that night, and use it for a shed.", love=1, order=2), "Investigation", 14,
             So("You can't tell. You say so, and stand there, until it's dark and they've gone home. In the morning he's gone as well.", order=-2)),
         Way("Stand next to him", So("You don't say anything. After a while somebody's wife goes home, and then they all remember something they'd left on the stove.", order=1, love=1), "Intimidation", 15,
@@ -188,7 +188,7 @@ PETITIONS = (
         Way("Leave them food and blankets on the landing", So("In the morning there's only the barge. It's been swept.", grain=-1)),
         Way("Push them off", So("It goes round the bend with the flag up. For a long time nobody fishes there.", love=-3)),
     )),
-    Petition("cows", "The Neighbour's Cows", "a hundred and forty cows",
+    Petition("cows", "The Neighbor's Cows", "a hundred and forty cows",
              "They're in your barley. They've been there before. So has the letter that says how sorry he is. He's had it printed.", (
         Way("Milk them, and send them home", So("He writes to ask what's wrong with his cows. You write back that you're so sorry. You've had it printed.", grain=2), "Animal Handling", 12,
             So("You've been kicked by eleven cows, all of the same opinion.", grain=-1)),
@@ -196,12 +196,12 @@ PETITIONS = (
         Way("Keep the cows", So("They're yours now. Everybody has butter. He's stopped writing, and that isn't a good sign.", grain=3, order=-1, then="neighbour")),
     )),
     Petition("neighbour", "He Is Only Passing Through", "a herald with a very good voice",
-             "Your neighbour's taking three hundred men for a walk. They'll be going through the middle of you. He wouldn't dream of stopping. He asks what you've got in the way of beds.", (
+             "Your neighbor's taking three hundred men for a walk. They'll be going through the middle of you. He wouldn't dream of stopping. He asks what you've got in the way of beds.", (
         Way("Meet him at the border, with lunch", So("It's a very good lunch. It goes on until it's too dark to invade anybody. He says that you must come to him next time.", love=1, order=1), "Persuasion", 15,
             So("He eats the lunch. Then he goes through the middle of you.", grain=-3, folk=-2), costs=1),
         Way("Turn all the signposts round", So("He's seen, over the next few days, in several places, always from the same hill. He goes home by way of somebody else.", love=2), "Deception", 14,
             So("He asks a child the way. Children are so honest.", grain=-2, order=-1)),
-        Way("Stand in the road", So("“Well,” says your neighbour, and looks at his three hundred, and then at you. “My champion, then. It's cheaper.”", love=2, order=1, fight="raiders")),
+        Way("Stand in the road", So("“Well,” says your neighbor, and looks at his three hundred, and then at you. “My champion, then. It's cheaper.”", love=2, order=1, fight="raiders")),
     ), only_then=True),
     Petition("ford", "Riders at the Ford", "a boy on a lathered horse",
              "There are thirty of them, and they've burned a barn to show that they can. They'd like a word with whoever's in charge, and a year's taxes.", (
@@ -260,7 +260,7 @@ PETITIONS = (
         Way("Ask him for something that only tells the season", So("He's never been asked. It's got a hand for the swallows, and one for the first frost. People come from the city to look at it, and go home quieter.", love=2, grain=1), "Persuasion", 14,
             So("He's offended. He leaves a small one behind, somewhere in the house. You never find it. It strikes.", love=-1)),
     )),
-    Petition("fire", "Fire at the Mill", "the sky, which is the wrong colour",
+    Petition("fire", "Fire at the Mill", "the sky, which is the wrong color",
              "It's the mill, and the wind's from there. There's one well, one pump, and eighty people who've all got a different idea.", (
         Way("Make a line, and be in it", So("It goes from the well to the wheel, hand to hand, until four in the morning. You lose the roof. Nobody can lift an arm for two days, and everybody's in a very good temper.", love=3), "Athletics", 13,
             So("You lose the roof, and the wheel, and the flour. You don't lose anybody, and you nearly did.", grain=-3, love=1)),
@@ -323,7 +323,7 @@ PETITIONS = (
         Way("Everybody, you too", So("You find out what a sickle is for. On the third evening the last cart goes in, and the first drop falls on the horse's nose. Nobody'll ever let you forget how you tied a sheaf.", grain=4, love=2), "Athletics", 12,
             So("You cut it, in a manner of speaking. Most of it. And the end of your boot.", grain=2, love=2)),
         Way("Hire every pair of hands on the road", So("They come from nine counties, and sing in six languages. A few of them stay.", grain=4, folk=2), costs=2),
-        Way("Let the neighbours help, for a third", So("They bring their own carts. They bring rather a lot of their own carts.", grain=2, order=-1)),
+        Way("Let the neighbors help, for a third", So("They bring their own carts. They bring rather a lot of their own carts.", grain=2, order=-1)),
     ), season="autumn"),
     Petition("frost", "The Long Frost", "a child, sent because it's harder to say no to a child",
              "The woodpiles are down to the last row. Your own wood's just over there. It was your grandfather's, or somebody's grandfather's. It's very beautiful. It'd burn very well.", (
@@ -352,7 +352,7 @@ PETITIONS = (
         Way("Let him have the blue one", So("The next night it's got a scarf, too. By winter it's the best-dressed man in the county.", love=2)),
         Way("Sit up, and see who it is", So("It's everybody. There's a list. They take turns. You're down for the fourteenth.", love=3), "Stealth", 12,
             So("You fall asleep at the foot of it. In the morning you've got a hat on.", love=2)),
-        Way("Hats are treason", So("There are no more hats. There's a very small moustache, done in chalk, and nobody can tell you who did it, and everybody would like to.", love=-2, order=1)),
+        Way("Hats are treason", So("There are no more hats. There's a very small mustache, done in chalk, and nobody can tell you who did it, and everybody would like to.", love=-2, order=1)),
     ), work="statue"),
     Petition("reader", "The Eleventh Book", "two people, each holding half a book",
              "It's the good one. They've both been waiting since March. It tore at the place where she finds out about the twin.", (
@@ -365,7 +365,7 @@ PETITIONS = (
              "They throw them in. He fishes them out. He reads the wishes, too: people will write them down. He's brought you one, because it's about you.", (
         Way("Read it", So("It says: I WISH SOMEBODY WOULD ASK HOW WE ARE. So you go round and ask. It takes a week, and it's the best week's work you've done here.", love=3)),
         Way("Put it back, unread", So("“Ah,” says the well-keeper, and looks at you for a while, and nods.", love=1, order=1)),
-        Way("Put the pennies towards the roof", So("It's a good roof. Nobody's wish comes true for a year, and they all know why.", gold=1, love=-2)),
+        Way("Put the pennies toward the roof", So("It's a good roof. Nobody's wish comes true for a year, and they all know why.", gold=1, love=-2)),
     ), work="well"),
 )  # fmt: skip
 PETITION = {one.key: one for one in PETITIONS}

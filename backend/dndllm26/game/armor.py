@@ -250,7 +250,7 @@ def worn_label(character: Character) -> str:
     elif character.character_class in {"Barbarian", "Monk"}:
         label = "Unarmored Defense"
     else:
-        label = "No armour"
+        label = "No armor"
     if shield:
         label = f"{label} and shield" if best else f"{label}, shield"
     if not best and untrained:

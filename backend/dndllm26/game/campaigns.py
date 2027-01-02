@@ -90,7 +90,7 @@ from dndllm26.game.types import (
 from dndllm26.rag.store import LoreReference
 
 DEFAULT_CHOICES = (
-    "Look for work or rumours.",
+    "Look for work or rumors.",
     "Find a safe place to rest.",
     "Study the local trouble.",
 )

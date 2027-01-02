@@ -150,3 +150,21 @@ def test_the_player_says_which(tmp_path, monkeypatch) -> None:
                 assert (await web.post("/rehearsal/pairs/1", json={"better": "c"})).status_code == 422  # fmt: skip
 
     asyncio.run(run())
+
+
+def test_an_evening_can_be_read_over_the_wire(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(ModelService, "list_models", _nobody)
+
+    async def run() -> None:
+        app = create_app(_settings(tmp_path))
+        async with app.router.lifespan_context(app):
+            shelf = app.state.resources.rehearsals.evenings
+            shelf.add("The Late Ferry", "Bram", "a fighter", [{"speaker": "DM", "content": "It rains."}, {"speaker": "Player", "content": "I wait."}])  # fmt: skip
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://127.0.0.1:8000/api") as web:  # fmt: skip
+                (story,) = (await web.get("/rehearsal")).json()["stories"]
+                assert "lines" not in story, "the view stays small"
+                told = (await web.get(f"/rehearsal/evenings/{story['number']}")).json()
+                assert [one["text"] for one in told["lines"]] == ["It rains.", "I wait."]
+                assert (await web.get("/rehearsal/evenings/9")).status_code == 404
+
+    asyncio.run(run())

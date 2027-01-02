@@ -25,7 +25,7 @@ _SCORCHED = re.compile(
 )  # fmt: skip
 # The day's weather is rolled for a mild country: this is what it comes to where it isn't.
 _IN_THE_COLD = {
-    "clear skies": "clear skies and a killing cold", "overcast": "a grey, freezing sky",
+    "clear skies": "clear skies and a killing cold", "overcast": "a gray, freezing sky",
     "a light breeze and scattered clouds": "a light, freezing breeze", "light rain": "light snow",
     "thick fog": "freezing fog", "heavy rain": "heavy snow", "a thunderstorm": "a blizzard",
     "biting cold wind": "a strong wind and a killing cold",

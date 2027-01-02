@@ -35,6 +35,7 @@ PLACES = (
 class Began:
     campaign: int
     story: str
+    title: str = ""
 
 
 class Stage:
@@ -101,10 +102,16 @@ class Stage:
                 story, body = str(one["title"]), {"adventure_story": one["number"], "title": one["title"]}  # fmt: skip
         if not body:
             setting, tone = chance.choice(PLACES)
-            body = {"title": f"Rehearsal {uuid4().hex[:6]}", "setting": setting, "tone": tone}
+            title = (
+                setting.split(" where ")[0]
+                .split(" in the week")[0]
+                .split(", ")[0]
+                .removesuffix(".")
+            )
+            body = {"title": title, "setting": setting, "tone": tone}
         made = await self._ask("POST", "/campaigns", {"protagonist_id": hero["id"], **body})
         await self.post(f"/campaigns/{made['id']}/opening/stream", {})
-        return Began(made["id"], story)
+        return Began(made["id"], story, str(made.get("title") or story))
 
     # --- What a player would see -------------------------------------------------------------------------
 

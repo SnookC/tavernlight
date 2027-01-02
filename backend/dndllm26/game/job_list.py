@@ -34,7 +34,7 @@ WOMEN = (
 )  # fmt: skip
 MEN = (
     "Osric Tannen", "Gil Merriweather", "Linus Fennel", "Perrin Harrow", "Corwin Slate", "Edric Voss",
-    "Brock Larkin", "Wat Pickering", "Jorun Keel", "Lorcan Blythe", "Tobias Grey", "Piet Oster",
+    "Brock Larkin", "Wat Pickering", "Jorun Keel", "Lorcan Blythe", "Tobias Gray", "Piet Oster",
     "Garrick Stone", "Basil Penrose", "Severin Coil", "Ulric Farrow",
 )  # fmt: skip
 
@@ -147,7 +147,7 @@ JOBS: tuple[Job, ...] = (
         "soldiers", who="m"),
     Job("wreck", "What the Tide Left", "a salvager",
         "She broke on the reef last night. Two hours at low water, and then the sea wants her back.",
-        "the salvager has the ship's chest", ("the wreck of the Amity", "the wreck of the Grey "
+        "the salvager has the ship's chest", ("the wreck of the Amity", "the wreck of the Gray "
         "Gannet"), (
             "There's one survivor aboard, and he isn't glad to see anybody.",
             "The chest is chained to somebody who died guarding it, and hasn't stopped."), "deep"),
@@ -346,7 +346,7 @@ JOBS: tuple[Job, ...] = (
         "The next well is dry, and I've forty people. There's another, a day off the road. Find out why nobody uses it.",
         "the caravan has filled its skins", ("a walled well in the dunes", "a cistern under a fallen temple"), (
             "It's guarded, by order of a queen dead for centuries, and the guard would accept a proper receipt.",
-            "The water's good. It's the bucket that kills people: the rope is a snake's favourite place."), "desert"),
+            "The water's good. It's the bucket that kills people: the rope is a snake's favorite place."), "desert"),
     Job("chimney", "Something in the Flue", "a chimney sweep",
         "I've been up four hundred chimneys, and none of them ever pulled back.",
         "the chimney draws and the sweep has got his brush back", ("the great kitchen of a shut-up manor", "the baker's "
@@ -459,7 +459,7 @@ JOBS: tuple[Job, ...] = (
             "The hum is a warning, and it stops being one when what's below the chapel wakes.",
             "The bell is hollow twice over, and between its walls is the old king's real will."), "bones"),
     # Notices with a face on them. Each pays half as much again when they come in on their own feet.
-    Job("wanted_ship", "Wanted: Black Tom Harker", "a harbour master",
+    Job("wanted_ship", "Wanted: Black Tom Harker", "a harbor master",
         "He cut the chain and sailed off with nobody aboard but the cook. I want the ship and I want him. I want the "
         "cook most of all. Half as much again if he's alive.",
         "Black Tom is handed over, or the ship is back at her chain", ("a cove behind the Teeth", "a reed-choked "
@@ -503,7 +503,7 @@ JOBS: tuple[Job, ...] = (
         "He digs them up. For years we thought that it was for the teaching. Half as much again if he can still hold "
         "a pen.",
         "Doctor Frost is handed over, or his work is at an end", ("an ice house on a dead lord's estate", "the "
-        "lower theatre of the old anatomy school"), (
+        "lower theater of the old anatomy school"), (
             "What he has made is gentle, plays the harpsichord, and takes him for its father.",
             "He's bringing back one person only, a little at a time, and the professor signed her away."),
         "cult", 2, foe="Doctor Quillon Frost", foe_is="m", alive=True),

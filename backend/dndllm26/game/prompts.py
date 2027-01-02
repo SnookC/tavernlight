@@ -60,9 +60,9 @@ TRUE_GM_RULES = (
     "goals and may refuse, lie, bargain, or turn hostile. But most people are decent: they help when "
     "it costs them little, work is there for whoever asks for it, and somebody who refuses says what "
     "would change their mind. Never let the same person refuse twice for the same reason. Actions the character could not "
-    "possibly achieve simply fail. Information, treasure, and favours are earned, never handed "
+    "possibly achieve simply fail. Information, treasure, and favors are earned, never handed "
     "out. Never soften a consequence: failure costs something, and heroes can die."
-    " Play every NPC consistent with how they feel about the hero: grudges and favours are"
+    " Play every NPC consistent with how they feel about the hero: grudges and favors are"
     " remembered, and feelings change only through what the hero does."
     " Only spells on a character's sheet can be cast. A spell of 1st level or higher needs a free"
     " spell slot of that level or higher; with none left, the magic fails to come. Cantrips are free."
@@ -379,7 +379,7 @@ _LEADS = (
 )
 _LINKS = (
     "to|the|a|an|his|her|their|your|down|up|out|back|away|into|onto|at|with|from|toward|"
-    "towards|over|off|on|in|through|across|around|behind|past|only|no|nothing|half"
+    "toward|over|off|on|in|through|across|around|behind|past|only|no|nothing|half"
 )
 
 
@@ -656,7 +656,7 @@ def _adventure_block(context: CampaignContext) -> str:
     elif adventure.turns_off_plot >= adventure.steer_gently:
         lines.append(
             "The hero has roamed away from the main plot for a while. Bring a hook from the "
-            "current part into the scene naturally: a messenger, a rumour, a sign, or a person "
+            "current part into the scene naturally: a messenger, a rumor, a sign, or a person "
             "from the plot. " + rule
         )
     return "\n".join(lines)
@@ -830,7 +830,7 @@ Active quests: {", ".join(context.world.active_quests) or "none"}
 Established facts: {", ".join(context.world.facts) or "None"}
 Known NPCs: {", ".join(visible_npcs) or "None"}
 Places the hero has been: {"; ".join(_newest_within(context.world.places_visited, 600)) or "only here so far"}
-{f"{context.world.town_plan}{chr(10)}" if context.world.town_plan else ""}Roads the hero has travelled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
+{f"{context.world.town_plan}{chr(10)}" if context.world.town_plan else ""}Roads the hero has traveled: {"; ".join(_newest_within(context.world.roads, 800)) or "none yet"}
 How NPCs feel about the hero: {"; ".join(_newest_within(context.world.npc_feelings, 1500, newest_first=True)) or "no one has strong feelings yet"}
 {_factions_line(context.world.factions)}{_jobs_block(context.world.jobs)}{f"{context.world.rich_talk}{chr(10)}" if context.world.rich_talk else ""}{f"The hero's own bastion: {context.world.bastion}{chr(10)}" if context.world.bastion else ""}The party today:
 {today or "nobody"}
@@ -969,7 +969,7 @@ HERO_IS_THEIRS = (
 )
 _CLAIM_LINE = (
     "The player takes for granted something nobody has established. It isn't so: show plainly what "
-    "is really there instead, with good humour, and carry on. They come by nothing they claimed."
+    "is really there instead, with good humor, and carry on. They come by nothing they claimed."
 )
 
 
@@ -1183,7 +1183,7 @@ headings, bold, separators, choices, options, or stock suspense phrases.
 
 
 _EMPTY_ROOM = (
-    "Nobody is in this room, and nobody comes. What happens is something noticed: a sound, a draught, a mark, a "
+    "Nobody is in this room, and nobody comes. What happens is something noticed: a sound, a draft, a mark, a "
     "detail of the room that hints at what only you know."
 )
 
@@ -1331,7 +1331,7 @@ def _newest_within(items: Sequence[str], budget: int, *, newest_first: bool = Fa
 _NEW_DAY = (
     "\nA new day has begun. The hero's move comes first and gets its full answer. Besides, in a "
     "sentence, show that the world kept moving overnight: an NPC acts on their own goals, news or "
-    "rumours spread, or a consequence of earlier events arrives. Keep it true to what came before."
+    "rumors spread, or a consequence of earlier events arrives. Keep it true to what came before."
 )
 
 
@@ -1407,7 +1407,7 @@ def _downtime_line(time_passed: str) -> str:
     return (
         f"\nThe hero has just spent {time_passed}. The world did not stand still meanwhile. The "
         "hero's move comes first and gets its full answer, from the person it is said to; in one "
-        "sentence besides, show one new thing that has changed (news, a rumour, a foe at large or a "
+        "sentence besides, show one new thing that has changed (news, a rumor, a foe at large or a "
         "group making a move). What was settled before those days stays settled."
     )
 
@@ -1438,7 +1438,7 @@ def _magic_lines(world: WorldSnapshot) -> str:
     if world.just_cast:
         lines += (
             "Magic cast with this move (the game has taken its price and rolled any save; what it "
-            "says is settled, so honour it exactly and ask for no check to cast it): "
+            "says is settled, so honor it exactly and ask for no check to cast it): "
             f"{' '.join(world.just_cast)}\n"
         )
     if world.just_dosed:
@@ -1489,7 +1489,7 @@ def _rumours_line(rumours: tuple[str, ...]) -> str:
     if not rumours:
         return ""
     return (
-        "Rumours the hero has heard (true, false or half-true, your call; keep them consistent if "
+        "Rumors the hero has heard (true, false or half-true, your call; keep them consistent if "
         f"the hero follows one): {' | '.join(rumours)}\n"
     )
 
@@ -1500,7 +1500,7 @@ def _wishes_line(more: str, goal: str) -> str:
         lines += f"The player would like more of: {more}. Offer it when it fits the story.\n"
     if goal:
         lines += (
-            f"The hero's personal goal: {goal} Now and then, let a hint, a rumour or a chance "
+            f"The hero's personal goal: {goal} Now and then, let a hint, a rumor or a chance "
             "toward it surface; never hand it over for free.\n"
         )
     return lines
@@ -1805,7 +1805,7 @@ def _how_it_went(won: bool) -> str:
     return (
         "THE CHECK FAILED. What this move was after stays out of reach, all of it, and nobody hands "
         "it over out of kindness. Tell what goes wrong instead, and make it definite: somebody "
-        "refuses or takes offence, somebody notices, something breaks, time or coin is lost, or the "
+        "refuses or takes offense, somebody notices, something breaks, time or coin is lost, or the "
         "wrong person gets interested. The trouble fits the move: a question asked badly costs "
         "goodwill, a slip past armed guards brings them running. Stop there, with that trouble in "
         "front of you, the player."

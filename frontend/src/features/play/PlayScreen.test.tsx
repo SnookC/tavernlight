@@ -151,7 +151,7 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(container.querySelector(".status-pill")).toHaveAttribute("aria-live", "polite");
   });
 
-  test("the hero's AC counts magic armour", () => {
+  test("the hero's AC counts magic armor", () => {
     renderScreen(null, false, {}, null, {
       ...detail,
       characters: [{
@@ -320,7 +320,7 @@ describe("PlayScreen recovery and accessibility", () => {
     expect(screen.queryByLabelText("Describe your character action")).not.toBeInTheDocument();
   });
 
-  test("presents a pending roll as a labelled modal with focused action", () => {
+  test("presents a pending roll as a labeled modal with focused action", () => {
     renderScreen(null, false, {
       phase: "roll_required",
       pendingRoll: {
@@ -973,12 +973,12 @@ test("the timeline names who spoke in plain words", () => {
   expect(screen.getByRole("button", { name: /Game Master The gate creaks\./ })).toBeInTheDocument();
 });
 
-test("following a rumour fills in the next move", async () => {
+test("following a rumor fills in the next move", async () => {
   const onSetAction = vi.fn();
   renderScreen(null, false, {}, "journal", { ...detail, rumours: ["Smugglers use the old lighthouse."] },
     { onListenRumours: vi.fn(async () => undefined), onSetAction });
   await userEvent.click(screen.getByRole("button", { name: "Follow: Smugglers use the old lighthouse." }));
-  expect(onSetAction).toHaveBeenCalledWith("I look into the rumour: Smugglers use the old lighthouse.");
+  expect(onSetAction).toHaveBeenCalledWith("I look into the rumor: Smugglers use the old lighthouse.");
 });
 
 test("out in the wild, the Journal says a long rest eats a ration each", () => {
@@ -999,7 +999,7 @@ test("forage for food out in the wild, once a day", async () => {
   expect(screen.getByRole("button", { name: "Forage" })).toBeDisabled();
 });
 
-test("party cards say what armour gives the AC", () => {
+test("party cards say what armor gives the AC", () => {
   const hero = {
     id: 3, campaign_id: 1, role: "protagonist" as const, name: "Tobin",
     ancestry: "Dwarf", character_class: "Cleric", backstory: "A priest.", level: 1,

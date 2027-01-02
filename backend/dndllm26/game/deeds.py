@@ -127,7 +127,7 @@ DEEDS: tuple[Deed, ...] = (
     ),
     Deed(
         "fortunes_favourite",
-        "Fortune's Favourite",
+        "Fortune's Favorite",
         "Roll 5 natural 20s.",
         lambda s: s.natural_20s >= 5,
     ),

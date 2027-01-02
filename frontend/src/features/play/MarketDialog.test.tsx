@@ -74,7 +74,7 @@ test("a smithy offers only the shelves it has", async () => {
 });
 
 test("every shelf the game has can be picked", async () => {
-  const shelves = ["Supplies", "Gear", "Packs", "Tools", "Weapons", "Armour", "Stables"];
+  const shelves = ["Supplies", "Gear", "Packs", "Tools", "Weapons", "Armor", "Stables"];
   const everything: MarketView = { ...view(), stock: shelves.map((shelf) => ({ item: `a ${shelf}`, price: "1 gp", price_cp: 100, shelf, bundle: 1 })) };
   render(<MarketDialog load={vi.fn().mockResolvedValue(everything)} onBuy={vi.fn()} onSell={vi.fn()} onClose={vi.fn()} />);
   await screen.findByLabelText("Shelf");

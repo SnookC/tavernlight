@@ -143,11 +143,11 @@ FEATS: dict[str, Feat] = {
         "damage, and a critical hit or a kill gives you one more swing.", ("strength",), able=True,
     ),
     "heavily_armored": Feat(
-        "Heavily Armored", "general", "You're trained in heavy armour.",
+        "Heavily Armored", "general", "You're trained in heavy armor.",
         ("strength", "constitution"), "armor:medium",
     ),
     "heavy_armor_master": Feat(
-        "Heavy Armor Master", "general", "In heavy armour, every blow from a weapon, claw or fang "
+        "Heavy Armor Master", "general", "In heavy armor, every blow from a weapon, claw or fang "
         "hurts less by your proficiency bonus.", ("strength", "constitution"), "armor:heavy",
     ),
     "inspiring_leader": Feat(
@@ -160,7 +160,7 @@ FEATS: dict[str, Feat] = {
         ("intelligence",), able=True,
     ),
     "lightly_armored": Feat(
-        "Lightly Armored", "general", "You're trained in light armour and shields.", BODY,
+        "Lightly Armored", "general", "You're trained in light armor and shields.", BODY,
         "no_armor:shield",
     ),
     "mage_slayer": Feat(
@@ -171,11 +171,11 @@ FEATS: dict[str, Feat] = {
         "Martial Weapon Training", "general", "You're trained with every weapon.", BODY,
     ),
     "medium_armor_master": Feat(
-        "Medium Armor Master", "general", "Medium armour adds up to 3 of your Dexterity bonus "
+        "Medium Armor Master", "general", "Medium armor adds up to 3 of your Dexterity bonus "
         "instead of 2.", BODY, "armor:medium",
     ),
     "moderately_armored": Feat(
-        "Moderately Armored", "general", "You're trained in medium armour.", BODY, "armor:light",
+        "Moderately Armored", "general", "You're trained in medium armor.", BODY, "armor:light",
     ),
     "observant": Feat(
         "Observant", "general", "Training in Insight, Investigation or Perception, or double "

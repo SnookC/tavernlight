@@ -51,7 +51,7 @@ STORY = Story(
             "behind you, three small lights go up and down, up and down.",
             people=(
                 "Old Pinch - toll-keeper, honest, deaf, proud of his handwriting",
-                "The tallest of the riders - polite, in a grey scarf, never takes his gloves off",
+                "The tallest of the riders - polite, in a gray scarf, never takes his gloves off",
             ),
             places=("the toll-house", "the gallows field", "the straight mile"),
             checks=(
@@ -59,8 +59,8 @@ STORY = Story(
                 "Survival 13 to find the old track across the field in the dark",
                 "Dexterity save 12 for everybody when a wheel goes over a stone",
             ),
-            foes=(Foe("raiders", "three riders in grey scarves"), Foe("bones", "what's still in the gallows field, and minds the wheels")),
-            treasure=("a grey scarf with a laundry mark from Corran", "a good saddle horse that isn't anybody's now"),
+            foes=(Foe("raiders", "three riders in gray scarves"), Foe("bones", "what's still in the gallows field, and minds the wheels")),
+            treasure=("a gray scarf with a laundry mark from Corran", "a good saddle horse that isn't anybody's now"),
             secrets=("The riders have orders to burn the bag, and not to touch the passengers. One of the passengers is theirs",),
             leads=("The tall one knew how many passengers there are, and where each is sitting",),
             ends="the coach has left Gallows Cross behind",
@@ -145,7 +145,7 @@ STORY = Story(
             "Bring the pardon to the gallows before the drum stops.",
             "The gates of Corran are shut till daylight, by order. The square is full. On the scaffold stands Magistrate Hollis Crake, who "
             "writes a beautiful hand, and has written the sentence, and the name on the pardon. If the paper is read as it is, a "
-            "man called Will Barrow goes free, and there isn't one. The drum has started. The grey scarves are in the crowd. "
+            "man called Will Barrow goes free, and there isn't one. The drum has started. The gray scarves are in the crowd. "
             "And Wil Sorrow looks up, and sees his brother on the roof of a mail coach.",
             read="A drum, slow. A great many hats. Up on the boards stands a thin young man with ink on his cuffs who doesn't seem to be listening "
             "to any of it: he's looking at the sky over the roofs, where it's getting light.",
@@ -162,7 +162,7 @@ STORY = Story(
             ),
             foes=(
                 Foe("soldiers", "Magistrate Crake, who is better with a sword than anybody thought", name="Magistrate Crake", boss=True),
-                Foe("raiders", "grey scarves in the crowd"),
+                Foe("raiders", "gray scarves in the crowd"),
             ),
             treasure=("Crake's pen, his gloves and the second set of books", "his sword, a +1 rapier", "100 gp, thrown by the crowd, mostly in pennies"),
             secrets=("Crake's own letter is in the mailbag as well: he had to post it like everybody else. It names the others",),

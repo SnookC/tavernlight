@@ -35,7 +35,7 @@ const WANT = [
   "They carry a key and don't know the lock.",
   "They've promised to scatter somebody's ashes where nobody has a map for.",
   "They want to see the thing again, just once, by daylight.",
-  "They owe a god a favour, and would like to have it over with.",
+  "They owe a god a favor, and would like to have it over with.",
   "They want to be so good at this that nobody ever asks where they came from.",
   "They're putting off a wedding.",
   "They'd like to know what their dreams keep trying to tell them, and to tell them to stop.",

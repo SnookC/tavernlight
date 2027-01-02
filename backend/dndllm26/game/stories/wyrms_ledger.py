@@ -77,7 +77,7 @@ STORY = Story(
             "because they'd been kind, and the sums haven't come right since. Pim is too frightened to own up. First Speaker "
             "Voss knows, and has kept it to himself: if the bank eats the republic, his own debts go with it, and he has sold "
             "the mountain to somebody else already.",
-            read="At the end of the last hole there's a nest, made of blankets and picture books. Two copper-coloured eyes look out of it. "
+            read="At the end of the last hole there's a nest, made of blankets and picture books. Two copper-colored eyes look out of it. "
             "'I put it back,' says a very small voice. 'I put it back, and it was still wrong.'",
             people=(
                 "Pim - eleven, sorry, could dissolve a door by hiccuping",

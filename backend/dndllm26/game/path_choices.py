@@ -249,7 +249,7 @@ CHOICES: dict[str, Choice] = {
     "divine_order": Choice(
         "Cleric", 1, "Divine Order", FOR_GOOD,
         {
-            "protector": ("Protector", "Trained with martial weapons and heavy armour"),
+            "protector": ("Protector", "Trained with martial weapons and heavy armor"),
             "thaumaturge": ("Thaumaturge", "One more cantrip, and your Wisdom bonus on Arcana and "
                             "Religion"),
         },
@@ -267,7 +267,7 @@ CHOICES: dict[str, Choice] = {
     "primal_order": Choice(
         "Druid", 1, "Primal Order", FOR_GOOD,
         {
-            "warden": ("Warden", "Trained with martial weapons and medium armour"),
+            "warden": ("Warden", "Trained with martial weapons and medium armor"),
             "magician": ("Magician", "One more cantrip, and your Wisdom bonus on Arcana and "
                          "Nature"),
         },

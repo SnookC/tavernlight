@@ -58,7 +58,7 @@ test("a moment in the field says where the line is and what came before", async 
   expect((await axe(container)).violations).toEqual([]);
 });
 
-test("afterwards somebody has to count", () => {
+test("afterward somebody has to count", () => {
   const onAct = vi.fn(async () => "");
   render(<WarCard realm={realm({ stage: "over", result: "won", line: 5, title: "They're Running", told: "They run.", ways: [], log: ["They run."] })} onAct={onAct} />);
   fireEvent.click(screen.getByRole("button", { name: "Go home, and count" }));

@@ -205,8 +205,8 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         streaming: false,
         draft: "",
         phase: "error",
-        error: "Generation was cancelled before completion.",
-        statusMessage: "The operation was cancelled safely. Retry is available."
+        error: "Generation was canceled before completion.",
+        statusMessage: "The operation was canceled safely. Retry is available."
       };
     case "clear_error":
       return { ...state, error: null, phase: state.pendingRoll ? "roll_required" : "ready" };

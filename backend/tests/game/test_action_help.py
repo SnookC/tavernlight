@@ -10,7 +10,7 @@ from dndllm26.game.catalog import COMBAT_ACTIONS
 
 def test_spells_and_actions_explain_themselves() -> None:
     assert describe_action("sacred_flame") == (
-        "Cantrip. Light falls on a foe; armour is no help · 1d8 radiant damage · Dexterity save. "
+        "Cantrip. Light falls on a foe; armor is no help · 1d8 radiant damage · Dexterity save. "
         "Stronger at levels 5, 11 and 17. (Cleric)"
     )
     fireball = describe_action("fireball")

@@ -51,7 +51,7 @@ MATES = (
     ("Yusra Tamm", "first mate, never raises her voice, has never had to"),
 )
 NAMES = (
-    "the Second Thoughts", "the Merry Widow", "the Unpaid Bill", "the Patience of Saints", "the Grey Goose", "the Good Intentions", "the Late Arrival",
+    "the Second Thoughts", "the Merry Widow", "the Unpaid Bill", "the Patience of Saints", "the Gray Goose", "the Good Intentions", "the Late Arrival",
     "the Morning Star", "the Kind Regards", "the Dancing Bear",
 )  # fmt: skip
 HARBOUR = re.compile(
@@ -111,7 +111,7 @@ def port_name(state: dict[str, Any], key: str) -> str:
 
 def harbour_of(state: dict[str, Any], key: str) -> str:
     """How the story writes the place down: "The harbour at Port Amber"."""
-    return state["home"] if key == HOME else f"The harbour at {PORT[key].name}"
+    return state["home"] if key == HOME else f"The harbor at {PORT[key].name}"
 
 
 def at_a_harbour(session: Session, campaign_id: int) -> bool:
@@ -204,7 +204,7 @@ def buy(session: Session, campaign_id: int, hull: str, name: str = "") -> str:
     if hull not in HULL:
         raise ValidationError("Nobody builds those.")
     if not at_a_harbour(session, campaign_id):
-        raise ConflictError("Ships are sold in a harbour.")
+        raise ConflictError("Ships are sold in a harbor.")
     line = becomes_hers(session, campaign_id, hero, hull, name, HULL[hull].price)
     session.commit()
     return line
@@ -508,7 +508,7 @@ def set_sail(session: Session, campaign_id: int, to: str, dice: RandomSource | N
         raise ValidationError("That isn't on the chart.")
     hull = HULL[state["hull"]]
     if state["hp"] * 4 < hull.hp:
-        raise ConflictError("She'd go down before the harbour light. Have her mended first.")
+        raise ConflictError("She'd go down before the harbor light. Have her mended first.")
     miles = distance(state["port"], to)
     state["voyage"] = {
         "from": state["port"], "to": to, "miles": miles, "left": miles, "days": 0, "event": None, "fight": 0, "log": [], "sailed": _day(session, campaign_id),
@@ -892,7 +892,7 @@ def view(session: Session, campaign_id: int) -> dict[str, Any] | None:
 
             if gold < HULLS[0].price or not settled(session, campaign_id):
                 return None
-            return {"owned": False, "gold": gold, "for_sale": [], "say": "I go to the harbour."}
+            return {"owned": False, "gold": gold, "for_sale": [], "say": "I go to the harbor."}
         return {
             "owned": False, "gold": gold, "say": "",
             "for_sale": [

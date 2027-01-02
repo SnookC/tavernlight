@@ -7,7 +7,7 @@ STORY = Story(
     title="The City Under Glass",
     tone="hot, clever and treacherous",
     setting="A desert where a star once fell and melted the dunes; under the glass lies the city of an engineer-queen who "
-    "left her treasure to whoever could survive her sense of humour.",
+    "left her treasure to whoever could survive her sense of humor.",
     kind="a race through a trapped city",
     level=9,
     blurb="Queen Ankheret built eight traps and a joke. Nobody has ever heard the end of the joke. The glass over "

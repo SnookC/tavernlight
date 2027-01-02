@@ -85,11 +85,11 @@ export const ORIGIN_FEATS: Part[] = [
 ];
 export const TOOLS: Part[] = [
   { key: "thieves", name: "Thieves' tools", text: "locks and traps" },
-  { key: "smith", name: "Smith's tools", text: "blades, shields, metal armour and ironware" },
-  { key: "leatherworker", name: "Leatherworker's tools", text: "leather and hide armour, slings, whips, packs and pouches" },
+  { key: "smith", name: "Smith's tools", text: "blades, shields, metal armor and ironware" },
+  { key: "leatherworker", name: "Leatherworker's tools", text: "leather and hide armor, slings, whips, packs and pouches" },
   { key: "woodcarver", name: "Woodcarver's tools", text: "bows, crossbows, arrows, staffs and wands" },
   { key: "carpenter", name: "Carpenter's tools", text: "clubs, staffs, chests, ladders and torches" },
-  { key: "weaver", name: "Weaver's tools", text: "padded armour, clothes, nets, tents and rope" },
+  { key: "weaver", name: "Weaver's tools", text: "padded armor, clothes, nets, tents and rope" },
   { key: "alchemist", name: "Alchemist's supplies", text: "acid, alchemist's fire, oil and perfume" },
   { key: "brewer", name: "Brewer's supplies", text: "antitoxin, and something to drink" },
   { key: "cook", name: "Cook's utensils", text: "rations for the road" },

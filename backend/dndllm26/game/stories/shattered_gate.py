@@ -17,7 +17,7 @@ STORY = Story(
             "Find out why the oath-stone in the market cracked.",
             "At dusk the oath-stone in the market of Harrowgate splits with a sound like a bell. "
             "The paving buckles and dead soldiers of the old garrison claw up through it. The hero "
-            "can fight, get people clear or hold the crack with a cart. Afterwards old Hobb "
+            "can fight, get people clear or hold the crack with a cart. Afterward old Hobb "
             "Yarrow, one of the four Keepers, lies under a stall with a split head and one thing "
             "to say.",
             read="The market is folding its awnings when the ground rings. One deep note, up "
@@ -34,7 +34,7 @@ STORY = Story(
                 "Medicine 11 to keep him talking",
                 "Investigation 13: fresh chisel marks on the stone, made by a professional",
             ),
-            foes=(Foe("bones", "dead soldiers in rotted city colours, out of the crack"),),
+            foes=(Foe("bones", "dead soldiers in rotted city colors, out of the crack"),),
             treasure=("12 sp in coins two hundred years old", "a garrison badge with a gate on it"),
             secrets=(
                 "Hobb was paid thirty silver to miss last month's oath",
@@ -84,7 +84,7 @@ STORY = Story(
             "in and charming: he offers the hero a share. His maps show a way down through a dry "
             "well, and a sum: the pay of four hundred soldiers for a year, never handed out. He "
             "has a crew, a deadline, and no idea what he is waking.",
-            read="Everything here is squared and labelled: rolled maps in a rack, brass "
+            read="Everything here is squared and labeled: rolled maps in a rack, brass "
             "instruments in velvet, a plate with half a pear on it going brown.",
             people=(
                 "Corvane Dell - surveyor, brass chain, good manners; thinks ghosts are a cost",
@@ -170,7 +170,7 @@ STORY = Story(
             "Keeper or the hero swears a true oath, names the dead and says they are relieved, "
             "she salutes and the garrison goes.",
             read="The gate is twice your height and shaped like two hands held up to stop you. "
-            "A woman in rust stands in front of it, and she is looking at the city's colours on "
+            "A woman in rust stands in front of it, and she is looking at the city's colors on "
             "your sleeve.",
             people=(
                 "Captain Ysolde Marrek - dead, upright, wants the truth said aloud",

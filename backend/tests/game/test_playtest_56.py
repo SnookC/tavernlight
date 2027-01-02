@@ -66,7 +66,7 @@ def test_the_entranced_lose_their_turn_until_hurt_or_shaken(engine) -> None:
         session.commit()
         events: list[str] = []
         _run_automatic_turns(session, encounter, events)
-        assert sum("stares at the colours" in line for line in events) >= 1
+        assert sum("stares at the colors" in line for line in events) >= 1
         assert not any("sleeps" in line for line in events)
         combat._remove_condition(second, "entranced")
         said: list[str] = []

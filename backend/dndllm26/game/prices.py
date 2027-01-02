@@ -89,7 +89,7 @@ def price_guide(action: str, trade_talk: str = "") -> str:
         listed = "; ".join(f"{what}: {price}" for what, price in PROPERTY.items())
         return (
             f"What it costs to own something (never cheaper than this by much): {listed}. Whoever "
-            "sells it wants the whole price; a loan, a partner or a favour are other ways in. From "
+            "sells it wants the whole price; a loan, a partner or a favor are other ways in. From "
             "level 5 a hero can found a Bastion of their own."
         )
     if not _SHOPPING.search(action):

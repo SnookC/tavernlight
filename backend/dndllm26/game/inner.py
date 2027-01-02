@@ -103,7 +103,7 @@ INNER = (
         Whisper(r"\bbooks?\b|\bscroll\b|\bjournal\b|\bletters?\b", "We could read only the last page.", "I read it, although nobody has said that I may."),
         Whisper(r"\bdoor\b|\bcurtain\b", "It has got another side. Somebody has put a door in front of that, which is rude.", "I open it and look."),
         Whisper(r"\brunes?\b|\bsymbols?\b|\bcarv\w+|\binscri\w+", "Say it out loud. What's the worst that it can say back?", "I read the signs out loud."),
-        Whisper(r"\bbutton\b|\bglow\w*|\bhum(?:s|ming)?\b|\bpuls\w+", "It's glowing. Things that glow want to be touched, or else they'd be grey.", "I touch the thing that glows."),
+        Whisper(r"\bbutton\b|\bglow\w*|\bhum(?:s|ming)?\b|\bpuls\w+", "It's glowing. Things that glow want to be touched, or else they'd be gray.", "I touch the thing that glows."),
         Whisper(r"\bpotion\b|\bvial\b|\bbottle\b|\bflask\b", "We can find out what it is by drinking a small one. That's called science.", "I take a very small sip."),
         Whisper(r"\bsecret\b|\bwhisper\w*|\bhush\w*", "They stopped talking when we came in. So it's either very bad, or a cake.", "I ask straight out what they were whispering about."),
         Whisper(r"\bwell\b|\bhole\b|\bpit\b|\bshaft\b", "How deep, do you think? We've got a stone.", "I drop a stone in and count."),

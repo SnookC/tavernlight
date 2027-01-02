@@ -471,7 +471,7 @@ def _plant(session: Session, hero: Character, dice: RandomSource | None) -> tupl
     if roll <= 90:
         eggs = roll_formula("1d4", random_source=dice).total + 3
         _pack(hero, [f"rainbow egg ({eggs})"])
-        return f"A nest of {eggs} eggs in all the colours of the rainbow.", []
+        return f"A nest of {eggs} eggs in all the colors of the rainbow.", []
     if roll <= 95:
         return (
             "A pyramid bursts out of the earth, sixty feet on a side, with a door in it and somebody dead inside.",

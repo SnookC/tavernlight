@@ -43,7 +43,7 @@ class Event:
 
 EVENTS = (
     Event("storm", "A Sky Like a Bruise",
-          "To windward the sky has gone the colour of a bruise. The gulls have left, all at once, like guests who've heard the host sharpen a knife.", (
+          "To windward the sky has gone the color of a bruise. The gulls have left, all at once, like guests who've heard the host sharpen a knife.", (
         Choice("Run before it, with everything up that will hold", Effect("She flies. Nobody sleeps, nobody eats, and in the morning you've made two days in one.", days=-1, crew=1), "Survival", 14,
                Effect("The topmast goes, with a noise like a gun, and takes half the rigging along.", hull="6d10", crew=-1)),
         Choice("Lash everything down and ride it out", Effect("It takes a day and a night. The cook makes soup, somehow, at an angle.", days=1)),
@@ -84,7 +84,7 @@ EVENTS = (
           "A ship, drifting, with every sail set and nobody at the wheel. The table's laid for nine. The soup has been cold for a long time.", (
         Choice("Go aboard, and look in the hold", Effect("Nobody. Nothing. But the hold's full, and the sea gives no receipts.", gold=4, crew=-1), "Investigation", 14,
                Effect("The hold is full. It gets up.", fight="drowned")),
-        Choice("Take her in tow: there's a law about salvage", Effect("She's heavy, and she groans at night. But the harbour master counts it out to you, coin by coin.", days=2, gold=5)),
+        Choice("Take her in tow: there's a law about salvage", Effect("She's heavy, and she groans at night. But the harbor master counts it out to you, coin by coin.", days=2, gold=5)),
         Choice("Leave her be", Effect("She turns in your wake, slowly, as if she were looking after you.")),
     )),
     Event("overboard", "One Hat, Floating",
@@ -141,12 +141,12 @@ EVENTS = (
         Choice("Smoke them out", Effect("They leave in good order, by the anchor cable.", ), "Survival", 12,
                Effect("They leave. So does some of the cargo, as it was on fire.", cargo=10)),
         Choice("Roll up your sleeves, and help the cat", Effect("It's a long night's work, and nobody's proud of it.", cargo=3, crew=-1)),
-        Choice("Come to an arrangement", Effect("One cheese, every evening, on the fourth step. They keep to it. Rats have honour.", crew=1), "Animal Handling", 14,
+        Choice("Come to an arrangement", Effect("One cheese, every evening, on the fourth step. They keep to it. Rats have honor.", crew=1), "Animal Handling", 14,
                Effect("They take the cheese, and everything beside it.", cargo=8)),
     )),
     Event("rival", "The Impatience",
           "The Impatience is a yard off your bow, loaded to the rails for the same port as you. Her captain takes off his hat, and bows, and puts up another sail.", (
-        Choice("Race her", Effect("You go past the harbour light a length ahead, with your keel in the air. The first in gets the best prices.", days=-1, crew=2, gold=2), "Survival", 15,
+        Choice("Race her", Effect("You go past the harbor light a length ahead, with your keel in the air. The first in gets the best prices.", days=-1, crew=2, gold=2), "Survival", 15,
                Effect("She's gone by dark. So is your second-best sail.", hull="2d10", crew=-1)),
         Choice("Invite the captain to supper", Effect("Three bottles later you've agreed on who'll sell what, and to whom.", gold=1), "Persuasion", 13,
                Effect("He's charming, eats for four, and knows by now exactly what's in your hold.", cargo=4)),
@@ -188,7 +188,7 @@ EVENTS = (
                Effect("“We remember,” says the one at the front. That's the trouble.", crew=-1, days=1)),
     ), level=99),
     Event("merfolk", "Customers",
-          "Heads in the water, green and grey, all round the ship. One of them holds up a pearl, and points at the cook's saucepan.", (
+          "Heads in the water, green and gray, all round the ship. One of them holds up a pearl, and points at the cook's saucepan.", (
         Choice("Trade", Effect("One saucepan, eleven spoons and a weathercock. It's the best business that you've done all year, and theirs too.", gold=3, crew=1), "Persuasion", 13,
                Effect("The pearls are very fine, and turn back to sea foam at sunset.")),
         Choice("Ask them about the way ahead", Effect("They draw it on the deck with wet fingers: here a rock, there a current. It's dry before you've finished, but the mate has it by heart.", days=-1), "Nature", 13,

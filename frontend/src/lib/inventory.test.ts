@@ -58,7 +58,7 @@ test("wondrous items say what they do", () => {
   expect(goggles?.description).toBe("Magic: see in the dark, as an elf does.");
 });
 
-test("magic armour adds up the way the game counts it", () => {
+test("magic armor adds up the way the game counts it", () => {
   expect(magicArmor(["+1 chain mail", "+1 shield", "cloak of protection", "ring of protection"])).toBe(4);
   expect(magicArmor(["+1 chain mail", "+2 chain mail"])).toBe(2);
   expect(magicArmor(["bracers of defense", "+1 longsword", "shield"])).toBe(2);

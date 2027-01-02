@@ -3512,7 +3512,7 @@ def _run_automatic_turns(
             events.append(f"{actor.name} sleeps on and loses the turn.")
             continue
         if "entranced" in _conditions(actor):
-            events.append(f"{actor.name} stares at the colours and loses the turn.")
+            events.append(f"{actor.name} stares at the colors and loses the turn.")
             continue
         if actor.side == "party" and lose_turn(session, actor, events):
             session.add(actor)
@@ -3755,7 +3755,7 @@ def _run_automatic_turns(
                     (_resources_of(target).get("dex_save") or {}).get("crit_proof")
                 )
                 if turned:
-                    events.append(f"{target.name}'s adamantine armour turns a killing blow aside.")
+                    events.append(f"{target.name}'s adamantine armor turns a killing blow aside.")
                 elif natural == 20:
                     events.append(f"{actor.name} lands a critical hit!")
                 rolled = _weapon_damage(

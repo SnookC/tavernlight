@@ -40,8 +40,9 @@ from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.rehearsal.player import PERSONAS, Persona, Player, fight_move
 from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
 from dndllm26.rehearsal.card import another_full_screen
+from dndllm26.rehearsal.evenings import Evenings
 from dndllm26.rehearsal.pairs import Choice, Pairs
-from dndllm26.rehearsal.stage import Stage
+from dndllm26.rehearsal.stage import Began, Stage
 from dndllm26.rehearsal.ways import NAME, WAY, WAYS
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ class Rehearsals:
         self._undecided: set[str] = set()  # ways whose second trial said neither yes nor no
         self._read: set[int] = set()  # and which have been told both ways for the player
         self.pairs = Pairs(home / "pairs.json", self._chance)
+        self.evenings = Evenings(home / "evenings.json")
         self._pause = PAUSE
 
     # --- Beginning and ending ---------------------------------------------------------------------------
@@ -230,10 +232,26 @@ class Rehearsals:
         player = Player(persona, self._models, chance)
         player.hero = f"{name}, a level 1 {folk} {klass}"
         self._say(
-            f"Evening {night.evenings + 1}: {name}, {folk} {klass}, played by a {persona.key}"
+            f"Evening {night.evenings + 1}: {name}, {folk} {klass}, played by {persona.called}"
         )
         began = await stage.begin(name, folk, klass, chance)
-        where = f"{klass}, {persona.key}, {began.story}"
+        said: dict[int, dict[str, Any]] = {}
+        try:
+            await self._play(stage, began, player, f"{klass}, {persona.key}, {began.story}", said)
+        finally:
+            told = [said[one] for one in sorted(said)]
+            self.evenings.add(began.title, f"{name}, {folk} {klass}", persona.called, told)
+
+    async def _play(
+        self,
+        stage: Stage,
+        began: Began,
+        player: Player,
+        where: str,
+        said: dict[int, dict[str, Any]],
+    ) -> None:
+        """An evening's moves. What's said goes into `said`, by its number."""
+        night = self.night
         same, last_place = 0, ""
         for _ in range(MOVES):
             if monotonic() >= night.until:
@@ -249,6 +267,7 @@ class Rehearsals:
             if what == "over":
                 return
             detail = await stage.look(began.campaign)
+            said.update((turn["id"], turn) for turn in detail.get("turns") or [])
             self._count(stage.notebook)
             place = json.dumps([stage.place(detail), stage.choices(detail)])
             same = same + 1 if place == last_place else 0
@@ -618,7 +637,7 @@ class Rehearsals:
             "evenings": night.evenings, "turns": night.turns, "scenes": night.scenes,
             "wrong": _named(night.wrong), "learned": night.learned, "tried": night.tried, "hopeful": night.hopeful, "unlearned": night.unlearned,
             "findings": [{"what": one.what, "where": one.where, "times": one.times} for one in night.findings],
-            "log": night.log[-12:], "pairs": self.pairs.waiting(model), "judged": self.pairs.verdict(model), "last": self._last if not night.began else None,
+            "log": night.log[-12:], "pairs": self.pairs.waiting(model), "judged": self.pairs.verdict(model), "stories": self.evenings.shelf(), "last": self._last if not night.began else None,
             "lessons": [
                 {**one, "name": KIND[one["kind"]].name if one["kind"] in KIND else NAME}
                 for one in self.book.told()["lessons"] if one["model"] == model

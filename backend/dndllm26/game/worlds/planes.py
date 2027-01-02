@@ -72,7 +72,7 @@ def _no(said: str, **more: object) -> End:
 WORLDS = (
     World("bright", "the Bright Wood", 5,
           "There's a door in the hedge behind the Fat Goose. It wasn't there on Tuesday. It's got a brass fox for a knocker, and the fox is watching you.",
-          "It's always just after rain here, and just before something. The colours are a bit too loud. Somebody has been singing, and stops, so as to hear what you'll say.",
+          "It's always just after rain here, and just before something. The colors are a bit too loud. Somebody has been singing, and stops, so as to hear what you'll say.",
           "hours", "An hour here isn't an hour at home. It may be a minute, or a month. You only find out at the door.", (
         Scene("name", "May I Have Your Name?", "A lady with moths for eyebrows holds out a small silver box. “May I have your name?” she says. She's got the lid open.", (
             Turn("“You may hear it. You can't have it.”", _a("She shuts the box, with a click. “Oh, *well* brought up,” she says, and kisses you on the forehead, and it stays cold until evening."), "Insight", 14,
@@ -89,7 +89,7 @@ WORLDS = (
             Turn("Cut in with something from home", _a("It's the one about the goat. It's got a great deal of stamping in it. By the third verse nobody's glowing any more, and everybody's very red in the face."), "Athletics", 15,
                  _no("It's the one about the goat. They hadn't known that there *were* songs about goats. Somebody's crying.")),
         )),
-        Scene("fox", "The Trial of a Hen", "Foxes, in wigs. There's a hen in the dock. She's charged with being delicious. They're short of somebody for the defence.", (
+        Scene("fox", "The Trial of a Hen", "Foxes, in wigs. There's a hen in the dock. She's charged with being delicious. They're short of somebody for the defense.", (
             Turn("Defend her", _a("You call the egg as a witness. It's a sensation. She's acquitted on every count but one, and for that one she gets a medal."), "Persuasion", 15,
                  _no("“Would the learned friend like the leg,” says the judge, “or the breast?”")),
             Turn("Object to the wigs", _a("Under the wigs they're rather small foxes. They hadn't thought that anybody would mention it. The case falls through."), "Intimidation", 14,
@@ -120,20 +120,20 @@ WORLDS = (
                  _no("It's too good. They're very impressed. They blow the horns.", hurt=2)),
             Turn("Stand, and draw", End("“Oh, *good*,” says the one in front.", fight="fey", marks=1)),
         )),
-    ), "At the middle of it there's a pool, with a queen sitting on the edge, trailing her hand. She's the colour of June. “You've been such fun,” she says. “What would you like? Don't say nothing. I knew somebody who said nothing, and he got it.”", (
+    ), "At the middle of it there's a pool, with a queen sitting on the edge, trailing her hand. She's the color of June. “You've been such fun,” she says. “What would you like? Don't say nothing. I knew somebody who said nothing, and he got it.”", (
         Gift(1, "A charm, please", "charm", "She breathes on your hand, and closes it."),
         Gift(3, "Something useful", "magic", "She feels about in the pool, up to the shoulder. “This was somebody's,” she says. “He isn't using it.”"),
         Gift(5, "Whatever you'd choose for me", "blessing", "“*Oh*,” says the queen, and looks at you for the first time. She says a word. It goes in like warm milk."),
     ), "The fox on the door shuts one eye as you go by.",
        "There's no wood. There's a field, and a cow, and a dreadful smell of cabbage. Somewhere, quite close, somebody's laughing behind a hand.", "meadow"),
-    World("grey", "the Grey", 7,
-          "There's a door in the churchyard wall, painted the same grey as the wall. Nobody remembers it. Nobody can say when they began not to.",
+    World("grey", "the Gray", 7,
+          "There's a door in the churchyard wall, painted the same gray as the wall. Nobody remembers it. Nobody can say when they began not to.",
           "It's the town that you've just left. It's only that nobody's washed it, or lit it, or come home to it. In the window of your own room there's somebody who looks up.",
           "weight", "It weighs on you. After everything that happens here there's a Wisdom save, and whoever fails it finds the next thing harder.", (
         Scene("lamplighter", "The Lamplighter", "He's going along the street with a long pole, and putting them out. “Evening,” he says. He's been doing it for some time. He's nearly done.", (
             Turn("Go along behind him, and light them", _a("He hears it, after a while. He doesn't turn round. But he walks slower, and at the last one he stands there with the pole up, and lets it be."), "Sleight of Hand", 14,
                  _no("They don't catch. There's nothing in there to catch.")),
-            Turn("Ask him who told him to", _a("He opens his mouth. He stands there with it open. Then he sits down on the kerb, and puts the pole across his knees."), "Insight", 15,
+            Turn("Ask him who told him to", _a("He opens his mouth. He stands there with it open. Then he sits down on the curb, and puts the pole across his knees."), "Insight", 15,
                  _no("“You did,” he says.")),
             Turn("Carry the pole for him a bit", _a("It's very heavy. “Ah,” he says, and stretches his back. It's the first time that anybody has."), "Athletics", 13,
                  _no("It's heavier than that.")),
@@ -181,7 +181,7 @@ WORLDS = (
         Gift(1, "A light, to go", "charm", "They cup their hands round it while you get it going."),
         Gift(3, "What somebody left behind here", "magic", "“He said that he'd be back for it,” they say. “He said it very nicely.”"),
         Gift(5, "A seat by the candle, for a while", "blessing", "You stay until your hands are warm all the way through. You find that they stay that way."),
-    ), "Colour comes back all at once: a red cart, somebody's blue door. You stand in the road and look at a cabbage.",
+    ), "Color comes back all at once: a red cart, somebody's blue door. You stand in the road and look at a cabbage.",
        "You're sitting on the churchyard wall. It's raining. You don't know how long you've been sitting there, and your tea's gone cold, and you weren't drinking any tea.", "street"),
     World("works", "the Works", 9,
           "There's a hatch in the floor of the clockmaker's. MIND THE TEETH, it says. He's never noticed it, he says, at exactly four o'clock, for the ninth day running.",
@@ -204,7 +204,7 @@ WORLDS = (
                  _no("It limps evenly, in the other direction.")),
         )),
         Scene("inspector", "An Inspector of You", "He's got a ruler. You're four inches out. He doesn't say in which direction. “It can be *corrected*,” he says, and looks for his other ruler.", (
-            Turn("Ask to see *his* certificate", _a("It ran out in the spring. He goes the colour of tin. You lend him a pencil."), "Insight", 14,
+            Turn("Ask to see *his* certificate", _a("It ran out in the spring. He goes the color of tin. You lend him a pencil."), "Insight", 14,
                  _no("It's in order. It's in alphabetical order.")),
             Turn("Hold still, and be exactly right", _a("You breathe out. You think of nothing. “Well I never,” says the inspector, and ticks you."), "Acrobatics", 15,
                  _no("You've sneezed. It'll be in the file for good.")),
@@ -281,7 +281,7 @@ WORLDS = (
                  End("There isn't a quiet place. You look all night. You find out a great deal about the others.")),
             Turn("Get him to tell them one", _a("He says it's very dry. It's about a lost index. By the second chapter you could hear an axe drop, and then somebody does drop one, and is *hushed*."), "Persuasion", 15,
                  End("He clears his throat. Nobody hears it. He goes back to his corner.")),
-            Turn("Sit with him", _a("You don't say anything. That's what he tells everybody about, afterwards: somebody didn't say anything."), "Insight", 13,
+            Turn("Sit with him", _a("You don't say anything. That's what he tells everybody about, afterward: somebody didn't say anything."), "Insight", 13,
                  End("You're sitting on his glasses.")),
         )),
         Scene("roof", "The Roof Comes Off", "It does that about midnight. There's a hand, and then there's a face, as big as a barn. “HAVE YOU GOT A MINUTE?” it says.", (
@@ -302,7 +302,7 @@ WORLDS = (
           "There's a very small door, down three steps, between the bank and the bank. It has a brass plate, and the plate has your name on it. They've spelled it right. They've spelled all of it right, the middle one too.",
           "Carpets. It's warm. It's really very warm. There are a great many desks, with a great many people at them who look up with exactly the right amount of a smile.",
           "clauses", "Anything here can be had by signing for it, whatever the dice would say. You get the bill at the door.", (
-        Scene("waiting", "The Waiting Room", "There's a fern, and a picture of a harbour. There are nine chairs. In eight of them there are people who've been here rather a long time. There's a magazine. It's about you.", (
+        Scene("waiting", "The Waiting Room", "There's a fern, and a picture of a harbor. There are nine chairs. In eight of them there are people who've been here rather a long time. There's a magazine. It's about you.", (
             Turn("Read it", _a("It's very well researched. There's a page that they'd rather you hadn't seen. You fold it up small."), "Investigation", 16,
                  _no("You've got to the part about next year.")),
             Turn("Tell the other eight that the door isn't locked", _a("It never was. They go out one by one, and each of them holds it for the next. Somebody behind the glass has begun to ring a bell."), "Persuasion", 16,
@@ -461,7 +461,7 @@ WORLDS = (
             Turn("Stand guard until it does", _a("It takes all night. At dawn there's a small cross voice, and then something walks up your arm, and sits there, and looks at the city as though it had been expecting more."), "Survival", 16,
                  _no("It hatches. It takes your eyebrows, and the awning, and the street.", hurt=3)),
             Turn("Roll it home to its mother", _a("She's on the big tower. She looks at you with first the one eye and then the other. She gives you a feather. It's only warm, as long as you're good.", gift="feather that's always warm"), "Athletics", 17,
-                 _no("It's downhill. It's downhill all the way to the harbour.")),
+                 _no("It's downhill. It's downhill all the way to the harbor.")),
             Turn("Sell tickets", _a("It's quite a crowd. It's born to applause. It'll never get over it."), "Performance", 16,
                  _no("It's shy. Nobody gets their money back, and they'd like to discuss it.", gold=-3)),
         )),

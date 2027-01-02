@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const town: Crime = {
   job: null, heat: 2, word: "people are locking their doors", late: true, pocket: true, table: false, asked: true, dues: 200, good: 3, hot: ["a jade frog"], hot_worth: 45,
-  marks: [{ key: "judge", name: "The Judge's Lodging", owner: "Justice Amity Crowe", look: "A thin grey house.", worth: 495, known: ["old ivy, up to the second floor"], can_case: true }]
+  marks: [{ key: "judge", name: "The Judge's Lodging", owner: "Justice Amity Crowe", look: "A thin gray house.", worth: 495, known: ["old ivy, up to the second floor"], can_case: true }]
 };
 const inside: Heist = {
   stage: "in", house: "The Judge's Lodging", alarm: 1, most: 3, log: ["The blanket tears."], sack: [], zone: "The yard", step: 2, steps: 5, told: "Two dogs.",

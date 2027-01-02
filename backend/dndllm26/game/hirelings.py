@@ -41,12 +41,12 @@ _TRADES = {
         "I'm better with wolves than with people. Give me time.",
     ),
     "Bard": (
-        "a travelling player",
+        "a traveling player",
         "I sing them brave, I sing them sorry, and I'm cheaper than an army.",
     ),
     "Monk": (
         "a brother who left his order",
-        "I need no armour and little supper. My hands will do.",
+        "I need no armor and little supper. My hands will do.",
     ),
 }
 _QUIRKS = (
