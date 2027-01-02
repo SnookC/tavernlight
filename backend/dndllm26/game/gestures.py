@@ -18,7 +18,7 @@ _OF_THE_BODY = (
 _DOES = (
     r"narrow|widen|gleam|glint|glitter|glisten|sparkl|twinkl|flicker|flick|dart|scan|search|soften|harden|darken|tighten|tens|rest|hover|"
     r"cross|fold|furrow|knit|creas|tilt|shak|curl|twitch|lower|drop|rais|clench|drum|tap|fix|lock|bor|stud|linger|shift|fill|"
-    r"steady|low|gruff|gravel|rasp|raspy|soft|firm|cold|tinged|lac|barely|laced|calm|unwaver|etch|wary|serious|grim"
+    r"steady|flutter|low|gruff|gravel|rasp|raspy|soft|firm|cold|tinged|lac|barely|laced|calm|unwaver|etch|wary|serious|grim|strain|trembl|quiver|waver|hoarse|sharp|quiet|tense|earnest|cool|crack|break|warm|bright|gentl|urgent"
 )
 _SHE_DOES = re.compile(
     rf"\b(?P<noun>{_OF_THE_BODY})\b(?:\s+(?!as\b|and\b|but\b|while\b)[\w’'-]+){{0,2}}?\s+(?P<does>{_DOES})[a-z]*\b", re.I
@@ -71,15 +71,29 @@ _PRONOUN = re.compile(r"\b(?:he|she|He|She)\b")
 _ENOUGH_LEFT = 25  # words: a scene that would have fewer stays as it is
 
 
+_FAMILIES = ("eye", "gaze", "voice", "tone", "expression", "brow", "face")
+_OFTEN = 2  # of the last scenes: then it doesn't matter any more what the eyes do this time
+
+
 def _seen_in(told: Sequence[str]) -> set[str]:
-    return set().union(*(gestures_in(scene) for scene in told)) if told else set()
+    """Every gesture of the last scenes, and by one word whatever there has been too much of: "eye"."""
+    shown = [gestures_in(scene) for scene in told]
+    worn = {
+        noun for noun in _FAMILIES
+        if sum(any(one.startswith(f"{noun} ") for one in scene) for scene in shown[:4]) >= _OFTEN
+    }  # fmt: skip
+    return set().union(worn, *shown)
+
+
+def _all_old(shown: set[str], seen: set[str]) -> bool:
+    return bool(shown) and all(one in seen or one.split()[0] in seen for one in shown)
 
 
 def _shorter(sentence: str, seen: set[str]) -> str | None:
     """What's left of a sentence that's only there for an old gesture: '' when that's nothing, None when it says more."""
     found = _ONLY_THAT.match(sentence)
     first = re.split(r",\s|\sas\s", sentence, maxsplit=1)[0]
-    if not found or not gestures_in(first) or not gestures_in(first) <= seen:
+    if not found or not _all_old(gestures_in(first), seen):
         return None
     who = found["who"]
     if more := _THEN.search(sentence):
@@ -112,7 +126,7 @@ def _part(paragraph: str, seen: set[str]) -> str:
         before, aside = paragraph[last : one.start()], one.group(0)
         shown = gestures_in(aside)
         kept.append(before)
-        if not shown or not shown <= seen or _HAPPENS.search(aside):
+        if not _all_old(shown, seen) or _HAPPENS.search(aside):
             kept.append(aside)
         elif more := _AND_SEES.search(aside):
             kept.append(f" and {more['sees']}")

@@ -6,11 +6,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 import re
 
-_THE_DEAD = re.compile(r"\b(?:skeletal|undead|long-dead|bony) (?:hands?|fingers?|soldiers?|figures?|arms?|warriors?)\b", re.I)  # fmt: skip
+_THE_DEAD = re.compile(r"\b(?:skeletal|undead|long-dead|dead|bony) (?:hands?|fingers?|soldiers?|figures?|arms?|warriors?|guards?|garrison)\b", re.I)  # fmt: skip
 _COMES = re.compile(
     r"\b(?:claw(?:s|ing)?|climb(?:s|ing)?|pull(?:s|ing)?|crawl(?:s|ing)?|emerg(?:es|ing)|ris(?:es|ing)|struggl(?:es|ing)|drag(?:s|ging)?|"
     r"push(?:es|ing)?|break(?:s|ing)?|lurch(?:es|ing)?|dig(?:s|ging)?|reach(?:es|ing)?|stir(?:s|ring)?|grip(?:s|ping)?|circl(?:es|ing)|"
-    r"clos(?:es|ing) in|approach(?:es|ing)?|shuffl(?:es|ing)|loom(?:s|ing)?|hiss(?:es|ing)?|growl(?:s|ing)?|snarl(?:s|ing)?|advanc(?:es|ing))\b",
+    r"clos(?:es|ing) in|approach(?:es|ing)?|shuffl(?:es|ing)|loom(?:s|ing)?|hiss(?:es|ing)?|growl(?:s|ing)?|snarl(?:s|ing)?|advanc(?:es|ing)|rattl(?:es?|ing)|fix(?:es|ed)?|howl(?:s|ing)?|prowl(?:s|ing)?|stalk(?:s|ing)?|lurk(?:s|ing)?)\b",
     re.I,
 )
 _READY = re.compile(

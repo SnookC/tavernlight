@@ -46,14 +46,16 @@ def test_going_back_to_somebody() -> None:
     assert they_know_each_other("I ask Mira about it", said, "") == "", "they've never spoken"
 
 
-def test_in_the_middle_of_a_talk_nobody_needs_reminding() -> None:
+def test_nobody_tells_the_same_secret_five_times() -> None:
     said = remembered([MORNING], NAMES)
-    assert (
-        they_know_each_other(
-            "I ask Kellen what it pays", said, "“Ten gold pieces, and not one more,” Kellen says."
-        )
-        == ""
+    line = they_know_each_other(
+        "I ask Kellen what it pays", said, "“Ten gold pieces, and not one more,” Kellen says."
     )
+    assert (
+        line.startswith("Kellen has told the hero already: “I need your help.")
+        and "“Ten gold pieces, and not one more,”" in line
+    )
+    assert "None of that is said again" in line and "has met the hero before" not in line
 
 
 def test_long_speeches_are_kept_short() -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from dndllm26.game.schemas import RollDecisionOutput
-from dndllm26.game.rules import just_talks, what_was_tried
+from dndllm26.game.rules import just_talks, means_well, what_was_tried
 from dndllm26.game.text import in_paragraphs, leave_to_player, mend_quotes, trim_dm_text
 
 
@@ -13,13 +13,14 @@ from dndllm26.game.text import in_paragraphs, leave_to_player, mend_quotes, trim
     "Talk to the harbormaster", "Talk to Mira.", "I go and speak with Captain Redbeard at the docks", "Approach the gaunt man.", "Greet the miller",
     "I introduce myself to the priest", "I knock on the door again and call out, 'Anyone home? I need to speak with Margit.'", "Visit the temple",
     "Talk some more with Gil.", "Talk again to Kellen",
+    "Talk to Gorm about the dangers inside", "Talk to Pip further", "I speak with Hobb about what he saw",
 ])  # fmt: skip
 def test_a_word_is_free(move) -> None:
     assert just_talks(move)
 
 
 @pytest.mark.parametrize("move", [
-    "Talk to Garret about letting me in", "Talk my way past the guard", "Talk to the guard to get in for free", "Approach the camp quietly",
+    "Talk to Garret about letting me in", "Talk to Jorun about a better price", "Speak to her about the reward", "Talk my way past the guard", "Talk to the guard to get in for free", "Approach the camp quietly",
     "I knock on the door and pretend to be the postman", "Persuade the harbormaster", "Talk the price down", "I talk to her and steal the key",
     "Speak with the baron so that he frees them",
 ])  # fmt: skip
@@ -81,3 +82,29 @@ def test_the_hero_speaks_in_more_ways_than_one() -> None:
         and told.startswith("The snake slithers closer")
         and told.endswith("a boot scrapes.")
     )
+
+
+def test_whoever_means_well_has_nobody_to_win_over() -> None:
+    assert means_well(
+        "I approach the woman in the dark cloak, introducing myself and asking if she needs help or company."
+    )
+    assert means_well("I offer him a sip of water.")
+    assert means_well("I place a reassuring hand on Mrs. Yarrow's shoulder.")
+    assert means_well(
+        "I slip closer to Tobiah, my hand reaching out to rest on his shoulder in a silent offer of support."
+    )
+    assert not means_well("I offer her food in exchange for what she knows.")
+    assert not means_well("I offer my help if they pay me 10 gold.")
+    assert not means_well("I introduce myself as the king's inspector, which is a lie.")
+
+
+def test_peering_into_the_shadows_is_no_sneaking() -> None:
+    decision = RollDecisionOutput(
+        requires_roll=True, ability="Dexterity", skill="Stealth", dc=15, reason="x"
+    )
+    tried = what_was_tried(
+        decision,
+        "I grip my spear tightly and take a step forward, peering into the shadows where the rustling came from.",
+    )
+    assert tried["skill"] == "Perception"
+    assert what_was_tried(decision, "I keep to the shadows and go on.") == {}

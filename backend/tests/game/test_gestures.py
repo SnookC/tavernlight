@@ -80,3 +80,21 @@ def test_gestures_are_known_in_every_form() -> None:
         "cast",
     }
     assert gestures_in("The ferry is late.") == set()
+
+
+def test_it_isnt_always_the_eyes() -> None:
+    """Narrowing, widening, darting: after two scenes of it, it's only eyes."""
+    before = [
+        "Jorin’s eyes dart around the clearing.",
+        "“No,” says Jorin, his eyes widening.",
+        "The rain falls.",
+    ]
+    scene = (
+        "“Let’s be careful,” Jorin says, his eyes fixed on the prints, his voice trembling. “Whoever left these is in trouble, and whoever follows "
+        "them will be.” You find a boot in the leaves, and the sole is worn through to the nail."
+    )
+    told = nothing_twice(scene, before)
+    assert "eyes" not in told and "his voice trembling" in told, (
+        "nothing has been said about a voice yet"
+    )
+    assert nothing_twice(scene, before[1:]) == scene, "once is no habit"

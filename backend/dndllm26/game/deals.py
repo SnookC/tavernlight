@@ -282,7 +282,10 @@ _A_NAME = re.compile(r"(?<![.!?] )(?<!^)\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b")
 
 
 _TAKES_IT = re.compile(r"\b(?:take|grab|accept|pick up|shoulder|pocket|lift)\b", re.I)
-_LEAD_ON = re.compile(r"\b(?:lead (?:the way|on)|show me (?:the way|where it is))\b", re.I)
+_LEAD_ON = re.compile(
+    r"\b(?:lead (?:the way|on)|show me (?:the way|where it is)|let['’]?s (?:get|go) (?:to work|started|going|to it|do it))\b",
+    re.I,
+)
 _ANY_PITCH = set("this that with have from they them there what when your into will would could been more only ever just like come came gold coin coins pays paid "
                  "money somebody nobody anybody everybody people before after under over very much since days night week house town hero door".split())  # fmt: skip
 

@@ -89,7 +89,8 @@ _A_BEAST_HERE = re.compile(rf"\b{_BEAST}\b", re.I)
 # Talking softly isn't sneaking.
 _SOFT_WORDS = re.compile(
     r"\b(?:talk|speak|say|sing|hum|whisper|ask|tell|laugh|call)\w*\b[^.!?,;]{0,25}\b(?:softly|quietly|gently)\b|"
-    r"\b(?:softly|quietly),? (?:talk|speak|say|ask|tell|sing|hum|laugh)\w*", re.I,
+    r"\b(?:softly|quietly),? (?:talk|speak|say|ask|tell|sing|hum|laugh)\w*|"
+    r"\b(?:peer|look|stare|gaze|aim|point|scan|search|glance)\w*\b[^.!?,;]{0,20}\bthe (?:\w+ )?shadows?\b|\bsilent(?:ly)? (?:nod|pray|offer|support|thank|promise)\w*", re.I,
 )  # fmt: skip
 # What the player says they do outranks the skill the referee thought of.
 _WAYS_WITH_PEOPLE = (
@@ -452,6 +453,12 @@ _SAYS_YES = re.compile(
 )
 
 
+_TAKES_THEIR_OFFER = re.compile(
+    r"\b(?:accept|agree to|say yes to|take (?:up|her up|him up|them up))\b[^.!?]{0,40}\b(?:offer|deal|terms|proposal|request|invitation|condition|price|help|gift|task|job)\b",
+    re.I,
+)
+
+
 def _invited(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
     """ "Are you in?" Yes. "Follow me." I follow her. Nobody has to be won over to what they've asked for,
     and nobody sneaks after somebody who holds the door."""
@@ -466,6 +473,8 @@ def _invited(decision: RollDecisionOutput, action: str, context: CampaignContext
     )
     last = next((one.content for one in reversed(context.turns) if one.speaker in {"DM", "GM"}), "")
     last = last.replace("’", "'")
+    if skill in {"persuasion", ""} and _TAKES_THEIR_OFFER.search(said) and not (_sums(said) or _CHEATS.search(said) or _AGAINST_THEM.search(said)):  # fmt: skip
+        return True
     if skill == "stealth":
         return bool(
             _GOES_ALONG.search(said) and _LEADS_ON.search(last) and not _UNSEEN.search(said)
@@ -490,6 +499,34 @@ _JUST_TALKS = re.compile(
     r"say (?:hello|hi|good \w+) to|knock (?:on|at))\b(?P<whom>[^.!?,;:\"“]{0,60})[.!]*\W*$",
     re.I,
 )
+# "Talk to Gorm about the dangers inside" is a talk. "Talk to Garret about letting me in" wants something of him.
+_ABOUT_A_WANT = re.compile(
+    r"\babout (?:(?:him|her|them|my|us|me|getting|his|their) )?(?:\w+ing\b|(?:a|the|my|our|more) (?:\w+ )?(?:price|pay|reward|loan|deal|raise|job|debt|key|permission|help|share))",
+    re.I,
+)
+_MEANS_WELL = re.compile(
+    r"\b(?:ask\w*|see\w*) (?:her |him |them )?(?:if|whether) (?:she|he|they|any(?:one|body)|some(?:one|body)|you) (?:needs?|wants?|would like|could use|(?:is|are) (?:all right|okay|ok|hurt|well))\b|"
+    r"\boffer(?:s|ing)? (?:her |him |them |my |our |some |a |to )*(?:help|hand|assistance|company|food|water|drink|comfort|sip|seat|meal|blanket|cloak)\b|"
+    r"\b(?:hands?|arms?)\b[^.!?]{0,30}\b(?:on|around|upon) (?:[\w.']+ ){1,4}?shoulders?\b|\boffer of (?:help|support|comfort|friendship)\b|"
+    r"\bintroduc(?:e|ing) (?:myself|ourselves)\b", re.I,
+)  # fmt: skip
+_IN_EXCHANGE = re.compile(
+    r"\b(?:in (?:exchange|return)|if (?:she|he|they|you)(?:'ll| will| pays?| tells?| gives?| lets?)\b|so (?:that )?(?:she|he|they)|to get|to win|hoping)\b",
+    re.I,
+)
+
+
+def means_well(action: str) -> bool:
+    """Whoever introduces themselves, or asks if somebody needs a hand, has nobody to win over."""
+    said = re.sub(r"\bsilent(?:ly)?\b", "", action.replace("’", "'"))
+    return bool(_MEANS_WELL.search(said)) and not (
+        _CHEATS.search(said)
+        or _AGAINST_THEM.search(said)
+        or _IN_EXCHANGE.search(said)
+        or _UNSEEN.search(said)
+    )
+
+
 _ANYBODY_IN = re.compile(
     r"\bknock\w*\b.*\b(?:any(?:one|body)|hello|who(?:'s| is)|home|there|in)\b", re.I | re.S
 )
@@ -503,7 +540,7 @@ def just_talks(action: str) -> bool:
     said = _ONCE_MORE.sub("", action.replace("’", "'")).strip()
     found = _JUST_TALKS.match(said)
     if found:
-        return not (_WANTS_SOMETHING.search(said) or _AGAINST_THEM.search(said) or _UNSEEN.search(said) or re.search(r"\b(?:about|into|out of|past|for|so that|to (?!the|a|an|my|his|her|their|our|that|this|[A-Z]))\b", found["whom"]))  # fmt: skip
+        return not (_WANTS_SOMETHING.search(said) or _AGAINST_THEM.search(said) or _UNSEEN.search(said) or _ABOUT_A_WANT.search(found["whom"]) or re.search(r"\b(?:into|out of|past|for|so that|to (?!the|a|an|my|his|her|their|our|that|this|[A-Z]))\b", found["whom"]))  # fmt: skip
     return bool(_ANYBODY_IN.search(said)) and not re.search(
         r"\b(?:break|force|kick|pick|sneak|pretend|lie|claim)\w*", said, re.I
     )
@@ -512,7 +549,7 @@ def just_talks(action: str) -> bool:
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
-    if skill in _OF_WORDS and just_talks(action):
+    if skill in _OF_WORDS and (just_talks(action) or means_well(action)):
         return True
     if skill == "persuasion" and _SMALL_FAVOUR.search(action) and not _AGAINST_THEM.search(action):
         return True  # nobody needs winning over to show a visitor around
@@ -623,6 +660,12 @@ def _was_promised(action: str, context: CampaignContext) -> bool:
     return False
 
 
+_ON_TOP = re.compile(
+    r"\b(?:additional|extra|on top|another \d+|\d+ (?:\w+ )?more|more than that|raise|double|bonus)\b",
+    re.I,
+)
+
+
 def _with_the_employer(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
     """Talking over a job with whoever wants it done: they're on the hero's side in this, so there
     is nothing to win from them but better pay."""
@@ -634,6 +677,8 @@ def _with_the_employer(decision: RollDecisionOutput, action: str, context: Campa
     if _was_promised(action, context):
         return True
     for _who, _title, line in meant(action, context.world.work_on_offer):
+        if _ON_TOP.search(action):
+            break  # "an additional 5 gp": that has to be won
         named, pay = set(_sums(action)), re.search(r"Pays ([\d,]+) gp", line)
         if pay and named <= {int(pay[1].replace(",", "")) * 100}:
             return True  # they want this done, at the pay they named: there's nobody to win over

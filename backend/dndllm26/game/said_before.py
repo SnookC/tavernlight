@@ -116,14 +116,25 @@ def from_earlier(session: Session, campaign_id: int, names: Sequence[str]) -> tu
     )  # the newest scene is in front of the storyteller anyway
 
 
-def they_know_each_other(action: str, said: Sequence[tuple[str, tuple[str, ...]]], last_scene: str) -> str:  # fmt: skip
-    """For the storyteller, when the hero goes back to somebody."""
+def they_know_each_other(
+    action: str, said: Sequence[tuple[str, tuple[str, ...]]], last_scene: str
+) -> str:
+    """For the storyteller: when the hero goes back to somebody, and when they go on talking."""
     from dndllm26.game.jobs import is_called
 
-    here = {who for who, _ in who_says_what(last_scene, [who for who, _ in said])}
-    met = [(who, words) for who, words in said if who not in here and is_called(who, action)][:2]
-    return " ".join(
-        f"{who} has met the hero before and knows them. What {who} said then: {' … '.join(f'“{one}”' for one in words)} "
-        f"{who} goes on from there, as somebody who remembers it: no first greeting, and no asking who they are or what they want."
-        for who, words in met
-    )  # fmt: skip
+    names = [who for who, _ in said]
+    now = dict(remembered([last_scene], names))
+    lines = []
+    for who, words in [one for one in said if is_called(one[0], action)][:2]:
+        told = " … ".join(f"“{one}”" for one in dict.fromkeys([*words, *now.get(who, ())]))
+        if who in now:
+            lines.append(
+                f"{who} has told the hero already: {told} None of that is said again. {who} goes further now, with a name, a place, a reason or "
+                "a doubt that nobody has heard yet, or else says plainly that this is all they know."
+            )
+        else:
+            lines.append(
+                f"{who} has met the hero before and knows them. What {who} said then: {told} {who} goes on from there, as somebody who remembers "
+                "it: no first greeting, no asking who they are or what they want, and not the same words again."
+            )
+    return " ".join(lines)

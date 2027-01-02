@@ -13,7 +13,7 @@ from sqlmodel import Session
 from dndllm26.api.deps import get_resources
 from dndllm26.api.schemas import PlayerAction, RollResolveRequest, validate_idempotency_key
 from dndllm26.api.sse import SseEmitter, stream_headers
-from dndllm26.core.errors import AppError, ModelResponseError
+from dndllm26.core.errors import AppError, ModelResponseError, where_it_broke
 from dndllm26.core.resources import AppResources
 from dndllm26.db.models import DiceRoll
 from dndllm26.game.gestures import LATELY, nothing_twice
@@ -103,7 +103,7 @@ def _error_payload(exc: BaseException) -> tuple[str, str, str | None, bool]:
     return (
         "unexpected_error",
         "The local operation failed unexpectedly. It can be retried without duplicating the action.",
-        None,
+        where_it_broke(exc),
         True,
     )
 

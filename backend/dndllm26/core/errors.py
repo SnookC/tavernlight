@@ -47,3 +47,14 @@ class ModelResponseError(AppError):
 class LoreProcessingError(AppError):
     code = "lore_processing_error"
     status_code = 422
+
+
+def where_it_broke(exc: BaseException) -> str:
+    """ "AttributeError in goods.py, line 185": for whoever mends it. Nothing of the story is in it."""
+    at = exc.__traceback__
+    while at is not None and at.tb_next is not None:
+        at = at.tb_next
+    if at is None:
+        return type(exc).__name__
+    file = at.tb_frame.f_code.co_filename.replace("\\", "/").rsplit("/", 1)[-1]
+    return f"{type(exc).__name__} in {file}, line {at.tb_lineno}"

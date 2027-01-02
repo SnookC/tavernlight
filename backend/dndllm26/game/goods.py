@@ -180,9 +180,9 @@ def _rams(character: Character, action: str) -> bool:
     ) and _has(character, "ram")
 
 
-def gear_bonus(character: Character, skill: str, action: str) -> tuple[int, str]:
+def gear_bonus(character: Character, skill: str | None, action: str) -> tuple[int, str]:
     """A flat bonus from something the player uses: (5, "The book"). (0, '') without."""
-    wanted = skill.casefold()
+    wanted = (skill or "").casefold()
     if wanted in {"arcana", "history", "nature", "religion"} and _LOOKS_IT_UP.search(action):
         return (5, "The book") if _has(character, "books?|tomes?") else (0, "")
     if wanted == "survival" and _BY_THE_MAP.search(action) and _has(character, "maps?"):

@@ -264,7 +264,7 @@ def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
     )
     return (
         f"{in_person}Work on offer here, for the hero to take or leave: {' '.join(one[2] for one in chosen)} Keep "
-        "to these people, sums and facts. Whoever offers it is easy to find and glad to explain it, and "
+        "to these people, sums and facts. The money comes when the work is done, and not a coin before. Whoever offers it is easy to find and glad to explain it, and "
         "nothing is agreed until the hero says yes."
     )
 

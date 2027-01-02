@@ -327,7 +327,7 @@ class Rehearsals:
             self._find(
                 "The game itself stumbled",
                 where,
-                f"{what}\n{text[:600]}\n\nBefore that:\n{stage.last_words(detail)}",
+                f"{what}\n{_what_broke(text)}\n\nBefore that:\n{stage.last_words(detail)}",
             )
         return what
 
@@ -727,6 +727,12 @@ class Rehearsals:
             return (self.home / "report.md").read_text(encoding="utf-8")
         except OSError:
             return ""
+
+
+def _what_broke(text: str) -> str:
+    """The error itself, which comes last, after everything that still went well."""
+    at = text.rfind("event: error")
+    return text[at : at + 900] if at >= 0 else text[:900]
 
 
 def _as_shown(draft: str, scene: Scene) -> str:

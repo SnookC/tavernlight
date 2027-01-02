@@ -3,6 +3,18 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.67.0",
+    title: "The Night Shift",
+    items: [
+      "A check without a skill no longer breaks your move. Plain Constitution in the cold, plain Strength at a door: for every hero, the whole move fell over with an error. The bot found it on its night shift, and its report now says what broke, and where.",
+      "Nobody tells you the same secret five times. Your storyteller gets a list of what the person you're asking has told you already. They go on from there, or say that this is all they know.",
+      "Fewer eyes. Every scene had somebody whose eyes narrowed, widened or darted about, and a voice that was low, steady or trembling. After two scenes of it, that's enough.",
+      "More talk without dice: \"Talk to Gorm about the dangers inside\", introducing yourself, asking if somebody needs help, a hand on a shoulder. What you want from them still has to be won, and so does a better price than the one they named.",
+      "Wolves that have howled for three scenes come. So do dead soldiers who only ever rattled their bones.",
+      "\"Let's get to work\" is a yes to the job you've just been offered, and the money comes when the work is done, not before."
+    ]
+  },
+  {
     version: "1.66.0",
     title: "They Remember You",
     items: [

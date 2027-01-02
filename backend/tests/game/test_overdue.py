@@ -46,3 +46,18 @@ def test_and_then_there_is_a_fight() -> None:
         assert assess_combat("I wait.", told, context_text=CRACK[0]).starts, told
     for told in ("The skeleton swings on its rope.", "Mira grabs your favorite pie from the shelf.", "The goat goes for your hat, and misses."):  # fmt: skip
         assert not assess_combat("I wait.", told).starts, told
+
+
+def test_the_dead_soldiers_of_the_first_evening() -> None:
+    scenes = [
+        "The dead soldiers continue to rattle their bones, their hollow eyes fixed on you.",
+        "The dead soldiers are now fully out of the crack, and their hollow eyes fix on you.",
+        "Dead soldiers, in tattered city colors, are pulling themselves out of the ground.",
+    ]
+    assert overdue_line("I ask the sergeant about the stone.", scenes).startswith(
+        "The skeleton has been on its way"
+    )
+    wolves = [
+        "The howls of the wolves come closer, and something prowls at the edge of the light: a wolf."
+    ] * 3
+    assert overdue_line("I look for tracks.", wolves).startswith("The wolf")
