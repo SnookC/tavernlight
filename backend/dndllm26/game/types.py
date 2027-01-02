@@ -96,6 +96,7 @@ class WorldSnapshot:
     foe_returns: str = ""
     weather: str = ""
     trouble: bool = False
+    behind: str = ""  # what's really going on in one of the ten open stories (behind.py)
     beginning: str = ""  # the situation a new campaign opens with (beginnings.py)
     wayside: str = ""  # what a quiet road has to show (wayside.py)
     delve: str = ""  # the room of an old place that the party is in, and its ways on (delves/)

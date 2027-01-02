@@ -151,7 +151,7 @@ def test_a_story_comes_to_a_campaign_already_being_played(engine) -> None:
         assert quest.status == "active" and quest.objective == STORIES[0].parts[0].goal
         seen = adventure_detail(session, cid)
         assert seen == {"book": "The Shattered Gate", "pull": "normal", "story": 1, "part": 1,
-                        "parts": 7, "finished": False}  # fmt: skip
+                        "parts": 7, "finished": False, "onward": ""}  # fmt: skip
         context = build_campaign_context(session, cid, turn_limit=10)
         prompt = build_dm_prompt(context, "I look around.", [])[1]
         assert "hasn't met this adventure yet" in prompt

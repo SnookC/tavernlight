@@ -1117,6 +1117,7 @@ def _apply_inventory(
         without_titles,
     )
     from dndllm26.game.offers import closed_in_scene, find_offers, without_settled
+    from dndllm26.game.price_tag import paid_for
 
     if dm_text:
         closed_in_scene(session, campaign_id, dm_text, world_update.said)
@@ -1210,6 +1211,14 @@ def _apply_inventory(
                 "no coin has changed hands, and the deal isn't done."
             )
             session.add(Turn(campaign_id=campaign_id, speaker="System", content=line))
+        elif not haggling:
+            gained, lost, bill, note = paid_for(
+                world_update.said, dm_text, gained, lost, purse_copper(hero), purse_text(hero), hero.name,
+                _last_told(session, campaign_id),
+            )  # fmt: skip
+            paid = bill or paid
+            if note:
+                session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
         gained, lost, note = at_the_shelf_price(session, campaign_id, hero, gained, list(lost))
         if note:
             session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
@@ -1677,7 +1686,7 @@ def _track_quests(
             session.add(twin)
         title = ""
     from dndllm26.game.jobs import is_called, on_offer, open_jobs
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     working = open_jobs(session, campaign_id)
     jobs = {str(job["title"]) for job in working}
@@ -1689,7 +1698,7 @@ def _track_quests(
         title = (
             ""  # heard of, and not taken: it's on the board, with its pay, until somebody says yes
         )
-    if any(same_place(job["spot"], world_update.location) for job in working):
+    if any(at_the_spot(job["spot"], world_update.location) for job in working):
         title = (
             ""  # "Confront Ral", heard from the kitchen boy in the guild kitchen: that's the job
         )

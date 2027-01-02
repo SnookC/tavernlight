@@ -11,6 +11,7 @@ import re
 from sqlmodel import Session, col, select
 
 from dndllm26.db.models import Character, GameEvent, Turn
+from dndllm26.game.types import CampaignContext
 
 _GHOSTLY = frozenset({"shadow", "specter", "ghost", "wraith", "poltergeist"})
 _VAGUE = re.compile(
@@ -37,6 +38,30 @@ _PERSON = re.compile(
     r"\b(?:hood\w*|cloak\w*|boots?|footsteps|blade|dagger|sword|knife|whisper\w*|voice|man|woman|breath\w*|mask\w*)\b",
     re.I,
 )
+
+
+_SPOKEN = re.compile(r"[\"“][^\"“”]*[\"”]")
+
+
+def nobody_there(action: str, context: CampaignContext) -> bool:
+    """“I attack the ghost!” said a warlock to a theater manager who had only told him about one; and a ghost came, and killed him.
+    What has only been spoken of isn't in the room."""
+    from dndllm26.game.combat import PLAIN_FOLK, _enemy_template, _means_to_fight, _monster_target
+
+    world = context.world
+    if world.delve or not _means_to_fight(action):
+        return False
+    foe, many = _monster_target(_SPOKEN.sub(" ", action))
+    if not foe or _enemy_template(foe) in PLAIN_FOLK:
+        return False
+    word = re.compile(
+        rf"\b{re.escape(foe.split()[-1][:-1] if foe.endswith('f') else foe.split()[-1])}", re.I
+    )
+    told = [one.content for one in context.turns if one.speaker in {"DM", "GM"}][-6:]
+    if not told or not any(word.search(one) for one in told):
+        return False  # never heard of it: that's for the referee
+    here = " ".join([world.scene_summary, world.foes_wait[0], *world.npcs, *world.fallen_foes, *(_SPOKEN.sub(" ", one) for one in told)])  # fmt: skip
+    return not word.search(here)
 
 
 def _level(session: Session, campaign_id: int) -> int:

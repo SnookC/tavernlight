@@ -351,7 +351,7 @@ JOBS: tuple[Job, ...] = (
             "The water's good. It's the bucket that kills people: the rope is a snake's favorite place."), "desert"),
     Job("chimney", "Something in the Flue", "a chimney sweep",
         "I've been up four hundred chimneys, and none of them ever pulled back.",
-        "the chimney draws and the sweep has got his brush back", ("the great kitchen of a shut-up manor", "the baker's "
+        "the chimney draws and the sweep has got the brush back", ("the great kitchen of a shut-up manor", "the baker's "
         "oldest oven"), (
             "A small fire spirit is stuck there, frightened of the rain, and would like a lantern to live in.",
             "It's a burglar, stuck since Tuesday, too proud to call for help."), "fire", wants="sweep's brush"),

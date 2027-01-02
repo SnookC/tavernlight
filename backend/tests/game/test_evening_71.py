@@ -29,6 +29,8 @@ from tests.game.test_messenger import _with_jobs
         ("The air is heavy with the musty scent of old grain and the faint sound of dripping water.", "It smells of old grain, and there's the faint sound of dripping water."),
         ("You find yourself in the bustling kitchens of Castle Varrenhold.", "You’re in the bustling kitchens of Castle Varrenhold."),
         ("You find yourself standing at a crossroads.", "You’re standing at a crossroads."),
+        ("You trudge along the road, the air thick with an unspoken tension, and a figure steps out.", "You trudge along the road, and a figure steps out."),
+        ("The shop is full of tools, the air thick with the smell of smoke and metal.", "The shop is full of tools, the air smelling of smoke and metal."),
         ("You will find yourself in a cell.", "You will find yourself in a cell."),
         ("You find yourself a seat by the fire.", "You find yourself a seat by the fire."),
         ("“The air is thick with the smell of fish,” she says.", "“The air is thick with the smell of fish,” she says."),
@@ -185,3 +187,45 @@ def test_a_box_that_is_guarded_is_not_in_the_pack(engine) -> None:
         turns_up(session, cid, "I take the strongbox and run.", job["spot"], "You lift the strongbox and run.", ["ornate strongbox"], won=True, failed=False)  # fmt: skip
         assert wanted(session, cid)[0].held
         assert session.exec(select(Character).where(Character.campaign_id == cid)).first()
+
+
+def test_a_ghost_that_is_only_spoken_of_is_not_there(engine) -> None:
+    from dndllm26.game.campaigns import build_campaign_context
+    from dndllm26.game.in_the_dark import nobody_there
+
+    with Session(engine) as session:
+        cid = _town(session, level=4)
+        told = "Lorcan Blythe steps forward. “There's a ghost in my theater, and it has notes,” he says, and wrings his hands."
+        session.add(Turn(campaign_id=cid, speaker="DM", content=told))
+        session.flush()
+        context = build_campaign_context(session, cid, turn_limit=6)
+        assert nobody_there("I attack the ghost!", context)
+        for fine in ("I attack the dragon!", "I attack the guard!", "I ask about the ghost.", "I draw my sword."):  # fmt: skip
+            assert not nobody_there(fine, context), fine
+        session.add(
+            Turn(
+                campaign_id=cid,
+                speaker="DM",
+                content="Something pale comes through the curtain: the ghost.",
+            )
+        )
+        session.flush()
+        assert not nobody_there(
+            "I attack the ghost!", build_campaign_context(session, cid, turn_limit=6)
+        )
+
+
+def test_the_boar_s_head_and_the_door() -> None:
+    from dndllm26.game.combat import assess_combat
+    from dndllm26.game.honest import looks_out_for_it
+    from dndllm26.game.spoken import addressed_rightly
+
+    scene = "The boar snorts and charges toward the bridge."
+    found = assess_combat("I roar and swing my warhammer, aiming for the boar's head to stun it and stop the chaos.", context_text=scene)  # fmt: skip
+    assert found.starts and found.enemy_keys == ("boar",)
+    assert not assess_combat("I swing my axe at the door.", context_text=scene).starts
+    assert not assess_combat("I swing my legs over the wall.", context_text=scene).starts
+    assert addressed_rightly("“Good sir, or ma'am,” he begins.", "") == "“Friend,” he begins."
+    look = "I grip my greataxe, eyes scanning the bridge for signs of struggle or tracks, ready to charge."
+    assert looks_out_for_it("Athletics", look) and not looks_out_for_it("Investigation", look)
+    assert not looks_out_for_it("Athletics", "I climb the wall and look for signs of them.")

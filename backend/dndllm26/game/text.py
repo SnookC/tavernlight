@@ -1086,7 +1086,11 @@ def _new_in(text: str, told: Iterable[str]) -> str:
             if not (copy or (was and by))
         )
 
-    kept = [after_a_cut(fresh_part(paragraph), paragraph) for paragraph in text.split("\n")]
+    kept, shown = [], False
+    for paragraph in text.split("\n"):
+        # "…which reads:", and below it what the note said last time as well: whoever looks again reads it again.
+        kept.append(paragraph if shown else after_a_cut(fresh_part(paragraph), paragraph))
+        shown = paragraph.rstrip().endswith(":") or shown and not paragraph.strip()
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
@@ -1416,7 +1420,7 @@ def clean_roll_text(value: Any, fallback: str) -> str:
 # Things a hero can strike, kick or shoot at without starting a fight.
 _HARMLESS_STRIKE = re.compile(
     r"\b(?:strike|strikes|striking|kick|kicks|punch|punches|hit|hits|shoot|shoots|fire at|"
-    r"attack|attacks|smash|smashes|stab|stabs|slash|slashes|whack|smack|bash|thump|beat|batter|club)\s+"
+    r"attack|attacks|smash|smashes|stab|stabs|slash|slashes|whack|smack|bash|thump|beat|batter|club|swing (?:my|the|an?) (?:[\w'’-]+ ){1,3}?(?:at|into|against))\s+"
     r"(?:at\s+)?(?:a|an|the|my|his|her|its|their|this|that|some)?\s*(?:\w+\s+)?"
     r"(?:match|matches|gong|bell|drum|door|doors|dough|target|targets|apple|wall|lock|chest|"
     r"anvil|tree|rock|stone|ball|dummy|post|barrel|crate|window|flint|deal|bargain|pose|"

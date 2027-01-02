@@ -76,9 +76,17 @@ def for_the_gm(name: str, word: str) -> str:
     return ""
 
 
+# “Good sir, or ma'am,” said a clerk who could see who stood before him.
+_EITHER = re.compile(
+    r"\b(?:(?:good|kind|dear|my) )?(?:sir|ma['’]am|madam|miss|lady|lord),? or (?:(?:good|kind|dear|my) )?(?:sir|ma['’]am|madam|miss|lady|lord)\b",
+    re.I,
+)
+
+
 def addressed_rightly(text: str, word: str) -> str:
     """ "Thank you, sir," said to a heroine. Only what is said to somebody's face is put right, and not
     what a guard answers an officer: "Yes, sir." """
+    text = _EITHER.sub(lambda found: "Friend" if found[0][:1].isupper() else "friend", text)
     titles = {"she": _TO_HER, "he": _TO_HIM, "they": _TO_THEM}.get(word)
     if not titles:
         return text

@@ -20,6 +20,13 @@ _PALPABLE = re.compile(
     r"^\W*the air (?:\w+ ){0,2}?(?:is|feels|grows|hangs) (?:\w+ )?(?:thick|heavy|charged|electric) with (?:\w+ )?(?:tension|anticipation|unease|expectation|suspicion|fear)\b[^.!?;“”\"]*[.!?;]?\s*$",
     re.I,
 )
+# The same, hung on to the end of a sentence: “You trudge along the road, the air thick with an unspoken tension.”
+_HUNG_ON = re.compile(
+    r",? (?:with )?the air (?:\w+ly )?(?:thick|heavy|charged|laden|electric|alive) with (?:an? |the )?(?:\w+ )?(?:tension|anticipation|unease|expectation|suspicion|fear|dread|foreboding)(?=[,.;!?])"
+)
+_SMELLING = re.compile(
+    r"\bthe air (?:\w+ly )?(?:thick|heavy|filled|rich|laden|dense) with (?:the |a )?(?:[\w-]+ ){0,2}?(?:scents?|smells?|aromas?|stench|odors?) of "
+)
 _FINDS_YOU = re.compile(
     r"(?<!will )(?<!may )(?<!can )(?<!could )(?<!might )(?<!would )\b(?P<y>[Yy])ou (?:now |once again |soon |suddenly )?find yourself (?!(?:an?|some|something|somewhere|another|one)\b)"
 )
@@ -34,7 +41,8 @@ def _smells(found: re.Match[str]) -> str:
 
 
 def _plain(told: str) -> str:
-    return _FINDS_YOU.sub(lambda found: f"{found['y']}ou’re ", _THICK.sub(_smells, told))
+    told = _SMELLING.sub("the air smelling of ", _HUNG_ON.sub("", _THICK.sub(_smells, told)))
+    return _FINDS_YOU.sub(lambda found: f"{found['y']}ou’re ", told)
 
 
 def plain_air(text: str) -> str:

@@ -445,6 +445,7 @@ def _context(
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
             on_a_story=_on_a_story(session, campaign_id),
+            behind=_behind(session, campaign_id),
             said_before=_said_before(session, campaign_id, json.loads(state.npcs_json), characters),
             words_given=_words_given(session, campaign_id, json.loads(state.npcs_json), characters),
             trade_talk=_trade_talk(session, campaign_id),
@@ -1303,10 +1304,20 @@ def _troubled(session: Session, campaign_id: int) -> tuple[str, ...]:
     return tuple(place.title for place, bad in owned(session, campaign_id) if bad)
 
 
+def _behind(session: Session, campaign_id: int) -> str:
+    from dndllm26.game.behind import behind
+
+    return behind(session, campaign_id)
+
+
 def _on_a_story(session: Session, campaign_id: int) -> bool:
     """A ready-made adventure is going on, and the hero hasn't wandered off from it."""
+    from dndllm26.game.behind import under_way
+
     adventure = adventure_snapshot(session, campaign_id)
-    return adventure is not None and bool(adventure.ends) and not adventure.aftermath and adventure.turns_off_plot < 4  # fmt: skip
+    if adventure is None:
+        return under_way(session, campaign_id)
+    return bool(adventure.ends) and not adventure.aftermath and adventure.turns_off_plot < 4  # fmt: skip
 
 
 def _stalled(session: Session, campaign_id: int) -> int:

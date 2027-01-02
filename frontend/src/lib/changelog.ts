@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.75.0",
+    title: "Open to Anything",
+    items: [
+      "Ten stories that are open to anything. The first ten of “Try another idea”, from the snowed-in inn to the theater whose lead actor was a spy, now begin at once, with a scene of their own. And there's something behind them: who sits in the locked room, why the tortoises have stopped, who carries the green lamps. The storyteller knows it, there's a question in your quest log, and three clues lead to the answer.",
+      "And they don't wait for you. Every eight scenes something happens in them that you haven't stopped: the horses are out in the snow, a second lamp is lit under the sea, the council votes for fire.",
+      "And your own story gets something behind it as well. While you read the first scene, the storyteller works out who wants what, what happens next if nobody stops it, and three clues that lead there. You only notice that there's a bottom to it.",
+      "The idea that leads into the next chapter of an adventure is golden now, and says so. “New ideas” keeps it.",
+      "What has a price costs it. A rehearsing bard with fifteen gold pieces got a lute for a hundred and fifty, because nobody asked her to pay. Now it's paid when you say yes, or it stays where it was. If you've only looked, you've only looked.",
+      "And nobody gives more for an old lute than a new one costs. The same bard sold it for a hundred and seventy-five gold pieces; a new one is thirty-five.",
+      "When a check fails, something definite goes wrong. “You find nothing out of the ordinary” was the answer to every second search. Now a lamp goes out, somebody has been standing behind you for a while, or a perfectly good explanation points at the wrong person: sixty different troubles, and none of them twice in an evening.",
+      "You can't fight a ghost that somebody has only told you about. “I attack the ghost!” in front of the theater's manager brought one into the room, and it killed a warlock.",
+      "The fiddler is called Fitch Larkin, and stays Fitch Larkin. And whoever offers you work isn't a namesake of somebody in the adventure.",
+      "Small things: one small silver coin is one silver piece, and no longer nine gold ones. “A hundred and fifty” is 150, where it was 50. A note can be read twice. A question isn't a lie. Asking the way needs no dice. Looking out for tracks is Perception, not Athletics. And whoever swings a warhammer at a boar's head is in a fight."
+    ]
+  },
+  {
     version: "1.74.0",
     title: "First Words",
     items: [

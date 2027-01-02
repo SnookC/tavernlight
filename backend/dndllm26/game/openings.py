@@ -17,6 +17,7 @@ from dndllm26.db.models import (
     Turn,
     now_utc,
 )
+from dndllm26.game.behind import ask_the_question, story_behind
 from dndllm26.game.campaigns import (
     add_event,
     build_campaign_context,
@@ -35,6 +36,7 @@ class OpeningPreparation:
     context: CampaignContext
     replay_status: str | None = None
     written: FirstScene | None = None  # an adventure of ours begins with our own words
+    goal: str = ""
 
 
 def _age_seconds(opening: CampaignOpening) -> float:
@@ -88,7 +90,11 @@ def prepare_opening(
     opening.updated_at = now_utc()
     session.add(opening)
     session.commit()
+    written = first_scene(session, campaign_id)
+    if written is not None:
+        _at_its_hour(session, campaign_id, written)
     context = build_campaign_context(session, campaign_id, turn_limit=prompt_history_limit)
+    behind = story_behind(session, campaign_id)
     return OpeningPreparation(
         opening.id,
         campaign_id,
@@ -97,7 +103,8 @@ def prepare_opening(
             context,
             world=replace(context.world, beginning=_beginning(session, campaign_id, context)),
         ),
-        written=first_scene(session, campaign_id),
+        written=written,
+        goal=behind.goal if behind else "",
     )
 
 
@@ -112,16 +119,31 @@ def first_scene(session: Session, campaign_id: int) -> FirstScene | None:
             GameEvent.campaign_id == campaign_id, GameEvent.event_type == RESET
         )
     ).first()
-    if link is None or link.current_position or thrown_away is not None:
+    if thrown_away is not None:
         return None
-    return FIRST.get(-link.document_id)
+    if link is None:
+        open_to_anything = story_behind(session, campaign_id)
+        return open_to_anything.first if open_to_anything else None
+    return None if link.current_position else FIRST.get(-link.document_id)
 
 
-def as_it_is_written(scene: FirstScene, context: CampaignContext) -> WorldUpdate:
+def _at_its_hour(session: Session, campaign_id: int, scene: FirstScene) -> None:
+    """A story of one's own begins when its first scene does, unless somebody has set the clock already."""
+    set_already = session.exec(
+        select(GameEvent.id).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == "clock"
+        )
+    ).first()
+    if set_already is None:
+        add_event(session, campaign_id, "clock", {"day": 1, "time": scene.time})
+        session.commit()
+
+
+def as_it_is_written(scene: FirstScene, context: CampaignContext, goal: str = "") -> WorldUpdate:
     """Where that is, who is there and what comes to mind: nobody has to be asked."""
     first = re.split(r"(?<=[.!?…”])\s+", scene.text.replace("\n", " "))[:3]
     return WorldUpdate(
-        location=scene.place, objective=context.world.active_objective, summary=" ".join(first)[:400],
+        location=scene.place, objective=goal or context.world.active_objective, summary=" ".join(first)[:400],
         choices=scene.moves, npcs=scene.people,
     )  # fmt: skip
 
@@ -191,6 +213,7 @@ def complete_opening(
     opening.error_message = None
     opening.updated_at = now_utc()
     session.add(opening)
+    ask_the_question(session, opening.campaign_id)
     add_event(
         session,
         opening.campaign_id,

@@ -185,6 +185,8 @@ export type CampaignDetail = {
     part?: number;
     parts?: number;
     finished?: boolean;
+    /** The idea that leads into the next chapter, as long as the hero hasn't come to it. */
+    onward?: string;
   } | null;
   clock?: { day: number; time: string; weather?: string };
   avoid?: string;

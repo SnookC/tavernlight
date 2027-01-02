@@ -14,10 +14,12 @@ from dndllm26.game.honest import (
     honest_dc,
     is_talk,
     just_goes,
+    looks_out_for_it,
     only_walks_up,
     wants_nothing,
 )
 from dndllm26.game.downtime import long_move
+from dndllm26.game.in_the_dark import nobody_there
 from dndllm26.game.stories.doorsteps import is_the_step
 from dndllm26.game.jobs import meant
 from dndllm26.game.paying import _sums, price_paid, short_of_money
@@ -695,6 +697,8 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
         return True
     if skill == "persuasion" and _A_QUESTION.search(action) and not _AGAINST_THEM.search(action):
         return True  # "What's wrong at the pie shop? Tell me while I eat."
+    if skill == "deception" and _ONLY_A_QUESTION.search(action) and not _CHEATS_THEM.search(action):
+        return True  # "Did you read this note before?" I ask, my tone neutral.
     asks = (action.rstrip("\"”’' ").endswith("?") or _ASKS_ABOUT.search(action)) and skill in {
         "persuasion",
         "insight",
@@ -730,6 +734,9 @@ def _a_customer(decision: RollDecisionOutput, action: str) -> bool:
     )
 
 
+_ONLY_A_QUESTION = re.compile(
+    r"^[^\"“]*[\"“](?![^\"”]*\b(?:i am|i['’]m|i was|we are|my name|sent (?:me|us)|i have|i['’]ve)\b)[^\"”.!]*\?[\"”][^\"“]*$", re.I
+)  # fmt: skip
 _CHEATS_THEM = re.compile(
     r"\b(?:pay|raise|advance|lie|lying|bluff\w*|trick\w*|pretend\w*|threat\w*|demand\w*|blackmail\w*|steal\w*)\b",
     re.I,
@@ -993,7 +1000,7 @@ async def decide_roll(
     claims = (
         normalised.claims_too_much and says_they_get(action) and not _SAID_TO_SOMEONE.search(action)
     )
-    if claims or is_tall_tale(action, story) or asks_a_thing(action, _last_told(context)) or not_taken_after_all(action, context):  # fmt: skip
+    if claims or is_tall_tale(action, story) or asks_a_thing(action, _last_told(context)) or not_taken_after_all(action, context) or nobody_there(action, context):  # fmt: skip
         normalised = normalised.model_copy(
             update={"claims_too_much": True, "requires_roll": False, "narration": ""}
         )
@@ -1011,6 +1018,8 @@ async def decide_roll(
         normalised = normalised.model_copy(
             update={"requires_roll": False, "narration": ""}
         )  # they come, and then there are dice enough
+    if normalised.requires_roll and looks_out_for_it(normalised.skill or "", action):
+        normalised = normalised.model_copy(update={"ability": "Wisdom", "skill": "Perception"})
     if normalised.requires_roll and is_talk(normalised.skill or "", action):
         normalised = normalised.model_copy(update={"ability": "Charisma", "skill": "Persuasion"})
     if normalised.requires_roll and (

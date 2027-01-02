@@ -20,6 +20,7 @@ from dndllm26.core.settings import Settings
 from dndllm26.llm.client import ModelService
 from dndllm26.rehearsal.lessons import LessonBook
 from dndllm26.rehearsal.notebook import Notebook
+from dndllm26.game.stories.open_stories import OPEN, open_story
 
 PLACES = (
     ("A harbor town where the ships come back with the wrong crews.", "salty and a little sad"),
@@ -110,14 +111,16 @@ class Stage:
                 one = chance.choice(shelf)
                 story, body = str(one["title"]), {"adventure_story": one["number"], "title": one["title"]}  # fmt: skip
         if not body:
-            setting, tone = chance.choice(PLACES)
+            setting, tone = chance.choice([*PLACES, *((one.setting, "") for one in OPEN)])
             title = (
                 setting.split(" where ")[0]
                 .split(" in the week")[0]
                 .split(", ")[0]
                 .removesuffix(".")
             )
-            body = {"title": title, "setting": setting, "tone": tone}
+            if own := open_story(setting):
+                title = own.title
+            body = {"title": title, "setting": setting, "tone": tone or "as the story asks for it"}
         made = await self._ask(
             "POST", "/campaigns", {"protagonist_id": hero["id"], "start_level": level, **body}
         )

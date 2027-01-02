@@ -37,7 +37,7 @@ from dndllm26.game.play import (
     prepare_action,
     prepare_roll_resolution,
 )
-from dndllm26.game.mysteries import work_out
+from dndllm26.game.spine import after_a_move
 from dndllm26.game.narration import (
     bounded_narration,
     collect_dm_narration,
@@ -50,7 +50,11 @@ from dndllm26.game.arrivals import (
     in_period,
     without_a_line_from_the_book,
 )
+from dndllm26.game.price_tag import no_more_than_new
+from dndllm26.game.right_names import not_from_the_guide, right_names
 from dndllm26.game.plain_air import whole_again
+from dndllm26.game.behind import not_to_be_told
+from dndllm26.game.in_the_dark import nobody_there
 from dndllm26.game.missed import nobody_says_what_was_missed
 from dndllm26.game.up_front import only_shown
 from dndllm26.game.prompts import (
@@ -164,8 +168,25 @@ def _still_alive(context: CampaignContext) -> tuple[str, ...]:
 
 
 def _by_the_book(told: str, context: CampaignContext) -> str:
-    aloud = context.adventure.read_aloud if context.adventure else ""
-    return without_a_line_from_the_book(told, aloud, last_scenes(context, 12)) if aloud else told
+    there = context.adventure
+    if there is None:
+        return not_from_the_guide(told, not_to_be_told(context.world.behind))
+    told = right_names(told, there.alive, "\n".join(last_scenes(context, 12)))
+    told = not_from_the_guide(
+        told,
+        [
+            *(one for one in there.hooks if "the hero" in one),
+            *there.secrets,
+            there.summary,
+            there.ends,
+        ],
+    )
+    return without_a_line_from_the_book(told, there.read_aloud, last_scenes(context, 12)) if there.read_aloud else told  # fmt: skip
+
+
+def _at_a_price(told: str, context: CampaignContext, action: str) -> str:
+    hero = next((one for one in context.characters if one.role == "protagonist"), None)
+    return no_more_than_new(told, action, hero.inventory) if hero else told
 
 
 def _has_read(context: CampaignContext) -> CampaignContext:
@@ -254,8 +275,10 @@ async def stream_action(
                     *(turn.content for turn in preparation.context.turns[-2:]),
                 )
             )
+            # Whoever strikes at a ghost that has only been spoken of strikes at nobody.
+            blow = "" if nobody_there(preparation.action_text, preparation.context) else preparation.action_text  # fmt: skip
             combat = assess_combat(
-                preparation.action_text,
+                blow,
                 model_enemy_keys=decision.encounter_enemies,
                 model_names=decision.encounter_names,
                 known_npcs=preparation.context.world.npcs,
@@ -377,7 +400,7 @@ async def stream_action(
             if not combat.starts:
                 _noted(resources, scene, dm_text)
                 combat = assess_combat(
-                    preparation.action_text,
+                    blow,
                     dm_text,
                     model_enemy_keys=decision.encounter_enemies,
                     model_names=decision.encounter_names,
@@ -404,6 +427,7 @@ async def stream_action(
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = _by_the_book(corrected, preparation.context)
                 corrected = in_period(only_shown(corrected, preparation.context.world))
+                corrected = _at_a_price(corrected, preparation.context, preparation.action_text)
                 corrected = mend_quotes(
                     without_echoes(corrected, [opens, *last_scenes(preparation.context)])
                 )
@@ -530,7 +554,7 @@ async def stream_action(
         events(),
         media_type="text/event-stream",
         headers=stream_headers(correlation_id),
-        background=BackgroundTask(work_out, resources.engine, resources.models, campaign_id),
+        background=BackgroundTask(after_a_move, resources.engine, resources.models, campaign_id),
     )
 
 
@@ -680,6 +704,9 @@ async def resolve_roll_stream(
                 corrected = nobody_says_what_was_missed(corrected)
             corrected = _by_the_book(corrected, preparation.context)
             corrected = in_period(only_shown(corrected, preparation.context.world))
+            corrected = _at_a_price(
+                corrected, preparation.context, preparation.pending_roll.action_text
+            )
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             if not combat_events:
                 corrected = in_paragraphs(
@@ -811,5 +838,5 @@ async def resolve_roll_stream(
         events(),
         media_type="text/event-stream",
         headers=stream_headers(correlation_id),
-        background=BackgroundTask(work_out, resources.engine, resources.models, campaign_id),
+        background=BackgroundTask(after_a_move, resources.engine, resources.models, campaign_id),
     )

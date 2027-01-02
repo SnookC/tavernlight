@@ -20,7 +20,7 @@ PASSAGE = (
 
 def test_a_scene_about_another_room_gets_the_right_one_in_front() -> None:
     told = true_to_the_room(PASSAGE, BALCONY)
-    assert told.startswith("The Weather Balcony: a gilded cock, a rain gauge")
+    assert told.startswith("This is the Weather Balcony: a gilded cock, a rain gauge")
     assert "North of you" not in told and "West, the brass shutter" in told and "Pim" in told
 
 

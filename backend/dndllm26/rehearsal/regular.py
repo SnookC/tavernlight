@@ -8,7 +8,7 @@ import re
 from typing import Any
 
 from dndllm26.game.combat import _enemy_template, _monster_target
-from dndllm26.game.places import head_of, same_place
+from dndllm26.game.places import at_the_spot, head_of
 from dndllm26.llm.client import ModelService
 from dndllm26.rehearsal.books import hero_of
 from dndllm26.rehearsal.player import Persona, Player
@@ -81,7 +81,7 @@ class Regular(Player):
             # What guards the place won't go away by itself, and somebody has to find out how the game fights.
             if (
                 self.here % 5 == 4
-                and (foe := _monster_target(scene)[0])
+                and (foe := _monster_target(re.sub(r"[\"“][^\"“”]*[\"”]", " ", scene))[0])
                 and _enemy_template(foe) not in _NOT_THEM
             ):
                 return f"I attack the {foe.casefold()}!"
@@ -95,7 +95,7 @@ class Regular(Player):
             return False
         spot = str(taken[0]["spot"])
         told = re.sub(r"[\"“][^\"“”]*[\"”]", " ", scene)
-        return bool(place) and same_place(spot, place) or bool(re.search(rf"\b{re.escape(head_of(spot))}\b", told, re.I))  # fmt: skip
+        return bool(place) and at_the_spot(spot, place) or bool(re.search(rf"\b{re.escape(head_of(spot))}\b", told, re.I))  # fmt: skip
 
     async def next(self, detail: dict[str, Any], place: str, scene: str, choices: list[str]) -> str:
         if self.tries <= TRIES + 2 and (move := self.errand(detail, place, scene)):

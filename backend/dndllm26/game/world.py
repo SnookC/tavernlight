@@ -360,7 +360,7 @@ _ALL_HELL = re.compile(
 def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
     """What the hero has taken on, as next moves: better than "follow a hunch"."""
     from dndllm26.game.delves.told import next_moves
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     if current.delve_room is not None:
         return next_moves(current.delve_room, hurt=hurt)
@@ -370,11 +370,10 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
         moves.append("Take everything that lies here.")
     for job in current.jobs:
         found = re.match(r"(?P<title>.+?): (?P<who>[^,:]+),.*? Where: (?P<spot>[^.]+)\.", job)
-        if found and same_place(found["spot"], current.current_location):
+        if found and at_the_spot(found["spot"], current.current_location):
             _what, _mark, whom = found["title"].rpartition(": ")
-            moves.append(
-                f"Look for {whom}." if _mark else f"Search {found['spot']} from end to end."
-            )
+            spot = re.sub(r"^an? ", "the ", found["spot"])
+            moves.append(f"Look for {whom}." if _mark else f"Search {spot} from end to end.")
         elif found:
             moves.append(f"Go to {found['spot']}.")
             last.append(f"Talk the job over with {found['who']}.")
@@ -512,7 +511,7 @@ _IT_IS_SETTLED = re.compile(
 def _job_is_settled(current: WorldSnapshot, told: str) -> str:
     """The job at this very place, when the scene says that the matter is resolved, also with nobody there
     to say thank you."""
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     if not _IT_IS_SETTLED.search(told):
         return ""
@@ -520,7 +519,7 @@ def _job_is_settled(current: WorldSnapshot, told: str) -> str:
         job = _JOB.match(line)
         where = re.search(r"\. Where: (?P<spot>[^.]+)\.", line)
         if job and where and (
-            same_place(where["spot"], current.current_location) or where["spot"] in told
+            at_the_spot(where["spot"], current.current_location) or where["spot"] in told
         ):  # fmt: skip
             return job["title"]
     return ""

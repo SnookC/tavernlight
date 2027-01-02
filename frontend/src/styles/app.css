@@ -3560,3 +3560,9 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .wish-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .wish-chips button { width: auto; min-height: 0; padding: 4px 11px; border: 1px solid var(--line-strong); border-radius: 99px; color: var(--muted); background: transparent; font-size: 13px; }
 .wish-chips button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(249,226,175,.08); }
+
+/* The idea that leads into the next chapter of an adventure. */
+.quick-actions button.onward { border-color: rgba(249, 226, 175, .5); background: rgba(94, 74, 28, .38); }
+.quick-actions button.onward:hover:not(:disabled) { border-color: var(--gold); background: rgba(94, 74, 28, .6); }
+.quick-actions button.onward svg { flex: none; color: var(--gold); }
+.quick-actions button.onward small { display: block; margin-top: 2px; color: var(--gold); font-size: .72rem; }

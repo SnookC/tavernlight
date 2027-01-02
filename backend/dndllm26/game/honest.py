@@ -133,11 +133,17 @@ _FOR_MORE_THAN_WORDS = re.compile(
 )  # fmt: skip
 
 
+_ASKS_THE_WAY = re.compile(
+    r"\bask(?:ing|s)? (?:him |her |them |[A-Z][\w'’]+ )?(?:if|whether) (?:she|he|they|any(?:one|body)|some(?:one|body)) (?:\w+ )?(?:knows?|ha(?:s|ve) (?:seen|heard|noticed)|remembers?|can (?:tell|point)|could (?:tell|point))\b",
+    re.I,
+)
+
+
 def asks_around(skill: str, action: str) -> bool:
     """“Ask who can help with the goose war”, which the game had proposed itself: 13 against 15, and nobody would say."""
     return (
         skill.casefold() in {"persuasion", "investigation", "insight", "perception", ""}
-        and bool(_ASKS_AROUND.search(action))
+        and bool(_ASKS_AROUND.search(action) or _ASKS_THE_WAY.search(_QUOTED.sub(" ", action)))
         and not _FOR_MORE_THAN_WORDS.search(action)
     )
 
@@ -206,5 +212,27 @@ def only_walks_up(skill: str, action: str) -> bool:
             r"\b(?:smil\w*|hands? (?:up|raised|open)|open hands|gestur\w*|slow\w*|gentl\w*|soft\w*|friendly|unthreatening)\b",
             action,
             re.I,
+        )
+    )
+
+
+_LOOKS_FOR = re.compile(
+    r"\b(?:eyes|scan\w*|search\w*|look\w*|peer\w*|watch\w*|check\w*)\b[^.!?]{0,40}\bfor (?:any |some |the )?(?:\w+ )?(?:signs?|tracks?|traces?|clues?|movement|footprints|evidence|trouble|danger)\b",
+    re.I,
+)
+_HARD_WORK = re.compile(
+    r"\b(?:climb\w*|jump\w*|leap\w*|lift\w*|push\w*|pull\w*|break\w*|force\w*|swim\w*|drag\w*|hold\w* (?:back|up|the door)|wrestl\w*|run|sprint\w*|balanc\w*|tumbl\w*|dodg\w*|roll\w*)\b",
+    re.I,
+)
+
+
+def looks_out_for_it(skill: str, action: str) -> bool:
+    """“I grip my greataxe, eyes scanning the bridge for tracks”, and the referee wanted strong arms for it."""
+    return (
+        skill.casefold() in {"athletics", "acrobatics", "sleight of hand", "stealth"}
+        and bool(_LOOKS_FOR.search(action))
+        and not _HARD_WORK.search(action)
+        and not re.search(
+            r"\b(?:sneak|creep|hide|unseen|unnoticed|quietly|silently|shadows)", action, re.I
         )
     )

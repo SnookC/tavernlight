@@ -132,6 +132,27 @@ def _fits(job: Job, where: str) -> bool:
     return not needs or not where.strip() or bool(re.search(rf"\b(?:{needs})\b", where, re.I))
 
 
+def _of_the_adventure(session: Session, campaign_id: int) -> frozenset[str]:
+    """Bettany Rook lost a brush, Old Bettany lays out the dead, and after an hour they were one and the same."""
+    from dndllm26.db.models import CampaignAdventure
+    from dndllm26.game.stories import story_of
+    from dndllm26.game.story_people import cast
+
+    link = session.get(CampaignAdventure, campaign_id)
+    story = story_of(link.document_id) if link else None
+    from dndllm26.game.behind import story_behind
+
+    open_one = story_behind(session, campaign_id)
+    if story is not None:
+        names = [name for name, _word, _alive in cast(story.number)]
+    elif open_one is not None:
+        names = [one.partition(" (")[0] for one in open_one.people]
+    else:
+        return frozenset()
+    theirs = {word for name in names for word in name.split()}
+    return frozenset(one for one in WOMEN + MEN if set(one.split()) & theirs)
+
+
 def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, Any]]:
     """What's on offer these days: the same until the days are over or a job is taken. `ago`: what hung
     there so many boards back."""
@@ -147,6 +168,7 @@ def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, A
     had = {one["key"] for one in _events(session, campaign_id, TAKEN)}
     met = frozenset(one["who"] for one in _events(session, campaign_id, TAKEN))
     met |= {one.name for one in party}  # the priest who walks beside you isn't also the fishwife
+    met |= _of_the_adventure(session, campaign_id)
     offers = []
     for job in order:
         offers.append(_offer(job, party, random.Random(f"{campaign_id}:{job.key}"), met))
@@ -525,7 +547,7 @@ def delivered(session: Session, campaign_id: int, action: str, place: str, told:
     Whatever becomes of the letter then is no business of the messenger."""
     from dndllm26.game.coins import _quiet, gave_in_words
     from dndllm26.game.open_air import place_of
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     for job in open_jobs(session, campaign_id):
         thing = str(job.get("gives") or "")
@@ -536,7 +558,7 @@ def delivered(session: Session, campaign_id: int, action: str, place: str, told:
             continue
         here = place or place_of(session, campaign_id)
         refused = not gave_in_words(f"I give her the {thing}.", told, [thing])
-        if same_place(str(job["spot"]), here) and _IS_TAKEN.search(_quiet(told)) and not refused:
+        if at_the_spot(str(job["spot"]), here) and _IS_TAKEN.search(_quiet(told)) and not refused:
             return str(job["title"])
     return ""
 
@@ -570,7 +592,7 @@ def claimed_twice(session: Session, campaign_id: int) -> tuple[str, ...]:
 
 def been_there(session: Session, campaign_id: int) -> tuple[str, ...]:
     """Jobs in hand whose place has been the scene since they were taken."""
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     taken = {
         json.loads(row.payload_json)["title"]: int(row.id or 0)
@@ -588,7 +610,7 @@ def been_there(session: Session, campaign_id: int) -> tuple[str, ...]:
                    col(GameEvent.id) > taken.get(job["title"], 0))
         ).all()  # fmt: skip
         places = {str(json.loads(one or "{}").get("location") or "") for one in scenes}
-        if any(same_place(job["spot"], place) for place in places if place):
+        if any(at_the_spot(job["spot"], place) for place in places if place):
             found.append(job["title"])
     return tuple(found)
 
@@ -822,7 +844,7 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
 def least_dc(session: Session, campaign_id: int) -> int:
     """Where the hero stands at the place of a dangerous job, no roll is an ordinary one: 20 by the book for what's hard,
     and 25 for what's very hard, when the stakes are a dragon's. 0 anywhere else."""
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     jobs = open_jobs(session, campaign_id)
     hero = _hero(_party(session, campaign_id)) if jobs else None
@@ -830,7 +852,7 @@ def least_dc(session: Session, campaign_id: int) -> int:
     if hero is None or state is None:
         return 0
     fair = PAY[min(20, max(1, hero.level)) - 1]
-    here = [one for one in jobs if same_place(one["spot"], state.current_location)]
+    here = [one for one in jobs if at_the_spot(one["spot"], state.current_location)]
     if any(one["pay"] >= 10 * fair and hero.level >= 11 for one in here):
         return 25
     return 20 if any(one.get("risk") == RISK[2][1] for one in here) else 0

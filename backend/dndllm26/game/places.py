@@ -20,7 +20,7 @@ def place_key(name: str) -> str:
     return " ".join(words)
 
 
-_SMALL_WORD = r"(?:of|by|under|in|on|at|over|behind|below|with|above|beside|near|turned|that|which|two|outside|between|gone|nobody|into|an hour|full)"
+_SMALL_WORD = r"(?:of|by|under|in|on|at|over|behind|below|with|above|beside|near|turned|that|which|two|outside|between|gone|nobody|into|an hour|full|across|from|off|through|during|before|after|without|built|divided|deep|where|as|among|beyond|out|snowed|north|the|and(?= (?:its|the|an?) ))"
 
 
 _ANY_PLACE = frozenset(
@@ -42,7 +42,7 @@ def already_here(action: str, place: str) -> str:
     if not place:
         return ""
     for where in re.findall(r"\b(?:to|into|for|toward) ([^.,;!?\"“”]{3,60})", action):
-        if same_place(re.split(r" (?:and|to|with|where) ", where)[0], place):
+        if at_the_spot(re.split(r" (?:and|to|with|where) ", where)[0], place):
             return (
                 f"The hero is at {place} already, so the move means further in, or a closer look. Show a part of it that no scene has shown yet, with something in it that "
                 "the hero can deal with. Nobody greets them again or asks once more what brings them here."
@@ -80,6 +80,26 @@ def same_place(first: str, second: str) -> bool:
     )
     few, many = sorted((a, b), key=len)
     return bool(few) and (few == many or (len(few) > 1 and few <= many))
+
+
+# There's a cellar under every second house; there's only one sty as clean as a parlor.
+_COMMON = _ANY_PLACE | frozenset(
+    "cellar tower mill bridge well gate door wall stairs street square market church chapel temple camp clearing pond barn kitchen attic hut table stones ruins mine tunnel wood woods forest hill hills pass bank quay dock "
+    "harbor river stream lake path lane crossroads library study hold deck corridor passage chamber crypt tomb graveyard churchyard garden gardens orchard stable stables workshop".split()
+)
+
+
+def at_the_spot(spot: str, place: str) -> bool:
+    """Whether the hero is where a job is, when the story has its own name for it: “Osric Tannen's clean sty”."""
+    if not place:
+        return False
+    if same_place(spot, place):
+        return True
+    head = head_of(spot).split()[-1].casefold().rstrip("s") if head_of(spot) else ""
+    return (
+        bool(head) and head not in {one.rstrip("s") for one in _COMMON}
+        and head in {one.rstrip("s") for one in re.findall(r"[a-z]{3,}", place.casefold().replace("'s", "").replace("’s", ""))}
+    )  # fmt: skip
 
 
 def travel_map(session: Session, campaign_id: int, *, limit: int = MAP_LIMIT) -> dict[str, object]:

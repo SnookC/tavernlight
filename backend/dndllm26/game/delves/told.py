@@ -105,7 +105,8 @@ def true_to_the_room(text: str, room: RoomTold | None) -> str:
     name, look = _stems(room.name), _stems(room.look)
     if (name and name <= has) or len(look & has) >= min(2, len(look)):
         return told
-    return f"{room.name[:1].upper() + room.name[1:]}: {room.look}.\n\n{told}"
+    name = re.sub(r"^The ", "the ", room.name)
+    return f"This is {name}: {room.look}.\n\n{told}"
 
 
 def next_moves(room: RoomTold, *, hurt: bool = False) -> list[str]:

@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 
 from dndllm26.db.models import CampaignAdventure, CampaignOpening, Turn, WorldState
 from dndllm26.game.adventure_store import (
+    adventure_detail,
     adventure_snapshot,
     at_the_doorstep,
     begin_story,
@@ -72,6 +73,7 @@ def test_the_first_idea_leads_there(engine) -> None:
         assert ideas[0] == DOORSTEPS[2, 1] and len(ideas) <= 4
         at_the_doorstep(session, cid)
         assert json.loads(state.choices_json).count(DOORSTEPS[2, 1]) == 1
+        assert adventure_detail(session, cid)["onward"] == DOORSTEPS[2, 1]
         context = build_campaign_context(session, cid, turn_limit=6)
         words = first_words(context, DOORSTEPS[2, 1])
         assert words.startswith("A hundred and twelve steps, and at the top a lamp")

@@ -174,6 +174,16 @@ _COMES_TO_YOU = re.compile(
 )
 
 
+_ONE_COIN = re.compile(
+    r"^(?:(?:an?|one|the|single|lone|small|old|worn|ancient|tarnished|shiny|strange|bent|foreign) )*(?P<metal>gold|silver|copper|platinum) (?:coin|piece)$",
+    re.I,
+)
+_SEVERAL = re.compile(
+    r"\b(?:coins|(?:gold|silver|copper|platinum) pieces|pile of (?:gold|silver|copper)|purse (?:of|full))\b",
+    re.I,
+)
+
+
 def count_coins(
     gained: Sequence[str],
     text: str,
@@ -198,6 +208,11 @@ def count_coins(
             kept.append(item)
             continue
         name, amount = coin
+        if amount is None and (single := _ONE_COIN.match(item)) and not _SEVERAL.search(text):
+            kept.append(
+                f"1 {single['metal'][0].casefold()}p"
+            )  # “and a small silver coin”, and the purse was nine gold heavier
+            continue
         if amount is None and (told := paid_in_words([], text, said)):
             item = told[0]  # "gold pieces" on the list, and the scene says how many
             name, amount = _coin(item) or coin

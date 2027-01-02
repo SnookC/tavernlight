@@ -41,6 +41,7 @@ from dndllm26.game.on_the_way import there_at_last
 from dndllm26.game.overdue import overdue_line, rises_line
 from dndllm26.game.standoff import standoff_line
 from dndllm26.game.what_waits import foes_line, opening_line
+from dndllm26.game.troubles import trouble_for
 from dndllm26.game.wanted import client_line
 from dndllm26.game.said_before import they_know_each_other
 from dndllm26.game.their_word import their_word_line
@@ -591,6 +592,10 @@ def _listed(items: Sequence[str]) -> str:
     return "\n- " + "\n- ".join(items) if any(";" in item for item in items) else "; ".join(items)
 
 
+def _story_behind(context: CampaignContext) -> str:
+    return f"\n{context.world.behind}" if context.world.behind else ""
+
+
 def _adventure_block(context: CampaignContext) -> str:
     adventure = context.adventure
     if adventure is None:
@@ -834,7 +839,7 @@ memory that do so are mistaken and must not be repeated.
 
 Party:
 {sheet or "No party members."}
-{_adventure_block(context)}
+{_adventure_block(context)}{_story_behind(context)}
 {_chronicle_block(context)}Recent turns:
 {_TURNS_HERE}
 
@@ -1909,7 +1914,7 @@ description. The engine-selected target supersedes any
 different target suggested by the player's earlier wording. Do not redirect an attack or effect to
 a bystander or known noncombat NPC. Output only complete in-world narration. Do not append choices
 or options, explain the rules, or use placeholders.
-{"" if fight else _how_it_went(won)}
+{"" if fight else _how_it_went(won)}{"" if fight or won or context.world.delve else " " + trouble_for(pending.skill or "", context.campaign_id, pending.id)}
 {_avoid_block(context)}""".strip()
     return narration_system(), user
 

@@ -51,7 +51,7 @@ def _fights_since(session: Session, campaign_id: int, event: GameEvent) -> list[
 
 
 def _moves_there(session: Session, campaign_id: int, event: GameEvent, spot: str) -> int:
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     scenes = session.exec(
         select(GameEvent.payload_json).where(
@@ -59,7 +59,7 @@ def _moves_there(session: Session, campaign_id: int, event: GameEvent, spot: str
         )
     ).all()  # fmt: skip
     return sum(
-        same_place(spot, str(json.loads(one or "{}").get("location") or "-")) for one in scenes
+        at_the_spot(spot, str(json.loads(one or "{}").get("location") or "-")) for one in scenes
     )
 
 
@@ -77,7 +77,7 @@ def _was_won_over(session: Session, campaign_id: int, event: GameEvent) -> bool:
 def foes_here(session: Session, campaign_id: int) -> tuple[str, int]:
     """What waits at the place where the hero is, and how many moves they've been there; ('', 0) when it's been met already."""
     from dndllm26.game.jobs import open_jobs
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
 
     jobs = [one for one in open_jobs(session, campaign_id) if one.get("foes")]
     if not jobs:
@@ -85,7 +85,7 @@ def foes_here(session: Session, campaign_id: int) -> tuple[str, int]:
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     here = state.current_location if state else ""
     for job in jobs:
-        if not here or not same_place(str(job["spot"]), here):
+        if not here or not at_the_spot(str(job["spot"]), here):
             continue
         event = _taken_at(session, campaign_id, job["title"])
         if event is None or _fights_since(session, campaign_id, event):
@@ -180,14 +180,14 @@ DRAGS = 8  # moves at the place of a job, and it still isn't done
 def drags(session: Session, campaign_id: int) -> tuple[str, int]:
     """What has to come about for the job at this place, and how many moves the hero has been at it."""
     from dndllm26.game.jobs import open_jobs
-    from dndllm26.game.places import same_place
+    from dndllm26.game.places import at_the_spot
     from dndllm26.game.wanted import wanted
 
     state = session.exec(select(WorldState).where(WorldState.campaign_id == campaign_id)).first()
     here = state.current_location if state else ""
     held = {one.title for one in wanted(session, campaign_id) if one.held}
     for job in open_jobs(session, campaign_id) if here else []:
-        if job["title"] in held or not same_place(str(job["spot"]), here):
+        if job["title"] in held or not at_the_spot(str(job["spot"]), here):
             continue
         event = _taken_at(session, campaign_id, job["title"])
         if event is not None:

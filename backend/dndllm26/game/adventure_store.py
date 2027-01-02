@@ -236,6 +236,7 @@ def adventure_detail(session: Session, campaign_id: int) -> dict[str, Any] | Non
         return {
             "book": story.title, "pull": pull, "story": story.number, "part": here + 1,
             "parts": len(story.parts), "finished": here == len(story.parts) - 1,
+            "onward": _story_snapshot(session, campaign_id, link, story).doorstep if here else "",
         }  # fmt: skip
     document = session.get(LoreDocument, link.document_id)
     return {

@@ -123,7 +123,7 @@ def turns_up(
     from dndllm26.game.combat import active_encounter
     from dndllm26.game.finds import lay_open, open_find
     from dndllm26.game.jobs import _carry
-    from dndllm26.game.places import head_of, same_place
+    from dndllm26.game.places import at_the_spot, head_of
 
     kept = list(gained)
     missing = [one for one in wanted(session, campaign_id) if not one.held]
@@ -134,7 +134,7 @@ def turns_up(
     for one in missing:
         # The story's own word for where it is may be "the forest road", with the boathouse in every sentence.
         named = re.search(rf"\b{re.escape(head_of(one.spot))}\b", _SPOKEN.sub(" ", told), re.I)
-        if not named and not any(same_place(one.spot, where) for where in places if where):
+        if not named and not any(at_the_spot(one.spot, where) for where in places if where):
             continue
         given = [item for item in kept if re.search(rf"\b(?:{one.noun})\b", item, re.I)]
         if given and not (won or _taken(one, action, told) or _asks_for(one, action)):

@@ -746,7 +746,7 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
               : onChase && detail.chase ? <ChaseCard chase={detail.chase} onMove={onChase}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />
-              : !(way === "aloud" && hearsYou) && <QuickActions choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
+              : !(way === "aloud" && hearsYou) && <QuickActions onward={detail.adventure?.onward} choices={state.choices} selectedAction={state.action} onNewIdeas={onNewIdeas}
                 disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
                 onSelect={(choice) => { onSetAction(cleanChoiceText(choice)); actionInput.current?.focus(); }} />}
           </>))}
@@ -1804,12 +1804,15 @@ function WorldPanel({ detail, mutationPending, interactionBlocked, onRest, onDow
 }
 
 export function QuickActions({
+  onward = "",
   choices,
   selectedAction,
   disabled,
   onSelect,
   onNewIdeas
 }: {
+  /** The idea that leads into the next chapter of an adventure. */
+  onward?: string;
   choices: string[];
   selectedAction: string;
   disabled: boolean;
@@ -1818,6 +1821,7 @@ export function QuickActions({
 }) {
   const [thinking, setThinking] = useState(false);
   const actions = choices.map(cleanChoiceText).filter(Boolean);
+  const leadsOn = (text: string) => Boolean(onward) && text === cleanChoiceText(onward);
   const refresh = async () => {
     if (!onNewIdeas) return;
     setThinking(true);
@@ -1839,10 +1843,11 @@ export function QuickActions({
       </div>
       {actions.map((text) => (
         <button type="button" key={text} disabled={disabled} onClick={() => onSelect(text)}
-          className={cleanChoiceText(selectedAction) === text ? "selected" : ""}
+          className={[cleanChoiceText(selectedAction) === text && "selected", leadsOn(text) && "onward"].filter(Boolean).join(" ")}
+          title={leadsOn(text) ? "This leads into the next chapter" : undefined}
           aria-pressed={cleanChoiceText(selectedAction) === text}>
-          {cleanChoiceText(selectedAction) === text ? <Check size={15} aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
-          {text}
+          {cleanChoiceText(selectedAction) === text ? <Check size={15} aria-hidden="true" /> : leadsOn(text) ? <BookOpen size={15} aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
+          {leadsOn(text) ? <span>{text}<small>The next chapter</small></span> : text}
         </button>
       ))}
     </section>

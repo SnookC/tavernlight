@@ -66,6 +66,10 @@ def without_answer(session: Session, campaign_id: int) -> Quest | None:
     from dndllm26.game.adventure_store import is_story_quest
     from dndllm26.game.jobs import open_jobs
 
+    from dndllm26.game.behind import under_way
+
+    if under_way(session, campaign_id):
+        return None  # it has a question and an answer of its own, and doesn't need a second culprit
     known = set(mysteries(session, campaign_id))
     tried = [one["title"] for one in _events(session, campaign_id, GAVE_UP)]
     jobs = {one["title"] for one in open_jobs(session, campaign_id)}

@@ -463,7 +463,9 @@ _COMMITTED_ACTION_RE = re.compile(
     r"fight(?:s|ing)?(?!\s+(?:for|alongside|beside|through|on|to|back\s+tears|off\s+(?:sleep|fatigue|exhaustion|the\s+cold)|"
     r"(?:the\s+|an?\s+)?(?:urge|temptation|tears|sleep|fatigue|exhaustion|feeling)))|"
     r"accept(?:ing|ed)?\b[^.]{0,40}\b"
-    r"(?:duel|challenge|fight)|cast\s+(?:fire|bolt|missile|blast|ray))\b",
+    r"(?:duel|challenge|fight)|cast\s+(?:fire|bolt|missile|blast|ray)|"
+    # "I roar and swing my warhammer, aiming for the boar's head"
+    r"swing\s+(?:my|the|a|an)\s+(?:[\w'’-]+\s+){1,3}?(?:at|toward|towards|into|against)|swing\b[^.!?]{1,45}\baiming\s+(?:for|at))\b",
     re.IGNORECASE,
 )
 _PREPARATORY_ACTION_RE = re.compile(

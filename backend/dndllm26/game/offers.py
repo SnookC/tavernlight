@@ -30,7 +30,7 @@ MADE, SETTLED = "offers_made", "offer_settled"
 LASTS = 3  # moves before the buyer thinks of something else
 HAGGLE_DC = 13
 RAISE = 1.2
-_NUMBER = rf"(?:\d[\d,]*|(?:(?:{'|'.join([*_ONES, *_TENS, *_BIG, 'a'])})[ -])+)"
+_NUMBER = rf"(?:\d[\d,]*|(?:(?:hundred|thousand|million)[ -]and |(?:{'|'.join([*_ONES, *_TENS, *_BIG, 'a'])})[ -])+)"
 _SUM = re.compile(
     rf"(?P<count>{_NUMBER})\s*(?P<coin>gold|silver|copper|platinum|gp|sp|cp|pp)\b", re.I
 )

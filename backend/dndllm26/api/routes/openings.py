@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 from sqlmodel import Session
 
 from dndllm26.api.deps import get_resources
@@ -18,6 +19,7 @@ from dndllm26.game.openings import as_it_is_written, complete_opening, fail_open
 from dndllm26.game.narration import bounded_narration, ensure_second_person
 from dndllm26.game.text import in_paragraphs, mend_quotes, trim_dm_text, without_stock_endings
 from dndllm26.game.prompts import build_campaign_intro_messages, protagonist_name
+from dndllm26.game.spine import work_it_out
 from dndllm26.game.types import WorldUpdate
 from dndllm26.game.world import analyse_world_update
 
@@ -89,7 +91,9 @@ async def stream_opening(
                 yield emitter.emit("phase", {"status": "dm_streaming"})
                 for paragraph in re.split(r"(?<=\n\n)", preparation.written.text):
                     yield emitter.emit("narration_delta", {"content": paragraph})
-                world_update = as_it_is_written(preparation.written, preparation.context)
+                world_update = as_it_is_written(
+                    preparation.written, preparation.context, preparation.goal
+                )
                 with Session(resources.engine) as session:
                     complete_opening(session, opening_id=preparation.opening_id, narration=preparation.written.text, world_update=world_update)  # fmt: skip
                 yield emitter.emit("choices_updated", _ideas(world_update))
@@ -178,4 +182,5 @@ async def stream_opening(
         events(),
         media_type="text/event-stream",
         headers=stream_headers(request.state.request_id),
+        background=BackgroundTask(work_it_out, resources.engine, resources.models, campaign_id),
     )
