@@ -11,12 +11,17 @@ from dndllm26.api.deps import get_resources
 from dndllm26.core.errors import ConflictError, NotFoundError
 from dndllm26.core.resources import AppResources
 from dndllm26.rehearsal.night import Rehearsals
+from dndllm26.rehearsal.pairs import Choice
 
 router = APIRouter(prefix="/rehearsal", tags=["rehearsal"])
 
 
 class StartIn(BaseModel):
     minutes: int = Field(ge=5, le=720)
+
+
+class JudgeIn(BaseModel):
+    better: Choice
 
 
 class LessonIn(BaseModel):
@@ -55,6 +60,17 @@ async def report(rehearsals: Rehearsals = Depends(_rehearsals)) -> Response:
         told, media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="rehearsal-report.md"'},
     )  # fmt: skip
+
+
+@router.post("/pairs/{number}")
+async def judge(
+    number: int, payload: JudgeIn, rehearsals: Rehearsals = Depends(_rehearsals)
+) -> dict[str, Any]:
+    """Which of the two scenes is better."""
+    told = rehearsals.judge(number, payload.better)
+    if told is None:
+        raise NotFoundError("Those two scenes aren't there any more.")
+    return told
 
 
 @router.patch("/lessons/{number}")

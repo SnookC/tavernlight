@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.64.0",
+    title: "You Be the Judge",
+    items: [
+      "Which one reads better? The rehearsals now write some scenes in two ways: as your storyteller does by itself, and with what it has learned. Both begin alike and part where it matters. You choose without knowing which is which. Then you see the answer, and the words that were taken back.",
+      "Rehearsals step aside for other games. When another program fills the screen or keeps the graphics card busy, the rehearsal stops, gives the card back, and looks again every few minutes. The time that it waits is added at the end.",
+      "If your storyteller has become slow because something else was using the graphics card, the game notices, and loads it fresh in a quiet moment. Until now it could stay slow for the rest of the evening.",
+      "The sentence check leaves your own choices alone. If you say that you help Wat set up, or offer old Berta help with her eggs, the scene may tell it. And when somebody else does something in a sentence that speaks for you, only your part goes and theirs stays.",
+      "Once your storyteller has learned another way of telling, only the mistakes that it still makes count for what it tries next."
+    ]
+  },
+  {
     version: "1.63.0",
     title: "Before You See It",
     items: [

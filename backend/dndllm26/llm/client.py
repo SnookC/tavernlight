@@ -23,6 +23,7 @@ from dndllm26.core.settings import Settings
 from dndllm26.llm.script import clean_reply, slip
 from dndllm26.llm.providers import PRESETS, Endpoint, configuration, model_id
 from dndllm26.llm.repair import lenient_validate
+from dndllm26.llm.pace import Pace
 from dndllm26.llm.window import Window
 
 logger = logging.getLogger(__name__)
@@ -178,6 +179,8 @@ def _chat_request(
 
 
 SLOW_WORDS = 7  # a second: slower than people read
+QUIET = 20.0  # seconds without a question: then it may be loaded anew
+UNSTICK_EVERY = 1200.0
 
 
 def _speed_note(data: dict[str, Any]) -> str | None:
@@ -219,6 +222,10 @@ class ModelService:
         self.embed_model = config.embed_model
         self.timeout = settings.llm_timeout_seconds or settings.ollama_timeout_seconds
         self.window = Window(settings.ollama_context_window, remember)
+        self.pace = Pace(remember.with_name("model_pace.json") if remember else None)
+        self._last_call = 0.0
+        self._unstuck_at = -UNSTICK_EVERY
+        self._unsticking: asyncio.Task[None] | None = None
         # The last requests, for finding out why it's slow: sizes and seconds, never a word of the story.
         self.calls: deque[dict[str, Any]] = deque(maxlen=60)
         self.catalog_timeout = settings.ollama_health_timeout_seconds
@@ -261,6 +268,11 @@ class ModelService:
 
     def _count(self, what: str, letters: int, room: int, data: dict[str, Any]) -> None:
         self.window.learn(letters, data)
+        self.pace.heard(str(data.get("model") or self.chat_model), data)
+        self._last_call = monotonic()
+        if self.pace.slow(self.chat_model) and monotonic() - self._unstuck_at > UNSTICK_EVERY:
+            self._unstuck_at = monotonic()
+            self._unsticking = asyncio.create_task(self._unstick())
 
         def seconds(name: str) -> float:
             return round(int(data.get(name) or 0) / 1e9, 1)
@@ -274,8 +286,24 @@ class ModelService:
             }
         )  # fmt: skip
 
+    async def _unstick(self) -> None:
+        """A model that was loaded while another program had the graphics card stays slow until it's loaded anew. That
+        takes some seconds, so it's done when nobody is waiting for it."""
+        while (quiet := monotonic() - self._last_call) < QUIET:
+            await asyncio.sleep(QUIET - quiet + 0.1)
+        if self.pace.slow(self.chat_model):
+            logger.info("The storyteller is slower than it can be, so it's loaded anew")
+            await self.let_go(self.endpoint)
+            self.pace.forget(self.chat_model)
+
     def runtime_status(self) -> dict[str, dict[str, str | None]]:
-        return {key: value.copy() for key, value in self._runtime.items()}
+        told = {key: value.copy() for key, value in self._runtime.items()}
+        if self.pace.slow(self.chat_model) and told["narrator"]["status"] == "healthy":
+            told["narrator"]["detail"] = (
+                f"{(told['narrator']['detail'] or 'Writes slowly').rstrip('.')}. It can do about {self.pace.words(self.chat_model)} words a "
+                "second, so another program is probably using the graphics card"
+            )
+        return told
 
     def _mark(self, role: str, status: str, detail: str | None = None) -> None:
         self._runtime[role] = {
@@ -300,6 +328,8 @@ class ModelService:
         return self._client
 
     async def close(self) -> None:
+        if self._unsticking is not None:
+            self._unsticking.cancel()
         if self._client is not None:
             await self._client.aclose()
             self._client = None

@@ -8,7 +8,7 @@ import re
 import pytest
 
 from dndllm26.game.narration import bounded_narration
-from dndllm26.game.telling import Manner, remember, sound_until
+from dndllm26.game.telling import Manner, remember, sound_until, up_to_the_first_slip
 
 GOOD = (
     "The ferryman spits into the river and watches it go. “Two coppers,” he says, “and you hold the rope.” "
@@ -33,11 +33,14 @@ class Writer:
             yield piece
 
 
-def told(writer: Writer, action: str = "I look at the boats.", manner: Manner = Manner(watch=True)) -> list[str]:  # fmt: skip
+def told(
+    writer: Writer, action: str = "I look at the boats.", manner: Manner = Manner(watch=True), taken: list[str] | None = None,
+    so_far: str = "",
+) -> list[str]:  # fmt: skip
     async def run() -> list[str]:
         return [
             one async for one in bounded_narration(
-                writer, "", "", narration_style="balanced", action=action, manner=manner)
+                writer, "", "", narration_style="balanced", action=action, manner=manner, taken=taken, so_far=so_far)
         ]  # fmt: skip
 
     return asyncio.run(run())
@@ -167,3 +170,39 @@ def test_the_storyteller_is_asked_to_go_on_from_there() -> None:
     assert then["messages"][-1] == {"role": "assistant", "content": "Rain falls. " * 40}
     assert first["options"]["temperature"] == 0.6
     assert then["options"]["num_predict"] == first["options"]["num_predict"] - 120
+
+
+def test_what_somebody_else_does_in_a_bad_sentence_stays() -> None:
+    start = "The ferryman spits into the river and watches it go."
+    writer = Writer(start + " You decide to buy the goat, and the old woman laughs until she has to sit down. He", " He shrugs.")  # fmt: skip
+    scene = "".join(told(writer))
+    assert "decide" not in scene
+    assert scene.startswith(start) and scene.endswith("He shrugs.")
+
+
+def test_what_was_taken_back_is_noted() -> None:
+    start, taken = "The ferryman spits into the river and watches it go.", []
+    writer = Writer(start + " “What does it cost?” you ask, and step closer. He shrugs.", " “Two coppers,” he says.")  # fmt: skip
+    told(writer, taken=taken)
+    assert len(taken) == 1 and "What does it cost?" in taken[0]
+    told(Writer(GOOD), taken=taken)
+    assert len(taken) == 1, "nothing was taken back from this one"
+
+
+def test_a_finished_draft_is_gone_over_from_the_first_slip() -> None:
+    start = "The ferryman spits into the river and watches it go."
+    draft = (
+        start + " “What does it cost?” you ask, and step closer. He shrugs. You decide to pay him."
+    )
+    good, bad = up_to_the_first_slip(draft, "I look at the boats.")
+    assert (good, bad) == (start, "“What does it cost?” you ask, and step closer.")
+    assert up_to_the_first_slip(GOOD, "I look at the boats.") == (GOOD, "")
+
+
+def test_it_can_begin_in_the_middle() -> None:
+    start = "The ferryman spits into the river and watches it go."
+    writer = Writer(" “Two coppers,” he says.")
+    assert "".join(told(writer, so_far=start)) == " “Two coppers,” he says."
+    assert writer.asked == [start]
+    enough = GOOD + " “Well?” says the ferryman. “Are you coming or not?”"
+    assert told(Writer(), so_far=enough) == [], "it's the hero's turn there already"

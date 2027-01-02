@@ -1,6 +1,7 @@
 import { CircleStop, Download, GraduationCap, MoonStar } from "lucide-react";
 import type { RehearsalControls } from "../../hooks/useRehearsal";
-import type { RehearsalView } from "../../types";
+import { useState } from "react";
+import type { RehearsalView, ScenePair } from "../../types";
 
 const LENGTHS = [{ minutes: 30, label: "Half an hour" }, { minutes: 120, label: "Two hours" }, { minutes: 480, label: "All night" }];
 
@@ -29,6 +30,40 @@ function Lessons({ lessons: all, onSet }: { lessons: RehearsalView["lessons"]; o
   </li>)}</ul></div>}</>;
 }
 
+const often = (times: number): string => ["never", "once", "twice"][times] ?? `${times} times`;
+
+type Judging = { view: RehearsalView; onJudge: RehearsalControls["judge"] };
+
+/** The same scene in two ways. Which is which comes out only after you've chosen. */
+function Compare({ view, onJudge }: Judging) {
+  const [read, setRead] = useState<ScenePair | null>(null);
+  const waiting = view.pairs ?? [], judged = view.judged ?? [];
+  const revealed = read && view.revealed?.number === read.number ? view.revealed : null;
+  const pair = revealed ? read : waiting[0];
+  if (!pair && !judged.length) return null;
+  const judge = (better: "a" | "b" | "same") => { if (pair) { setRead(pair); void onJudge(pair.number, better); } };
+  return <div className="rehearsal-compare"><h4>Which one reads better?</h4>
+    {pair ? <>
+      <p className="hint">One scene, told twice: once as your storyteller does by itself, and once with something that it has learned. Often they begin alike, and then they part. The game can count mistakes, but only you can say what&rsquo;s good.</p>
+      <p>You did: <q>{pair.action}</q></p>
+      <div className="rehearsal-both">{(["a", "b"] as const).map((side) => <section key={side} aria-label={`Scene ${side.toUpperCase()}`}>
+        <h5>{side.toUpperCase()}{revealed && <small>{revealed.changed === side ? "With what it has learned" : "By itself"}</small>}</h5>
+        {pair[side].split(/\n+/).filter(Boolean).map((part, index) => <p key={index}>{part}</p>)}</section>)}</div>
+      {revealed ? <div className="rehearsal-revealed" role="status">
+        <p>What it has learned here: <strong>{revealed.way}</strong></p>
+        {revealed.taken.length > 0 && <p>Taken back before you&rsquo;d have seen it: <q>{revealed.taken.join(" … ")}</q></p>}
+        {waiting.length > 0 && <button type="button" className="secondary" onClick={() => setRead(null)}>Next pair</button>}
+      </div> : <div className="rehearsal-lengths" role="group" aria-label="Your choice">
+        <button type="button" className="secondary" onClick={() => judge("a")}>A is better</button>
+        <button type="button" className="secondary" onClick={() => judge("b")}>B is better</button>
+        <button type="button" className="secondary" onClick={() => judge("same")}>No difference</button>
+      </div>}
+    </> : <p className="hint">You&rsquo;ve read them all. The next rehearsal writes new ones.</p>}
+    {judged.map((one) => <p key={one.way} className="hint">{one.way} So far you liked the scene with it better {often(one.changed)}, and the one without it {often(one.plain)}.{one.same > 0 && ` There was no difference ${often(one.same)}.`}
+      {one.plain >= 4 && one.plain >= 2 * one.changed && " It seems to do more harm than good: you can turn it off under “What it has learned”."}</p>)}
+  </div>;
+}
+
 /** The storyteller practises on a copy of the game, and learns from its own mistakes. */
 export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) {
   const { view, error } = rehearsal;
@@ -38,7 +73,7 @@ export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) 
   return <section className="settings-section rehearsal" aria-labelledby="rehearsal-title">
     <div><h3 id="rehearsal-title"><GraduationCap size={18} aria-hidden="true" /> Rehearsals</h3>
       <p>Your storyteller can practice while you&rsquo;re away. It plays evenings with made-up heroes on a copy of the game, counts its mistakes, and tries out what helps
-        against them. What helps twice, it remembers. Your own adventures are never touched, and if you play in the meantime, it waits.</p></div>
+        against them. What helps twice, it remembers. Your own adventures are never touched, and if you play in the meantime, or another game needs the graphics card, it waits.</p></div>
     {view.running ? <div className="rehearsal-now">
       <p role="status"><strong>{view.doing || "Rehearsing"}</strong><span>{timeLeft(view.left)}</span></p>
       <p className="hint">{view.evenings} evenings, {view.turns} turns, {view.learned.length} learned so far. Leave the game open. The PC stays awake, and the screen may go dark.</p>
@@ -50,6 +85,7 @@ export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) 
     {error && <p className="error" role="alert">{error}</p>}
     {done && <p>{view.ended} {view.evenings} evenings and {view.turns} turns. {view.learned.length ? `It learned ${view.learned.length === 1 ? "one thing" : `${view.learned.length} things`}.` : "Nothing new that helps was found this time."}</p>}
     <Lessons lessons={view.lessons} onSet={(number, on) => void rehearsal.setLesson(number, on)} />
+    <Compare view={view} onJudge={rehearsal.judge} />
     <Mistakes title="Mistakes in rehearsal, before the game mended them" scenes={view.scenes} wrong={view.wrong} />
     <Mistakes title="And in your own games" scenes={view.yours.scenes} wrong={view.yours.wrong} />
     {(done || view.last) && <><p className="hint">{found ? `${found === 1 ? "One thing" : `${found} things`} turned up that a lesson can't mend. It's all in the report, for whoever builds the game.` : "Nothing turned up that a lesson can't mend."}</p>

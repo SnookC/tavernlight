@@ -14,7 +14,7 @@ const VIEW: RehearsalView = {
   findings: [], log: [], last: null, lessons: [], yours: { scenes: 0, wrong: [] }
 };
 const controls = (view: Partial<RehearsalView>): RehearsalControls => ({
-  view: { ...VIEW, ...view }, error: "", start: vi.fn(async () => {}), stop: vi.fn(async () => {}), setLesson: vi.fn(async () => {})
+  view: { ...VIEW, ...view }, error: "", start: vi.fn(async () => {}), stop: vi.fn(async () => {}), setLesson: vi.fn(async () => {}), judge: vi.fn(async () => {})
 });
 
 it("begins for as long as you like", async () => {
@@ -74,4 +74,46 @@ it("what has helped only once isn't counted as learned", () => {
   expect(screen.getByText("Leave the mood out.")).toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(screen.queryByText("What it has learned")).not.toBeInTheDocument();
+});
+
+const PAIR = { number: 4, action: "I wait.", a: "Rain falls.\n\nA door opens.", b: "Rain falls. You sigh." };
+
+it("lets you compare two scenes, and says which was which afterward", async () => {
+  const rehearsal = controls({ pairs: [PAIR, { ...PAIR, number: 3, a: "Another one." }] });
+  const { container, rerender } = render(<RehearsalPanel rehearsal={rehearsal} />);
+  expect(screen.getByRole("region", { name: "Scene A" })).toHaveTextContent("Rain falls.A door opens.");
+  expect(screen.queryByText("By itself")).not.toBeInTheDocument();
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "A is better" }));
+  expect(rehearsal.judge).toHaveBeenCalledWith(4, "a");
+  const after = controls({ pairs: [{ ...PAIR, number: 3, a: "Another one." }], revealed: { number: 4, changed: "a", way: "Every sentence is looked at.", taken: ["You sigh."] },
+    judged: [{ way: "Every sentence is looked at.", changed: 1, plain: 0, same: 0 }] });
+  rerender(<RehearsalPanel rehearsal={after} />);
+  expect(screen.getByRole("region", { name: "Scene A" })).toHaveTextContent("With what it has learned");
+  expect(screen.getByRole("region", { name: "Scene B" })).toHaveTextContent("By itself");
+  expect(screen.getByRole("status")).toHaveTextContent("You sigh.");
+  expect(screen.queryByRole("button", { name: "A is better" })).not.toBeInTheDocument();
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Next pair" }));
+  expect(screen.getByRole("region", { name: "Scene A" })).toHaveTextContent("Another one.");
+});
+
+it("says so when you keep liking the scenes without it", () => {
+  render(<RehearsalPanel rehearsal={controls({ pairs: [], judged: [{ way: "It writes calmly.", changed: 1, plain: 5, same: 2 }] })} />);
+  expect(screen.getByText(/You\u2019ve read them all/)).toBeInTheDocument();
+  expect(screen.getByText(/better once, and the one without it 5 times\. There was no difference twice\./)).toHaveTextContent(/more harm than good/);
+});
+
+it("doesn't take the answer away while you're still reading it", async () => {
+  vi.useFakeTimers();
+  const revealed = { number: 4, changed: "a", way: "It writes calmly.", taken: [] };
+  const asked = vi.fn(async (_url: string, options?: RequestInit) => new Response(JSON.stringify({ ...VIEW, running: true, pairs: [], ...(options?.method === "POST" ? { revealed } : {}) }), { status: 200, headers: { "Content-Type": "application/json" } }));
+  vi.stubGlobal("fetch", asked);
+  const { result } = renderHook(() => useRehearsal());
+  await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+  await act(async () => { void result.current.judge(4, "b"); await vi.advanceTimersByTimeAsync(10); });
+  expect(asked.mock.calls.at(-1)?.[0]).toContain("/rehearsal/pairs/4");
+  await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });
+  expect(asked.mock.calls.length).toBeGreaterThan(3);
+  expect(result.current.view?.revealed).toEqual(revealed);
 });

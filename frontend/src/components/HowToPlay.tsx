@@ -456,7 +456,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "Every mistake is counted, such as speaking for your hero or getting a dead man up again. Then it tries something against them on the very same scenes, and if there are clearly fewer mistakes, tries it again on others. Only what helps twice is kept, because once can be luck.",
       "It tries two kinds of things by turns: a lesson in one sentence, and another way of telling, such as writing more calmly, reading less of the story again, or looking at every sentence before you see it. Each has to be worth the wait as well.",
       "What it has learned stands there with its proof, and you can put any lesson away. Now and then it checks the old ones again, and forgets those that don't help any more.",
-      "If you play in the meantime, the rehearsal waits. Leave the game and the PC on."
+      "You have the last word. It writes some scenes twice, once by itself and once with what it has learned, and you say which reads better. Which is which comes out only after you've chosen.",
+      "If you play in the meantime, the rehearsal waits. It also waits for other games: it gives the graphics card back and looks again every few minutes. The time that it waits is added at the end. Leave the game and the PC on."
     ]
   },
   {

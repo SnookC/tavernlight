@@ -14,7 +14,7 @@ A solo tabletop adventure with an AI Game Master that runs on your own Windows P
 - **A speaking GM that listens:** free local voices (Kokoro) read each scene, with a voice for every
   character, and your spoken moves are written down on your own PC (Parakeet).
 - **A GM that learns:** let it rehearse overnight on a copy of the game. It counts its own mistakes, tries other ways of telling and
-  keeps only the lessons that prove that they help.
+  keeps only the lessons that prove that they help. It also writes scenes twice, with and without a lesson, so that you can say which reads better.
 - **Obsidian vault:** campaigns, party, NPCs, places, sessions and the fallen are written to
   `Documents\Tavernlight Vault` as you play.
 - **Desktop app:** one installer, a desktop icon, no console windows, and an in-app Update

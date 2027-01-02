@@ -7,7 +7,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 import re
 
-from dndllm26.game.text import _SENTENCE, leave_to_player, without_stock_endings
+from dndllm26.game.text import (
+    _SENTENCE,
+    leave_to_player,
+    without_stock_endings,
+    without_your_part,
+)
 
 ENOUGH_TOLD, IN_FULL = (
     45,
@@ -106,6 +111,24 @@ def sound_until(text: str, action: str, *, over: bool = False) -> int:
     if good == len(text):
         return good
     return max([0, *(end for end in _ends(text) if end <= good)])
+
+
+def without_the_bad_part(text: str, good: int, action: str) -> str:
+    """What's good of it. When somebody else does something in the bad sentence as well, that stays."""
+    first, bad = text[:good].rstrip(), text[good:].strip()
+    left = without_your_part(bad)
+    better = f"{first} {left}".strip()
+    return better if left != bad and sound_until(better, action) == len(better) else first
+
+
+def up_to_the_first_slip(draft: str, action: str) -> tuple[str, str]:
+    """A finished draft up to where the check would have stopped it, and the sentence that it would have taken back."""
+    draft = draft.rstrip()
+    good = sound_until(draft, action, over=True)
+    if good >= len(draft):
+        return draft, ""
+    bad = draft[good : next((end for end in _ends(draft) if end > good), len(draft))].strip()
+    return without_the_bad_part(f"{draft[:good].rstrip()} {bad}", good, action), bad
 
 
 def may_end_here(text: str) -> bool:

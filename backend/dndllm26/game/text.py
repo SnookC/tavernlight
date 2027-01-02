@@ -104,6 +104,11 @@ _UP_TO_YOU = re.compile(
     r"\b(?:if|whether|unless|until|till|should|once|before|in case|as soon as|the moment|for)\s+$",
     re.I,
 )
+_COMMITS = re.compile(r"\b(pay|give|hand over|sell|buy|sign|promis|swear|vow|agree|accept|join|lend|trade)\w*", re.I)  # fmt: skip
+_SMALL = frozenset(
+    "with that this from your into about some them they then there what have will just".split()
+)
+_STILL_ON = re.compile(r"^(?:As|While) you (?:\w+ly )?(?:continue|keep|go on)\b", re.I)
 _THINKING = re.compile(r"\b(?:consider|weigh|ponder|contemplate|mull)", re.I)
 _THINKS = re.compile(
     r"\b(?:plan\w*|think\w*|consider\w*|ponder\w*|weigh\w*|mull\w*|reflect\w*|take stock|catch (?:my|your) breath|"
@@ -163,10 +168,36 @@ _HERO_SPEAKS = re.compile(
 )
 
 
+_TALKS = re.compile(
+    r"\b(?:ask|tell|offer|say|greet|thank|warn|propos|suggest|explain|invit|promis|beg|plead|demand|order|call|shout|"
+    r"answer|repl(?:y|ies)|apologi[sz]|persuad|convinc|talk|speak|inform|mention|compliment|insult|threaten|negotiat|haggl|"
+    r"barter|jok|introduc|confess|admit|accus|comfort)(?:e|s|es|ing)?\b",
+    re.I,
+)
+
+
+_LITTLE = frozenset(
+    "the and but for you your she her his him their our are was were can could may might would should those these please "
+    "any all not".split()
+)
+
+
 def _spoken_by_player(quote: str, action: str) -> bool:
     words = re.findall(r"[a-z']+", quote.casefold())
     said = set(re.findall(r"[a-z']+", action.casefold()))
-    return bool(words) and sum(word in said for word in words) / len(words) >= 0.6
+    if words and sum(word in said for word in words) / len(words) >= 0.6:
+        return True
+    # "Offer the old woman help with her eggs" → "Old Berta, might I help you with those eggs?": the player chose to
+    # say that, and somebody has to find the words.
+    if not _TALKS.search(action):
+        return False
+    mine = {word[:4] for word in words if len(word) > 2 and word not in _SMALL | _LITTLE}
+    move = {word[:4] for word in said}
+    if any(word[:4] not in move for word in _COMMITS.findall(quote.casefold())):
+        return False
+    if set(re.findall(r"\d+", quote)) - set(re.findall(r"\d+", action)):
+        return False
+    return len(mine & move) >= max(2, len(mine) / 2)
 
 
 # "Elara: Offers 15 gold pieces for the herbs": the model's own notes under the scene.
@@ -651,6 +682,20 @@ def without_parrots(text: str, action: str) -> str:
     return kept if len(kept) >= max(80, len(text) // 3) else text
 
 
+def _was_chosen(sentence: str, action: str, nods: bool) -> bool:
+    """ "You nod to Margret, accepting the role", after "Accept the role": that's the move, and not one more."""
+
+    def roots(text: str) -> set[str]:
+        found = re.findall(r"[a-z]{4,}", text.casefold().replace("’", "'"))
+        return {word[:5].rstrip("s") for word in found if word not in _SMALL}
+
+    if any(more[1].casefold()[:5] not in action.casefold() for more in _COMMITS.finditer(sentence)):
+        return False
+    wanted = roots(action)
+    shared = len(wanted & roots(sentence))
+    return shared >= (1 if nods else max(1, len(wanted) / 2))
+
+
 def without_your_part(sentence: str) -> str:
     """What the others do in a sentence that also decides something for the hero."""
     if not (rest := _FIRST_YOU.sub("", sentence)):
@@ -710,7 +755,13 @@ def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -
                 r"\s+to (?:\w+ly )?(\w{4,})",
                 sentence[sentence.find(found.group(0)) + len(found.group(0)) :],
             )
-            return not (to and re.search(rf"\b{re.escape(to[1][:5])}", action, re.I))
+            if to and re.search(rf"\b{re.escape(to[1][:5])}", action, re.I):
+                return False
+            # Up to where somebody else does something: "You nod, and Ines goes on."
+            mine = re.split(r",? (?:and |as |while )(?=[A-Z])|, (?=[A-Z])", told[found.start() :])[
+                0
+            ]
+            return not _was_chosen(mine, action, verb.casefold() == "nod")
         # Only when nobody answers in the same breath.
         return bool(_RETELLS.search(sentence)) and not re.search(r"[\"“,;]", sentence)
 
@@ -733,6 +784,8 @@ def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -
                 # "You nod, and Ines continues, "I need your help."": only the nod is the hero's.
                 one = _NODS_AND.sub("", one)
                 one = without_your_part(one) if decided(one) else one
+            if not starts_spoken and _STILL_ON.match(one) and _goes_elsewhere(one, action):
+                one = without_your_part(one)  # the sounds on the way are there all the same
             if not starts_spoken and (
                 decided(one) or ((number or any(kept)) and _goes_elsewhere(one, action))
             ):

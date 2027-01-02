@@ -21,10 +21,11 @@ from typing import Any
 from dndllm26 import desktop
 from dndllm26.core.errors import AppError, ConflictError
 from dndllm26.game.narration import bounded_narration
-from dndllm26.game.telling import Manner, named
+from dndllm26.game.telling import Manner, named, up_to_the_first_slip
 from dndllm26.game.text import leave_to_player, trim_dm_text, without_stock_endings
 from dndllm26.llm.client import ModelService
 from dndllm26.rehearsal.lessons import (
+    LUCK,
     SURE,
     SURE_TWICE,
     Lesson,
@@ -38,6 +39,8 @@ from dndllm26.rehearsal.lessons import (
 from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.rehearsal.player import PERSONAS, Persona, Player, fight_move
 from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
+from dndllm26.rehearsal.card import another_full_screen
+from dndllm26.rehearsal.pairs import Choice, Pairs
 from dndllm26.rehearsal.stage import Stage
 from dndllm26.rehearsal.ways import NAME, WAY, WAYS
 
@@ -52,6 +55,12 @@ WAY_WRONG, WAY_FINE = (
     10,
     8,
 )  # and that another way of telling is tried on: it has to do with every mistake
+GLANCE = 20.0  # seconds between two looks whether the other program is still there
+PAUSE = (
+    300.0  # how long the graphics card is left alone when it's in use, and the longest that gets
+)
+LONGEST_PAUSE = 1800.0
+TO_READ = 8  # pairs of scenes that wait for the player, at most, before no more are made
 OWN_IDEAS = 3  # of the storyteller's own, against one mistake in one night
 WEIGHTS = {one.key: one.weight for one in KINDS}
 CLASSES = ("Fighter", "Wizard", "Rogue", "Cleric", "Bard", "Druid", "Ranger", "Paladin", "Barbarian", "Monk", "Sorcerer", "Warlock")  # fmt: skip
@@ -105,6 +114,10 @@ class Rehearsals:
         self._chance = random.Random()
         self._last = self._read_last()
         self._seen: dict[str, set[int]] = {}  # which scenes each lesson has been tried on
+        self._undecided: set[str] = set()  # ways whose second trial said neither yes nor no
+        self._read: set[int] = set()  # and which have been told both ways for the player
+        self.pairs = Pairs(home / "pairs.json", self._chance)
+        self._pause = PAUSE
 
     # --- Beginning and ending ---------------------------------------------------------------------------
 
@@ -146,6 +159,7 @@ class Rehearsals:
                     await self._learn(stage.notebook)
                     if night.evenings % 4 == 0:
                         await self._look_again(stage.notebook)
+                    await self._for_reading(stage.notebook)
             night.ended = "The time was up."
         except asyncio.CancelledError:
             night.ended = night.ended or "Stopped."
@@ -161,12 +175,39 @@ class Rehearsals:
             self._write_last()
 
     async def _after_you(self) -> None:
-        """Whoever plays for real comes first."""
-        doing = self.night.doing
-        while (gone := monotonic() - desktop.activity.played_at) < PATIENCE:
-            self.night.doing = "Waiting, because you're playing"
-            await asyncio.sleep(min(5.0, PATIENCE - gone + 0.1))
-        self.night.doing = doing
+        """Whoever plays for real comes first, whatever they play. The night is so much longer for it."""
+        night, model = self.night, self._models.chat_model
+        doing, stepped_aside = night.doing, False
+
+        async def rest(seconds: float) -> None:
+            began = monotonic()
+            await asyncio.sleep(seconds)
+            night.until += monotonic() - began
+
+        while True:
+            if (gone := monotonic() - desktop.activity.played_at) < PATIENCE:
+                night.doing = "Waiting, because you're playing"
+                await rest(min(5.0, PATIENCE - gone + 0.1))
+            elif another_full_screen():
+                night.doing = "Waiting, because another program has the whole screen"
+                if not stepped_aside:
+                    await self._models.let_go(self._models.endpoint)
+                    self._models.pace.forget(model)
+                stepped_aside = True
+                await rest(GLANCE)
+            elif self._models.pace.slow(model):
+                # Something else is at work on the graphics card. It gets all of it for a while, and the storyteller
+                # is loaded anew afterwards: one that was loaded in a crowd stays slow.
+                night.doing = "Waiting, because something else is using the graphics card"
+                await self._models.let_go(self._models.endpoint)
+                await rest(self._pause)
+                self._pause = min(LONGEST_PAUSE, self._pause * 2)
+                self._models.pace.forget(model)
+            else:
+                break
+        if self._models.pace.steady(model):
+            self._pause = PAUSE
+        night.doing = doing
 
     def _say(self, doing: str) -> None:
         self.night.doing = doing
@@ -325,7 +366,11 @@ class Rehearsals:
                 wrong, fine = self._scenes(lesson.kind, *books, leave=used)
                 ready = lesson.kind in KIND and len(wrong) >= WRONG_ONES and len(fine) >= FINE_ONES
             if ready:
-                await self._prove(lesson, wrong, fine, model)
+                if await self._prove(lesson, wrong, fine, model) and lesson.change:
+                    # It tells in another way now: what went wrong before says nothing any more.
+                    for book in books:
+                        book.scenes.clear()
+                    self._seen.clear()
                 return
         self.night.trials += 1
         first, then = self._another_way, self._a_lesson
@@ -353,7 +398,8 @@ class Rehearsals:
         """Against what spoils the most, but every mistake gets its turn."""
         counts, tried = Counter[str](), self.night.against
         for book in books:
-            counts.update(book.wrong)
+            for scene in book.scenes:
+                counts.update(scene.slips)
         for kind in sorted(KINDS, key=lambda one: -counts[one.key] * one.weight / (1 + tried[one.key]) ** 2):  # fmt: skip
             wrong, fine = self._scenes(kind.key, *books)
             if len(wrong) < ENOUGH:
@@ -431,7 +477,7 @@ class Rehearsals:
 
     async def _prove(
         self, lesson: Lesson, wrong: list[Scene], fine: list[Scene], model: str
-    ) -> None:
+    ) -> bool:
         """It has helped once. Only what helps again, on scenes that it hasn't been tried on, is used."""
         self._say(f"Trying it again, on other scenes: “{lesson.text}”")
         helps, why = await self._judged(lesson, [*wrong, *fine], model, SURE_TWICE)
@@ -440,9 +486,14 @@ class Rehearsals:
             self.book.keep(lesson)
             self.night.learned.append(f"{lesson.text} ({why}, the second time)")
             self._say("Learned it")
+        elif lesson.change and LUCK in why and lesson.text not in self._undecided:
+            # There are only a few ways of telling, and what's still open isn't refuted: once more, on other scenes.
+            self._undecided.add(lesson.text)
+            self._say("That's still open")
         else:
             self.book.drop(lesson.text, model)
             self.night.tried.append(f"{lesson.text} (it helped once, and the second time {why})")
+        return helps
 
     async def _both_ways(
         self,
@@ -482,18 +533,56 @@ class Rehearsals:
         return without, with_it
 
     async def _tell(
-        self, system: str, prompt: str, scene: Scene, manner: Manner, model: str | None = None
+        self,
+        system: str,
+        prompt: str,
+        scene: Scene,
+        manner: Manner,
+        taken: list[str] | None = None,
+        so_far: str = "",
     ) -> str:
         """As the game does it, up to where it would stop."""
-        parts: list[str] = []
+        parts = [so_far]
         try:
             async for part in bounded_narration(
-                self._models, system, prompt, narration_style=scene.style, action=scene.action, manner=manner
+                self._models, system, prompt, narration_style=scene.style, action=scene.action, manner=manner, taken=taken, so_far=so_far,
             ):  # fmt: skip
                 parts.append(part)
         except AppError:
             return ""
         return trim_dm_text("".join(parts))
+
+    async def _for_reading(self, notebook: Notebook) -> None:
+        """One scene in both ways, for the player to read. Whether a scene is good is more than what can be counted."""
+        model = self._models.chat_model
+        ways = [one for one in self.book.for_model(model) if one.change]
+        scenes = [one for one in notebook.scenes if id(one) not in self._read]
+        if not ways or not scenes or len(self.pairs.waiting(model)) >= TO_READ:
+            return
+        way = self._chance.choice(ways)
+        self._say("Writing a scene in two ways, for you to compare")
+        for scene in self._chance.sample(scenes, min(6, len(scenes))):
+            self._read.add(id(scene))
+            await self._after_you()
+            system, prompt, manner = self.book.taught(scene.system, scene.prompt, model, without=way.text)  # fmt: skip
+            plain = await self._tell(system, prompt, scene, manner)
+            if not plain:
+                continue
+            system, prompt, manner = self.book.taught(scene.system, scene.prompt, model)
+            start, taken = "", list[str]()
+            if way.change.get("watch"):
+                # Both begin with the same draft, and part where the check takes something back: two scenes that are
+                # written afresh differ mostly by chance, and a choice between them would say nothing.
+                start, bad = up_to_the_first_slip(plain, scene.action)
+                if not bad:
+                    continue
+                taken.append(bad)
+            await self._after_you()
+            changed = await self._tell(system, prompt, scene, manner, taken, start)
+            before = len(self.pairs.all)
+            self.pairs.add(way.text, model, scene.action, _as_shown(plain, scene), _as_shown(changed, scene), taken)  # fmt: skip
+            if len(self.pairs.all) > before:  # not where the game mends it to the same scene anyway
+                return
 
     async def _look_again(self, notebook: Notebook) -> None:
         """Is the oldest lesson still worth its place?"""
@@ -529,13 +618,18 @@ class Rehearsals:
             "evenings": night.evenings, "turns": night.turns, "scenes": night.scenes,
             "wrong": _named(night.wrong), "learned": night.learned, "tried": night.tried, "hopeful": night.hopeful, "unlearned": night.unlearned,
             "findings": [{"what": one.what, "where": one.where, "times": one.times} for one in night.findings],
-            "log": night.log[-12:], "last": self._last if not night.began else None,
+            "log": night.log[-12:], "pairs": self.pairs.waiting(model), "judged": self.pairs.verdict(model), "last": self._last if not night.began else None,
             "lessons": [
                 {**one, "name": KIND[one["kind"]].name if one["kind"] in KIND else NAME}
                 for one in self.book.told()["lessons"] if one["model"] == model
             ],
             "yours": {"scenes": played.get("scenes", 0), "wrong": _named(Counter({k: v for k, v in played.items() if k != "scenes"}))},
         }  # fmt: skip
+
+    def judge(self, number: int, choice: Choice) -> dict[str, Any] | None:
+        """Which of two scenes the player likes better, and then which was which."""
+        revealed = self.pairs.judge(number, choice)
+        return revealed and {**self.view(), "revealed": revealed}
 
     def report(self) -> str:
         """Everything in one text, for whoever builds the game. There's nothing of the player's own in it."""
@@ -568,6 +662,15 @@ class Rehearsals:
         lines += ["", "## Examples of each mistake, as it was first written", ""]
         for key, shown in night.examples.items():
             lines += [f"### {KIND[key].name}", "", *(f"{one}\n" for one in shown)]
+        pairs = [one for one in reversed(self.pairs.all) if one.model == model][:6]
+        if pairs:
+            lines += ["## The same scene, told both ways", ""]
+        for pair in pairs:
+            lines += [
+                f"> {pair.action}", "", f"Without: {' '.join(pair.plain.split())}", "", f"With ({pair.way}): {' '.join(pair.changed.split())}", "",
+                *([f"Taken back: {' / '.join(pair.taken)}", ""] if pair.taken else []),
+                *([f"The player's choice: {pair.said}", ""] if pair.said else []),
+            ]  # fmt: skip
         lines += [
             "",
             "## Lessons in use",
@@ -605,6 +708,11 @@ class Rehearsals:
             return (self.home / "report.md").read_text(encoding="utf-8")
         except OSError:
             return ""
+
+
+def _as_shown(draft: str, scene: Scene) -> str:
+    """What the player would have got to read."""
+    return leave_to_player(without_stock_endings(draft), scene.action).strip()
 
 
 def _named(wrong: Counter[str]) -> list[tuple[str, int]]:

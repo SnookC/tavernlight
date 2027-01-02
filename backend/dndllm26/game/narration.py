@@ -19,6 +19,7 @@ from dndllm26.game.telling import (
     may_end_here,
     sound_until,
     whole_sentences,
+    without_the_bad_part,
 )
 from dndllm26.game.text import (
     MAX_DM_CHARS,
@@ -42,13 +43,13 @@ logger = logging.getLogger(__name__)
 
 async def bounded_narration(
     models: ModelService, system: str, prompt: str, *, narration_style: str, action: str = "",
-    manner: Manner = AS_ALWAYS,
+    manner: Manner = AS_ALWAYS, taken: list[str] | None = None, so_far: str = "",
 ) -> AsyncIterator[str]:  # fmt: skip
     """The scene as it is written. With the player's `action`, the writing stops where the GM starts
     to play the hero's part: nobody should wait for what will be struck out, or see it go."""
     if manner.watch and action and models.goes_on:
         async with aclosing(
-            _watched(models, system, prompt, narration_style, action, manner)
+            _watched(models, system, prompt, narration_style, action, manner, taken, so_far)
         ) as scene:
             async for fragment in scene:
                 yield fragment
@@ -71,13 +72,16 @@ async def bounded_narration(
 
 
 async def _watched(
-    models: ModelService, system: str, prompt: str, narration_style: str, action: str, manner: Manner
+    models: ModelService, system: str, prompt: str, narration_style: str, action: str, manner: Manner,
+    taken: list[str] | None = None, so_far: str = "",
 ) -> AsyncIterator[str]:  # fmt: skip
     """The scene, one sentence behind the writing. A sentence that doesn't belong in it is taken back before anybody
     has seen it, and the storyteller goes on from the one before."""
-    shown = kept = ""
+    shown = kept = so_far
+    if so_far and may_end_here(so_far) and not _no_answer(so_far, action):
+        return
     for take in range(TAKES + 1):
-        text, spoilt = kept, False
+        text, spoilt, out = kept, False, ""
         looked = (
             take < TAKES
         )  # the last time it may go as it comes: what comes after this mends it as ever
@@ -97,7 +101,8 @@ async def _watched(
                         continue
                     good = sound_until(whole, action) if looked else len(whole)
                     if good < len(whole) and good >= len(shown):
-                        kept, spoilt = whole[:good], True
+                        kept, spoilt = without_the_bad_part(whole, good, action), True
+                        out = whole[good:].strip()
                         break
                     if runs_on(
                         whole + "\n", action
@@ -121,8 +126,10 @@ async def _watched(
             if good >= len(text.rstrip()) or good < len(shown):
                 kept = text.rstrip()
                 break
-            kept = text[:good]
+            kept, out = text[:good], text[good:].strip()
         logger.info("A sentence was taken back.")
+        if taken is not None and out:
+            taken.append(out)
         if may_end_here(kept) and not _no_answer(kept, action):
             break
     if len(kept) > len(shown):

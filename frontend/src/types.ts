@@ -333,7 +333,11 @@ export type RehearsalView = {
   last: { began: string; ended: string; evenings: number; turns: number; learned: string[]; findings: number } | null;
   lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; on: boolean; own: boolean; proved?: boolean }[];
   yours: { scenes: number; wrong: [string, number][] };
+  pairs?: ScenePair[];
+  judged?: { way: string; changed: number; plain: number; same: number }[];
+  revealed?: { number: number; changed: "a" | "b"; way: string; taken: string[] };
 };
+export type ScenePair = { number: number; action: string; a: string; b: string };
 export type StorytellerChoice = {
   key: string; name: string; model: string; told: string; best: boolean; here: boolean;
   bring: number; warning: string; fits: boolean;

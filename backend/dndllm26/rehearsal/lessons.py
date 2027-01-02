@@ -132,6 +132,9 @@ A_MOMENT = 1.0  # a second more isn't waiting
 SHORTER = 0.75
 
 
+LUCK = "which could be luck"
+
+
 def better_way(without: Tally, with_it: Tally, sure: float = SURE) -> tuple[bool, str]:
     """Whether another way of telling has earned its place. It has to do with everything that goes wrong."""
     of = min(len(without.spoilt), len(with_it.spoilt))
@@ -140,7 +143,7 @@ def better_way(without: Tally, with_it: Tally, sure: float = SURE) -> tuple[bool
         return False, "too few scenes to tell"
     gains = [was - now for was, now in zip(without.spoilt, with_it.spoilt, strict=False)]
     if sum(gains) <= 0 or paired_by_luck(gains) > sure:
-        return False, f"{told}, which could be luck"
+        return False, f"{told}, {LUCK}"
     if with_it.length < SHORTER * without.length:
         return False, f"{told}, but there was much less of a scene left"
     more = (with_it.seconds - without.seconds) / max(1, with_it.scenes)

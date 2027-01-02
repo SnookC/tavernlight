@@ -9,7 +9,10 @@ export function useRehearsal() {
   const [view, setView] = useState<RehearsalView | null>(null);
   const [error, setError] = useState("");
   const look = useCallback(async () => {
-    try { setView(await getJson<RehearsalView>("/rehearsal")); } catch (failure) { setError(errorMessage(failure)); }
+    try {
+      const seen = await getJson<RehearsalView>("/rehearsal");
+      setView((old) => old?.revealed ? { ...seen, revealed: old.revealed } : seen);  // still being read
+    } catch (failure) { setError(errorMessage(failure)); }
   }, []);
   useEffect(() => { void look(); }, [look]);
   const running = view?.running ?? false;
@@ -26,6 +29,7 @@ export function useRehearsal() {
     view, error,
     start: (minutes: number) => ask(postJson<RehearsalView>("/rehearsal/start", { minutes })),
     stop: () => ask(postJson<RehearsalView>("/rehearsal/stop")),
+    judge: (number: number, better: "a" | "b" | "same") => ask(postJson<RehearsalView>(`/rehearsal/pairs/${number}`, { better })),
     setLesson: (number: number, on: boolean) => ask(patchJson<RehearsalView>(`/rehearsal/lessons/${number}`, { on })),
   };
 }

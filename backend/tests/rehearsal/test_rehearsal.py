@@ -25,6 +25,7 @@ from dndllm26.game.telling import AS_ALWAYS, Manner
 from dndllm26.rehearsal.lessons import (
     HEAD,
     LAST,
+    LUCK,
     Lesson,
     LessonBook,
     Tally,
@@ -56,6 +57,12 @@ SCENES = (
 )  # enough of them that a scene is seldom like the one before by chance
 
 
+MOVES = (
+    "Ask about the ferry", "Look at the chalk fish", "Go down to the cellar", "Help with the cart", "Read the letter",
+    "Follow the boy with the lantern", "Play a hand of cards", "Mend the kite", "Climb up to the roof",
+)  # fmt: skip
+
+
 def _fill(shape: dict[str, Any], names: dict[str, Any], key: str = "") -> Any:
     if "$ref" in shape:
         return _fill(names[shape["$ref"].split("/")[-1]], names, key)
@@ -70,7 +77,7 @@ def _fill(shape: dict[str, Any], names: dict[str, Any], key: str = "") -> Any:
         return {name: _fill(one, names, name) for name, one in shape.get("properties", {}).items()}
     if kind == "array":
         if key == "choices":
-            return ["Ask about the ferry", "Look at the chalk fish", "Go down to the cellar"]
+            return random.sample(MOVES, 3)
         return [_fill(shape.get("items", {}), names, key) for _ in range(shape.get("minItems", 0))]
     if kind in {"boolean", "integer", "number"}:
         return False if kind == "boolean" else shape.get("minimum", 0)
@@ -101,12 +108,13 @@ class Teller:
             return httpx.Response(200, json={"message": {"content": told}, "done": True})
         self.scenes += 1
         knows = CURE in "".join(one["content"] for one in body["messages"])
+        goes_on = body["messages"][-1]["role"] == "assistant"  # from the last good sentence
         self.taught += knows
         scene = (
             self.chance.choice(SCENES)
             + f" It's the {self.scenes}th bell, and somewhere a dog has an opinion on that."
         )
-        if self.chance.random() < (0.02 if knows else 0.8):
+        if self.chance.random() < (0.02 if knows or goes_on else 0.8):
             scene += " You would need a DC 15 to make out more than that."
         line = json.dumps({"message": {"content": scene}, "done": True})
         return httpx.Response(200, text=line + "\n")
@@ -351,10 +359,7 @@ def test_it_finds_a_better_way_to_tell(tmp_path, quick, monkeypatch) -> None:
     """The sentence with the DC in it is taken back, and the player's own game tells that way from then on."""
     monkeypatch.setattr(night, "KINDS", ())  # no lessons in words this time
     monkeypatch.setattr(night, "WAYS", night.WAYS[:1])
-    monkeypatch.setattr(
-        night, "WAY_FINE", 2
-    )  # with four in five going wrong there are few of them,
-    monkeypatch.setattr(night, "WAY_WRONG", 5)  # and this player has only four moves
+    monkeypatch.setattr(night, "WAY_FINE", 2)  # with four in five going wrong there are few of them
 
     async def run() -> None:
         app = create_app(_settings(tmp_path))
@@ -452,3 +457,28 @@ def test_a_change_from_a_later_version_is_left_out(tmp_path) -> None:
     assert book.manner(MODEL) == Manner(warmth=0.8)
     book.keep(Lesson("way", "It tells very calmly.", MODEL, change={"warmth": 0.6}, proved=True))
     assert book.manner(MODEL) == Manner(warmth=0.6) and len(book.lessons) == 1
+
+
+@pytest.mark.parametrize("change", [{"watch": True}, {}])
+def test_an_open_question_is_asked_once_more(tmp_path, monkeypatch, change) -> None:
+    """9 of 14 wrong without it and 3 with it isn't a proof, and it isn't a no either."""
+    book = LessonBook(tmp_path / "lessons.json")
+    rehearsals = night.Rehearsals(tmp_path, None, None, book, Notebook())  # type: ignore[arg-type]
+    lesson = Lesson(night.WAY if change else "numbers", "Like this.", MODEL, 11, 1, 14, change=change)  # fmt: skip
+    answers: list[tuple[bool, str]] = [(False, f"9 and 3, {LUCK}"), (False, f"5 and 4, {LUCK}")]
+
+    async def judged(*_args) -> tuple[bool, str]:
+        return answers.pop(0)
+
+    monkeypatch.setattr(rehearsals, "_judged", judged)
+
+    async def run() -> None:
+        book.keep(lesson)
+        assert not await rehearsals._prove(lesson, [], [], MODEL)
+        assert book.on_trial(MODEL) == ([lesson] if change else []), "there are plenty of sentences"
+        if change:
+            assert rehearsals.night.tried == []
+            assert not await rehearsals._prove(lesson, [], [], MODEL)
+            assert book.on_trial(MODEL) == [] and rehearsals.night.tried
+
+    asyncio.run(run())
