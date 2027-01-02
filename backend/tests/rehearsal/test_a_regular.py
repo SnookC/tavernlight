@@ -31,6 +31,10 @@ def _seen(pack=("15 gp",), hp=9, place="Market Square", **jobs) -> dict:
         ("You pocket the twelve gold pieces.", 12),
         ("“I’ll hand you ten gold pieces when it’s done,” she says.", 0),
         ("He counts ten gold pieces and puts them away.", 0),
+        (
+            "With the jar in hand, you feel the weight of the task and take in the promise of twenty gold pieces.",
+            0,
+        ),
         ("She hands you a lantern. The sign says ten gold a night.", 0),
     ],
 )
@@ -60,6 +64,9 @@ def test_a_job_is_followed_to_the_money() -> None:
     assert one.button(taken) is None
     assert one.errand(taken, "Market Square") == "I go to the Old Finger."
     assert one.errand(taken, "The Old Finger") == ""
+    snake = "A venomous snake slithers along the wall."
+    said = [one.errand(taken, "The Old Finger", snake) for _ in range(3)]
+    assert said == ["", "", "I attack the venomous snake!"]
     owed = _seen(owed=[job])
     assert (
         one.errand(owed, "The Old Finger")

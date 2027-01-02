@@ -519,6 +519,7 @@ _NPC_ATTACK_RE = re.compile(
     r"you\s+(?:barely|narrowly|just|only\s+just)\s+(?:manage\s+to\s+)?(?:avoid|dodge|escape|evade|duck)\b[^.!?]{0,30}\b(?:bite|fangs|claws?|blow|blade|strike|jaws|teeth|sting|swing|axe|sword)\b|"
     r"swings?\s+(?:at|a\s+weapon|(?:his|her|their|its)\s+(?:\w+\s+){1,2}?at)\b|"
     r"(?:swings?|brings?\s+down)\s+(?:his|her|their|its)\s+weapon\b|claws?\s+at\s+you\b|(?:goes|springs?|leaps?|throws\s+itself|hurls\s+itself)\s+(?:for|at)\s+you\b|"
+    r"(?:springs?|leaps?|pounces)\s+(?:towards?|on(?:to)?)\s+you\b|"
     r"bites?\s+you\b|sinks\s+its\s+\w+\s+into\b|"
     r"fires?\s+(?:at|upon)\b|casts?\s+(?:fire|bolt|missile|blast|ray))\b",
     re.IGNORECASE,
@@ -867,14 +868,14 @@ def assess_combat(
     context_text: str = "",
 ) -> CombatAssessment:
     """Combine deterministic evidence with model hints; model output is never the sole gate."""
-    from dndllm26.game.schemas import a_blow_at_somebody
+    from dndllm26.game.schemas import a_blow_at_somebody, throws_magic
     from dndllm26.game.text import harmless_strike
 
     committed = (
         (_means_to_fight(action) or a_blow_at_somebody(action, tuple(known_npcs)))
         and not bool(_PREPARATORY_ACTION_RE.search(action))
         and not harmless_strike(action)
-    )
+    ) or throws_magic(action, tuple(known_npcs))
     npc_attack = npc_attacks(narration, known_npcs)
     if not committed and not npc_attack:
         return CombatAssessment(starts=False)

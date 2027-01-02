@@ -14,7 +14,7 @@ const VIEW: RehearsalView = {
   findings: [], log: [], last: null, lessons: [], yours: { scenes: 0, wrong: [] }
 };
 const controls = (view: Partial<RehearsalView>): RehearsalControls => ({
-  view: { ...VIEW, ...view }, error: "", start: vi.fn(async () => {}), stop: vi.fn(async () => {}), setLesson: vi.fn(async () => {}), judge: vi.fn(async () => {})
+  view: { ...VIEW, ...view }, error: "", start: vi.fn(async () => {}), audition: vi.fn(async () => {}), stop: vi.fn(async () => {}), setLesson: vi.fn(async () => {}), judge: vi.fn(async () => {})
 });
 
 it("begins for as long as you like", async () => {
@@ -116,4 +116,16 @@ it("doesn't take the answer away while you're still reading it", async () => {
   await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });
   expect(asked.mock.calls.length).toBeGreaterThan(3);
   expect(result.current.view?.revealed).toEqual(revealed);
+});
+
+it("tells who was who when a pair comes from an audition", async () => {
+  const pair = { number: 4, action: "Look around.", a: "The first one.", b: "The second one." };
+  const rehearsal = controls({ pairs: [pair], judged: [{ way: "Told by qwen2.5:7b", changed: 1, plain: 3, same: 0 }] });
+  const { rerender } = render(<RehearsalPanel rehearsal={rehearsal} />);
+  fireEvent.click(screen.getByRole("button", { name: "A is better" }));
+  rerender(<RehearsalPanel rehearsal={{ ...rehearsal, view: { ...rehearsal.view!, pairs: [], revealed: { number: 4, changed: "b", way: "Told by qwen2.5:7b", taken: [] } } }} />);
+  expect(screen.getByText(/This was an audition/)).toHaveTextContent("the other one is qwen2.5:7b");
+  expect(screen.getByRole("region", { name: "Scene A" })).toHaveTextContent("Your storyteller");
+  expect(screen.getByRole("region", { name: "Scene B" })).toHaveTextContent("qwen2.5:7b");
+  expect(screen.getByText(/So far you liked qwen2.5:7b better once, and your own storyteller 3 times/)).toBeInTheDocument();
 });

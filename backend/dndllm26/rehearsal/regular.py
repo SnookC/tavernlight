@@ -7,7 +7,8 @@ import random
 import re
 from typing import Any
 
-from dndllm26.game.places import same_place
+from dndllm26.game.combat import _monster_target
+from dndllm26.game.places import head_of, same_place
 from dndllm26.llm.client import ModelService
 from dndllm26.rehearsal.books import hero_of
 from dndllm26.rehearsal.player import Persona, Player
@@ -31,6 +32,7 @@ class Regular(Player):
     def __init__(self, models: ModelService, chance: random.Random) -> None:
         super().__init__(REGULAR, models, chance)
         self.tries = 0  # to get to the same place
+        self.here = 0  # moves at the place of a job
         self.lost = ""  # a place that couldn't be reached
         self._rested = -99
         self._moves = 0
@@ -51,7 +53,7 @@ class Regular(Player):
 
     # --- And with words ---------------------------------------------------------------------------------
 
-    def errand(self, detail: dict[str, Any], place: str) -> str:
+    def errand(self, detail: dict[str, Any], place: str, scene: str = "") -> str:
         """The next move when the job itself says what it is, or ''."""
         jobs = detail.get("jobs") or {}
         if owed := jobs.get("owed"):
@@ -63,22 +65,33 @@ class Regular(Player):
                 else f"I ask {who} for my pay: {owed[0]['pay']} gold, as agreed."
             )
         if taken := jobs.get("taken"):
-            spot = str(taken[0]["spot"])
-            if not self.is_there(detail, place):
+            if has := taken[0].get("has"):
+                self.tries += 1
+                return f"I go back to {taken[0]['who']} and bring them the {has}."
+            spot = re.sub(r"^an? ", "the ", str(taken[0]["spot"]))
+            if not self.is_there(detail, place, scene):
                 self.tries += 1
                 if self.tries > TRIES:
                     self.lost = spot
                 return f"I go to {spot}."
+            self.here += 1
+            # What guards the place won't go away by itself, and somebody has to find out how the game fights.
+            if self.here % 5 == 4 and (foe := _monster_target(scene)[0]):
+                return f"I attack the {foe.casefold()}!"
         self.tries = 0
         return ""
 
     @staticmethod
-    def is_there(detail: dict[str, Any], place: str) -> bool:
+    def is_there(detail: dict[str, Any], place: str, scene: str = "") -> bool:
         taken = (detail.get("jobs") or {}).get("taken") or []
-        return bool(taken) and bool(place) and same_place(str(taken[0]["spot"]), place)
+        if not taken:
+            return False
+        spot = str(taken[0]["spot"])
+        told = re.sub(r"[\"“][^\"“”]*[\"”]", " ", scene)
+        return bool(place) and same_place(spot, place) or bool(re.search(rf"\b{re.escape(head_of(spot))}\b", told, re.I))  # fmt: skip
 
     async def next(self, detail: dict[str, Any], place: str, scene: str, choices: list[str]) -> str:
-        if self.tries <= TRIES + 2 and (move := self.errand(detail, place)):
+        if self.tries <= TRIES + 2 and (move := self.errand(detail, place, scene)):
             return move
         about = ""
         for job in (detail.get("jobs") or {}).get("taken") or []:

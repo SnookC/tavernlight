@@ -20,6 +20,10 @@ class StartIn(BaseModel):
     minutes: int = Field(ge=5, le=720)
 
 
+class AuditionIn(BaseModel):
+    model: str = Field(min_length=1, max_length=200)
+
+
 class JudgeIn(BaseModel):
     better: Choice
 
@@ -42,6 +46,15 @@ async def look(rehearsals: Rehearsals = Depends(_rehearsals)) -> dict[str, Any]:
 @router.post("/start", status_code=202)
 async def start(payload: StartIn, rehearsals: Rehearsals = Depends(_rehearsals)) -> dict[str, Any]:
     await rehearsals.start(payload.minutes)
+    return rehearsals.view()
+
+
+@router.post("/audition", status_code=202)
+async def audition(
+    payload: AuditionIn, rehearsals: Rehearsals = Depends(_rehearsals)
+) -> dict[str, Any]:
+    """Another storyteller that's installed tells the same scenes as yours."""
+    await rehearsals.start(90, payload.model)
     return rehearsals.view()
 
 

@@ -6,6 +6,7 @@ import logging
 import re
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
+from dndllm26.game.fresh_names import FreshNames
 from dndllm26.game.prompts import (
     build_identity_retry_messages,
     needs_rewriting,
@@ -42,6 +43,31 @@ logger = logging.getLogger(__name__)
 
 
 async def bounded_narration(
+    models: ModelService, system: str, prompt: str, *, narration_style: str, action: str = "",
+    manner: Manner = AS_ALWAYS, taken: list[str] | None = None, so_far: str = "", named: str = "",
+) -> AsyncIterator[str]:  # fmt: skip
+    """The scene as it's written, and nobody new in it is called Elara. `named` has been met before."""
+    names = FreshNames(f"{system}\n{prompt}\n{named}\n{so_far}")
+    async with aclosing(
+        _as_written(
+            models,
+            system,
+            prompt,
+            narration_style=narration_style,
+            action=action,
+            manner=manner,
+            taken=taken,
+            so_far=so_far,
+        )  # fmt: skip
+    ) as scene:
+        async for fragment in scene:
+            if shown := names.feed(fragment):
+                yield shown
+    if shown := names.rest():
+        yield shown
+
+
+async def _as_written(
     models: ModelService, system: str, prompt: str, *, narration_style: str, action: str = "",
     manner: Manner = AS_ALWAYS, taken: list[str] | None = None, so_far: str = "",
 ) -> AsyncIterator[str]:  # fmt: skip
@@ -137,14 +163,14 @@ async def _watched(
 
 
 async def collect_dm_narration(
-    models: ModelService, system: str, prompt: str, *, narration_style: str
+    models: ModelService, system: str, prompt: str, *, narration_style: str, named: str = ""
 ) -> str:
     return trim_dm_text(
         "".join(
             [
                 fragment
                 async for fragment in bounded_narration(
-                    models, system, prompt, narration_style=narration_style
+                    models, system, prompt, narration_style=narration_style, named=named
                 )
             ]
         )
@@ -201,12 +227,13 @@ def _no_answer(draft: str, action: str) -> bool:
 
 
 async def _with_an_answer(
-    models: ModelService, system: str, prompt: str, draft: str, action: str, narration_style: str
-) -> str:
+    models: ModelService, system: str, prompt: str, draft: str, action: str, narration_style: str,
+    named: str = "",
+) -> str:  # fmt: skip
     logger.info("The scene ended before anybody answered; asking for another.")
     try:
         again = await collect_dm_narration(
-            models, system, prompt + _ANSWER_THEM, narration_style=narration_style
+            models, system, prompt + _ANSWER_THEM, narration_style=narration_style, named=named
         )
     except (ModelUnavailableError, ModelResponseError):
         return draft
@@ -238,7 +265,7 @@ def came_to_nothing(draft: str) -> bool:
 async def told_afresh(
     models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
     *, narration_style: str, action: str = "", dead: Sequence[str] = (),
-    inside: str = "", won: bool = False,
+    inside: str = "", won: bool = False, named: str = "",
 ) -> str:  # fmt: skip
     """A scene that is mostly a copy of the last one gets written once more, and so does one that broke
     off after a few words, or that is over when the player's own lines are taken out of it, or that has
@@ -248,7 +275,7 @@ async def told_afresh(
         logger.info("Somebody dead was up and about; asking for another scene.")
         try:
             again = await collect_dm_narration(
-                models, system, prompt + hint(name), narration_style=narration_style
+                models, system, prompt + hint(name), narration_style=narration_style, named=named
             )
         except (ModelUnavailableError, ModelResponseError):
             again = ""
@@ -259,19 +286,23 @@ async def told_afresh(
         logger.info("The chest is open and the scene says that it isn't; asking for another.")
         try:
             again = await collect_dm_narration(
-                models, system, prompt + hint_open(inside), narration_style=narration_style
+                models,
+                system,
+                prompt + hint_open(inside),
+                narration_style=narration_style,
+                named=named,
             )
         except (ModelUnavailableError, ModelResponseError):
             again = ""
         draft = again if len(again.split()) >= SHORTEST else draft
         return lid_up(draft, inside) if stays_shut(draft) else draft
     if not broke_off and _no_answer(draft, action):
-        return await _with_an_answer(models, system, prompt, draft, action, narration_style)
+        return await _with_an_answer(models, system, prompt, draft, action, narration_style, named)
     if won and not broke_off and came_to_nothing(draft):
         logger.info("The check succeeded and nothing came of it; asking for another scene.")
         try:
             again = await collect_dm_narration(
-                models, system, prompt + _IT_WORKED, narration_style=narration_style
+                models, system, prompt + _IT_WORKED, narration_style=narration_style, named=named
             )
         except (ModelUnavailableError, ModelResponseError):
             return draft
@@ -282,7 +313,7 @@ async def told_afresh(
     try:
         again = await collect_dm_narration(
             models, system, prompt + (_IN_FULL if broke_off else _AGAIN),
-            narration_style=narration_style,
+            narration_style=narration_style, named=named,
         )  # fmt: skip
     except (ModelUnavailableError, ModelResponseError):
         return draft

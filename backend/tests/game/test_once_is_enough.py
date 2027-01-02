@@ -71,3 +71,13 @@ def test_a_question_between_two_answers_is_the_heros() -> None:
     after = "“Probably,” Maris says. “They’re meeting in the main hall.”"
     move = "I sneak off the deck, heading towards the lamplighters' district."
     assert leave_to_player(f"{before} {asked} {after}", move) == before
+
+
+def test_a_line_and_whoever_says_it_are_one_sentence() -> None:
+    from dndllm26.game.text import mend_quotes
+
+    told = '"I saw you earlier." he warns. "Stay out of it." The watchman spits. “Go home.” the woman whispers.'
+    assert (
+        mend_quotes(told)
+        == '"I saw you earlier," he warns. "Stay out of it." The watchman spits. “Go home,” the woman whispers.'
+    )

@@ -4,6 +4,7 @@ lesson against it on the same scenes, and keeps those that help. Steps aside whe
 from __future__ import annotations
 
 import asyncio
+from copy import copy
 from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -19,7 +20,7 @@ from typing import Any
 
 
 from dndllm26 import desktop
-from dndllm26.core.errors import AppError, ConflictError
+from dndllm26.core.errors import AppError, ConflictError, NotFoundError
 from dndllm26.game.narration import bounded_narration
 from dndllm26.game.telling import Manner, named, up_to_the_first_slip
 from dndllm26.game.text import leave_to_player, trim_dm_text, without_stock_endings
@@ -39,6 +40,9 @@ from dndllm26.rehearsal.lessons import (
 from dndllm26.rehearsal.notebook import Notebook
 from dndllm26.rehearsal.player import PERSONAS, Persona, Player, fight_move
 from dndllm26.rehearsal.slips import KIND, KINDS, Scene, slips_in, taken_out
+from dndllm26.rehearsal.audition import (
+    EVENINGS, SCENES, TO_READ as TO_COMPARE, Auditions, different_scenes, outcome,
+)  # fmt: skip
 from dndllm26.rehearsal.books import Books
 from dndllm26.rehearsal.card import another_full_screen
 from dndllm26.rehearsal.evenings import Evenings
@@ -50,6 +54,7 @@ from dndllm26.rehearsal.ways import NAME, WAY, WAYS
 logger = logging.getLogger(__name__)
 
 MOVES = 14  # in an evening
+AUDITION = "Told by "  # and the name: how a pair from an audition is called
 STUCK = 18  # moves at the place of a job, and it still isn't done
 PATIENCE = 75.0  # seconds after the player's last move before the rehearsal goes on
 SLOW = 90.0  # seconds for one turn: that's worth a line in the report
@@ -108,6 +113,7 @@ class Night:
     jobs: list[tuple[str, int]] = field(default_factory=list)  # seen through, and in how many moves
     jobs_taken: int = 0
     jobs_failed: list[str] = field(default_factory=list)
+    audition: str = ""  # another storyteller, who is being listened to
 
 
 class Rehearsals:
@@ -125,6 +131,7 @@ class Rehearsals:
         self._read: set[int] = set()  # and which have been told both ways for the player
         self.pairs = Pairs(home / "pairs.json", self._chance)
         self.evenings = Evenings(home / "evenings.json")
+        self.auditions = Auditions(home / "auditions.json")
         self._end = ""  # how the hero of this evening is doing
         self._pause = PAUSE
 
@@ -134,14 +141,18 @@ class Rehearsals:
     def running(self) -> bool:
         return self._task is not None and not self._task.done()
 
-    async def start(self, minutes: int) -> None:
+    async def start(self, minutes: int, audition: str = "") -> None:
         if self.running:
             raise ConflictError("It's rehearsing already.")
         if not self._models.chat_model:
             raise ConflictError("There's no storyteller yet.")
-        await self._models.list_models()  # says so now if nobody's there
+        there = set(await self._models.list_models())  # says so now if nobody's there
+        if audition and audition not in there:
+            raise NotFoundError("That storyteller isn't installed.")
+        if audition == self._models.chat_model:
+            raise ConflictError("That one tells your stories already.")
         self.night = Night(
-            began=datetime.now().isoformat(timespec="minutes"), minutes=minutes, until=monotonic() + minutes * 60, doing="Setting the stage"
+            began=datetime.now().isoformat(timespec="minutes"), minutes=minutes, until=monotonic() + minutes * 60, doing="Setting the stage", audition=audition
         )  # fmt: skip
         self._task = asyncio.create_task(self._go())
 
@@ -162,14 +173,16 @@ class Rehearsals:
             async with Stage(self.home / "stage", self._settings, self._models, self.book) as stage:
                 personas = list(PERSONAS)
                 self._chance.shuffle(personas)
-                while monotonic() < night.until:
+                if night.audition:
+                    await self._audition(stage, night.audition, personas)
+                while monotonic() < night.until and not night.audition:
                     await self._evening(stage, personas[night.evenings % len(personas)])
                     night.evenings += 1
                     await self._learn(stage.notebook)
                     if night.evenings % 4 == 0:
                         await self._look_again(stage.notebook)
                     await self._for_reading(stage.notebook)
-            night.ended = "The time was up."
+            night.ended = "The audition is over." if night.audition else "The time was up."
         except asyncio.CancelledError:
             night.ended = night.ended or "Stopped."
             raise
@@ -182,6 +195,40 @@ class Rehearsals:
             desktop.activity.end()
             night.doing = ""
             self._write_last()
+
+    async def _audition(self, stage: Stage, other: str, personas: list[Persona]) -> None:
+        """A few evenings for the scenes, and then both of them tell each of those afresh, one after the other, so that
+        the graphics card doesn't have to change horses with every scene."""
+        night, mine = self.night, self._models.chat_model
+        while len(different_scenes(stage.notebook.scenes)) < SCENES and night.evenings < EVENINGS:
+            await self._evening(stage, personas[night.evenings % len(personas)], short=True)
+            night.evenings += 1
+        scenes = different_scenes(stage.notebook.scenes)
+        them = copy(self._models)
+        them.chat_model = other
+        told: dict[str, list[tuple[str, float]]] = {}
+        for model, teller in ((mine, self._models), (other, them)):
+            self._say(f"{model} tells {len(scenes)} scenes")
+            told[model] = []
+            for scene in [*scenes[:1], *scenes]:  # the first one twice: it pays for the loading
+                await self._after_you()
+                system, prompt, manner = self.book.taught(scene.system, scene.prompt, model)
+                at = monotonic()
+                draft = await self._tell(system, prompt, scene, manner, models=teller)
+                told[model].append((draft, monotonic() - at))
+            del told[model][0]
+        await them.let_go(them.endpoint)
+        ours, theirs = Tally(), Tally()
+        for scene, (plain, took), (changed, took_them) in zip(scenes, told[mine], told[other], strict=True):  # fmt: skip
+            if not (plain and changed):
+                continue
+            for tally, draft, seconds in ((ours, plain, took), (theirs, changed, took_them)):
+                left = len(leave_to_player(without_stock_endings(draft), scene.action).split())
+                tally.add(draft, slips_in(draft, scene), left=left, seconds=seconds, weights=WEIGHTS)  # fmt: skip
+        when = datetime.now().isoformat(timespec="minutes")
+        self.auditions.keep(outcome(other, mine, when, theirs, ours))
+        for scene, (plain, _), (changed, _) in list(zip(scenes, told[mine], told[other], strict=True))[:TO_COMPARE]:  # fmt: skip
+            self.pairs.add(f"{AUDITION}{other}", mine, scene.action, _as_shown(plain, scene), _as_shown(changed, scene), [])  # fmt: skip
 
     async def _after_you(self) -> None:
         """Whoever plays for real comes first, whatever they play. The night is so much longer for it."""
@@ -233,12 +280,14 @@ class Rehearsals:
 
     # --- An evening on the stage ------------------------------------------------------------------------
 
-    async def _evening(self, stage: Stage, persona: Persona) -> None:
+    async def _evening(self, stage: Stage, persona: Persona, *, short: bool = False) -> None:
         night, chance = self.night, self._chance
         klass, folk, name = chance.choice(CLASSES), chance.choice(FOLK), chance.choice(NAMES)
         level = 1
         player = Player(persona, self._models, chance)
-        if night.evenings % EVERY == 1:  # a long one, by somebody who sees a job through
+        if (
+            night.evenings % EVERY == 1 and not short
+        ):  # a long one, by somebody who sees a job through
             player, level = Regular(self._models, chance), chance.choice(LEVELS)
             persona = player.persona
         player.hero = f"{name}, a level {level} {folk} {klass}"
@@ -618,12 +667,13 @@ class Rehearsals:
         manner: Manner,
         taken: list[str] | None = None,
         so_far: str = "",
+        models: ModelService | None = None,
     ) -> str:
         """As the game does it, up to where it would stop."""
         parts = [so_far]
         try:
             async for part in bounded_narration(
-                self._models, system, prompt, narration_style=scene.style, action=scene.action, manner=manner, taken=taken, so_far=so_far,
+                models or self._models, system, prompt, narration_style=scene.style, action=scene.action, manner=manner, taken=taken, so_far=so_far, named=scene.context.named,
             ):  # fmt: skip
                 parts.append(part)
         except AppError:
@@ -696,7 +746,7 @@ class Rehearsals:
             "evenings": night.evenings, "turns": night.turns, "scenes": night.scenes, "jobs": len(night.jobs), "jobs_taken": night.jobs_taken,
             "wrong": _named(night.wrong), "learned": night.learned, "tried": night.tried, "hopeful": night.hopeful, "unlearned": night.unlearned,
             "findings": [{"what": one.what, "where": one.where, "times": one.times} for one in night.findings],
-            "log": night.log[-12:], "pairs": self.pairs.waiting(model), "judged": self.pairs.verdict(model), "stories": self.evenings.shelf(), "last": self._last if not night.began else None,
+            "log": night.log[-12:], "pairs": self.pairs.waiting(model), "judged": self.pairs.verdict(model), "stories": self.evenings.shelf(), "auditions": self.auditions.told(), "audition": night.audition, "last": self._last if not night.began else None,
             "lessons": [
                 {**one, "name": KIND[one["kind"]].name if one["kind"] in KIND else NAME}
                 for one in self.book.told()["lessons"] if one["model"] == model

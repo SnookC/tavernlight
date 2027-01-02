@@ -154,6 +154,7 @@ class WorldSnapshot:
     said_before: tuple[
         tuple[str, tuple[str, ...]], ...
     ] = ()  # who has told the hero what, in their words
+    in_hand: tuple[str, ...] = ()  # "Bring Edric Voss the goldsmith's strongbox."
     words_given: tuple[Word, ...] = ()  # who promised the hero coin in the story, and hasn't paid
     # Work on the board, not taken yet: (who offers it, title, what the GM should know of it).
     work_on_offer: tuple[tuple[str, str, str], ...] = ()
@@ -201,6 +202,7 @@ class CampaignContext:
     failed_checks: tuple[str, ...] = ()
     adventure: AdventureSnapshot | None = None
     chronicle: tuple[str, ...] = ()
+    named: str = ""  # the worn-out and the fresh names that this campaign has used already
 
 
 @dataclass(frozen=True, slots=True)

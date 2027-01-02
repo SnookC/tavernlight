@@ -993,6 +993,13 @@ def _out_of_quotes(paragraph: str) -> str:
     return kept + paragraph[said.end() :]
 
 
+# '"I saw you earlier." he warns.'
+_STOP_AND_TAG = re.compile(
+    r"(?<=\w)\.(?P<mark>[\"”]) (?=(?:he|she|they|it|the [a-z]+) (?:\w+ly )?(?:says?|asks?|warns?|adds?|mutters?|whispers?|calls?|replies|reply|growls?|snaps?|continues?|explains?|"
+    r"murmurs?|offers?|demands?|answers?|begins?|suggests?|insists?|pleads?|shouts?|repeats?)\b)"
+)
+
+
 def mend_quotes(text: str) -> str:
     """The model forgets a quotation mark now and then, and then nobody knows who is speaking."""
     paragraphs = [_out_of_quotes(one) for one in text.split("\n")]
@@ -1001,7 +1008,7 @@ def mend_quotes(text: str) -> str:
         following = next((later for later in paragraphs[number + 1 :] if later.strip()), "")
         # A speech over two paragraphs opens again without having been closed.
         mended.append(_mend(one, goes_on=following[:1] in ('"', "“")))
-    return "\n".join(mended)
+    return _STOP_AND_TAG.sub(r",\g<mark> ", "\n".join(mended))
 
 
 A_WALL = 95  # words: a paragraph that's longer is hard to read on a screen

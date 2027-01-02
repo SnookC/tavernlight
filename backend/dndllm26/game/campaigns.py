@@ -16,6 +16,7 @@ from sqlmodel import Session, col, select
 from dndllm26.llm.script import before_the_slip, slip, without_slips
 from dndllm26.core.errors import ConflictError, NotFoundError, ValidationError
 from dndllm26.db.models import (
+    NpcMemory,
     AdventureBook,
     CampaignAdventure,
     ActionRequest,
@@ -41,6 +42,7 @@ from dndllm26.game.realm import rule as realm
 from dndllm26.game.worlds import visit as worlds
 from dndllm26.game.ships import voyage
 from dndllm26.game.folk import folk_card
+from dndllm26.game.fresh_names import names_in
 from dndllm26.game.class_features import class_card
 from dndllm26.game.path_choices import path_card
 from dndllm26.game.story_magic import cast_with, described, magic_lines, magic_menu
@@ -273,6 +275,14 @@ def _chronicle(session: Session, campaign_id: int) -> list[str]:
     return chronicle_entries(session, campaign_id)
 
 
+def _named(session: Session, campaign_id: int) -> str:
+    told = select(Turn.content).where(
+        Turn.campaign_id == campaign_id, col(Turn.speaker).in_(("DM", "Player"))
+    )
+    met = select(NpcMemory.name).where(NpcMemory.campaign_id == campaign_id)
+    return names_in([*session.exec(told), *session.exec(met)])
+
+
 def build_campaign_context(
     session: Session, campaign_id: int, *, turn_limit: int, exclude_turn_id: int | None = None
 ) -> CampaignContext:
@@ -422,6 +432,7 @@ def _context(
             just_cast=_just_cast(session, campaign_id),
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
+            in_hand=_in_hand(session, campaign_id),
             least_dc=_least_dc(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
             on_the_table=_on_the_table(session, campaign_id),
@@ -447,6 +458,7 @@ def _context(
         failed_checks=tuple(recent_failed_checks(session, campaign_id)),
         adventure=adventure_snapshot(session, campaign_id),
         chronicle=tuple(_chronicle(session, campaign_id)[-GM_CHRONICLE_ENTRIES:]),
+        named=_named(session, campaign_id),
     )
     return _below(session, campaign_id, context)
 
@@ -1369,6 +1381,12 @@ def _least_dc(session: Session, campaign_id: int) -> int:
     from dndllm26.game.jobs import least_dc
 
     return least_dc(session, campaign_id)
+
+
+def _in_hand(session: Session, campaign_id: int) -> tuple[str, ...]:
+    from dndllm26.game.wanted import what_to_do
+
+    return what_to_do(session, campaign_id)
 
 
 def _jobs_for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:

@@ -325,6 +325,12 @@ export type InnerVoices = {
   mine: string[]; most: number; all: { key: string; name: string; told: string }[];
   now: { voice: string; name: string; line: string; move: string; earns: boolean } | null;
 };
+/** Two storytellers on the same scenes: what can be counted. */
+export type RehearsalAudition = {
+  model: string; beside: string; when: string; scenes: number; bad: number; bad_beside: number;
+  words: number; words_beside: number; seconds: number; seconds_beside: number; verdict: string;
+  wrong: [string, number, number][];
+};
 export type RehearsalView = {
   running: boolean; doing: string; began: string; ended: string; minutes: number; left: number;
   evenings: number; turns: number; scenes: number; wrong: [string, number][]; jobs?: number; jobs_taken?: number;
@@ -336,6 +342,9 @@ export type RehearsalView = {
   pairs?: ScenePair[];
   stories?: RehearsalStory[];
   judged?: { way: string; changed: number; plain: number; same: number }[];
+  /** Another storyteller who is being listened to right now. */
+  audition?: string;
+  auditions?: RehearsalAudition[];
   revealed?: { number: number; changed: "a" | "b"; way: string; taken: string[] };
 };
 export type RehearsalStory = { number: number; title: string; hero: string; by: string; moves: number };
@@ -819,7 +828,8 @@ export interface JobsView {
   /** As many jobs in hand as the hero may have. */
   full: boolean;
   offers: { key: string; title: string; who: string; role: string; pitch: string; pay: number; risk: string; haggled: boolean }[];
-  taken: { title: string; who: string; pay: number; spot: string }[];
+  /** `has`: what the job is about, when it's in the pack already. */
+  taken: { title: string; who: string; pay: number; spot: string; has?: string }[];
   /** Done, but the one who pays doesn't know it yet. */
   owed?: { title: string; who: string; pay: number }[];
   /** Swords, scouts and healers for so much a day. */

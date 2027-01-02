@@ -92,7 +92,7 @@ class Teller:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/tags":
-            return httpx.Response(200, json={"models": [{"model": MODEL}]})
+            return httpx.Response(200, json={"models": [{"model": MODEL}, {"model": "qwen2.5:7b"}]})
         if request.url.path == "/api/ps":
             return httpx.Response(200, json={"models": []})
         body = json.loads(request.content)

@@ -108,3 +108,6 @@ export function layTown(town: TownSheet): TownPlan {
   }
   return { wall, gates, roads, houses, trees: trees.sort((a, b) => a.y - b.y), at };
 }
+
+/** "a boathouse", once you're on your way there, is the boathouse. */
+export const thePlace = (spot: string) => spot.replace(/^an? /i, "the ");

@@ -28,6 +28,7 @@ export function useRehearsal() {
   return {
     view, error,
     start: (minutes: number) => ask(postJson<RehearsalView>("/rehearsal/start", { minutes })),
+    audition: (model: string) => ask(postJson<RehearsalView>("/rehearsal/audition", { model })),
     stop: () => ask(postJson<RehearsalView>("/rehearsal/stop")),
     judge: (number: number, better: "a" | "b" | "same") => ask(postJson<RehearsalView>(`/rehearsal/pairs/${number}`, { better })),
     setLesson: (number: number, on: boolean) => ask(patchJson<RehearsalView>(`/rehearsal/lessons/${number}`, { on })),

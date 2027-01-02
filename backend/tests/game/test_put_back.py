@@ -31,3 +31,20 @@ PACK = ["longsword", "unmarked ledger", "sealed letter", "old letter", "silver k
 )
 def test_what_goes_back_is_gone(move, gone) -> None:
     assert gave_in_words(move, "She watches you.", PACK) == gone
+
+
+@pytest.mark.parametrize(
+    ("item", "told", "same"),
+    [
+        ("sealed letter", "You unfold the sealed letter and read it again.", True),
+        ("sealed letter", "Another sealed letter lies under it.", False),
+        ("torch", "You take the torch from the wall.", False),
+        ("longsword", "He hands you his longsword.", False),
+        ("silver ring", "A silver ring rolls out.", False),
+        ("15 gp", "He counts fifteen gold into your hand.", False),
+    ],
+)
+def test_one_letter_stays_one_letter(item, told, same) -> None:
+    from dndllm26.game.play import _the_same_one
+
+    assert _the_same_one(item, PACK, told) is same

@@ -20,6 +20,36 @@ def place_key(name: str) -> str:
     return " ".join(words)
 
 
+_SMALL_WORD = r"(?:of|by|under|in|on|at|over|behind|below|with|above|beside|near|turned|that|which|two|outside|between|gone|nobody|into|an hour|full)"
+
+
+_ANY_PLACE = frozenset(
+    "room house road hall floor tavern inn corner place farm farms field yard cellar village water way shop cave".split()
+)
+
+
+def head_of(spot: str) -> str:
+    """What a place is, in a word: "boathouse", "tower" for the broken tower on the cliffs, and "Sallow Fen"."""
+    plain = re.sub(r"^(?:the|an?|old) ", "", spot.strip(), flags=re.I)
+    first = re.split(rf",|\s{_SMALL_WORD}\s", plain)[0].strip()
+    if not first or first[:1].isupper() or first.split()[-1] in _ANY_PLACE:
+        return first
+    return first.split()[-1]
+
+
+def already_here(action: str, place: str) -> str:
+    """ "I go to the boathouse", said in the boathouse: and for the sixth time somebody asked what brings them back."""
+    if not place:
+        return ""
+    for where in re.findall(r"\b(?:to|into|for|toward) ([^.,;!?\"“”]{3,60})", action):
+        if same_place(re.split(r" (?:and|to|with|where) ", where)[0], place):
+            return (
+                f"The hero is at {place} already, so the move means further in, or a closer look. Show a part of it that no scene has shown yet, with something in it that "
+                "the hero can deal with. Nobody greets them again or asks once more what brings them here."
+            )
+    return ""
+
+
 def same_place(first: str, second: str) -> bool:
     """ "Cistern under market" is the cistern under the market."""
     if place_key(first) == place_key(second):

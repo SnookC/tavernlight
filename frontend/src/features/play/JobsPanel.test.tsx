@@ -51,3 +51,16 @@ it("shows what went wrong", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Take it: A Sealed Letter" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Somebody else");
 });
+
+it("says what you have already, and whom to bring it to", async () => {
+  const on = run();
+  const job = { title: "The Box That Walked", who: "Edric Voss", pay: 40, spot: "a boathouse" };
+  const { rerender } = render(<JobsPanel jobs={{ ...board, taken: [job] }} {...on} />);
+  await userEvent.click(screen.getByRole("button", { name: "Set out: The Box That Walked" }));
+  expect(on.onMove).toHaveBeenCalledWith("I set out for the boathouse to do the job for Edric Voss.");
+  rerender(<JobsPanel jobs={{ ...board, taken: [{ ...job, has: "goldsmith's strongbox" }] }} {...on} />);
+  expect(screen.getByText("Edric Voss pays 40 gp. You have the goldsmith's strongbox.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Set out/ })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Bring it back: The Box That Walked" }));
+  expect(on.onMove).toHaveBeenCalledWith("I go back to Edric Voss and bring them the goldsmith's strongbox.");
+});

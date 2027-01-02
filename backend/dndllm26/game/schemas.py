@@ -253,9 +253,44 @@ _PEOPLE = frozenset(
 )
 
 
+def _somebody_in(words: set[str], known_npcs: tuple[str, ...]) -> bool:
+    from dndllm26.game.catalog import ENEMIES
+
+    creatures = {stats["name"].casefold().split()[-1] for stats in ENEMIES.values()}
+    names = {
+        part
+        for npc in known_npcs
+        for part in re.findall(r"[a-z]{3,}", npc.split(",", 1)[0].casefold())
+    }
+    return any(
+        word in _PEOPLE | creatures | names or word.rstrip("s") in creatures for word in words
+    )
+
+
+_HURLS = re.compile(
+    r"\b(?:summon|conjur|send|throw|hurl|launch|loos|unleash|blast|shoot|cast|call down|releas|fling|let fly)\w*\b[^.!?;]{0,40}"
+    r"\b(?:bolts?|rays?|blasts?|lances?|fireballs?|lightning|flames?|fire(?!place|wood| ?side)|frost|acid|thunder|firebolts?|missiles?)\b",
+    re.I,
+)
+
+
+def throws_magic(action: str, known_npcs: tuple[str, ...]) -> bool:
+    """ "I approach the giant rat, raising my hand to summon a bolt of lightning": that's no study of the arcane."""
+    said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.strip().strip('"').replace("’", "'"))
+    for sentence in re.split(r"(?<=[.!?;])\s+", said):
+        if not _HURLS.search(sentence) or re.search(
+            r"\?\s*$|\b(?:if|could|should|would|might|pretend\w*|don't|not|never|almost|(?:rays?|beams?|balls?) of (?:light|hope|sun\w*|moon\w*|warmth)|into the air|in the air|at the (?:sky|ceiling)|message|torch|candle|lantern|illusion|harmless)\b",
+            sentence, re.I,
+        ):  # fmt: skip
+            continue
+        words = set(re.findall(r"[a-z]{3,}", sentence.casefold()))
+        if words & {"him", "them"} or _somebody_in(words - {"fire", "ice"}, known_npcs):
+            return True
+    return False
+
+
 def a_blow_at_somebody(action: str, known_npcs: tuple[str, ...]) -> bool:
     """ "I hit the cultist with my quarterstaff" is a fight, and "I hit the road" isn't."""
-    from dndllm26.game.catalog import ENEMIES
 
     said = re.sub(r"[\"“][^\"”]*[\"”]", " ", action.replace("’", "'"))
     if re.search(
@@ -271,15 +306,7 @@ def a_blow_at_somebody(action: str, known_npcs: tuple[str, ...]) -> bool:
     words = set(re.findall(r"[a-z]{3,}", whom))
     if words & {"him", "them"} or whom.strip() == "her":
         return True
-    creatures = {stats["name"].casefold().split()[-1] for stats in ENEMIES.values()}
-    names = {
-        part
-        for npc in known_npcs
-        for part in re.findall(r"[a-z]{3,}", npc.split(",", 1)[0].casefold())
-    }
-    return any(
-        word in _PEOPLE | creatures | names or word.rstrip("s") in creatures for word in words
-    )
+    return _somebody_in(words, known_npcs)
 
 
 def fallback_roll_decision(action: str, known_npcs: tuple[str, ...] = ()) -> RollDecisionOutput:

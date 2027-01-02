@@ -458,6 +458,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
       "What it has learned stands there with its proof, and you can put any lesson away. Now and then it checks the old ones again, and forgets those that don't help any more.",
       "The newest evenings that it has played stay there to read, from the first scene to the last move.",
       "Most evenings are short. Every fourth one is long: somebody who knows the game takes a job for pay, goes where it leads and comes back for the money, at any level up to the fifth. All the while the game compares what the story says with its books.",
+      "Is there a better storyteller for your PC? Let another one that's installed audition: both tell the same twenty scenes, and you see who makes fewer mistakes, who is faster, and a few pairs of scenes to read without knowing who wrote which. Nothing is changed until you choose.",
       "You have the last word. It writes some scenes twice, once by itself and once with what it has learned, and you say which reads better. Which is which comes out only after you've chosen.",
       "If you play in the meantime, the rehearsal waits. It also waits for other games: it gives the graphics card back and looks again every few minutes. The time that it waits is added at the end. Leave the game and the PC on."
     ]

@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.71.0",
+    title: "The Audition",
+    items: [
+      "Auditions. Is there a better storyteller for your PC? In Settings → Rehearsals, another one that's installed can now tell the same twenty scenes as yours. You see side by side who makes fewer mistakes, how many seconds each needs and how much they write, and a few pairs of scenes wait for you to say which reads better, without knowing who wrote them. Nothing is changed until you choose.",
+      "I want the box! Eleven jobs are about a thing: a strongbox, a parrot, an egg, a recipe. It's now really there to be found. A search that succeeds lays it out for the taking, it goes into your pack, Work and Loose ends tell you that you have it and whom to bring it to, and handing it over finishes the job. A rehearsing hero once held the strongbox in his hands and then looked for it for twenty moves more.",
+      "A stand-off ends. Somebody who has gripped their sword and growled at you for three scenes names a price in the next one, gives way when your check succeeds, or means it at last. And if you walk away, you've walked away.",
+      "Nobody new is called Elara any more, or Arlo, or Garth. Storytellers of this size know about ten names, and use them in every story. Strangers now get one of some two hundred that you haven't worn out yet. Whoever you've met keeps their name, and so does everybody that you name yourself.",
+      "“Talk the job over with Edric Voss” goes to Edric Voss. In a boathouse full of bandits, a bandit used to answer.",
+      "“I go to the boathouse”, said in the boathouse, leads further in, and nobody asks you for the sixth time what brings you back.",
+      "Pay is shown before the work and handed over after it. People in the story liked to press fifty gold pieces into your hand before you had started, and the purse, rightly, knew nothing of it.",
+      "“I raise my hand to summon a bolt of lightning” against a giant rat is a fight now, and not a check of what you know about magic. So is a rat that leaps toward you.",
+      "One wooden box stays one wooden box. When a thing from the story that you carry already was looked at again, a second one could turn up in your pack. Arrows, rations and whatever a shop sells by the dozen may still come twice.",
+      "The regular who plays the long rehearsal evenings fights as well: when talking and searching have led nowhere, they attack what guards the place.",
+      "Small things: a comma before “he warns”, and the rehearsal's books no longer mistake a promise for pay."
+    ]
+  },
+  {
     version: "1.70.0",
     title: "Five First Evenings",
     items: [

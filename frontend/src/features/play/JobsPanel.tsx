@@ -2,6 +2,7 @@ import { Coins } from "lucide-react";
 import { useState } from "react";
 import type { JobsView } from "../../types";
 import { PanelTitle } from "../../components/PanelTitle";
+import { thePlace } from "../../lib/town";
 
 /** Work for hire, in town: who wants what done, what it pays, and the jobs in hand. */
 export function JobsPanel({ jobs, disabled = false, onTake, onHaggle, onMove }: {
@@ -27,10 +28,12 @@ export function JobsPanel({ jobs, disabled = false, onTake, onHaggle, onMove }: 
       {jobs.taken.length > 0 && <ul className="job-list" aria-label="Jobs you've taken">
         {jobs.taken.map((job) => <li key={job.title} className="taken">
           <strong>{job.title}</strong>
-          <small>{job.who} pays {job.pay.toLocaleString("en-US")} gp. {job.spot.charAt(0).toUpperCase() + job.spot.slice(1)}.</small>
+          <small>{job.who} pays {job.pay.toLocaleString("en-US")} gp. {job.has ? `You have the ${job.has}.` : `${job.spot.charAt(0).toUpperCase() + job.spot.slice(1)}.`}</small>
           <span className="job-actions">
-            <button type="button" className="link-button" disabled={disabled} aria-label={`Set out: ${job.title}`}
-              onClick={() => onMove(`I set out for ${job.spot} to do the job for ${job.who}.`)}>Set out</button>
+            {job.has ? <button type="button" className="link-button" disabled={disabled} aria-label={`Bring it back: ${job.title}`}
+              onClick={() => onMove(`I go back to ${job.who} and bring them the ${job.has}.`)}>Bring it to {job.who}</button>
+            : <button type="button" className="link-button" disabled={disabled} aria-label={`Set out: ${job.title}`}
+              onClick={() => onMove(`I set out for ${thePlace(job.spot)} to do the job for ${job.who}.`)}>Set out</button>}
             <button type="button" className="link-button" disabled={disabled} aria-label={`Report back: ${job.title}`}
               onClick={() => onMove(`I go back to ${job.who} and report on the job: ${job.title}.`)}>Report back</button>
           </span>

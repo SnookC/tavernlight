@@ -899,6 +899,27 @@ _LOOKED_AT = re.compile(
 )
 
 
+_ONE_MORE = re.compile(
+    r"\b(?:another|second|third|two|three|four|several|both|more|extra|new|identical|pair of|a few|handful)\b",
+    re.I,
+)
+
+
+def _the_same_one(item: str, pack: Sequence[str], told: str) -> bool:
+    """The small wooden box that the hero has carried since the harbor, looked at again: not a third box. Arrows, rations and
+    whatever else a shop sells by the dozen may come twice."""
+    from dndllm26.game.goods import GOODS
+    from dndllm26.game.inventory import parse_entry
+
+    mine = parse_entry(item)
+    if mine is None or mine[1] != 1 or _coin(item) is not None or _ONE_MORE.search(told):
+        return False
+    sold = {name for name, *_rest in GOODS}
+    if mine[0] in sold or len(mine[0].split()) < 2:
+        return False
+    return any(have[0] == mine[0] for have in map(parse_entry, pack) if have)
+
+
 def _not_twice(session: Session, campaign_id: int, gained: list[str], said: str) -> list[str]:
     """ "Thank you," says the sergeant in the next scene, "here are your 50 gold": the same sum told
     twice is one reward. Unless the player asked for another."""
@@ -1127,6 +1148,8 @@ def _apply_inventory(
     if dm_text:
         given_up = without_promises(world_update.items_lost, dm_text)
         pack = [str(one) for one in json.loads(hero.inventory_json)]
+        gained = [item for item in gained if not _the_same_one(item, pack, dm_text)]
+        world_update = replace(world_update, items_gained=tuple(gained))
         offered = bool(find_offers(dm_text, world_update.said, pack, hero.level))
         from dndllm26.game.buy_words import at_the_shelf_price, only_asks_price
 
@@ -1572,6 +1595,9 @@ def _track_quests(
         met = met or delivered(
             session, campaign_id, world_update.said, world_update.location, dm_text
         )
+        from dndllm26.game.wanted import brought_back
+
+        met = met or brought_back(session, campaign_id, world_update.said, dm_text)
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
         done = next(
@@ -1850,6 +1876,15 @@ def persist_narrative(
         items_gained=tuple(settle(
             session, request.campaign_id, world_update.said, world_update.items_gained,
             failed="fail" in str(outcome or ""), told=dm_text,
+        )),
+    )  # fmt: skip
+    from dndllm26.game.wanted import turns_up
+
+    world_update = replace(
+        world_update,
+        items_gained=tuple(turns_up(
+            session, request.campaign_id, world_update.said, world_update.location, dm_text, world_update.items_gained,
+            won="success" in str(outcome or ""), failed="fail" in str(outcome or ""),
         )),
     )  # fmt: skip
     from dndllm26.game.venoms import settle_harvest

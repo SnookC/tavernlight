@@ -2,6 +2,7 @@ import { CircleStop, Download, GraduationCap, MoonStar } from "lucide-react";
 import type { RehearsalControls } from "../../hooks/useRehearsal";
 import { useState } from "react";
 import type { RehearsalView, ScenePair } from "../../types";
+import { AuditionPanel } from "./Audition";
 import { RehearsalShelf } from "./RehearsalShelf";
 
 const LENGTHS = [{ minutes: 30, label: "Half an hour" }, { minutes: 120, label: "Two hours" }, { minutes: 480, label: "All night" }];
@@ -31,6 +32,7 @@ function Lessons({ lessons: all, onSet }: { lessons: RehearsalView["lessons"]; o
   </li>)}</ul></div>}</>;
 }
 
+const TOLD_BY = "Told by ";  // a pair from an audition
 const often = (times: number): string => ["never", "once", "twice"][times] ?? `${times} times`;
 
 type Judging = { view: RehearsalView; onJudge: RehearsalControls["judge"] };
@@ -41,6 +43,7 @@ function Compare({ view, onJudge }: Judging) {
   const waiting = view.pairs ?? [], judged = view.judged ?? [];
   const revealed = read && view.revealed?.number === read.number ? view.revealed : null;
   const pair = revealed ? read : waiting[0];
+  const told = revealed?.way.startsWith(TOLD_BY) ? revealed.way.slice(TOLD_BY.length) : "";
   if (!pair && !judged.length) return null;
   const judge = (better: "a" | "b" | "same") => { if (pair) { setRead(pair); void onJudge(pair.number, better); } };
   return <div className="rehearsal-compare"><h4>Which one reads better?</h4>
@@ -48,10 +51,10 @@ function Compare({ view, onJudge }: Judging) {
       <p className="hint">One scene, told twice: once as your storyteller does by itself, and once with something that it has learned. Often they begin alike, and then they part. The game can count mistakes, but only you can say what&rsquo;s good.</p>
       <p>You did: <q>{pair.action}</q></p>
       <div className="rehearsal-both">{(["a", "b"] as const).map((side) => <section key={side} aria-label={`Scene ${side.toUpperCase()}`}>
-        <h5>{side.toUpperCase()}{revealed && <small>{revealed.changed === side ? "With what it has learned" : "By itself"}</small>}</h5>
+        <h5>{side.toUpperCase()}{revealed && <small>{told ? revealed.changed === side ? told : "Your storyteller" : revealed.changed === side ? "With what it has learned" : "By itself"}</small>}</h5>
         {pair[side].split(/\n+/).filter(Boolean).map((part, index) => <p key={index}>{part}</p>)}</section>)}</div>
       {revealed ? <div className="rehearsal-revealed" role="status">
-        <p>What it has learned here: <strong>{revealed.way}</strong></p>
+        {told ? <p>This was an audition: the other one is <strong>{told}</strong>.</p> : <p>What it has learned here: <strong>{revealed.way}</strong></p>}
         {revealed.taken.length > 0 && <p>Taken back before you&rsquo;d have seen it: <q>{revealed.taken.join(" … ")}</q></p>}
         {waiting.length > 0 && <button type="button" className="secondary" onClick={() => setRead(null)}>Next pair</button>}
       </div> : <div className="rehearsal-lengths" role="group" aria-label="Your choice">
@@ -60,7 +63,8 @@ function Compare({ view, onJudge }: Judging) {
         <button type="button" className="secondary" onClick={() => judge("same")}>No difference</button>
       </div>}
     </> : <p className="hint">You&rsquo;ve read them all. The next rehearsal writes new ones.</p>}
-    {judged.map((one) => <p key={one.way} className="hint">{one.way} So far you liked the scene with it better {often(one.changed)}, and the one without it {often(one.plain)}.{one.same > 0 && ` There was no difference ${often(one.same)}.`}
+    {judged.map((one) => one.way.startsWith(TOLD_BY) ? <p key={one.way} className="hint">So far you liked {one.way.slice(TOLD_BY.length)} better {often(one.changed)}, and your own storyteller {often(one.plain)}.{one.same > 0 && ` There was no difference ${often(one.same)}.`}</p>
+      : <p key={one.way} className="hint">{one.way} So far you liked the scene with it better {often(one.changed)}, and the one without it {often(one.plain)}.{one.same > 0 && ` There was no difference ${often(one.same)}.`}
       {one.plain >= 4 && one.plain >= 2 * one.changed && " It seems to do more harm than good: you can turn it off under “What it has learned”."}</p>)}
   </div>;
 }
@@ -87,6 +91,7 @@ export function RehearsalPanel({ rehearsal }: { rehearsal: RehearsalControls }) 
     {done && <p>{view.ended} {view.evenings} evenings and {view.turns} turns. {view.learned.length ? `It learned ${view.learned.length === 1 ? "one thing" : `${view.learned.length} things`}.` : "Nothing new that helps was found this time."}{view.jobs_taken ? ` It took ${view.jobs_taken === 1 ? "one job" : `${view.jobs_taken} jobs`} and saw ${view.jobs ?? 0} through to the money.` : ""}</p>}
     <Lessons lessons={view.lessons} onSet={(number, on) => void rehearsal.setLesson(number, on)} />
     <Compare view={view} onJudge={rehearsal.judge} />
+    <AuditionPanel auditions={view.auditions ?? []} running={view.running} onAudition={(model) => void rehearsal.audition(model)} />
     <RehearsalShelf stories={view.stories ?? []} />
     <Mistakes title="Mistakes in rehearsal, before the game mended them" scenes={view.scenes} wrong={view.wrong} />
     <Mistakes title="And in your own games" scenes={view.yours.scenes} wrong={view.yours.wrong} />

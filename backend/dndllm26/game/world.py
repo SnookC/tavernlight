@@ -399,6 +399,7 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
                 if who.split()[0] in current.scene_summary
                 else f"Look for {who} and ask about “{title}”."
             )
+    moves += list(current.in_hand[:1])
     moves += [
         f"Ask {one.who} for the {one.pay} you were promised."
         for one in current.words_given

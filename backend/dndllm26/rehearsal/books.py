@@ -17,6 +17,10 @@ _TO_THE_HERO = re.compile(
     r"[^.!?]{0,80}\b(?:you|your)\b|\byou (?:\w+ly )?(?:pocket|take|find|collect|receive|gain)\b",
     re.I,
 )
+_ONLY_TALK = re.compile(
+    r"\b(?:promis\w*|worth|reward of|prices?|costs?|owes?|would|could|if|offer\w*|bet|asks? for)\b",
+    re.I,
+)
 _NOT_YET = re.compile(
     r"stay here until then|are in the purse already|hasn't got|no coin has changed hands", re.I
 )
@@ -39,9 +43,8 @@ def told_of(scene: str) -> int:
     """How much gold this scene puts into the hero's hand, in so many words."""
     best = 0
     for line in re.split(r"(?<=[.!?])[\"”]?\s+", scene):
-        if not _TO_THE_HERO.search(re.sub(r"[\"“][^\"”]*[\"”]", " ", line)) or _WILL_PAY.search(
-            line
-        ):
+        bare = re.sub(r"[\"“][^\"”]*[\"”]", " ", line)
+        if not _TO_THE_HERO.search(bare) or _WILL_PAY.search(line) or _ONLY_TALK.search(bare):
             continue
         for found in _GOLD.finditer(line):
             best = max(best, *numbers_in(found["sum"]), 0)

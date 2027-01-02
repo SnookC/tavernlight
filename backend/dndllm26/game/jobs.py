@@ -74,7 +74,7 @@ def _offer(
     return {
         "key": job.key, "title": job.title, "who": who, "role": job.role,
         "pitch": job.pitch, "pay": pay, "risk": RISK[job.risk][1], "spot": dice.choice(job.spots),
-        "twist": dice.choice(job.twists), "done": done, "foes": foes, "gives": job.gives,
+        "twist": dice.choice(job.twists), "done": done, "foes": foes, "gives": job.gives, "wants": job.wants,
     }  # fmt: skip
 
 
@@ -275,13 +275,19 @@ def jobs_view(session: Session, campaign_id: int) -> dict[str, Any]:
     from dndllm26.game.progression import settled
 
     shown = ("key", "title", "who", "role", "pitch", "pay", "risk", "haggled")
+    from dndllm26.game.wanted import wanted
+
     here = settled(session, campaign_id)
     taken = open_jobs(session, campaign_id)
+    has = {one.title: one.thing for one in wanted(session, campaign_id) if one.held}
     return {
         "in_town": here,
         "offers": [{name: one[name] for name in shown} for one in _board(session, campaign_id)]
         if here else [],
-        "taken": [{name: one[name] for name in ("title", "who", "pay", "spot")} for one in taken],
+        "taken": [
+            {**{name: one[name] for name in ("title", "who", "pay", "spot")}, "has": has.get(one["title"], "")}
+            for one in taken
+        ],
         "owed": [
             {name: one[name] for name in ("title", "who", "pay")}
             for one in owed(session, campaign_id)
@@ -572,6 +578,10 @@ def pay_for(session: Session, campaign_id: int, title: str, told: str = "") -> s
         return ""
     if job.get("gives"):  # delivered, whether or not the story took it out of the pack
         _carry(session, campaign_id, [], [job["gives"]])
+    if (
+        known := BY_KEY.get(str(job.get("key")))
+    ) and known.wants:  # and so is what they wanted back
+        _carry(session, campaign_id, [], [known.wants])
     if told and not _here(job["who"], told) and not _just_got(session, campaign_id, job["pay"]):
         add_event(session, campaign_id, DONE, {"title": title})
         return f"{job['who']} owes you {job['pay']:,} gp: go and tell them it's done."
@@ -736,13 +746,16 @@ def _carried(job: dict[str, Any]) -> str:
         return ""
     return (
         f" The hero carries the {job['gives']} already, handed over when the job was taken, and it goes "
-        "to that place; it isn't waiting there."
+        f"to that place; it isn't waiting there. {job['who']} isn't at that place: somebody else is, and it's for them."
     )
 
 
 def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
     """What the GM knows about the jobs in hand, the twist included."""
+    from dndllm26.game.wanted import wanted, wanted_line
+
     lines = []
+    things = wanted(session, campaign_id)
     for one in open_jobs(session, campaign_id):
         foes = f" Foes there, exactly these: {one['foes']}." if one["foes"] else ""
         # A small model that knows a secret tells it at the first question. So while the hero talks to
@@ -756,7 +769,7 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
         )
         lines.append(
             f"{one['title']}: {one['who']}, {one['role']}, pays the hero {one['pay']} gp when {one['done']}. "
-            f"Where: {one['spot']}.{foes}{_carried(one)} {secret} "
+            f"Where: {one['spot']}.{foes}{_carried(one)}{wanted_line(one, things)} {secret} "
             f"{one['who']} pays the hero exactly {one['pay']} gp when it's done, nothing before, and asks no money for it."
         )
     for one in owed(session, campaign_id):

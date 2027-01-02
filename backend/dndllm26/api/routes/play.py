@@ -43,6 +43,7 @@ from dndllm26.game.narration import (
     ensure_second_person,
     told_afresh,
 )
+from dndllm26.game.up_front import only_shown
 from dndllm26.game.prompts import (
     build_dm_prompt,
     build_combat_transition_retry_messages,
@@ -326,7 +327,7 @@ async def stream_action(
             parts: list[str] = []
             async for fragment in bounded_narration(
                 resources.models, system, prompt, narration_style=resources.narration_style,
-                action="" if combat.starts else preparation.action_text, manner=manner,
+                action="" if combat.starts else preparation.action_text, manner=manner, named=preparation.context.named,
             ):  # fmt: skip
                 parts.append(fragment)
                 if not combat.starts:
@@ -354,7 +355,7 @@ async def stream_action(
                         resources.models, system, prompt, corrected,
                         last_scenes(preparation.context), narration_style=resources.narration_style,
                         action=preparation.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
-                        inside=_under_the_lid(preparation.context, preparation.action_text),
+                        inside=_under_the_lid(preparation.context, preparation.action_text), named=preparation.context.named,
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
@@ -366,6 +367,7 @@ async def stream_action(
                 corrected = nobody_changed(corrected, preparation.context.world.just_played)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
+                corrected = only_shown(corrected, preparation.context.world)
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
                 corrected = in_paragraphs(
                     nothing_twice(
@@ -607,7 +609,7 @@ async def resolve_roll_stream(
             if not (fighting and turn_goes_on(narrative_combat_events)):
                 async for fragment in bounded_narration(
                     resources.models, system, prompt, narration_style=style,
-                    action="" if combat_events else preparation.pending_roll.action_text, manner=manner,
+                    action="" if combat_events else preparation.pending_roll.action_text, manner=manner, named=preparation.context.named,
                 ):  # fmt: skip
                     parts.append(fragment)
                     if not combat_events:
@@ -623,7 +625,7 @@ async def resolve_roll_stream(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
                     action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
-                    inside=inside, won="success" in preparation.dice_roll.outcome,
+                    inside=inside, won="success" in preparation.dice_roll.outcome, named=preparation.context.named,
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
@@ -633,6 +635,7 @@ async def resolve_roll_stream(
             corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
             corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
+            corrected = only_shown(corrected, preparation.context.world)
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             if not combat_events:
                 corrected = in_paragraphs(

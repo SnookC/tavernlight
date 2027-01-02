@@ -25,6 +25,7 @@ class Job:
     gives: str = ""  # handed to the hero when they take it: what has to be carried
     foe_is: str = "f"  # "herself" or "himself"
     alive: bool = False  # the notice pays half as much again for them alive
+    wants: str = ""  # the thing it's all about, which lies at the place and has to be brought back (wanted.py)
 
 
 WOMEN = (
@@ -72,7 +73,7 @@ JOBS: tuple[Job, ...] = (
         "the parrot is back with her", ("the rooftops of the old quarter", "the rookery in the bell "
         "tower"), (
             "The parrot recites half of a combination to a strongbox, and others have heard about it.",
-            "A street child has him, loves him, and can't pay for his seed."), "", 0, who="f"),
+            "A street child has him, loves him, and can't pay for his seed."), "", 0, who="f", wants="green parrot"),
     Job("brother", "My Brother Is Late", "a potter",
         "My brother Osk went to fetch clay four days ago. He's never been late for his supper in his life.",
         "the hero has found Osk and the potter knows what became of him", ("the clay pits",
@@ -103,7 +104,7 @@ JOBS: tuple[Job, ...] = (
         "two handfuls of moonwort are in the apothecary's hands", ("Sallow Fen", "the drowned "
         "meadow"), (
             "It only grows where something has been buried, and something lives on what's buried.",
-            "A rival has cut most of it already and is stuck on a sinking tussock."), "swamp"),
+            "A rival has cut most of it already and is stuck on a sinking tussock."), "swamp", wants="moonwort"),
     Job("bridge", "A Toll Nobody Voted For", "a carter",
         "They've put a chair in the middle of the bridge and want a silver for every wheel.",
         "carts can cross the bridge for nothing", ("the mossy bridge", "the ford by the split oak"), (
@@ -119,7 +120,7 @@ JOBS: tuple[Job, ...] = (
         "A strongbox the size of a pig, and it's gone. I want the box. I don't care about the pig.",
         "the strongbox is back with the goldsmith", ("a boathouse", "the ruins of a dye works"), (
             "It holds letters, not gold, and the goldsmith turns pale if asked about them.",
-            "The thieves can't open it and offer the hero half to try."), "raiders"),
+            "The thieves can't open it and offer the hero half to try."), "raiders", wants="goldsmith's strongbox"),
     Job("proving", "The Proving Room", "an engineer",
         "I build traps for vaults. I need somebody clever to walk through my best one. Bring gloves.",
         "the hero has come out at the far end of the proving room", ("a cellar full of levers",
@@ -150,7 +151,7 @@ JOBS: tuple[Job, ...] = (
         "the salvager has the ship's chest", ("the wreck of the Amity", "the wreck of the Gray "
         "Gannet"), (
             "There's one survivor aboard, and he isn't glad to see anybody.",
-            "The chest is chained to somebody who died guarding it, and hasn't stopped."), "deep"),
+            "The chest is chained to somebody who died guarding it, and hasn't stopped."), "deep", wants="ship's chest"),
     Job("lighthouse", "The Light Is Out", "a harbor master",
         "No light for three nights and no word from the keeper. The next ship is due tomorrow.",
         "the light burns again", ("Gull Rock light", "the lighthouse on the spit"), (
@@ -178,7 +179,7 @@ JOBS: tuple[Job, ...] = (
         "an unbroken egg is in the collector's hands", ("the ledges of Mount Hask",
         "a broken tower on the cliffs"), (
             "The egg is about to hatch, and whatever hatches will take the hero for its mother.",
-            "The collector means to eat it."), "nests", 2),
+            "The collector means to eat it."), "nests", 2, wants="unbroken egg"),
     Job("study", "Touch Nothing", "a wizard's housekeeper",
         "He's away for one night. Sit in the hall. If the study door speaks to you, don't answer.",
         "the night is over and the house still stands", ("a crooked tower in town",
@@ -252,7 +253,7 @@ JOBS: tuple[Job, ...] = (
         "the baker has the recipe", ("a bakery across the square", "a pastry shop with a very good "
         "lock"), (
             "It was the other baker's grandmother first; the two were sisters.",
-            "There's a dog. It loves ginger cake."), "", 0),
+            "There's a dog. It loves ginger cake."), "", 0, wants="ginger cake recipe"),
     Job("crate", "It Isn't Heavy", "a man who gives no name",
         "From this door to that one. Don't shake it. If it hums, hum back.",
         "the crate has been handed over", ("a boathouse at midnight", "the back door of an "
@@ -302,7 +303,7 @@ JOBS: tuple[Job, ...] = (
         "the roof"), (
             "It's an old one, half blind, and the shepherds leave it a goat every month and get left alone.",
             "The apothecary means to use it on the first buyer who asks for poison and names a child."),
-        "nests"),
+        "nests", wants="flask of wyvern venom"),
     Job("bells", "The House with Bells", "a healer",
         "Eleven people laughing behind a barred door, and no food since Sunday. Get this basket in, and come out clean.",
         "the basket is inside and the hero is out again", ("a tenement with a cross chalked on the door",
@@ -341,7 +342,7 @@ JOBS: tuple[Job, ...] = (
         "the second ledger is in the auditor's hands", ("the guildhall after hours", "the treasurer's house during his "
         "own dinner party"), (
             "The second ledger shows money going to widows the guild pretends it can't help.",
-            "The auditor is in it, under another name, with a sum beside it."), "", 0),
+            "The auditor is in it, under another name, with a sum beside it."), "", 0, wants="second ledger"),
     Job("sandglass", "Water for Forty", "a caravan master",
         "The next well is dry, and I've forty people. There's another, a day off the road. Find out why nobody uses it.",
         "the caravan has filled its skins", ("a walled well in the dunes", "a cistern under a fallen temple"), (
@@ -352,7 +353,7 @@ JOBS: tuple[Job, ...] = (
         "the chimney draws and the sweep has got his brush back", ("the great kitchen of a shut-up manor", "the baker's "
         "oldest oven"), (
             "A small fire spirit is stuck there, frightened of the rain, and would like a lantern to live in.",
-            "It's a burglar, stuck since Tuesday, too proud to call for help."), "fire"),
+            "It's a burglar, stuck since Tuesday, too proud to call for help."), "fire", wants="sweep's brush"),
     Job("choir", "One Voice Too Many", "a choirmaster",
         "I have twelve singers. For a week I've been hearing thirteen. It's the best voice of them all. Please stop it.",
         "the choirmaster knows who the thirteenth is", ("the choir loft", "the crypt under the altar steps"), (
@@ -406,7 +407,7 @@ JOBS: tuple[Job, ...] = (
         "the kite is in the child's hands", ("a rock spire above the sheep path", "the last standing tower of a burnt "
         "castle"), (
             "Something nests up there, and has lined the nest with the kite, and with three others.",
-            "From up there one can see smoke, where there ought to be a village."), "nests"),
+            "From up there one can see smoke, where there ought to be a village."), "nests", wants="child's kite"),
     Job("snowed", "Last Cart Over the Pass", "a tinker",
         "Everyone says that the pass is shut. My daughter is having a baby on the other side of it, tomorrow or the day after.",
         "the tinker is over the pass", ("a high frozen pass", "the old giants' road through the snow"), (
@@ -416,7 +417,7 @@ JOBS: tuple[Job, ...] = (
         "I lost my house at cards to a man who never blinks. Here's the last of what I had. You look as if you can lie.",
         "the deed is back in the gentleman's hands", ("a card room behind a barber's", "a riverboat with blue lamps"), (
             "He never blinks since his eyes are glass. His dog tells him the cards, with its tail.",
-            "The gentleman has lost that house before, to four people, and all of them are at the table."), "", 0, who="m"),
+            "The gentleman has lost that house before, to four people, and all of them are at the table."), "", 0, who="m", wants="lost deed"),
     Job("mushroom", "The Cellar Crop", "a mushroom farmer",
         "They used to be this big. Now they're that big, and yesterday one said good morning.",
         "the farmer can go into the cellar again", ("the tunnels under the brewery", "an old salt mine"), (

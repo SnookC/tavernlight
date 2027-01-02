@@ -1,6 +1,7 @@
 import { ListChecks } from "lucide-react";
 import type { CampaignDetail } from "../../types";
 import { PanelTitle, showPanel } from "../../components/PanelTitle";
+import { thePlace } from "../../lib/town";
 
 export type LooseEnd = {
   key: string;
@@ -28,8 +29,9 @@ export function looseEnds(detail: CampaignDetail): LooseEnd[] {
   if (detail.bastion?.asks) ends.push({ key: "bastion", what: `${detail.bastion.name ?? "Your bastion"} needs a word from you.`, action: "Look in", panel: "bastion" });
   const taken = new Set((jobs?.taken ?? []).map((job) => job.title));
   for (const job of jobs?.taken ?? []) ends.push({
-    key: `job:${job.title}`, what: `${job.title}, for ${job.who}. ${gold(job.pay)} when it's done.`, action: "Set out",
-    move: `I set out for ${job.spot} to do the job for ${job.who}.`
+    key: `job:${job.title}`, what: job.has ? `You have the ${job.has}. ${job.who} pays ${gold(job.pay)} for it.` : `${job.title}, for ${job.who}. ${gold(job.pay)} when it's done.`,
+    action: job.has ? "Bring it back" : "Set out",
+    move: job.has ? `I go back to ${job.who} and bring them the ${job.has}.` : `I set out for ${thePlace(job.spot)} to do the job for ${job.who}.`
   });
   const seen = new Set<string>();
   for (const quest of detail.quests) {
