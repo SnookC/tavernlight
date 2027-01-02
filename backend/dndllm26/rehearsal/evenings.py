@@ -41,7 +41,9 @@ class Evenings:
         lines = [
             {"who": WHO[str(turn["speaker"])], "text": str(turn["content"]).strip()}
             for turn in turns
-            if str(turn.get("speaker")) in WHO and str(turn.get("content") or "").strip()
+            if str(turn.get("speaker")) in WHO
+            and str(turn.get("content") or "").strip()
+            and not str(turn["content"]).startswith("Campaign created.")
         ]
         moves = sum(one["who"] == "player" for one in lines)
         if not moves:

@@ -16,6 +16,7 @@ from dndllm26.api.sse import SseEmitter, stream_headers
 from dndllm26.core.errors import AppError, ModelResponseError
 from dndllm26.core.resources import AppResources
 from dndllm26.db.models import DiceRoll
+from dndllm26.game.gestures import LATELY, nothing_twice
 from dndllm26.game.combat import (
     apply_combat_roll,
     assess_combat,
@@ -65,9 +66,12 @@ from dndllm26.game.text import (
     called_rightly,
     in_its_time,
     leave_to_player,
+    in_paragraphs,
     mend_quotes,
+    plainly_noticed,
     trim_dm_text,
     without_echoes,
+    without_your_move,
 )
 from dndllm26.game.delves.told import true_to_the_room
 from dndllm26.game.finds import opens
@@ -363,6 +367,12 @@ async def stream_action(
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
+                corrected = in_paragraphs(
+                    nothing_twice(
+                        without_your_move(plainly_noticed(corrected), preparation.action_text),
+                        last_scenes(preparation.context, LATELY),
+                    )
+                )
                 if corrected != dm_text:
                     dm_text = corrected
                     yield emitter.emit("narration_replace", {"content": dm_text})
@@ -623,6 +633,15 @@ async def resolve_roll_stream(
             corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
+            if not combat_events:
+                corrected = in_paragraphs(
+                    nothing_twice(
+                        without_your_move(
+                            plainly_noticed(corrected), preparation.pending_roll.action_text
+                        ),
+                        last_scenes(preparation.context, LATELY),
+                    )
+                )
             identity_changed = corrected != written
             dm_text = corrected
             if combat_events:

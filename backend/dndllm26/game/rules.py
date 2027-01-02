@@ -163,6 +163,8 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
             if skill != right.casefold() and meant_by.search(action):
                 ability = "Wisdom" if right in {"Animal Handling", "Insight"} else "Charisma"
                 return {"ability": ability, "skill": right}
+        if skill == "deception" and _I_WILL.search(action) and not _MAKES_IT_UP.search(action):
+            return {"ability": "Charisma", "skill": "Persuasion"}  # a promise is no lie
         if skill == "intimidation" and not _THREATENS.search(action):
             return {"ability": "Charisma", "skill": "Persuasion"}  # hard news isn't a threat
         return {}
@@ -177,6 +179,11 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
     return {"requires_roll": False, "narration": ""}  # nobody was trying to hide
 
 
+_I_WILL = re.compile(r"\b(?:i|we)(?:['’]ll| will| can| could| want to)\b|\blet (?:me|us)\b", re.I)
+_MAKES_IT_UP = re.compile(
+    r"\b(?:lies?|lying|pretend\w*|bluff\w*|claim\w*|trick\w*|feign\w*|disguis\w*|false\w*|fake\w*|invent\w*|make up|made up|deceiv\w*|"
+    r"mislead\w*|innocen\w*|secretly|illusion\w*|con|fool\w*|story about|as if|cover story)\b", re.I,
+)  # fmt: skip
 _INFLUENCE = {"deception", "intimidation", "performance", "persuasion", "animal handling"}
 _DYING = re.compile(
     r"\b(?:stabili[sz]\w*|bleed\w*|bandag\w*|wounds?|dying|tourniquet|staunch\w*|stem|keep (?:him|her|them) "
@@ -395,6 +402,7 @@ _ASKS_ABOUT = re.compile(
     r"\bask(?:s|ing)? (?:[\w']+ ){0,4}?(?:what|who|where|when|how|why|which|about|"
     r"(?:if|whether) (?:there|he|she|they|it|anyone|anybody|somebody|someone))\b", re.I,
 )  # fmt: skip
+_OF_WORDS = {"persuasion", "insight", "deception", "performance", "intimidation", "perception", ""}
 _KIND_DEED = re.compile(
     r"^(?!.*\b(?:ask|sell|sold|shout)).*\b(?:thank\w*|gives?|gave|returns?|brings? (?:back|the|her|him|them)|"
     r"hands? (?:over|back)|honest|shares?|pays? back|apologi[sz]e|sorry|greets?|smiles?|waves?|bows?)\b",
@@ -474,9 +482,38 @@ def _invited(decision: RollDecisionOutput, action: str, context: CampaignContext
     return False
 
 
+# "Talk to the harbormaster", who has just asked for help. Nobody rolls for opening their mouth: what there is to win
+# comes with what they say.
+_JUST_TALKS = re.compile(
+    r"^\W*(?:i |we |let'?s )?(?:(?:go|walk|head|step|turn|come) (?:\w+ ){0,2}?(?:to|and) |try to |want to |would like to |'d like to )?"
+    r"(?:(?:talk|speak|chat|have a word|catch up)(?: (?:some more|once more|again|further|a (?:bit|little)(?: more)?))? (?:to|with)|greet|approach|visit|meet(?: with)?|call (?:on|out to)|introduce (?:myself|ourselves|yourself) to|"
+    r"say (?:hello|hi|good \w+) to|knock (?:on|at))\b(?P<whom>[^.!?,;:\"“]{0,60})[.!]*\W*$",
+    re.I,
+)
+_ANYBODY_IN = re.compile(
+    r"\bknock\w*\b.*\b(?:any(?:one|body)|hello|who(?:'s| is)|home|there|in)\b", re.I | re.S
+)
+
+
+# "Talk some more with Gil" asks for no more money.
+_ONCE_MORE = re.compile(r"\s(?:some|once|a (?:bit|little)|any|no) more\b", re.I)
+
+
+def just_talks(action: str) -> bool:
+    said = _ONCE_MORE.sub("", action.replace("’", "'")).strip()
+    found = _JUST_TALKS.match(said)
+    if found:
+        return not (_WANTS_SOMETHING.search(said) or _AGAINST_THEM.search(said) or _UNSEEN.search(said) or re.search(r"\b(?:about|into|out of|past|for|so that|to (?!the|a|an|my|his|her|their|our|that|this|[A-Z]))\b", found["whom"]))  # fmt: skip
+    return bool(_ANYBODY_IN.search(said)) and not re.search(
+        r"\b(?:break|force|kick|pick|sneak|pretend|lie|claim)\w*", said, re.I
+    )
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
+    if skill in _OF_WORDS and just_talks(action):
+        return True
     if skill == "persuasion" and _SMALL_FAVOUR.search(action) and not _AGAINST_THEM.search(action):
         return True  # nobody needs winning over to show a visitor around
     if _WANTS_SOMETHING.search(action):
@@ -591,6 +628,7 @@ def _with_the_employer(decision: RollDecisionOutput, action: str, context: Campa
     is nothing to win from them but better pay."""
     if (decision.skill or "").casefold() not in {"persuasion", "insight", "intimidation", ""}:
         return False
+    action = _ONCE_MORE.sub("", action)
     if _CHEATS.search(action):
         return False
     if _was_promised(action, context):
@@ -626,6 +664,9 @@ _GREETS = re.compile(
     r"\b(?:ask|say|tell|greet|hello|hi|hey|good (?:morning|evening|day)|talk|speak|chat)\b", re.I
 )
 LONGEST_PLAIN = 30  # words
+_NO_ANSWER_THERE = re.compile(
+    r"\b(?:dead|corpse|body|bones|skeleton|skull|ghost|spirit|statue|tree|animals?|beast)\b", re.I
+)
 
 
 _SAID_AFTER_COLON = re.compile(r"(?<=:) .*$", re.S)
@@ -647,6 +688,8 @@ def plainly_safe(action: str, context: CampaignContext) -> bool:
         return False
     if any(one.conditions for one in context.characters):
         return False
+    if just_talks(action) and _GREETS.search(action) and not _NO_ANSWER_THERE.search(action):
+        return True
     question = action.rstrip().endswith("?") or _ASKS_ABOUT.search(action)
     return bool(question and _GREETS.search(action)) or moves_on(action)
 

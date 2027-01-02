@@ -281,6 +281,12 @@ _SETS_OUT = re.compile(
 _A_NAME = re.compile(r"(?<![.!?] )(?<!^)\b[A-Z][a-z]+(?: [A-Z][a-z]+)+\b")
 
 
+_TAKES_IT = re.compile(r"\b(?:take|grab|accept|pick up|shoulder|pocket|lift)\b", re.I)
+_LEAD_ON = re.compile(r"\b(?:lead (?:the way|on)|show me (?:the way|where it is))\b", re.I)
+_ANY_PITCH = set("this that with have from they them there what when your into will would could been more only ever just like come came gold coin coins pays paid "
+                 "money somebody nobody anybody everybody people before after under over very much since days night week house town hero door".split())  # fmt: skip
+
+
 def _goes_for_it(offer: Mapping[str, Any], move: str) -> bool:
     """ "Sure, kid, I'll get your kite", or off to where the kite is: a yes, without the word. Only to
     somebody who has just put the work to the hero."""
@@ -289,13 +295,20 @@ def _goes_for_it(offer: Mapping[str, Any], move: str) -> bool:
         for one in re.findall(r"[a-z]{4,}", str(offer["title"]).casefold())
         if one not in _TITLES
     }
+    pitch = {
+        one
+        for one in re.findall(r"[a-z]{4,}", str(offer.get("pitch", "")).casefold())
+        if one not in _TITLES | _ANY_PITCH
+    }
     places = [*_A_NAME.findall(str(offer.get("pitch", ""))), str(offer.get("spot", ""))]
     for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"[\"“”]", " ", move.replace("’", "'"))):
         if _UNSURE.search(sentence) or sentence.rstrip().endswith("?") or _sums(sentence):
             continue
         words = set(re.findall(r"[a-z]{4,}", sentence.casefold()))
-        if _PROMISES.search(sentence) and about & words:
+        if _PROMISES.search(sentence) and (about | pitch) & words:
             return True
+        if _TAKES_IT.search(sentence) and pitch & words or _LEAD_ON.search(sentence):
+            return True  # the basket is in the hero's hands
         if _SETS_OUT.search(sentence) and any(
             place and re.sub(r"^(?:the|an?) ", "", place).casefold() in sentence.casefold()
             for place in places

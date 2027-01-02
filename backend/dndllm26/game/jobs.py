@@ -256,8 +256,14 @@ def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
     chosen = chosen or (list(offers)[:OFFERED] if about_work else [])
     if not chosen:
         return ""
+    asked = meant(action, offers)
+    in_person = (
+        f"{asked[0][0]} is a few steps away: the scene goes to them, and they answer in person. Nobody else answers for them. "
+        if asked
+        else ""
+    )
     return (
-        f"Work on offer here, for the hero to take or leave: {' '.join(one[2] for one in chosen)} Keep "
+        f"{in_person}Work on offer here, for the hero to take or leave: {' '.join(one[2] for one in chosen)} Keep "
         "to these people, sums and facts. Whoever offers it is easy to find and glad to explain it, and "
         "nothing is agreed until the hero says yes."
     )

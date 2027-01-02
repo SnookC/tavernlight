@@ -1,0 +1,83 @@
+"""Nobody rolls for opening their mouth."""
+
+from __future__ import annotations
+
+import pytest
+
+from dndllm26.game.schemas import RollDecisionOutput
+from dndllm26.game.rules import just_talks, what_was_tried
+from dndllm26.game.text import in_paragraphs, leave_to_player, mend_quotes, trim_dm_text
+
+
+@pytest.mark.parametrize("move", [
+    "Talk to the harbormaster", "Talk to Mira.", "I go and speak with Captain Redbeard at the docks", "Approach the gaunt man.", "Greet the miller",
+    "I introduce myself to the priest", "I knock on the door again and call out, 'Anyone home? I need to speak with Margit.'", "Visit the temple",
+    "Talk some more with Gil.", "Talk again to Kellen",
+])  # fmt: skip
+def test_a_word_is_free(move) -> None:
+    assert just_talks(move)
+
+
+@pytest.mark.parametrize("move", [
+    "Talk to Garret about letting me in", "Talk my way past the guard", "Talk to the guard to get in for free", "Approach the camp quietly",
+    "I knock on the door and pretend to be the postman", "Persuade the harbormaster", "Talk the price down", "I talk to her and steal the key",
+    "Speak with the baron so that he frees them",
+])  # fmt: skip
+def test_what_has_to_be_won_isnt(move) -> None:
+    assert not just_talks(move)
+
+
+def test_a_wall_of_words_gets_doors() -> None:
+    first = "The ferry is late, and the rope creaks in the wet wind from the sea. " * 4
+    wall = (
+        first
+        + "“Two coppers,” says Harrow. “And you hold the goat.” "
+        + "The goat looks at you for a long time, and then it leans. " * 4
+    )
+    parts = in_paragraphs(wall).split("\n\n")
+    assert len(parts) >= 2 and " ".join(parts).split() == wall.split(), "not a word is lost"
+    assert all(one.count("“") == one.count("”") for one in parts), "nobody is cut off"
+    assert in_paragraphs("Short.\n\nAnd sweet.") == "Short.\n\nAnd sweet."
+
+
+def test_nobody_is_cut_off_in_a_long_speech() -> None:
+    speech = "“" + "I have a great deal to say about that mine, and none of it is good. " * 9 + "”"
+    assert in_paragraphs(f"Kellen sits down. {speech}") == f"Kellen sits down. {speech}"
+
+
+def test_lines_between_scenes_go() -> None:
+    assert (
+        trim_dm_text("Mira points at the inn.\n\n---\n\nThen she goes.")
+        == "Mira points at the inn.\n\nThen she goes."
+    )
+    assert trim_dm_text("One.\n* * *\nTwo.") == "One.\n\nTwo."
+
+
+def test_a_forgotten_mark_at_the_end() -> None:
+    told = "“Morning,” he grunts. “I need your help. They say it’s cursed, but I know better."
+    assert mend_quotes(told) == told + "”"
+
+
+@pytest.mark.parametrize(("move", "skill"), [
+    ("\"Sergeant, I’ll talk to the crowd and make sure everyone gets to safety.\"", "Persuasion"),
+    ("I pretend to be the sergeant: \"I'll take it from here.\"", ""),
+    ("\"I'm the king's own inspector, and I'm expected.\"", ""),
+])  # fmt: skip
+def test_a_promise_is_no_lie(move, skill) -> None:
+    decision = RollDecisionOutput(
+        requires_roll=True, ability="Charisma", skill="Deception", dc=15, reason="x"
+    )
+    assert what_was_tried(decision, move).get("skill", "") == skill
+
+
+def test_the_hero_speaks_in_more_ways_than_one() -> None:
+    scene = (
+        "The snake slithers closer, and its scales catch the faint light. You extend a hand cautiously, speaking in a soothing tone, “I mean you no "
+        "harm, friend. I just need to get that kite.” The snake hisses, but doesn’t strike. Somebody laughs behind the wall, and a boot scrapes."
+    )
+    told = leave_to_player(scene, "Talk to the snake")
+    assert (
+        "no harm" not in told
+        and told.startswith("The snake slithers closer")
+        and told.endswith("a boot scrapes.")
+    )

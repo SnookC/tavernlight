@@ -20,7 +20,7 @@ from dndllm26.db.models import Campaign, Hero
 from dndllm26.game.types import CampaignContext, WorldSnapshot
 from dndllm26.llm.client import ModelService
 from dndllm26.main import create_app
-from dndllm26.rehearsal import night
+from dndllm26.rehearsal import lessons, night
 from dndllm26.game.telling import AS_ALWAYS, Manner
 from dndllm26.rehearsal.lessons import (
     HEAD,
@@ -131,6 +131,10 @@ def _settings(tmp_path: Path) -> Settings:
 def quick(monkeypatch):
     monkeypatch.setattr(desktop.activity, "played_at", -1e9)
     monkeypatch.setattr(night, "MOVES", 6)
+    # The dice of a pretend storyteller fall badly once in a while, and a good lesson that's dropped doesn't come back.
+    # How sure it has to be is tested by itself.
+    monkeypatch.setattr(night, "SURE_TWICE", 0.25)
+    monkeypatch.setattr(lessons, "SURE_OF_HARM", 0.0)
     teller = Teller()
     made = ModelService.__init__
 

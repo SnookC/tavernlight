@@ -17,6 +17,8 @@ _PLACEHOLDER_CHOICES = (
     "option 3",
     "insert action",
     "player action here",
+    "next move",
+    "next step",
 )
 _PLACEHOLDER_TEXT = (
     "short current location",
@@ -57,8 +59,25 @@ def strip_dm_meta_output(text: str) -> str:
     return clean.strip()
 
 
+_KEEN = re.compile(
+    r"\b(?P<your>Y|y)our (?:keen|sharp|trained|heightened|experienced) (?:senses|eyes|ears|eye|ear)(?:,? however,?)? "
+    r"(?:(?:quickly|immediately|also|soon) )?(?P<does>detect|notice|spot|catch|pick(?= up\b| out\b)|find|sense|see|hear)s?\b"
+)
+
+
+def plainly_noticed(text: str) -> str:
+    """ "Your keen senses detect a pouch": you notice a pouch. Every hero of this storyteller has keen senses."""
+
+    def said(found: re.Match[str]) -> str:
+        does = found["does"]
+        return f"{'Y' if found['your'] == 'Y' else 'y'}ou {'notice' if does in ('detect', 'sense') else does}"
+
+    return _KEEN.sub(said, text)
+
+
 def trim_dm_text(text: str) -> str:
     clean = "\n".join(line.strip() for line in text.replace("\r\n", "\n").splitlines())
+    clean = re.sub(r"(?m)^(?:-{3,}|\*{3,}|_{3,}|(?:\* ){2,}\*)$", "", clean)
     clean = re.sub(r"\n{3,}", "\n\n", clean).strip()
     clean = strip_dm_meta_output(clean)
     clean = re.split(
@@ -163,7 +182,8 @@ _QUOTE = r"[\"“][^\"“”]*[\"”]"
 _HERO_SPEAKS = re.compile(
     rf"(?P<before>{_QUOTE})\s*{_SAYS}[^.!?\"“”]*(?:[.!?]|(?=[\"“]))"
     rf"(?P<after>\s*{_QUOTE})?"
-    rf"|(?:(?<=[.!?\"”]\s)|^)[^.!?\"“”]*\b{_SAYS}[^.!?\"“”]*[,:]\s*(?P<quote>{_QUOTE})",
+    rf"|(?:(?<=[.!?\"”]\s)|^)[^.!?\"“”]*\b(?:{_SAYS}|you\b[^.!?\"“”]{{1,70}}?,? (?:saying|speaking|whispering|murmuring|asking|calling out)\b)"
+    rf"[^.!?\"“”]*[,:]\s*(?P<quote>{_QUOTE})",
     re.I | re.M,
 )
 
@@ -330,7 +350,7 @@ def in_its_time(text: str, action: str, clock: str) -> str:
 
 # Endings that say nothing: "the map and your ally await your next move".
 _STOCK_END = re.compile(
-    r"\bawait(?:s|ing)? (?:your|the)\b|\byour next (?:move|step|action|decision)\b|\bwhat (?:will|do) you do\b|"
+    r"\bawait(?:s|ing)? (?:your|the)\b|\byour next (?:move|step|action|decision)\b|\bwhat (?:will|do|would) you (?:like to )?do\b|"
     r"\b(?:stand|stands|are|is) (?:now )?ready to (?:delve|embark|face|begin|uncover|explore|take)\b|"
     r"\b(?:the )?(?:mystery|adventure|story|night|intrigue) (?:only )?(?:deepens|awaits|continues|unfolds|begins)\b|"
     r"\breminder of (?:the|what|how|your)\b|\b(?:mystery|mysteries|secrets?|dangers?|challenges?) (?:that|which) "
@@ -682,6 +702,53 @@ def without_parrots(text: str, action: str) -> str:
     return kept if len(kept) >= max(80, len(text) // 3) else text
 
 
+_LEADS_IN = re.compile(
+    r"^(?:As|While|When|After) you (?P<did>[^“”\"]{8,140}?), (?P<then>(?!you\b|your\b|and\b|but\b|or\b|then\b)\S.*)$",
+    re.S,
+)
+_DID_IT = re.compile(
+    r"^(?:(?:Once|Then|Now|Back|Finally)\b[^,“”\"]{0,40}, )?[Yy]ou (?P<did>[^“”\"]{8,200}?)[.!]$",
+    re.S,
+)
+
+
+def without_your_move(text: str, action: str) -> str:
+    """ "As you climb the sea stack towards the chapel, the hum grows louder": the player has just said that. Only what's new
+    is told, and a sentence that's nothing but the move goes."""
+
+    def roots(words: str) -> list[str]:
+        return [
+            one[:5].rstrip("es")
+            for one in re.findall(r"[a-z]{4,}", words.casefold())
+            if one not in _SMALL
+        ]
+
+    move = set(roots(action))
+    if len(move) < 3:
+        return text
+
+    def same(did: str, share: float = 0.75) -> bool:
+        mine = roots(did)
+        return len(mine) >= 3 and sum(one in move for one in mine) >= share * len(mine)
+
+    paragraphs = text.split("\n")
+    lines = _SENTENCE.split(paragraphs[0])
+    kept: list[str] = []
+    for at, line in enumerate(lines):
+        if at < 3 and (found := _LEADS_IN.match(line)) and same(found["did"]):
+            then = found["then"]
+            kept.append(then[0].upper() + then[1:])
+        elif at < 3 and (found := _DID_IT.match(line)) and same(found["did"]):
+            continue
+        elif at < 2 and not re.search(r"[“”\"]", line) and len(roots(line)) >= 5 and same(line, 1):
+            continue
+        else:
+            kept.append(line)
+    paragraphs[0] = " ".join(kept)
+    told = "\n".join(paragraphs).strip()
+    return told if len(told.split()) >= 25 else text
+
+
 def _was_chosen(sentence: str, action: str, nods: bool) -> bool:
     """ "You nod to Margret, accepting the role", after "Accept the role": that's the move, and not one more."""
 
@@ -805,7 +872,7 @@ def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -
 _MARK = re.compile(r"(?<!\d)[\"“”]|(?<=\d)[\"“”](?!\s+[a-z])")
 _TOLD = re.compile(
     r"(?:(?:He|She|It|You)\b|(?:His|Her|Their|Your) \w+ \w+s\b|They (?!are|will|have|say|know|want)|"
-    r"(?!This|That|Always)[A-Z][a-z]+ (?:\w+ly )?(?:says?|asks?|nods?|smiles?|leans?|looks?|turns?|"
+    r"(?!This|That|Always|They|People|Some|Folks?)[A-Z][a-z]+ (?:\w+ly )?(?:says?|asks?|nods?|smiles?|leans?|looks?|turns?|"
     r"shrugs?|sighs?|laughs?|frowns?|folds?|points?|waits?|grins?)\b)"
 )
 
@@ -885,6 +952,36 @@ def mend_quotes(text: str) -> str:
         # A speech over two paragraphs opens again without having been closed.
         mended.append(_mend(one, goes_on=following[:1] in ('"', "“")))
     return "\n".join(mended)
+
+
+A_WALL = 95  # words: a paragraph that's longer is hard to read on a screen
+
+
+def in_paragraphs(text: str) -> str:
+    """A long scene in one piece, broken where somebody begins to speak or something else begins. Never in the middle
+    of what somebody says."""
+    out = []
+    for paragraph in text.split("\n"):
+        if len(paragraph.split()) <= A_WALL:
+            out.append(paragraph)
+            continue
+        lines, piece, talking = _SENTENCE.split(paragraph), list[str](), False
+        left = len(paragraph.split())
+        for at, line in enumerate(lines):
+            piece.append(line)
+            left -= len(line.split())
+            for mark in re.findall(r"[\"“”]", line):
+                talking = {"“": True, "”": False}.get(mark, not talking)
+            words, after = (
+                len(" ".join(piece).split()),
+                lines[at + 1] if at + 1 < len(lines) else "",
+            )
+            speaks = after[:1] in {"“", '"'} or line[-1:] in {"”", '"'}
+            if not talking and left >= 25 and (words >= 70 or words >= 40 and speaks):
+                out += [" ".join(piece), ""]
+                piece = []
+        out.append(" ".join(piece))
+    return "\n".join(out).strip()
 
 
 def _bare(sentence: str) -> str:
@@ -987,6 +1084,8 @@ _HAS_TRAPS = re.compile(
 
 def is_placeholder_choice(choice: str) -> bool:
     normalized = choice.casefold()
+    if re.match(r"(?:notice|realize|feel|sense|hear|see|remember|wonder|think)\b", normalized):
+        return True  # that's nothing that anybody does
     if (trapped := _TRAPS_WHERE.match(choice)) and not _HAS_TRAPS.search(trapped["what"]):
         return True
     return any(fragment in normalized for fragment in _PLACEHOLDER_CHOICES)

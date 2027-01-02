@@ -15,7 +15,7 @@ from dndllm26.core.errors import AppError, ModelResponseError
 from dndllm26.core.resources import AppResources
 from dndllm26.game.openings import complete_opening, fail_opening, prepare_opening
 from dndllm26.game.narration import bounded_narration, ensure_second_person
-from dndllm26.game.text import trim_dm_text
+from dndllm26.game.text import in_paragraphs, mend_quotes, trim_dm_text, without_stock_endings
 from dndllm26.game.prompts import build_campaign_intro_messages, protagonist_name
 from dndllm26.game.world import analyse_world_update
 
@@ -101,6 +101,7 @@ async def stream_opening(
                 narration,
                 hero_name,
             )
+            narration = in_paragraphs(mend_quotes(without_stock_endings(narration)))
             yield emitter.emit("narration_replace", {"content": narration})
             yield emitter.emit("phase", {"status": "utility_analyzing"})
             world_update = await analyse_world_update(

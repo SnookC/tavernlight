@@ -1,0 +1,206 @@
+"""Eyes that narrow in every scene. A storyteller falls in love with a gesture and then can't let go of it: the same
+grip tightens on the same dagger for a whole evening. What the last scenes have shown already goes, where the sentence
+stands without it."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+import re
+
+from dndllm26.game.text import _SENTENCE
+
+LATELY = 5  # scenes that the reader still has in mind
+
+_OF_THE_BODY = (
+    r"eyes?|gaze|grip|hands?|fingers?|voice|tone|brows?|eyebrows?|face|features|expression|lips?|mouth|jaw|head|arms?|shoulders?|"
+    r"smile|grin|stance|posture|breath|knuckles|words|scales|fangs|teeth|ears?|tail"
+)
+_DOES = (
+    r"narrow|widen|gleam|glint|glitter|glisten|sparkl|twinkl|flicker|flick|dart|scan|search|soften|harden|darken|tighten|tens|rest|hover|"
+    r"cross|fold|furrow|knit|creas|tilt|shak|curl|twitch|lower|drop|rais|clench|drum|tap|fix|lock|bor|stud|linger|shift|fill|"
+    r"steady|low|gruff|gravel|rasp|raspy|soft|firm|cold|tinged|lac|barely|laced|calm|unwaver|etch|wary|serious|grim"
+)
+_SHE_DOES = re.compile(
+    rf"\b(?P<noun>{_OF_THE_BODY})\b(?:\s+(?!as\b|and\b|but\b|while\b)[\w’'-]+){{0,2}}?\s+(?P<does>{_DOES})[a-z]*\b", re.I
+)  # fmt: skip
+_DOES_HER = re.compile(
+    rf"\b(?P<does>{_DOES})[a-z]*\s+(?:(?:his|her|their|an?|the)\s+)(?:[\w-]+\s+)?(?P<noun>{_OF_THE_BODY})\b", re.I
+)  # fmt: skip
+_OTHERS = re.compile(
+    r"\b(?P<cast>cast(?:s|ing)?\s+(?:[\w-]+\s+){0,3}shadows?)\b|\b(?P<light>(?:light|lantern|candle|torch|flame)s?\b[^.,;]{0,30}?\bflicker)|"
+    r"\b(?P<lean>lean(?:s|ing|ed)?\s+(?:in|closer|forward))\b|\b(?P<nod>nod(?:s|ding)?\s+(?:slowly|thoughtfully|solemnly|gravely|slightly|once))\b|"
+    r"\b(?P<step>step(?:s|ping)?\s+(?:closer|forward))\b|\b(?P<glance>glanc(?:es?|ing)\s+(?:around|over|nervously|back))\b|"
+    r"\b(?P<breath>tak(?:es|ing)\s+(?:a|another)\s+(?:\w+\s+)?breath)\b",
+    re.I,
+)
+_ROOT = re.compile(r"(?:ing|en(?:s|ed|ing)?|ed|es|s|e|y|ly|ies|ied)$")
+
+
+def gestures_in(text: str) -> set[str]:
+    """What's shown, in two words each: "eyes narrow", "arms cross"."""
+    found = set()
+    for pattern in (_SHE_DOES, _DOES_HER):
+        for one in pattern.finditer(text):
+            noun = one["noun"].casefold().rstrip("s").replace("eyebrow", "brow")
+            found.add(f"{noun} {_ROOT.sub('', one['does'].casefold())}")
+    for one in _OTHERS.finditer(text):
+        found.add(str(one.lastgroup))
+    return found
+
+
+_QUOTED = re.compile(r"[“\"][^“”\"]*[”\"]")
+# ", his grip tightening on his dagger": a sentence stands without it.
+_ASIDE = re.compile(
+    rf",\s+(?:(?:his|her|their|its)\s+(?:[\w’'-]+\s+){{0,2}}?(?:{_OF_THE_BODY})\b|(?:{_DOES}|lean|nodd|stepp|glanc|cast|tak)ing\b)"
+    r"[^,.;:!?“”\"—]*(?=[,.;!?]|\s—)",
+    re.I,
+)
+
+
+# "…, his eyes narrowing as he spots the vial in your hand": the eyes are old, the vial isn't.
+_AND_SEES = re.compile(
+    r"\bas (?:he|she|they|it) (?P<sees>(?:spot|notice|see|recogni[sz]e|realize|catch|take|reach|step|turn|pull|draw|hand|point)\w*\b.*)$",
+    re.I | re.S,
+)
+# "Garret's grip tightens on his dagger as he peers at you."
+_ONLY_THAT = re.compile(
+    rf"^(?P<who>(?:(?:The|A|An|Old|Young)\s+)?[\w’' -]{{2,40}}?)[’']s?\s+(?:[\w-]+\s+){{0,2}}?(?:{_OF_THE_BODY})\b[^“”\"]*[.!]$"
+)
+_THEN = re.compile(r",? and (?:he|she|they) (?P<then>(?!is\b|was\b)\w+s\b.*)$", re.S)
+_PRONOUN = re.compile(r"\b(?:he|she|He|She)\b")
+_ENOUGH_LEFT = 25  # words: a scene that would have fewer stays as it is
+
+
+def _seen_in(told: Sequence[str]) -> set[str]:
+    return set().union(*(gestures_in(scene) for scene in told)) if told else set()
+
+
+def _shorter(sentence: str, seen: set[str]) -> str | None:
+    """What's left of a sentence that's only there for an old gesture: '' when that's nothing, None when it says more."""
+    found = _ONLY_THAT.match(sentence)
+    first = re.split(r",\s|\sas\s", sentence, maxsplit=1)[0]
+    if not found or not gestures_in(first) or not gestures_in(first) <= seen:
+        return None
+    who = found["who"]
+    if more := _THEN.search(sentence):
+        return f"{who} {more['then']}"
+    if more := _AND_SEES.search(sentence):
+        return f"{who} {more['sees']}"
+    rest = re.split(r",\s", sentence)[1:]
+    return "" if all(gestures_in(one) for one in rest) else None
+
+
+_HAPPENS = re.compile(
+    r"\b(?:leav(?:es?|ing)|hurr(?:y|ies|ying)|walks?|goes|enters?|arrives?|returns?|gives?|hands (?:you|him|her|over)|takes|picks|opens|"
+    r"closes|falls|dies|runs|comes|throws|pulls|sits|offers?)\b", re.I,
+)  # fmt: skip
+
+
+def without_old_gestures(text: str, told: Sequence[str]) -> str:
+    """The scene without what the last scenes have shown already: the asides, and sentences that say nothing else."""
+    seen = _seen_in(told)
+    out = "\n".join(_part(paragraph, seen) for paragraph in text.split("\n"))
+    return out if len(out.split()) >= min(_ENOUGH_LEFT, len(text.split())) else text
+
+
+def _part(paragraph: str, seen: set[str]) -> str:
+    quotes = [(one.start(), one.end()) for one in _QUOTED.finditer(paragraph)]
+    kept, last = [], 0
+    for one in _ASIDE.finditer(paragraph):
+        if any(a < one.start() < b for a, b in quotes):
+            continue
+        before, aside = paragraph[last : one.start()], one.group(0)
+        shown = gestures_in(aside)
+        kept.append(before)
+        if not shown or not shown <= seen or _HAPPENS.search(aside):
+            kept.append(aside)
+        elif more := _AND_SEES.search(aside):
+            kept.append(f" and {more['sees']}")
+        last = one.end()
+    whole = "".join([*kept, paragraph[last:]])
+
+    lines = _SENTENCE.split(whole)
+    told: list[str] = []
+    who = ""  # whoever the next "he" is, when the sentence that named them is gone
+    for at, line in enumerate(lines):
+        if who:
+            line, who = _PRONOUN.sub(_named(who, line), line, count=1), ""
+        left = _shorter(line, seen)
+        if left is None:
+            told.append(line)
+        elif left:
+            told.append(left)
+        else:
+            name = _ONLY_THAT.match(line)["who"]  # type: ignore[index]
+            after = lines[at + 1] if at + 1 < len(lines) else ""
+            bare = _QUOTED.sub(" ", after)
+            if not after or name in bare:
+                continue
+            if not _PRONOUN.search(bare) or _PRONOUN.search(after).start() != _outside(after):  # type: ignore[union-attr]
+                told.append(line)  # nobody would know who's speaking
+                continue
+            who = name
+    seen |= gestures_in(_QUOTED.sub(" ", paragraph))
+    return " ".join(told)
+
+
+def _outside(line: str) -> int:
+    """Where the first "he" stands that isn't in somebody's mouth."""
+    inside = [(one.start(), one.end()) for one in _QUOTED.finditer(line)]
+    for one in _PRONOUN.finditer(line):
+        if not any(a < one.start() < b for a, b in inside):
+            return one.start()
+    return -1
+
+
+def _named(who: str, line: str) -> str:
+    starts = _outside(line) == 0
+    return who if starts or not who.startswith(("The ", "A ", "An ")) else who[0].lower() + who[1:]
+
+
+AGAIN = 6  # words in a row
+
+
+def without_old_descriptions(text: str, told: Sequence[str]) -> str:
+    """ "The mine entrance remains sealed, its secrets hidden behind the bars", for the third time. What somebody says
+    is left alone, and so is the first sentence, which answers the move."""
+    runs: set[tuple[str, ...]] = set()
+    for scene in told:
+        words = _words(scene)
+        runs |= {tuple(words[at : at + AGAIN]) for at in range(len(words) - AGAIN + 1)}
+    if not runs:
+        return text
+    first = True
+
+    def part(paragraph: str) -> str:
+        nonlocal first
+        kept, talking = [], False
+        for line in _SENTENCE.split(paragraph):
+            words = _words(line)
+            # A sign may be quoted: "its words clear: “Closed for a Reason.”" What people say may not be cut.
+            marks = re.findall(r"[“”\"]", re.sub(r": [“\"][^“”\"]*[”\"]", "", line))
+            spoken = talking or bool(marks)
+            for mark in marks:
+                talking = {"“": True, "”": False}.get(mark, not talking)
+            old = [tuple(words[at : at + AGAIN]) in runs for at in range(len(words) - AGAIN + 1)]
+            if (
+                first
+                or spoken
+                or _HAPPENS.search(line)
+                or sum(old) + AGAIN - 1 < 0.5 * len(words)
+                or not any(old)
+            ):
+                kept.append(line)
+            first = first and not line.strip()
+        return " ".join(kept)
+
+    out = re.sub(r"\n{3,}", "\n\n", "\n".join(part(one) for one in text.split("\n"))).strip()
+    return out if len(out.split()) >= max(_ENOUGH_LEFT, 0.5 * len(text.split())) else text
+
+
+def nothing_twice(text: str, told: Sequence[str]) -> str:
+    return without_old_descriptions(without_old_gestures(text, told), told)
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.casefold().replace("’", "'"))

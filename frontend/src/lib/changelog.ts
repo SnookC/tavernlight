@@ -3,6 +3,22 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.66.0",
+    title: "They Remember You",
+    items: [
+      "Nobody rolls for opening their mouth. \"Talk to the harbormaster\" used to ask for Persuasion now and then, and a 3 on the die could cost you a job that she had just begged you to take. Talking, greeting, knocking and visiting are free. What you want from somebody still has to be won.",
+      "People remember what they told you. When you go back to somebody, your storyteller now gets their own words from before. The miner who asked for your help in the morning won't greet you as a stranger in the evening.",
+      "The same gesture isn't shown twice. Eyes that narrow in every scene, grips that tighten on the same dagger, lanterns that flicker again: what the last five scenes have shown already is left out, and so are descriptions that come back almost word for word.",
+      "Ask somebody by name, and they answer. When a suggested action sends you to somebody with work, the scene goes to them, and nobody else answers in their place.",
+      "Long scenes come in paragraphs, the opening has all its quotation marks, and it no longer ends with \"What will you do?\"",
+      "A promise such as \"I'll get these people to safety\" counts as Persuasion and no longer as Deception.",
+      "Danger arrives. A skeleton that has been clawing its way out of the same crack for three scenes is through, and it attacks. If you're standing there with your axe ready, it takes only two. Walk away, and you're away.",
+      "A job counts as taken when you take the basket, say \"lead the way\" or promise to get it done. Before, you could carry out the whole job and nobody knew that they owed you anything.",
+      "Your own move isn't told back to you. Instead of \"As you climb the sea stack towards the chapel, the hum grows louder\", the scene begins with the hum. And you notice things, without your \"keen senses\" being praised for it each time.",
+      "Suggested actions are things that somebody can do. \"Notice the ship's cleanliness\" and \"Plan your next move\" are gone."
+    ]
+  },
+  {
     version: "1.65.0",
     title: "Read What It Played",
     items: [

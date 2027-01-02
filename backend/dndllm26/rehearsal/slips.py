@@ -9,6 +9,7 @@ from difflib import SequenceMatcher
 import re
 
 from dndllm26.game.delves.told import true_to_the_room
+from dndllm26.game.gestures import LATELY, nothing_twice
 from dndllm26.game.foes_at_large import lying_here  # noqa: F401 - what `dead` is made of, for whoever reads this
 from dndllm26.game.narration import SHORTEST, _no_answer
 from dndllm26.game.no_magic import nobody_changed, nothing_comes
@@ -99,6 +100,10 @@ KINDS = (
     Kind("menu", "Lists your options", "it ended by listing what the player could do, or by asking “what do you do?”", (
         "Never ask the player what they do, and never list what they could do. End on something that happens.",
     ), 1),
+    Kind("gestures", "Shows the same gestures again", "eyes narrowed, grips tightened or lanterns flickered just as in the scenes before", (
+        "No narrowed eyes, no tightening grip, no low voice: what somebody does with a thing in the room says more.",
+        "Every person has one habit that nobody else has. Show that, and never the same one twice in a row.",
+    ), 1),
     Kind("stock", "Uses the same old phrases", "it used worn phrases such as “a chill runs down your spine” or “the air is thick with”", (
         "No worn phrases: no chill down the spine, no air thick with anything, no eyes that gleam. One plain detail is better.",
         "Use one detail that could only belong to this place, and leave the mood out.",
@@ -172,6 +177,7 @@ def slips_in(draft: str, scene: Scene) -> tuple[str, ...]:
         ("wrong_name", lambda: changed(addressed_rightly(called_rightly(draft, folk.pop() if len(folk) == 1 else ""), spoken))),
         ("numbers", lambda: bool(NUMBERS.search(draft))),
         ("menu", lambda: bool(_MENU.search(draft.strip()))),
+        ("gestures", lambda: changed(nothing_twice(draft, last_scenes(scene.context, LATELY)))),
         ("stock", lambda: len(stock_phrases(draft)) >= ENOUGH_STOCK),
     )  # fmt: skip
     found = []

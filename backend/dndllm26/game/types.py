@@ -141,6 +141,9 @@ class WorldSnapshot:
     credit: int = 0  # what the hero's word alone is still good for, in gold pieces
     troubled: tuple[str, ...] = ()  # the hero's own places where something is wrong
     quiet_quests: tuple[str, ...] = ()  # taken on long ago, and nobody has spoken of them since
+    said_before: tuple[
+        tuple[str, tuple[str, ...]], ...
+    ] = ()  # who has told the hero what, in their words
     # Work on the board, not taken yet: (who offers it, title, what the GM should know of it).
     work_on_offer: tuple[tuple[str, str, str], ...] = ()
 

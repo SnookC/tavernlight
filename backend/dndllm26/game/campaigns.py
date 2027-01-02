@@ -429,6 +429,7 @@ def _context(
             been_there=_been_there(session, campaign_id),
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
+            said_before=_said_before(session, campaign_id, json.loads(state.npcs_json), characters),
             trade_talk=_trade_talk(session, campaign_id),
             talk_worth=_talk_worth(session, campaign_id),
             credit=_credit(session, campaign_id),
@@ -1284,6 +1285,18 @@ def _stalled(session: Session, campaign_id: int) -> int:
     from dndllm26.game.stalls import moves_without_progress
 
     return moves_without_progress(session, campaign_id)
+
+
+def _said_before(
+    session: Session, campaign_id: int, here: list[str], party: Sequence[Character]
+) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    from dndllm26.game.npc_memory import _remembered
+    from dndllm26.game.said_before import from_earlier
+
+    own = {one.name.casefold() for one in party}
+    known = [*here, *(one.name for one in _remembered(session, campaign_id)[:30])]
+    names = [one for one in dict.fromkeys(map(str, known)) if one.casefold() not in own]
+    return from_earlier(session, campaign_id, names)
 
 
 def _offers(session: Session, campaign_id: int) -> list[dict[str, object]]:
