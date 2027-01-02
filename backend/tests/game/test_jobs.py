@@ -947,3 +947,48 @@ def test_a_notice_pays_more_for_them_alive(engine) -> None:
         assert brought_in_alive(session, cid, job) == "Sweet Meg Larkrise"
         assert "150 gp" in _pay(session, cid, job) and "is alive" in _pay(session, cid, job)
         assert brought_in_alive(session, cid, {**job, "key": "outlaw"}) == ""
+
+
+def test_the_baker_isnt_the_demon_in_his_oven(engine) -> None:
+    """Maldon stood in front of his oven, and when it came to blows he was the least of demons."""
+    with Session(engine) as session:
+        cid = _town(session, level=2)
+        party = jobs._party(session, cid)
+        offer = {
+            **_offer(BY_KEY["chimney"], party, random.Random(1)),
+            "foes": "1 dretch",
+            "spot": "the baker's oldest oven",
+        }
+        give(session, cid, offer, milestone=1)
+        session.commit()
+        session.add(
+            Turn(
+                campaign_id=cid, speaker="DM", content="Maldon, the baker, looks up from his work."
+            )
+        )
+        session.commit()
+        assert jobs.foes_of_the_job(session, cid, ["bandit"], ["Maldon"]) == ["bandit"]
+        # And he knows why the hero is there.
+        (told,) = jobs.for_the_gm(session, cid)
+        assert "lets them look and work" in told and offer["who"] in told
+
+
+def test_a_lair_has_nobody_who_lets_the_hero_in(engine) -> None:
+    with Session(engine) as session:
+        cid = _town(session, level=2)
+        offer = {
+            **_offer(BY_KEY["chimney"], jobs._party(session, cid), random.Random(1)),
+            "foes": "3 wolves",
+            "spot": "the ravine",
+        }
+        give(session, cid, offer, milestone=1)
+        session.commit()
+        assert "lets them look and work" not in jobs.for_the_gm(session, cid)[0]
+
+
+def test_nobody_holds_the_door_for_a_thief() -> None:
+    from dndllm26.game.jobs import _let_in
+
+    job = {"who": "Wilmot", "foes": "", "spot": "a bakery across the square"}
+    assert _let_in({**job, "key": "recipe"}) == "" == _let_in({**job, "key": "wanted_meg"})
+    assert "Wilmot" in _let_in({**job, "key": "choir"})

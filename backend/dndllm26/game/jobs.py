@@ -845,6 +845,31 @@ def _carried(job: dict[str, Any]) -> str:
     )
 
 
+# A baker threw the hero out of the bakery ten times, who had been sent there to mend his chimney.
+_LET_IN = (
+    " Whoever honestly keeps that place has heard from {who} that the hero is coming, is glad of it and lets them look and work; "
+    "only somebody whom the secret makes guilty stands in the way."
+)
+_HAS_A_KEEPER = re.compile(
+    r"\b(?:oven|bakery|kitchen|cellar|shop|inn|tavern|tap|mill|stables?|barn|farm|house|library|theater|workshop|smithy|brewery|attic|chapel|temple|school|bath\w*|laundry|market|warehouse|hall)\b", re.I,
+)  # fmt: skip
+
+
+# Where nobody would hold the door: a theft, a debt, a secret errand.
+_UNBIDDEN = frozenset(
+    "recipe ledger_job debt crate bells gambler coins leaflets strongbox outlaw trunk inkwell song parrot letter taxes".split()
+)
+
+
+def _let_in(job: dict[str, Any]) -> str:
+    key = str(job.get("key"))
+    if key not in BY_KEY or key in _UNBIDDEN or key.startswith("wanted"):
+        return ""
+    if job["foes"] and not _HAS_A_KEEPER.search(job["spot"]):
+        return ""
+    return _LET_IN.format(who=job["who"])
+
+
 def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
     """What the GM knows about the jobs in hand, the twist included."""
     from dndllm26.game.wanted import wanted, wanted_line
@@ -866,6 +891,7 @@ def for_the_gm(session: Session, campaign_id: int) -> tuple[str, ...]:
             f"{one['title']}: {one['who']}, {one['role']}, pays the hero {one['pay']} gp when {one['done']}. "
             f"Where: {one['spot']}.{foes}{_carried(one)}{wanted_line(one, things)} {secret} "
             f"{one['who']} pays the hero exactly {one['pay']} gp when it's done, nothing before, and asks no money for it."
+            f"{_let_in(one)}"
         )
     for one in owed(session, campaign_id):
         lines.append(
@@ -890,6 +916,14 @@ def least_dc(session: Session, campaign_id: int) -> int:
     if any(one["pay"] >= 10 * fair and hero.level >= 11 for one in here):
         return 25
     return 20 if any(one.get("risk") == RISK[2][1] for one in here) else 0
+
+
+# Who can have a name, a shop and a face. A baker who was in the way once fought as the demon in his own oven.
+_WALKS_AS_ONE = frozenset(
+    "acolyte archmage assassin bandit bandit_captain berserker commoner crime_boss cultist cultist_fanatic druid foot_soldier gladiator "
+    "guard guard_captain knight mage noble pirate pirate_captain priest scout spy thug vampire_familiar veteran doppelganger vampire "
+    "vampire_spawn werebear wereboar wererat weretiger werewolf succubus incubus green_hag sea_hag night_hag oni rakshasa".split()
+)
 
 
 def foes_of_the_job(
@@ -929,7 +963,7 @@ def foes_of_the_job(
              if re.search(rf"\b(?:{re.escape(key.replace('_', ' '))}|{re.escape(PLURAL.get(key, key))})\b", said)),
             "",
         )  # fmt: skip
-        if key:
+        if key in _WALKS_AS_ONE:
             return [key]
     return list(keys)
 

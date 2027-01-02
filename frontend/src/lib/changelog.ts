@@ -3,6 +3,17 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.78.0",
+    title: "Nobody Spends It for You",
+    items: [
+      "Fixed: a baker who stood in the hero's way fought as the demon that was meant to sit in his oven. Whoever has a name and a shop fights like a person now.",
+      "Fixed: the people at the place of a job could throw you out again and again, though you'd been sent there to help. Honest owners know that you're coming now, and let you work. Thefts and secret errands are as unwelcome as ever.",
+      "Fixed: a scene could spend your money for you (\"You nod and hand over ten gold pieces\" when you had only walked up to the stables). It stops at the price now, and waits for your yes.",
+      "Fixed: when you say that you rent, buy or hire something, the paying stays in the story.",
+      "Fixed: a foe who brings a hero down is no longer announced with the name twice."
+    ]
+  },
+  {
     version: "1.77.0",
     title: "Five More Roads",
     items: [

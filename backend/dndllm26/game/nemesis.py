@@ -316,7 +316,8 @@ def _make(
     who = f"{name}" if was == name else f"{_the(was, why)} has a name: {name}"
     _write(session, campaign_id, "made", name=name, first=first, kind=kind, why=why, day=day, lessons=lessons,
            said=f"{name} {why}.")  # fmt: skip
-    line = f"{who}. {first} {why}. This isn't over.{kept.replace(' Wears', f' {first} wears', 1) if kept else ''}"
+    opens = "" if who == first else f"{who}. "  # “Maldon. Maldon killed Sable Wren.”
+    line = f"{opens}{first} {why}. This isn't over.{kept.replace(' Wears', f' {first} wears', 1) if kept else ''}"
     events.append(line)
     _tell(session, campaign_id, line)
 

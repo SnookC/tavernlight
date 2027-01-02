@@ -837,7 +837,9 @@ def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
-    text = not_your_line(without_parrots(text, action), action)
+    from dndllm26.game.your_purse import until_you_pay
+
+    text = until_you_pay(not_your_line(without_parrots(text, action), action), action)
     text = stop_where_the_hero_speaks(before_a_stumble(text), action)
     text = wait_and_see(text, action)
     text = before_the_deal(text, action)
