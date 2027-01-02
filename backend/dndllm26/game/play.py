@@ -1597,7 +1597,7 @@ def _track_quests(
     active = [quest for quest in active if re.search(r"[^\W\d_]", quest.title)]
     active = _without_solved(session, campaign, active, dm_text)
     rich_now = bool(dm_text) and _just_counted(session, campaign_id, within=1)
-    by_force = ""
+    by_force = by_rule = ""
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         rich = _just_counted(session, campaign_id, within=1)
         hour = current_time(session, campaign_id)[1]
@@ -1620,6 +1620,7 @@ def _track_quests(
         from dndllm26.game.what_waits import beaten
 
         met = met or (by_force := beaten(session, campaign_id))
+        by_rule = met
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
         done = next(
@@ -1637,6 +1638,12 @@ def _track_quests(
         ):
             done = None
         # What was dug up is dug up, also when the hunt was only written down a move ago.
+        from dndllm26.game.jobs import under_way
+
+        if done is not None and not (by_rule or found_it) and not under_way(
+            session, campaign_id, done.title, world_update.location
+        ):  # fmt: skip
+            done = None
         if done is not None and (
             found_it and rich_now or _quest_old_enough(session, campaign_id, done.title)
         ):
@@ -1955,6 +1962,12 @@ def persist_narrative(
     from dndllm26.game.adventure_store import at_the_doorstep
 
     at_the_doorstep(session, request.campaign_id)
+    from dndllm26.game.on_paper import worth_reading
+
+    worth_reading(session, request.campaign_id)
+    from dndllm26.game.post import arrive
+
+    arrive(session, request.campaign_id)
     if world_update.quest_not_yet:
         add_event(
             session, request.campaign_id, "job_not_done", {"title": world_update.quest_not_yet}

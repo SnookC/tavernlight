@@ -37,6 +37,10 @@ class Lesson:
     before: int = 0  # so many scenes went wrong without it
     after: int = 0  # and so many with it
     of: int = 0  # of so many, each
+    harm_before: int = (
+        0  # a way of telling is judged by this: what went wrong, a bad thing counting for more
+    )
+    harm_after: int = 0
     learned: str = ""
     on: bool = True
     own: bool = False  # the storyteller's own words
@@ -47,6 +51,22 @@ class Lesson:
     change: dict[str, Any] = field(
         default_factory=dict
     )  # not words, but another way of telling: what of `Manner`
+
+    def count(self, without: Tally, with_it: Tally) -> None:
+        """One more trial of a way of telling."""
+        self.before, self.after = self.before + without.bad, self.after + with_it.bad
+        self.harm_before += sum(without.spoilt)
+        self.harm_after += sum(with_it.spoilt)
+        self.of += min(without.scenes, with_it.scenes)
+
+    def in_numbers(self) -> str:
+        """Its proof, in the measure that it was judged by. With a small thing wrong in most scenes, a count of scenes
+        can go up while it tells much better."""
+        if self.harm_before:
+            return (
+                f"over {self.of} scenes, {self.harm_before} points before, {self.harm_after} after"
+            )
+        return f"{self.before} of {self.of} scenes before, {self.after} after"
 
 
 @dataclass(slots=True)
@@ -138,7 +158,10 @@ LUCK = "which could be luck"
 def better_way(without: Tally, with_it: Tally, sure: float = SURE) -> tuple[bool, str]:
     """Whether another way of telling has earned its place. It has to do with everything that goes wrong."""
     of = min(len(without.spoilt), len(with_it.spoilt))
-    told = f"{without.bad} of {without.scenes} scenes had something wrong without it, and {with_it.bad} with it"
+    told = (
+        f"what went wrong in {without.scenes} scenes, weighed by how much it spoils, came to {sum(without.spoilt)} points "
+        f"without it and {sum(with_it.spoilt)} with it"
+    )
     if of < 12:
         return False, "too few scenes to tell"
     gains = [was - now for was, now in zip(without.spoilt, with_it.spoilt, strict=False)]
@@ -333,4 +356,4 @@ class LessonBook:
                 self._save()
 
     def told(self) -> dict[str, Any]:
-        return {"lessons": [{"number": n, **asdict(one)} for n, one in enumerate(self.lessons)], "played": self.played}  # fmt: skip
+        return {"lessons": [{"number": n, **asdict(one), "numbers": one.in_numbers()} for n, one in enumerate(self.lessons)], "played": self.played}  # fmt: skip

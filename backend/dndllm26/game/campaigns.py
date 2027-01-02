@@ -63,6 +63,10 @@ from dndllm26.game.clock import clock_label, current_time, fresh_day
 from dndllm26.game.languages import card as languages_card, known
 from dndllm26.game.open_air import sky_now
 from dndllm26.game import inner, one_life
+from dndllm26.game import news, post
+from dndllm26.game.on_paper import of_an_open_story
+from dndllm26.game.papers import for_the_gm, papers
+from dndllm26.game.searched import gone_through
 from dndllm26.game.table_rules import avoided_topics, hero_goal, player_notes, wanted_more
 from dndllm26.game import townmap
 from dndllm26.game.places import gm_travel, travel_map
@@ -436,6 +440,11 @@ def _context(
             foes_wait=_foes_wait(session, campaign_id),
             at_it=_at_it(session, campaign_id),
             agreed=_agreed(session, campaign_id, json.loads(state.npcs_json), characters),
+            papers=for_the_gm(session, campaign_id),
+            on_paper=of_an_open_story(session, campaign_id),
+            news=news.in_short(session, campaign_id),
+            gone_through=gone_through(session, campaign_id),
+            letters=post.written_between(session, campaign_id),
             least_dc=_least_dc(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
             on_the_table=_on_the_table(session, campaign_id),
@@ -988,6 +997,9 @@ def _detail(
             ).all()
         },
         "foes_faced": foes_faced(session, campaign_id),
+        "papers": papers(session, campaign_id),
+        "post": post.view(session, campaign_id),
+        "news": news.view(session, campaign_id),
         "adventure": adventure_detail(session, campaign_id),
         "avoid": avoided_topics(session, campaign_id),
         "wanted_more": wanted_more(session, campaign_id),

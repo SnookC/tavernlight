@@ -18,16 +18,18 @@ _A_NAME = re.compile(
     r"^((?!The\b|Dr\b|Friends\b|Echoes\b)[A-Z][\w’-]+(?:(?: of the| of| the| von)? [A-Z][\w’-]+)*)(?!['’]s)"
 )
 _SHE = frozenset(
+    "Gwenda Nettie Ursula Clementine Sixpence Hester Ines Dorcas Cordelia Philomena Lavinia Esmeralda Greta Katja Minna Agathe Leontine Nocturne Linden Cleft Umbriel "
     "Dunya Pip Linnet Issa Ysolde Odile Josune Perpetua Sabeth Edda Hesper Ottilie Nan Maud Ione Bettany Posy Marjory Nell Honoria Hanne Aldith Lotte Agnes Peg Brannock Brighid "
     "Philippa Tilly Ottoline Sunniva Hedwig Johanna Nessa Alder Oda Marget Six Corisande Dot Olivane Teal Marta Berit Fontaigne Ilse Sabine Runa Ash Mirel Zofia Signe Marit Orla "
     "Hodge Imre Yasmin Hanneke Suleyma Ferouze Wenna Nefret Ankheret Griet Isaura Jelena Pascoe Pim Aurumvex Yevka Eddy Marrow-Anne Tansy Verdigris Rust Halima Livia Aurelia Thistle".split()
 )
 _HE = frozenset(
+    "Godfrey Bert Reynard Wilfred Rafe Silas Tobit Auberon Lionel Jem Mungo Ezekiel Crowe Peregrine Hubert Edwin Emmerich Skirrit Ossian Thrale Thorn "
     "Hobb Bram Corvane Garrick Tam Finnick Tobiah Ruy Amos Fitch Barnaby Aldern Robin Ambrose Jasper Crispin Jory Otto Roderic Edmund Dunstan Harker Cormac Lucan Basil Hoch Florian "
     "Anselm Wil Aldous Joss Wick Pinch Col Hob Hollis Ansel Colm Amadou Fell Hask Isidor Orran Sorrel Osric Tomas Gorm Silt Ned Aumeric Oyelaran Mudge Percival Corwin Stokes Dov Samir "
     "Azhar Emeric Thibault Radomir Milo Linus Osmund Hadrian Skoll Bartholomew Everard Hroth Quibble Cass Ashgrave Null Drusus Matthias Varro Prickle".split()
 )
-_TITLES = frozenset("Captain Lady Lord Sir Dame Mother Father Brother Sister Doctor Professor Old Young Uncle Aunt Queen King Prince Princess Gaffer Widow The Master Mistress Baron Baroness Abbot Abbess Provost Guildmistress Harbormaster Mayor Saint Sergeant Corporal Constable Magistrate Clerk Cook Guildmaster Vicar Goodwife Clerk-Principal First Speaker Chancellor Duke Count Prince-Bishop Bishop Margravine Madame Mister Novice Abbot Advocate Elder Surgeon Granny Grandmother Big Legate Centurion Empress General Inspector Jarl Alderman Cantor Dashing Honorable Little".split())  # fmt: skip
+_TITLES = frozenset("Marshal Squire Governor Ambassador Regent Captain Lady Lord Sir Dame Mother Father Brother Sister Doctor Professor Old Young Uncle Aunt Queen King Prince Princess Gaffer Widow The Master Mistress Baron Baroness Abbot Abbess Provost Guildmistress Harbormaster Mayor Saint Sergeant Corporal Constable Magistrate Clerk Cook Guildmaster Vicar Goodwife Clerk-Principal First Speaker Chancellor Duke Count Prince-Bishop Bishop Margravine Madame Mister Novice Abbot Advocate Elder Surgeon Granny Grandmother Big Legate Centurion Empress General Inspector Jarl Alderman Cantor Dashing Honorable Little".split())  # fmt: skip
 _NOT_ALIVE = re.compile(
     r"\b(?:dead|ghosts?|corpse|body|skeleton|late|killed|murdered|slain|spirit|grave|tomb|bones|drowned|died|death|dies|undead|wraith|lich|statue|haunts?|buried|centur\w+)\b", re.I
 )  # fmt: skip

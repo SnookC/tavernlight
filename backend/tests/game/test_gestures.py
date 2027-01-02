@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from dndllm26.game.gestures import gestures_in, nothing_twice
+from dndllm26.game.gestures import gestures_in, nothing_twice, without_the_running_gag
 
 GATE = (
     "Garret’s eyes narrow as he studies you. “I don’t have time for games,” he growls, stepping closer, his hand resting on the hilt of a "
@@ -98,3 +98,25 @@ def test_it_isnt_always_the_eyes() -> None:
         "nothing has been said about a voice yet"
     )
     assert nothing_twice(scene, before[1:]) == scene, "once is no habit"
+
+
+BOOT = (
+    "“The gong goes for supper,” says Lady Crane. She holds out a page of notes, and there are more names on it than you have fingers. "
+    "{boot} Somewhere below a door bangs, and forty voices begin to talk at once about the soup."
+)
+EARLIER = [
+    "“Chin up,” says Basil. Under the bed, the boot shifts slightly, hinting at somebody who watches.",
+    "“Just the cuff,” says Basil. Under the bed, the boot shifts again.",
+]
+
+
+def test_the_boot_under_the_bed_shifts_twice_and_no_more() -> None:
+    told = BOOT.format(
+        boot="Under the bed, the boot shifts again, but there's no further movement."
+    )
+    assert "boot" not in nothing_twice(told, EARLIER, "I read the notes.")
+    assert "boot" in nothing_twice(told, EARLIER[:1], "I read the notes."), "once more is fine"
+    asked = without_the_running_gag(told, EARLIER, "I look at the boot under the bed.")
+    assert "boot" in asked
+    found = BOOT.format(boot="Under the bed, the boot shifts, and now a hand comes out after it.")
+    assert "a hand comes out" in nothing_twice(found, EARLIER, "I read the notes.")

@@ -245,6 +245,21 @@ def _chunks(text: str, limit: int = MAX_SEGMENT) -> list[str]:
     return [chunk for chunk in chunks if re.search(r"\w", chunk)]
 
 
+_SAY = r"(?:says|asks|whispers|shouts|mutters|replies|answers|calls|cries|growls|murmurs|adds|continues|yells|hisses|snaps|sighs|barks|laughs|grunts|begins|repeats|agrees|admits|warns|offers|insists|explains|bellows|roars|croaks|rasps|stammers|drawls|purrs|booms)"
+_WHO = r"(?:(?:the|an?|old|young) (?:[a-z’'-]+ ){0,2}?[a-z’'-]{3,}|(?:the |old |little |young )?[A-Z][\w’'-]+(?: [A-Z][\w’'-]+){0,3})"
+_SPOKEN_BY = re.compile(rf"^\W*(?:{_SAY} (?P<after>{_WHO})|(?P<first>{_WHO}) (?:\w+ly )?{_SAY})\b")
+_NOT_A_SPEAKER = re.compile(
+    r"^(?:the |an? )?(?:words?|voice|quietly|softly|slowly|same|other|next|He|She|They|It|You|As|And|But|Then|When|While)$"
+)
+
+
+def _spoken_by(attribution: str) -> str:
+    """“…” shouts Oriane Pask, or the innkeeper, of whom nobody has written anything down yet."""
+    found = _SPOKEN_BY.match(attribution)
+    who = (found["after"] or found["first"]) if found else ""
+    return "" if not who or _NOT_A_SPEAKER.match(who) else re.sub(r"^(?:the|an?) ", "", who)
+
+
 def split_segments(
     text: str, npcs: Sequence[str], narrator: str, *, genders: Mapping[str, str] | None = None,
     cast: Cast | None = None, campaign: int | None = None,
@@ -255,6 +270,7 @@ def split_segments(
     descriptions = {canonical: description for canonical, description, _ in entries}
     segments: list[Segment] = []
     last_named: str | None = None  # most recent NPC mentioned or speaking
+    heard: list[str] = []
 
     def narrate(piece: str) -> None:
         nonlocal last_named
@@ -263,6 +279,7 @@ def split_segments(
         mentions = _mentions(piece, entries)
         if mentions:
             last_named = mentions[-1][2]
+            heard.extend(one[2] for one in mentions)
         for chunk in _chunks(piece):
             segments.append(Segment(chunk, "Narrator", narrator, pause=_breath()))
 
@@ -299,21 +316,32 @@ def split_segments(
                 label = canonical = last_named
             else:
                 label, canonical = "Stranger", ""
+            if not after_mentions and (somebody := _spoken_by(attribution)):
+                label = canonical = somebody
+            elif not after_mentions and canonical:
+                # “Gladly,” he says, and the last one who was named is the cook, a woman.
+                they = re.match(r"\W*(?:\w+ )?(he|she)\b", attribution, re.I)
+                word = {"he": "m", "she": "f"}.get(they[1].casefold(), "") if they else ""
+                if word and known.get(canonical, word) != word:
+                    label = canonical = next((one for one in reversed(heard) if known.get(one, word) == word and one != canonical), f"somebody, {they[1].casefold() if they else ''}")  # fmt: skip
             gender = known.get(canonical) or guess_gender(attribution) or guess_gender(
                 lead_in, descriptions.get(canonical, "")
             )  # fmt: skip
             key = canonical or f"stranger-{gender or 'x'}"
-            settled = gender if canonical == "" else _stable_gender(canonical, gender)
+            settled = known.get(canonical) or (gender if canonical == "" else _stable_gender(canonical, gender))  # fmt: skip
             voice = (
                 cast.voice(campaign, key, settled, [one[0] for one in entries])
                 if cast is not None
                 else voice_for(key, settled)
             )
-            speed, volume = delivery(f"{lead_in} {attribution}", f"{canonical} {descriptions.get(canonical, '')}")  # fmt: skip
+            # “A,” she whispers. “B!” shouts the cook: nobody whispers B.
+            leads_in = index == 0 or len(re.split(r"(?<=[.!?…])\s", before.strip())) > 1 or before.rstrip().endswith((",", ":", "—"))  # fmt: skip
+            speed, volume = delivery(f"{lead_in if leads_in else ''} {attribution}", f"{canonical} {descriptions.get(canonical, '')}")  # fmt: skip
             for chunk in _chunks(spoken):
                 segments.append(Segment(chunk, label if canonical else "Stranger", voice, speed, volume, _breath()))  # fmt: skip
             if canonical:
                 last_named = canonical
+                heard.append(canonical)
             cursor = match.end()
         narrate(paragraph[cursor:])
     return segments

@@ -1,7 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from typing import Any
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse
 from sqlmodel import Session, select
@@ -59,6 +69,7 @@ from dndllm26.api.schemas import (
     HoldingRequest,
     LetterRequest,
     PayBackRequest,
+    PostRequest,
     StakeRequest,
     TakeRequest,
     AskRequest,
@@ -1357,6 +1368,48 @@ async def ask_the_gm(
     if session.get(Campaign, campaign_id) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return {"answer": await ask_gm(session, resources.models, campaign_id, payload.question)}
+
+
+@router.post("/{campaign_id}/news")
+def buy_the_news(campaign_id: int, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """The town's own sheet, for two coppers."""
+    from dndllm26.game import news
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    sheet = news.buy(session, campaign_id)
+    session.commit()
+    return sheet
+
+
+@router.post("/{campaign_id}/post")
+def write_a_letter(
+    campaign_id: int,
+    payload: PostRequest,
+    background: BackgroundTasks,
+    resources: AppResources = Depends(get_resources),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """A letter goes off with the coach. What comes back is worked out while the player goes on."""
+    from dndllm26.game import post
+
+    if session.get(Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+    letter = post.send(session, campaign_id, payload.to, payload.text)
+    session.commit()
+    background.add_task(post.answer, resources.engine, resources.models, campaign_id, letter)
+    return post.view(session, campaign_id)
+
+
+@router.post("/{campaign_id}/post/{letter_id}/read")
+def read_a_letter(
+    campaign_id: int, letter_id: int, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    from dndllm26.game import post
+
+    post.mark_read(session, campaign_id, letter_id)
+    session.commit()
+    return post.view(session, campaign_id)
 
 
 @router.post("/{campaign_id}/rumours")

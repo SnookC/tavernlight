@@ -31,6 +31,15 @@ REGULAR = Persona(
 )  # fmt: skip
 
 
+LETTERS = (
+    "How are things with you? Here it rains, and I've holes in both boots. Have you heard anything new since I left?",
+    "I keep thinking about what you told me. Was that all of it, or did you leave something out? I won't be angry.",
+    "I'm sorry that I left so suddenly. I'd like to make it up to you. What could you use?",
+    "You know more people than I do. Who would you ask, if you were me, and wanted to get to the bottom of this?",
+    "I'm well, and I've still got all my fingers. Write me one good thing that has happened to you this week.",
+)
+
+
 class Regular(Player):
     def __init__(self, models: ModelService, chance: random.Random) -> None:
         super().__init__(REGULAR, models, chance)
@@ -52,6 +61,23 @@ class Regular(Player):
         if 0 < hp * 2 < most and self._moves - self._rested > 8:
             self._rested = self._moves
             return "rest", {"kind": "short", "hit_dice": 2}
+        if self._moves % 12 == 6 and (detail.get("news") or {}).get("sale"):
+            return "news", {}
+        return self._letters(detail.get("post") or {})
+
+    def _letters(self, post: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+        """Somebody has written, or gets a letter; and then it takes a night or two."""
+        if new := [one for one in post.get("letters") or [] if one.get("new")]:
+            return f"post/{new[-1]['id']}/read", {}
+        if post.get("why_not"):
+            return None
+        if self._moves % 12 == 9 and post.get("people") and not post.get("on_the_way"):
+            return "post", {
+                "to": self._chance.choice(post["people"])["name"],
+                "text": self._chance.choice(LETTERS),
+            }
+        if self._moves % 12 in {1, 3} and post.get("on_the_way"):
+            return "rest", {"kind": "long"}
         return None
 
     # --- And with words ---------------------------------------------------------------------------------

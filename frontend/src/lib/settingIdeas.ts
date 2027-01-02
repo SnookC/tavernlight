@@ -59,3 +59,6 @@ export const SETTING_IDEAS: SettingIdea[] = [
   { title: "The Wyrm's Ledger", tone: "grand, sly and full of money",
     setting: "A rich mountain republic where every coin was borrowed from the same very old and very polite dragon, and she has just called in the loan." }
 ];
+
+/** The first ten have a first scene of their own, and something behind them (open_stories.py). */
+export const OPEN_IDEAS = SETTING_IDEAS.slice(0, 10);

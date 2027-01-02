@@ -351,6 +351,7 @@ class Rehearsals:
             detail = await stage.look(began.campaign)
             fresh = [turn for turn in detail.get("turns") or [] if turn["id"] not in said]
             said.update((turn["id"], turn) for turn in fresh)
+            _with_the_letter(fresh, detail)
             told = [str(turn["content"]) for turn in fresh if turn["speaker"] == "DM"]
             notes = [str(turn["content"]) for turn in fresh if turn["speaker"] == "System"]
             for wrong, how in books.look(before, detail, told, notes):
@@ -578,9 +579,7 @@ class Rehearsals:
         without, with_it = await self._both_ways(scenes, model, also=lesson, kind=kind)
         of = min(without.scenes, with_it.scenes)
         if lesson.change:
-            lesson.before, lesson.after, lesson.of = (
-                lesson.before + without.bad, lesson.after + with_it.bad, lesson.of + of,
-            )  # fmt: skip
+            lesson.count(without, with_it)
             return better_way(without, with_it, sure)
         self.night.told["of"] += of
         self.night.told["without"] += without.wrong[kind]
@@ -806,10 +805,7 @@ class Rehearsals:
             "",
             "## Lessons in use",
             "",
-            *[
-                f"- {one.text} ({one.before} of {one.of} before, {one.after} after)"
-                for one in self.book.for_model(model)
-            ],
+            *[f"- {one.text} ({one.in_numbers()})" for one in self.book.for_model(model)],
         ]
         return "\n".join(lines) + "\n"
 
@@ -843,6 +839,15 @@ class Rehearsals:
 
 def _in_moves(jobs: list[tuple[str, int]]) -> str:
     return f" ({', '.join(f'{title} in {moves} moves' for title, moves in jobs)})" if jobs else ""
+
+
+def _with_the_letter(fresh: list[dict[str, Any]], detail: dict[str, Any]) -> None:
+    """Whoever reads the evening wants to see what was in it."""
+    came = (detail.get("post") or {}).get("letters") or []
+    for turn in fresh:
+        if came and str(turn["content"]).startswith("A letter has come for you"):
+            asked = f"You had written: {came[0]['mine']}\n" if came[0].get("mine") else ""
+            turn["content"] = f"{turn['content']}\n{asked}It says: {came[0]['text']}"
 
 
 def _what_broke(text: str) -> str:

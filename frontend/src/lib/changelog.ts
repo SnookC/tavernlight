@@ -3,6 +3,44 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.77.0",
+    title: "Five More Roads",
+    items: [
+      "Five new adventures, which makes thirty. \"Number Eight\": a tourney in somebody else's armor, where the best knights keep losing on purpose (level 1).",
+      "\"The Wolf They Made\": five hunters, fifty gold, and tracks that end at the church door (level 2). \"The Day-Before Island\": the first footprints on the beach are your own, and you haven't gone ashore yet (level 2).",
+      "\"Nobody Leaves Gannet Rock\": break into a prison, and then try to get out again with everybody (level 3). \"Seven Candles Down\": six days under the mountains, through a city where light is a crime (level 5).",
+      "Each of them comes with its own opening, people with voices of their own, a move that leads into each chapter, and letters to find. There's a new mood on the shelf as well: \"A good fight\".",
+      "The ten stories that begin at once have letters and signs of their own now: twenty more, from the guest book of a snowed-in inn to the list in a paper crown.",
+      "What the storyteller has shown twice in the last scenes isn't shown a third time. The boot under the bed may shift again when something comes of it.",
+      "The storyteller no longer begins a scene with words that only you could have said.",
+      "Fixed: somebody who was wary of an ambush was taken to make one, and the sergeant who had asked for help was the one they fought. Nobody strikes whoever has just thanked them any more, unless you say so.",
+      "Talking to somebody needs no dice as long as you don't want anything of them yet.",
+      "Nodding, sighing and looking over your shoulder need no dice any more, and a map can simply be followed. In a fight, somebody who was a woman a moment ago stays one.",
+      "Every town has a news sheet of its own now, with a new issue every three days: 2 cp, under \"In town\". Headlines, notices, letters to the editor, and now and then your own name.",
+      "What your hero has found in a place has been found. Nobody comes across the same little key under the same stone three times in one evening.",
+      "Fixed: the rehearsal could show a better way of telling with numbers that looked worse. It shows the points that it's really judged by now.",
+      "A long campaign loads about a quarter faster."
+    ]
+  },
+  {
+    version: "1.76.0",
+    title: "In Writing",
+    items: [
+      "What's written down in the story is laid on the table: letters on paper, signs on boards, pages with ruled lines, inscriptions in stone. In the storybook too.",
+      "The journal has a new list, \"Letters and writings\", with everything your hero has read, word for word. Campaigns that are under way have it from the start.",
+      "Eighty-four letters, logbooks, signs and maps for the twenty-five adventures, all written by hand. Read Captain Marrek's logbook, Ilse's letter to her father or the list in the last taster's fist, and you see the thing itself. A good many of them know something.",
+      "The game suggests reading what lies there, and \"Look for anything in writing here\" where there's something to find. Reading needs no dice. A letter that's read a second time still says the same.",
+      "Letters to people you've met: write from the journal (People, \"Your post\"), pay the coach 2 sp, and a day or three later there's an answer in their own words. They remember what was written when you meet again, and somebody you've worked for may write first.",
+      "\"My own idea\" shows the ten ready-made beginnings as buttons, and what you chose on a page is still there when you come back to it.",
+      "Read aloud: each line is now spoken the way that stands beside it, whispers and shouts go to the right line, and everybody in an adventure has a voice of their own from the first scene.",
+      "Looking needs no dice. Whoever looks under the bed sees who's under it, and looking at somebody is only a look. Finding what's hidden still takes a roll.",
+      "In the open stories and your own, the storyteller is given the answer only when your hero is close to it: two clues, the right place, or face to face. Nobody lets slip in the third scene what they can't know.",
+      "Going to see somebody about a job takes you to where they live or work, and no longer brings them to where you stand.",
+      "When a chapter begins, one idea leads into it and the other two stay your own.",
+      "Fixed: a job could be finished and paid in the same scene that it was taken in. Now it takes the day that it takes."
+    ]
+  },
+  {
     version: "1.75.0",
     title: "Open to Anything",
     items: [

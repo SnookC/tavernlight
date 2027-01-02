@@ -818,11 +818,26 @@ def without_your_part(sentence: str) -> str:
     return rest if len(rest.split()) >= 4 and not re.match(r"you\b", rest, re.I) else sentence
 
 
+_TO_SOMEBODY = re.compile(r"^[“\"](?P<who>(?:[A-Z][\w'’-]+ ){0,2}[A-Z][\w'’-]+), [^”\"]+[”\"]$")
+
+
+def not_your_line(text: str, action: str) -> str:
+    """“Lady Crane, I need to know more about the real Prince Florian,” and then Lady Crane answers. The player had only looked at her: whoever speaks
+    first in a scene, by nobody's mouth, to the very person who replies, is the hero, and that's the player's to write."""
+    first, gap, rest = text.partition("\n\n")
+    found = _TO_SOMEBODY.match(first.strip())
+    if not found or not gap or re.search(r"[“\"]", action):
+        return text
+    name = re.escape(found["who"].split()[-1])
+    answers = re.search(rf"\b{name}\b", re.sub(r"[“\"][^”\"]*[”\"]", " ", rest.split("\n\n")[0]))
+    return rest.lstrip() if answers and len(rest.split()) >= 20 else text
+
+
 def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -> str:
     """The scene without what isn't the GM's to write: words put into the hero's mouth, and
     decisions made for them. Left alone when hardly anything else would remain."""
 
-    text = without_parrots(text, action)
+    text = not_your_line(without_parrots(text, action), action)
     text = stop_where_the_hero_speaks(before_a_stumble(text), action)
     text = wait_and_see(text, action)
     text = before_the_deal(text, action)

@@ -28,7 +28,7 @@ function Lessons({ lessons: all, onSet }: { lessons: RehearsalView["lessons"]; o
     <p className="hint">That can be luck. These are used only when they help a second time, on other scenes.</p>
     <ul>{hopeful.map((one) => <li key={one.number}><span>{one.text}</span></li>)}</ul></div>}{lessons.length > 0 && <div className="rehearsal-lessons"><h4>What it has learned</h4><ul>{lessons.map((one) => <li key={one.number}>
     <label><input type="checkbox" checked={one.on} onChange={(event) => onSet(one.number, event.target.checked)} />
-      <span><strong>{one.text}</strong><small>{one.name}: {one.before} of {one.of} scenes before, {one.after} after{one.own && " · its own idea"}</small></span></label>
+      <span><strong>{one.text}</strong><small>{one.name}: {one.numbers ?? `${one.before} of ${one.of} scenes before, ${one.after} after`}{one.own && " · its own idea"}</small></span></label>
   </li>)}</ul></div>}</>;
 }
 

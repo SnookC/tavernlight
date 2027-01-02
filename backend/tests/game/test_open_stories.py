@@ -10,12 +10,20 @@ import pytest
 from sqlmodel import Session, select
 
 from dndllm26.db.models import Campaign, CampaignOpening, Quest, Turn, WorldState
-from dndllm26.game.behind import EVERY, behind, not_to_be_told, story_behind, under_way
-from dndllm26.game.campaigns import build_campaign_context
+from dndllm26.game.behind import (
+    EVERY,
+    NOT_YET,
+    ask_the_question,
+    behind,
+    not_to_be_told,
+    story_behind,
+    under_way,
+)
+from dndllm26.game.campaigns import add_event, build_campaign_context
 from dndllm26.game.clock import TIMES, current_time
 from dndllm26.game.fresh_names import POOLS, WORN
 from dndllm26.game.jobs import _board
-from dndllm26.game.mysteries import mysteries, without_answer
+from dndllm26.game.mysteries import CLUE, mysteries, without_answer
 from dndllm26.game.prompts import build_dm_prompt
 from dndllm26.game.stories.open_stories import OPEN, open_story
 from dndllm26.main import create_app
@@ -78,11 +86,14 @@ def test_things_happen_by_themselves(engine) -> None:
         cid = _begun(session)
         assert story_behind(session, cid) is story and under_way(session, cid)
         told = behind(session, cid)
-        assert story.truth in told and "in this very scene" not in told and story.happens[0] in told
-        assert not_to_be_told(told) == [story.truth, story.happens[0]]
+        assert NOT_YET in told and "in this very scene" not in told and story.happens[0] in told
+        assert story.truth not in told and not_to_be_told(told) == [NOT_YET, story.happens[0]]
         _tell(session, cid, EVERY)
         told = behind(session, cid)
-        assert f"they see it or hear of it: {story.happens[0]}" in told and "already" not in told
+        assert (
+            f"they see it or hear of it: {story.happens[0]}" in told
+            and "happened already" not in told
+        )
         _tell(session, cid, 1)
         told = behind(session, cid)
         assert f"happened already: {story.happens[0]}" in told and "in this very scene" not in told
@@ -91,6 +102,31 @@ def test_things_happen_by_themselves(engine) -> None:
         told = behind(session, cid)
         assert story.happens[4] in told and "don't tell it yet" not in told
         assert not under_way(session, cid), "after that there's other work again"
+        assert story.truth in told and not_to_be_told(told) == [story.truth]
+
+
+def test_nobody_lets_slip_what_they_do_not_know(engine) -> None:
+    story = OPEN[0]
+    with Session(engine) as session:
+        cid = _begun(session)
+        ask_the_question(session, cid)
+        session.flush()
+        assert story.truth not in behind(session, cid)
+        state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
+        was = state.current_location
+        state.current_location = story.riddle.where
+        session.add(state)
+        session.flush()
+        assert story.truth in behind(session, cid), "at the very place"
+        state.current_location = was
+        state.npcs_json = f'["{story.riddle.who}"]'
+        session.flush()
+        assert story.truth in behind(session, cid), "face to face"
+        state.npcs_json = "[]"
+        for number in range(2):
+            add_event(session, cid, CLUE, {"title": story.riddle.quest, "clue": number})
+        session.flush()
+        assert story.truth in behind(session, cid), "two clues of three"
 
 
 def test_the_storyteller_knows_and_says_each_line_once(engine) -> None:
@@ -99,7 +135,11 @@ def test_the_storyteller_knows_and_says_each_line_once(engine) -> None:
         context = build_campaign_context(session, cid, turn_limit=6)
         assert context.world.on_a_story
         _system, prompt = build_dm_prompt(context, "I knock at number seven.", [], "balanced")
-        assert "Kettle Kate" in prompt and "You finished the turnips." in prompt
+        assert (
+            "Kettle Kate" not in prompt
+            and "she'd rather" not in prompt
+            and "You finished the turnips." in prompt
+        )
         session.add(Turn(campaign_id=cid, speaker="DM", content="“You finished the turnips. Bad people push the turnips about,” says the cook."))  # fmt: skip
         session.flush()
         assert "You finished the turnips" not in behind(session, cid)

@@ -384,7 +384,13 @@ def test_it_finds_a_better_way_to_tell(tmp_path, quick, monkeypatch) -> None:
             view = rehearsals.view()
             assert [one["change"] for one in view["lessons"]] == [{"watch": True}], rehearsals.night
             assert view["lessons"][0]["name"] == "How it tells" and view["lessons"][0]["proved"]
-            assert view["lessons"][0]["after"] < view["lessons"][0]["before"]
+            # What's shown is what it was judged by. A mere count of scenes can go the other way.
+            lesson = view["lessons"][0]
+            assert lesson["harm_after"] < lesson["harm_before"]
+            assert (
+                f"{lesson['harm_before']} points before, {lesson['harm_after']} after"
+                in rehearsals.last_report()
+            )
             assert app.state.resources.lessons.taught("", "", MODEL)[2] == Manner(watch=True)
             assert "How it tells: every sentence looked at" in rehearsals.last_report()
 
@@ -492,3 +498,27 @@ def test_an_open_question_is_asked_once_more(tmp_path, monkeypatch, change) -> N
             assert book.on_trial(MODEL) == [] and rehearsals.night.tried
 
     asyncio.run(run())
+
+
+def test_what_is_shown_is_what_it_was_judged_by() -> None:
+    """A little gesture in every scene, and the numbers gone: better, though as many scenes have something in them."""
+    was, now = Tally(), Tally()
+    for number in range(24):
+        was.add("x", ("numbers", "gestures") if number % 4 else (), left=90, weights={"numbers": 3})
+        now.add("x", ("gestures",), left=90, weights={"numbers": 3})
+    helps, why = better_way(was, now, 0.05)
+    assert helps and now.bad > was.bad
+    assert "72 points" in why and "24 with it" in why
+    lesson = Lesson("way", "It looks twice.", MODEL, change={"watch": True})
+    lesson.count(was, now)
+    assert (lesson.harm_before, lesson.harm_after, lesson.of) == (72, 24, 24)
+    assert lesson.in_numbers() == "over 24 scenes, 72 points before, 24 after"
+    assert (
+        Lesson("menu", "x", MODEL, before=12, after=2, of=24).in_numbers()
+        == "12 of 24 scenes before, 2 after"
+    )
+    # One that was proved before the points were kept still says what it knows.
+    assert (
+        Lesson("way", "x", MODEL, before=9, after=3, of=24, change={"watch": True}).in_numbers()
+        == "9 of 24 scenes before, 3 after"
+    )

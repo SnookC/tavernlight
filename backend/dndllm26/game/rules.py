@@ -17,10 +17,14 @@ from dndllm26.game.honest import (
     looks_out_for_it,
     only_walks_up,
     wants_nothing,
+    looks_right_there,
+    means_nothing_by_it,
+    only_talks,
 )
 from dndllm26.game.downtime import long_move
 from dndllm26.game.in_the_dark import nobody_there
 from dndllm26.game.stories.doorsteps import is_the_step
+from dndllm26.game.on_paper import only_reads
 from dndllm26.game.jobs import meant
 from dndllm26.game.paying import _sums, price_paid, short_of_money
 from dndllm26.game.coins import is_tall_tale, says_they_get
@@ -957,8 +961,10 @@ async def decide_roll(
                 "encounter_enemies": [], "encounter_names": [], "action_summary": "",
             }
         )  # fmt: skip
-    if context.adventure and is_the_step(action, context.adventure.doorstep):
-        # The idea that leads into the next chapter: the hero goes there, and that's all.
+    if only_reads(context, action) or (
+        context.adventure and is_the_step(action, context.adventure.doorstep)
+    ):
+        # The idea that leads into the next chapter: the hero goes there, and that's all. And whoever has a letter in hand can read it.
         return fallback.model_copy(
             update={
                 "requires_roll": False, "claims_too_much": False, "narration": "", "encounter_enemies": [], "encounter_names": [],
@@ -1028,6 +1034,9 @@ async def decide_roll(
         or asks_around(normalised.skill or "", action)
         or wants_nothing(normalised.skill or "", action)
         or only_walks_up(normalised.skill or "", action)
+        or looks_right_there(normalised.skill or "", action)
+        or means_nothing_by_it(normalised.skill or "", action)
+        or only_talks(normalised.skill or "", action)
     ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _no_call_for_it(normalised, action, context):

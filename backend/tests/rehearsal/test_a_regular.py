@@ -10,7 +10,7 @@ from time import monotonic
 import pytest
 
 from dndllm26.main import create_app
-from dndllm26.rehearsal import night
+from dndllm26.rehearsal import night, stage as stage_
 from dndllm26.rehearsal.books import Books, purse, told_of
 from dndllm26.rehearsal.player import PERSONAS
 from dndllm26.rehearsal.regular import Regular
@@ -87,14 +87,27 @@ def test_a_job_is_followed_to_the_money() -> None:
     assert one.button(_seen(hp=3)) is None  # not again right away
 
 
+class Steady(random.Random):
+    """Luck that's always the same: no ready-made adventure, and the last of whatever there is."""
+
+    def random(self) -> float:
+        return 0.9
+
+
 def test_every_fourth_evening_is_a_long_one(tmp_path, quick, monkeypatch) -> None:  # noqa: F811
-    monkeypatch.setattr(night, "LONG", 9)
+    monkeypatch.setattr(night, "LONG", 12)
+    # Some jobs are at a ferry, and the made-up storyteller talks of one in every scene: then nobody has to go anywhere.
+    asked = []
+    monkeypatch.setattr(Regular, "is_there", lambda *_: asked.append(1) or len(asked) > 2)
+    # And an evening in one of our own stories may go by without a job.
+    monkeypatch.setattr(stage_, "OPEN", ())
 
     async def run() -> None:
         app = create_app(_settings(tmp_path))
         async with app.router.lifespan_context(app):
             rehearsals = app.state.resources.rehearsals
             rehearsals.night = night.Night(evenings=1, until=monotonic() + 600)
+            rehearsals._chance = Steady()
             home = tmp_path / "stage"
             async with Stage(
                 home, rehearsals._settings, rehearsals._models, rehearsals.book
@@ -109,3 +122,18 @@ def test_every_fourth_evening_is_a_long_one(tmp_path, quick, monkeypatch) -> Non
             assert not [one for one in rehearsals.night.findings if "stumbled" in one.what]
 
     asyncio.run(run())
+
+
+def test_somebody_writes_letters(monkeypatch) -> None:
+    regular = Regular(None, random.Random(1))  # type: ignore[arg-type]
+    post = {"people": [{"name": "Edric Voss"}], "on_the_way": [], "letters": [], "why_not": ""}
+    pressed = [regular.button({"post": post}) for _ in range(12)]
+    [(path, body)] = [one for one in pressed if one]
+    assert path == "post" and body["to"] == "Edric Voss" and len(body["text"]) > 40
+    away = {**post, "on_the_way": [{"to": "Edric Voss"}]}
+    assert regular.button({"post": away}) == ("rest", {"kind": "long"})
+    came = {**post, "letters": [{"id": 7, "new": True, "text": "All's well.", "mine": "And you?"}]}
+    assert regular.button({"post": came}) == ("post/7/read", {})
+    turn = {"id": 1, "speaker": "System", "content": "A letter has come for you, from Edric Voss."}
+    night._with_the_letter([turn], {"post": came})
+    assert turn["content"].endswith("You had written: And you?\nIt says: All's well.")

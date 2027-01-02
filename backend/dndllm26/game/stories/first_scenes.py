@@ -92,6 +92,52 @@ FIRST: dict[int, FirstScene] = {
         ("Look under the bed.", "Ask to see the rest of that list.", "Ask the chancellor what becomes of you afterward."),
         ("Lady Philippa Crane, the chancellor", "somebody under the bed"),
     ),
+    26: FirstScene(
+        "morning", "The lists at Sallowfield",
+        "Eight shields hang on a rope, and under seven of them stands a knight. Under the eighth stands a girl of sixteen with a helmet in her arms, and she's trying to look as if there were a head in it.\n\n"
+        "Four thousand people are eating pies. A horn has blown twice. “Number Eight,” says a small gray woman with nine fingers, without raising her voice, and it's quiet as far as the third row. Marshal Gwenda Thripp runs "
+        "the tourney of the Three Swans, and she's never started late. “Where is he?”\n\n“He's coming,” says the girl. Her name is Nettie Poole, and she can't lie at all. “He's just… he isn't.”\n\nThe Marshal looks at the empty "
+        "armor. She looks at the clock. Then she looks along the barrier, where the people are standing who couldn't get a seat, and her eye comes to you, and measures you from the boots up, and stops.\n\n"
+        "“Blunted arms,” she says. “Three falls. Nobody dies. There's a pie for the loser.” Nettie Poole has already begun to undo the buckles.",
+        ("Say yes, and get into the armor.", "Ask Nettie what became of her knight.", "Ask who the other seven are."),
+        ("Marshal Gwenda Thripp, who runs the lists", "Nettie Poole, a squire without a knight"),
+    ),
+    27: FirstScene(
+        "morning", "The landing at Gannet Rock",
+        "The Rock comes up out of the spray like a bad tooth. There isn't a wall on it. There doesn't have to be: it's nine miles to the shore, and every one of them has teeth of its own.\n\n"
+        "“One hour,” says Captain Hester Drum, and throws the rope. “I put off the flour and the turnips, and then I go, and I come back in thirty days. Whoever's on the wrong side of that door by then eats well. That's all I know, and I don't "
+        "know it.” She doesn't look at you, or at the paper in your coat. It says who you are, and it's nearly genuine.\n\nSomewhere up there sits Ines Calloway, seventy-one years old, and somebody has paid you twenty gold to bring her "
+        "home.\n\nTwo hundred steps lead up to a very small door with a very large man in front of it. Halfway down sits a boy with bare feet. He has been watching you for some time. “Have you ever seen a tree?” he asks. “Up close?”",
+        ("Tell the boy about trees.", "Go up, and show the large man your paper.", "See what else is being unloaded."),
+        ("Captain Hester Drum, of the supply boat", "Tobit Sparrow, a boy who was born here", "Silas Hobday, the chief warder, at the top of the stair"),
+    ),
+    28: FirstScene(
+        "dawn", "The deck of the Merry Widow",
+        "Last night there was nothing here but water. Now there's a hill, with a cloud on it, and birds.\n\n“There she is,” says Captain Philomena Stroud, and shuts her spyglass. She has buried four husbands and doesn't smile at islands. "
+        "“Three days she's up, and then she's gone for thirty years. And sixty years ago Esmeralda Quick went ashore on her with a chest, and never came back for it.”\n\nLavinia Moon, the navigator, hasn't looked at the island at all. She's "
+        "looking at her chart. “It's my hand,” she says to you, quietly. “It's been in my drawer for a month. I never drew it. And look.” She puts her thumb on the paper, and it comes away black. The ink is still wet.\n\nFrom up in "
+        "the rigging, where a boy in a red cap is hanging by one arm, comes a shout. “Sail! Behind us! It's the Magpie, and she's seen it too!”",
+        ("Get into the longboat at once.", "Take a closer look at the chart.", "Ask who's on the Magpie."),
+        ("Captain Philomena Stroud, of the Merry Widow", "Lavinia Moon, the navigator", "Jem Tarrant, the cabin boy, in the rigging"),
+    ),
+    29: FirstScene(
+        "night", "The taproom of the Sheep's Head, Hollin",
+        "Five hunters sit round one fire, each with his back to a wall. You make six. On the chimney hangs a paper: FIFTY GOLD FOR ITS HEAD. Nobody has written down what it is.\n\n“More soup,” says Greta Winslow. She's the mayor of Hollin as well as the "
+        "innkeeper, and she has brought everybody soup three times now. “You won't want to go out tonight. It'll be up in the high wood, I should think. Everybody says the high wood.”\n\nEverybody does. That's what has been bothering you. The tracks that you "
+        "saw on the way here, in the first snow, went round this house twice.\n\nKatja Brandvold, who has forty wolves to her name, lays down her spoon. She has seen them as well. She looks at you across the fire, and raises one finger: listen.\n\nThe dog gets up. It looks "
+        "at the door, and goes and lies down under the farthest bench. Outside, something walks slowly along the wall. It lifts the latch. It lets it fall.",
+        ("Open the door.", "Look out of the window, at what's in the yard.", "Ask Greta what she isn't saying."),
+        ("Greta Winslow, innkeeper and mayor", "Katja Brandvold, a hunter", "Lord Peregrine Swann, a hunter with a silver arrow"),
+    ),
+    30: FirstScene(
+        "afternoon", "The gate under the hill",
+        "The gate is no bigger than a cellar door. Behind it a stair goes down, and the daylight goes with it for eleven steps, and then stops, as if it had been told to.\n\n“Seven candles,” says Brother Emmerich, and counts them into his sleeve. He poured them "
+        "himself. “One to a day. No other fire will burn down there for long. It's six days to the Queen Below. So we have a day to spare, as long as nobody dawdles.”\n\n“I never dawdle,” says Ambassador Leontine Ward. “I pause.” She has brought "
+        "eleven trunks, and is wearing shoes that were made for a ballroom. In her arms she holds a box of plain gray lead, no longer than a loaf, and she holds it as one holds a sleeping child. It's warm. You noticed that when you helped her down from the "
+        "coach.\n\nSkirrit, the guide, reaches up to your belt. He has laid one ear against the doorpost. “Stone says: go home,” he reports. “Stone always says that.” Then he looks at the box, and takes a step away from it.",
+        ("Ask Skirrit what's wrong with the box.", "Look over the seven candles.", "Take the lead, and go down."),
+        ("Ambassador Leontine Ward, with the box", "Brother Emmerich, the candle-keeper", "Skirrit, a deep gnome, the guide"),
+    ),
     3: FirstScene(
         "evening", "The long house of Hallow Fen",
         "Everybody at the table has stopped chewing. Tap, tap, tap, says the floor, exactly under your chair.\n\n"

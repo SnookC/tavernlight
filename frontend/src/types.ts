@@ -177,6 +177,10 @@ export type CampaignDetail = {
   /** What each hero speaks and reads, and the languages still to be chosen. */
   languages?: Record<string, { known: string[]; left: number; from: string[] }>;
   foes_faced?: FoeFaced[];
+  post?: Post;
+  news?: News | null;
+  /** Letters, signs and pages that the hero has read, newest first. */
+  papers?: import("./lib/papers").WrittenThing[];
   adventure?: {
     book: string;
     pull: PlotPull;
@@ -339,7 +343,7 @@ export type RehearsalView = {
   learned: string[]; tried: string[]; unlearned: string[];
   findings: { what: string; where: string; times: number }[]; log: string[];
   last: { began: string; ended: string; evenings: number; turns: number; learned: string[]; findings: number } | null;
-  lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; on: boolean; own: boolean; proved?: boolean }[];
+  lessons: { number: number; kind: string; name: string; text: string; before: number; after: number; of: number; numbers?: string; on: boolean; own: boolean; proved?: boolean }[];
   yours: { scenes: number; wrong: [string, number][] };
   pairs?: ScenePair[];
   stories?: RehearsalStory[];
@@ -1037,3 +1041,21 @@ export type BenchApi = {
   pick: (trade: string) => Promise<Bench>;
   work: (request: BenchRequest) => Promise<void>;
 };
+
+/** A letter from somebody the hero has met. */
+export type PostLetter = { id: number; title: string; from: string; text: string; signed: string; day: number; mine: string; new: boolean };
+export type Post = {
+  letters: PostLetter[];
+  on_the_way: { to: string; day: number; text: string }[];
+  people: { name: string; attitude: string }[];
+  why_not: string;
+  price: string;
+};
+
+/** A town's own sheet. */
+type Story = { headline: string; text: string };
+export type Sheet = {
+  title: string; motto: string; issue: number; day: number; number: number;
+  stories: Story[]; wanted: string[]; notices: string[]; letter: { text: string; signed: string }; advice: Story; weather: string;
+};
+export type News = { sale: { title: string; headline: string; price: string } | null; sheet: Sheet | null };

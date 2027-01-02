@@ -6,7 +6,7 @@ import type { NightTally } from "../features/play/NightDialog";
 import type { ReviveOption } from "../components/ReviveOffer";
 import type { PathCatalog, PathOption } from "../features/play/SubclassChoice";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import type { BastionView, Bench, BenchApi, BenchRequest,
+import type { Sheet,  BastionView, Bench, BenchApi, BenchRequest,
   PlotPull,
   CampaignDetail,
   ChoiceUpdate,
@@ -787,6 +787,23 @@ export function useCampaignPlay(
     done: async () => { await refreshDetail(campaignId); }
   } : undefined, [campaignId, refreshDetail]);
 
+  const buyNews = useMemo(() => campaignId ? async () => {
+    const sheet = await postJson<Sheet>(`/campaigns/${campaignId}/news`, {});
+    await refreshDetail(campaignId);
+    return sheet;
+  } : undefined, [campaignId, refreshDetail]);
+
+  const post = useMemo(() => campaignId ? {
+    send: async (to: string, text: string) => {
+      await postJson(`/campaigns/${campaignId}/post`, { to, text });
+      await refreshDetail(campaignId);
+    },
+    read: async (id: number) => {
+      await postJson(`/campaigns/${campaignId}/post/${id}/read`, {});
+      await refreshDetail(campaignId);
+    }
+  } : undefined, [campaignId, refreshDetail]);
+
   const riches = useMemo(() => campaignId ? {
     business: async (what: string, holding: string, name = "") => {
       const { note } = await postJson<{ note: string }>(`/campaigns/${campaignId}/holdings`, name ? { what, holding, name } : { what, holding });
@@ -1116,6 +1133,8 @@ export function useCampaignPlay(
     takeFind,
     putIn,
     riches,
+    post,
+    buyNews,
     evening,
     workDevice,
     dig,

@@ -212,5 +212,9 @@ async def after_a_move(engine: Engine, models: ModelService, campaign_id: int) -
     """What the storyteller thinks about while the player reads: the whole story first, and then its newest question."""
     from dndllm26.game.mysteries import work_out
 
-    if not await work_it_out(engine, models, campaign_id):
+    if await work_it_out(engine, models, campaign_id):
+        return
+    from dndllm26.game.post import think_of_the_hero
+
+    if not await think_of_the_hero(engine, models, campaign_id):
         await work_out(engine, models, campaign_id)

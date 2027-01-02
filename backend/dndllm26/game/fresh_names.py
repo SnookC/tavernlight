@@ -26,12 +26,12 @@ POOLS: dict[str, tuple[str, ...]] = {
     "woman": tuple(
         "Wilmet Idony Averil Petronel Brannagh Merewen Sidony Jocosa Maudlin Ebba Ragnhild Cicely Thomasin Beata Clemency Emblyn Fenna Gisela Isbel Jonet Kerensa Loveday "
         "Primrose Quilla Sanchia Tibby Verity Winifred Yrsa Zillah Alditha Bice Damaris Eseld Frideswide Goda Hawise Iva Katrijn Lettice Mildred Nerys Phoebe Rixende Sibley "
-        "Tace Ulla Veda Wynne Bettris Cateline Denise Ermengard Floria Geva Hilde Imke Jutta Keziah Lowena Minna Noor Osanna Pleasance Renske Swanhild Trude ".split()
+        "Tace Ulla Veda Wynne Bettris Cateline Denise Ermengard Floria Geva Hilde Imke Jutta Keziah Lowena Gisla Noor Osanna Pleasance Renske Swanhild Trude ".split()
     ),
     "man": tuple(
-        "Eustace Fulke Godfrey Kenelm Lambert Noll Piers Rafe Sampson Tancred Umfrey Valentin Wystan Aubrey Conrad Digory Gervase Hamo Ingram Joris Leofric Maynard Orlando "
-        "Peregrine Rollo Simkin Tybalt Ulf Walter Zacharias Bevis Cuthbert Dirk Gilbert Hendrick Isidore Klaus Lubin Mungo Nils Ruben Sander Udo Veit Wendel Adso Berthold "
-        "Dietmar Engel Folkert Gottfried Jurgen Koenraad Ludolf Morcant Norbert Pepin Reinhold Steffen Theobald Uther Volker Wilfred Ysbrand".split()
+        "Eustace Fulke Radulf Kenelm Lambert Noll Piers Osmer Sampson Tancred Umfrey Valentin Wystan Aubrey Conrad Digory Gervase Hamo Ingram Joris Leofric Maynard Orlando "
+        "Lambrecht Rollo Simkin Tybalt Ulf Walter Zacharias Bevis Cuthbert Dirk Gilbert Hendrick Isidore Klaus Lubin Ottokar Nils Ruben Sander Udo Veit Wendel Adso Berthold "
+        "Dietmar Engel Folkert Gottfried Jurgen Koenraad Ludolf Morcant Norbert Pepin Reinhold Steffen Sigmar Uther Volker Theobald Ysbrand".split()
     ),
     "house": tuple(
         "Birdwhistle Cobbett Drinkwater Entwistle Fairweather Goodenough Inchbald Jellicoe Kettlewell Lovibond Nightingale Ollerenshaw Pettifer "

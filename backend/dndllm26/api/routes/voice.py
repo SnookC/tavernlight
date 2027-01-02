@@ -107,6 +107,10 @@ def _he_or_she(session: Session, campaign_id: int, npcs: list[str]) -> dict[str,
 
     names = [one.partition(",")[0].partition("(")[0].partition(" - ")[0].strip() for one in npcs]
     told = {**dict(he_or_she(session, campaign_id, names)), **dict(words_of(session, campaign_id))}
+    told |= {
+        name: "she" if "(a woman)" in line else "he"
+        for name, line in zip(names, npcs, strict=True) if "(a woman)" in line or "(a man)" in line
+    }  # fmt: skip
     return {name: "f" if word == "she" else "m" for name, word in told.items() if word in {"he", "she"}}  # fmt: skip
 
 
@@ -120,7 +124,24 @@ def voice_cast(session: Session, campaign_id: int) -> list[str]:
         select(Character).where(Character.campaign_id == campaign_id, Character.role == "companion")
     ).all():
         npcs.append(f"{companion.name}, {companion.ancestry} {companion.character_class}")
-    return npcs
+    return [*npcs, *_of_the_story(session, campaign_id, npcs)]
+
+
+def _of_the_story(session: Session, campaign_id: int, known: list[str]) -> list[str]:
+    """Whoever the adventure brings along has a voice from their first word on."""
+    from dndllm26.db.models import CampaignAdventure
+    from dndllm26.game.behind import story_behind
+    from dndllm26.game.stories import story_of
+
+    link = session.get(CampaignAdventure, campaign_id)
+    people: dict[str, str] = {}
+    if link is not None and (story := story_of(link.document_id)):
+        for line in (one for part in story.parts for one in part.people if " and " not in one.partition(" - ")[0]):  # fmt: skip
+            people.setdefault(line.partition(" - ")[0], line)
+    elif behind := story_behind(session, campaign_id):
+        people = {line.partition(" (")[0]: line.partition("; talks like this")[0] for line in behind.people}  # fmt: skip
+    told = " ".join(known).casefold()
+    return [line for name, line in people.items() if name.casefold() not in told]
 
 
 @router.post("/speak")

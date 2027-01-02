@@ -68,12 +68,18 @@ it("looks again as long as it's going on", async () => {
 });
 
 it("what has helped only once isn't counted as learned", () => {
-  const lesson = { number: 0, kind: "stock", name: "Uses the same old phrases", text: "Leave the mood out.", before: 9, after: 3, of: 24, on: true, own: true };
+  const lesson = { number: 0, kind: "stock", name: "Uses the same old phrases", text: "Leave the mood out.", before: 9, after: 3, of: 24, numbers: "over 24 scenes, 63 points before, 23 after", on: true, own: true };
   render(<RehearsalPanel rehearsal={controls({ lessons: [lesson] })} />);
   expect(screen.getByRole("heading", { name: "Helped once" })).toBeInTheDocument();
   expect(screen.getByText("Leave the mood out.")).toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(screen.queryByText("What it has learned")).not.toBeInTheDocument();
+});
+
+it("shows a way of telling in the measure that it was judged by", () => {
+  const lesson = { number: 0, kind: "way", name: "How it tells", text: "It looks twice.", before: 18, after: 24, of: 24, numbers: "over 24 scenes, 72 points before, 24 after", on: true, own: false, proved: true };
+  render(<RehearsalPanel rehearsal={controls({ lessons: [lesson] })} />);
+  expect(screen.getByText("How it tells: over 24 scenes, 72 points before, 24 after")).toBeInTheDocument();
 });
 
 const PAIR = { number: 4, action: "I wait.", a: "Rain falls.\n\nA door opens.", b: "Rain falls. You sigh." };

@@ -3547,7 +3547,7 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .storybook-page header p { margin: 4px 0 0; color: #6f5840; font-style: italic; }
 .storybook-page p { margin: 0 0 .9em; text-wrap: pretty; }
 .storybook-told { scroll-margin-top: 20px; }
-.storybook-told.first p:first-child::first-letter { float: left; margin: .08em .1em 0 0; color: #8c2f1b; font-size: 3.3em; line-height: .78; }
+.storybook-told.first > p:first-child::first-letter { float: left; margin: .08em .1em 0 0; color: #8c2f1b; font-size: 3.3em; line-height: .78; }
 .storybook-mine { margin: 1.3em 0; color: #6b3a1e; font-style: italic; text-align: center; }
 .storybook-waiting { color: #7a6247; font-style: italic; text-align: center; }
 .storybook-page .link-button { display: block; margin: 0 auto 1em; color: #7a4a24; }
@@ -3562,7 +3562,63 @@ g:nth-child(even) > .world-wheel { animation-direction: reverse; }
 .wish-chips button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(249,226,175,.08); }
 
 /* The idea that leads into the next chapter of an adventure. */
+.quick-actions { grid-auto-rows: max-content; }
 .quick-actions button.onward { border-color: rgba(249, 226, 175, .5); background: rgba(94, 74, 28, .38); }
 .quick-actions button.onward:hover:not(:disabled) { border-color: var(--gold); background: rgba(94, 74, 28, .6); }
 .quick-actions button.onward svg { flex: none; color: var(--gold); }
 .quick-actions button.onward small { display: block; margin-top: 2px; color: var(--gold); font-size: .72rem; }
+
+/* Ten beginnings for a story of one's own. */
+.open-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.open-ideas button { min-height: 32px; padding: 5px 12px; border-radius: 999px; font-size: .82rem; }
+.open-ideas button[aria-pressed="true"] { border-color: var(--mauve); background: rgba(137, 87, 180, .28); }
+.open-ideas-note { margin: 0 0 12px; }
+
+/* What's written down in the story, shown as what it is. */
+.written { --ink: #33261a; margin: 14px 0 18px; width: fit-content; max-width: min(62ch, 100%); padding: 16px 20px 15px; border-radius: 3px; color: var(--ink); background: linear-gradient(168deg, #f6ecd2, #ead9b2 75%, #dfca9c); box-shadow: 0 6px 18px rgb(0 0 0 / .38), inset 0 0 26px rgb(133 93 40 / .18); overflow-wrap: anywhere; }
+.scene-content .written, .storybook-page .written { margin-inline: auto; }
+.written blockquote { margin: 0; padding: 0; border: 0; }
+.written p, .scene-content .written p { margin: 0 0 6px; max-width: none; color: inherit; line-height: 1.6; }
+.written p:last-child { margin-bottom: 0; }
+.written figcaption { margin-top: 8px; text-align: right; color: inherit; }
+.written figcaption::before { content: "— "; }
+.written-letter, .written-map { font-family: "Segoe Print", "Ink Free", "Bradley Hand", "Segoe Script", cursive; font-size: .95em; transform: rotate(-.35deg); }
+.written-card { padding: 14px 24px; border: 1px solid #b99b62; outline: 1px solid #b99b62; outline-offset: -6px; text-align: center; font-family: Georgia, ui-serif, serif; font-style: italic; }
+.written-page { border-left: 5px double #a88858; font-family: Georgia, ui-serif, serif; background: #f3e8cb; }
+.written.written-page p { margin: 0; line-height: 1.7em; background: repeating-linear-gradient(transparent 0 calc(1.7em - 1px), #d9c48f calc(1.7em - 1px) 1.7em); }
+.written-sign { --ink: #fdeccb; padding: 15px 26px; border: 3px solid #3b2413; border-radius: 5px; background: repeating-linear-gradient(2deg, #6b4526 0 7px, #634022 7px 12px, #70492a 12px 17px); text-align: center; font-family: Georgia, ui-serif, serif; font-weight: 700; letter-spacing: .04em; text-shadow: 0 1px 1px rgb(0 0 0 / .6); }
+.written-stone { --ink: #eceef2; padding: 17px 28px; border-radius: 6px; background: linear-gradient(160deg, #6a6f7a, #4b505a 70%, #41454e); text-align: center; font-family: Georgia, ui-serif, serif; letter-spacing: .08em; text-shadow: 0 -1px 1px rgb(0 0 0 / .75), 0 1px 0 rgb(255 255 255 / .12); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .07), 0 6px 18px rgb(0 0 0 / .4); }
+.papers { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.papers li { display: grid; gap: 2px; }
+.papers small { color: var(--muted, #9aa4c4); }
+.papers .written { margin: 6px 0 0; padding: 12px 15px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .written { transform: none; } }
+@media print { .written { box-shadow: none; } }
+
+.letter-form { display: grid; gap: 10px; margin-top: 10px; }
+.letter-form label { display: grid; gap: 4px; font-size: 13px; }
+.letter-form select, .letter-form textarea { width: 100%; font: inherit; }
+.letter-form textarea { resize: vertical; min-height: 96px; }
+.letter-form div { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.letter-form small { color: var(--muted); }
+.new-mark { color: var(--gold); font-size: 12px; }
+.letter-card .written { margin: 10px 0; }
+.letter-card .written blockquote { max-width: none; font-family: inherit; font-style: inherit; font-size: inherit; }
+
+/* The town's own sheet. */
+.news-teaser { margin: 0 0 8px; font-family: Georgia, ui-serif, serif; font-style: italic; }
+.news-dialog { width: min(860px, 94vw); max-height: 92dvh; padding: 0; border: 0; background: transparent; overflow: auto; }
+.news-sheet { --ink: #211c15; padding: 26px 30px 24px; color: var(--ink); background: linear-gradient(175deg, #efe7d3, #e4d9be); font-family: Georgia, ui-serif, serif; box-shadow: 0 14px 50px rgb(0 0 0 / .6), inset 0 0 60px rgb(120 92 48 / .22); }
+.news-sheet header { text-align: center; border-bottom: 3px double var(--ink); }
+.news-sheet header h2 { margin: 0; color: inherit; font-size: clamp(30px, 6vw, 52px); font-variant: small-caps; letter-spacing: .02em; line-height: 1.05; }
+.news-sheet header p { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 6px; padding-top: 5px; border-top: 1px solid var(--ink); font-size: 13px; }
+.news-sheet h3, .news-sheet h4 { margin: 0 0 4px; color: inherit; font-family: inherit; line-height: 1.15; }
+.news-lead { padding: 14px 0 12px; border-bottom: 1px solid var(--ink); text-align: center; }
+.news-lead h3 { font-size: clamp(21px, 3.6vw, 31px); font-weight: 800; }
+.news-lead p { max-width: 62ch; margin: 6px auto 0; font-size: 17px; line-height: 1.5; }
+.news-columns { columns: 3 220px; column-gap: 24px; column-rule: 1px solid rgb(33 28 21 / .45); margin: 14px 0 16px; font-size: 14.5px; line-height: 1.45; }
+.news-columns section { break-inside: avoid; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgb(33 28 21 / .25); }
+.news-columns h4 { font-size: 15px; letter-spacing: .02em; }
+.news-columns p { margin: 0 0 7px; color: inherit; }
+.news-signed { text-align: right; font-style: italic; }
+.news-sheet > button { display: block; margin: 0 auto; color: var(--ink); background: transparent; border: 1px solid var(--ink); }

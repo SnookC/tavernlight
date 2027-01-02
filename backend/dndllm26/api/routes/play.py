@@ -50,6 +50,7 @@ from dndllm26.game.arrivals import (
     in_period,
     without_a_line_from_the_book,
 )
+from dndllm26.game.on_paper import in_its_own_words, now_read, shown_whole
 from dndllm26.game.price_tag import no_more_than_new
 from dndllm26.game.right_names import not_from_the_guide, right_names
 from dndllm26.game.plain_air import whole_again
@@ -358,11 +359,15 @@ async def stream_action(
                             "action_request_id": preparation.request_id,
                         },
                     )
-            opens = ""
+            opens = paper = ""
             if not (combat.starts or decision.claims_too_much):
                 opens = first_words(preparation.context, preparation.action_text)
+                if not opens:
+                    opens = paper = now_read(
+                        preparation.context, preparation.action_text, hero_name, last_scenes(preparation.context, 4)
+                    )  # fmt: skip
             system, prompt = build_dm_prompt(
-                _has_read(preparation.context) if opens else preparation.context,
+                _has_read(preparation.context) if opens and not paper else preparation.context,
                 preparation.action_text,
                 lore,
                 resources.narration_style,
@@ -373,7 +378,7 @@ async def stream_action(
                 else (),
                 claim=decision.claims_too_much and not combat.starts,
             )
-            prompt += goes_on_from(opens) if opens else ""
+            prompt += shown_whole(paper) if paper else goes_on_from(opens) if opens else ""
             scene = Scene(
                 system, prompt, preparation.context, preparation.action_text,
                 resources.narration_style, _under_the_lid(preparation.context, preparation.action_text),
@@ -428,6 +433,8 @@ async def stream_action(
                 corrected = _by_the_book(corrected, preparation.context)
                 corrected = in_period(only_shown(corrected, preparation.context.world))
                 corrected = _at_a_price(corrected, preparation.context, preparation.action_text)
+                if not paper:
+                    corrected = in_its_own_words(corrected, preparation.context, hero_name, last_scenes(preparation.context, 1))  # fmt: skip
                 corrected = mend_quotes(
                     without_echoes(corrected, [opens, *last_scenes(preparation.context)])
                 )
@@ -669,7 +676,15 @@ async def resolve_roll_stream(
             manner = AS_ALWAYS
             if not fighting:
                 system, prompt, manner = _as_taught(resources, system, prompt)
+            paper = ""
+            if "success" in preparation.dice_roll.outcome and not (fighting or combat_events):
+                paper = now_read(
+                    preparation.context, preparation.pending_roll.action_text, hero_name, last_scenes(preparation.context, 4)
+                )  # fmt: skip
+                prompt += shown_whole(paper) if paper else ""
             yield emitter.emit("phase", {"status": "dm_streaming"})
+            if paper:
+                yield emitter.emit("narration_delta", {"content": f"{paper}\n\n"})
             parts: list[str] = []
             if not (fighting and turn_goes_on(narrative_combat_events)):
                 async for fragment in bounded_narration(
@@ -707,7 +722,11 @@ async def resolve_roll_stream(
             corrected = _at_a_price(
                 corrected, preparation.context, preparation.pending_roll.action_text
             )
-            corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
+            if not (paper or combat_events) and preparation.dice_roll.outcome != "failure":
+                corrected = in_its_own_words(corrected, preparation.context, hero_name, last_scenes(preparation.context, 1))  # fmt: skip
+            corrected = mend_quotes(
+                without_echoes(corrected, [paper, *last_scenes(preparation.context)])
+            )
             if not combat_events:
                 corrected = in_paragraphs(
                     whole_again(
@@ -729,7 +748,7 @@ async def resolve_roll_stream(
                 if strikes.starts:  # how the first blow goes, the dice say
                     corrected = before_the_first_blow(corrected) or corrected
             identity_changed = corrected != written
-            dm_text = corrected
+            dm_text = "\n\n".join(filter(None, (paper, corrected)))
             if combat_events:
                 dm_text = ground_combat_narration(
                     preparation.context, dm_text, narrative_combat_events

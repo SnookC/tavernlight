@@ -354,6 +354,11 @@ class PayBackRequest(BaseModel):
     debt: int
 
 
+class PostRequest(BaseModel):
+    to: str = Field(min_length=1, max_length=80)
+    text: str = Field(min_length=1, max_length=1400)
+
+
 class LetterRequest(BaseModel):
     name: str = Field(max_length=60)
     answer: str = Field(max_length=20)
@@ -692,6 +697,9 @@ class CampaignDetailOut(BaseModel):
     skill_sheets: dict[str, dict[str, object]] = {}
     languages: dict[str, dict[str, object]] = {}
     foes_faced: list[dict[str, object]] = []
+    news: dict[str, Any] | None = None  # the town's own sheet
+    post: dict[str, Any] = {}  # what has come, what's on its way, and whom one can write to
+    papers: list[dict[str, Any]] = []  # letters, signs and pages that the hero has read
     adventure: dict[str, Any] | None = None
     clock: dict[str, object] = {}
     avoid: str = ""

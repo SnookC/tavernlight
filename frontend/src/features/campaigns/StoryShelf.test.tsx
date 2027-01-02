@@ -37,7 +37,15 @@ test("a new campaign starts on the shelf, and a book fills in the title, tone an
   expect((await axe(container)).violations).toEqual([]);
   await userEvent.click(screen.getByRole("button", { name: /My own idea/ }));
   expect(seen.at(-1)!.adventure_story).toBeNull();
-  expect(screen.getByRole("textbox", { name: "Setting brief" })).toHaveValue("The place of Salt and Lanterns.");
+  // One of the ten beginnings lies there, and the one that's changed is still there after a look at the shelf.
+  const { OPEN_IDEAS } = await import("../../lib/settingIdeas");
+  expect(OPEN_IDEAS.map((idea) => idea.setting)).toContain(seen.at(-1)!.setting);
+  await userEvent.type(screen.getByRole("textbox", { name: "Setting brief" }), " And it rains.");
+  const own = seen.at(-1)!.setting;
+  await userEvent.click(screen.getByRole("button", { name: /Ready-made adventure/ }));
+  expect(seen.at(-1)).toMatchObject({ adventure_story: 2, start_level: 2 });
+  await userEvent.click(screen.getByRole("button", { name: /My own idea/ }));
+  expect(screen.getByRole("textbox", { name: "Setting brief" })).toHaveValue(own);
   await userEvent.click(screen.getByRole("button", { name: /Ready-made adventure/ }));
   expect(seen.at(-1)).toMatchObject({ adventure_story: 2, start_level: 2 });
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));

@@ -25,6 +25,7 @@ from dndllm26.db.models import (
     WorldState,
     now_utc,
 )
+from dndllm26.game.on_paper import unread
 from dndllm26.game.story_people import cast, people_lines
 from dndllm26.game.stories import BY_NUMBER, STORIES, moods_of, story_of
 from dndllm26.game.stories.doorsteps import DOORSTEPS, in_print
@@ -115,7 +116,7 @@ def at_the_doorstep(session: Session, campaign_id: int) -> None:
     if len(since) > MOVES_TO_ARRIVE:
         return
     ideas = [one for one in json.loads(state.choices_json or "[]") if one != move]
-    state.choices_json = json.dumps([move, *ideas[:3]], ensure_ascii=False)
+    state.choices_json = json.dumps([move, *ideas[:2]], ensure_ascii=False)
     session.add(state)
 
 
@@ -151,6 +152,7 @@ def _story_snapshot(
         aftermath=following is None,
         opens_with="" if read or not index else in_print(part.read),
         doorstep="" if read or not part.read else DOORSTEPS.get((story.number, index), ""),
+        papers=unread(session, campaign_id, story.number, index),
     )
 
 

@@ -62,3 +62,55 @@ def test_nobody_shares_a_voice_and_everybody_keeps_theirs(tmp_path) -> None:
 def test_a_broken_file_is_no_reason_for_silence(tmp_path) -> None:
     (tmp_path / "cast.json").write_text("{", "utf-8")
     assert Cast(tmp_path / "cast.json").voice(1, "Peg", "f") in FEMALE_VOICES
+
+
+def test_each_line_is_said_the_way_that_stands_beside_it() -> None:
+    told = "“Mind your step,” whispers Hobart Lyle. “GET OUT OF MY KITCHEN!” shouts Oriane Pask. “Gladly,” he says."
+    lines = [one for one in split_segments(told, [], "bm_george") if one.speaker != "Narrator"]
+    assert [one.speaker for one in lines] == ["Hobart Lyle", "Oriane Pask", "Oriane Pask"]
+    assert [one.volume for one in lines] == [0.6, 1.0, 0.9]
+    told = "“One,” says the innkeeper. She lowers her voice. “Two.”"
+    first, second = [one for one in split_segments(told, [], "bm_george") if one.speaker != "Narrator"]  # fmt: skip
+    assert first.speaker == "innkeeper" and first.volume == 0.9 and second.volume == 0.6
+
+
+def test_the_people_of_a_story_have_their_voices_from_the_start(engine) -> None:
+    from sqlmodel import Session
+
+    from dndllm26.api.routes.voice import _he_or_she, voice_cast
+    from dndllm26.db.models import Campaign
+    from dndllm26.game.adventure_store import begin_story
+    from dndllm26.game.stories import BY_NUMBER
+    from dndllm26.game.stories.open_stories import OPEN
+    from tests.game.test_jobs import _town
+
+    with Session(engine) as session:
+        cid = _town(session, level=1)
+        campaign = session.get(Campaign, cid)
+        campaign.setting = OPEN[0].setting
+        session.add(campaign)
+        session.flush()
+        people = voice_cast(session, cid)
+        assert any(one.startswith("Oriane Pask") for one in people) and not any("talks like" in one for one in people)  # fmt: skip
+        known = _he_or_she(session, cid, people)
+        assert known["Oriane Pask"] == "f" and known["Hobart Lyle"] == "m"
+    with Session(engine) as session:
+        cid = _town(session, level=1)
+        begin_story(session, cid, BY_NUMBER[24], met=True)
+        session.flush()
+        people = voice_cast(session, cid)
+        assert any(one.startswith("Lucan Roe") for one in people)
+        assert _he_or_she(session, cid, people)["Agnes Tallow"] == "f"
+
+
+def test_he_is_not_the_cook() -> None:
+    told = "“Mind your step,” whispers Hobart Lyle. “OUT!” shouts Oriane Pask. “Gladly,” he says."
+    people = ["Hobart Lyle - innkeeper", "Oriane Pask - cook"]
+    words = {"Hobart Lyle": "m", "Oriane Pask": "f"}
+    lines = [
+        one
+        for one in split_segments(told, people, "bm_george", genders=words)
+        if one.speaker != "Narrator"
+    ]
+    assert [one.speaker.split()[0] for one in lines] == ["Hobart", "Oriane", "Hobart"]
+    assert lines[0].voice == lines[2].voice in MALE_VOICES and lines[1].voice in FEMALE_VOICES

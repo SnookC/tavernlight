@@ -75,6 +75,23 @@ def told_as(name: str, scenes: Iterable[str]) -> str:
     return most if total and votes[most] * 4 >= total * 3 else ""
 
 
+def foes_line(foes: Sequence[str], scenes: Sequence[str]) -> str:
+    """“Your bolt strikes the librarian's chest as he lunges”, and she had been a woman for three scenes."""
+    said = []
+    for name in dict.fromkeys(foes):
+        what = name.split()[-1]
+        votes = {"he": 0, "she": 0}
+        for scene in scenes:
+            for found in re.finditer(rf"\b{re.escape(what)}\b[^.!?;]{{0,80}}?\b(he|him|his|she|her|hers)\b", _SPOKEN.sub(" ", scene), re.I):  # fmt: skip
+                votes["he" if found[1].casefold() in {"he", "him", "his"} else "she"] += 1
+        word = known_as(name) or (
+            max(votes, key=lambda one: votes[one]) if sum(votes.values()) and min(votes.values()) * 3 <= max(votes.values()) else ""
+        )  # fmt: skip
+        if word:
+            said.append(f"{name} is a {'woman' if word == 'she' else 'man'}")
+    return f"{', '.join(said[:4])}." if said else ""
+
+
 def he_or_she(
     session: Session, campaign_id: int, names: Sequence[str]
 ) -> tuple[tuple[str, str], ...]:

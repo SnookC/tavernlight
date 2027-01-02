@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from dndllm26.game.delves.told import RoomTold
+from dndllm26.game.stories.handouts import Handout
 from dndllm26.rag.store import LoreReference
 
 
@@ -165,6 +166,13 @@ class WorldSnapshot:
         0,
     )  # what the job at this place needs, and the moves that the hero has been at it
     agreed: tuple[tuple[str, str], ...] = ()  # (who, what they asked for): the hero has said yes
+    papers: tuple[tuple[str, str], ...] = ()  # (what it is, its own words), newest first
+    gone_through: tuple[tuple[str, str], ...] = ()  # (a search, what it brought to light)
+    news: tuple[str, ...] = ()  # the name of the town's sheet, and what's in it today
+    on_paper: tuple[Handout, ...] = ()  # of an open story: what the hero hasn't read yet
+    letters: tuple[
+        tuple[str, str, str], ...
+    ] = ()  # (who, what the hero wrote them, what they wrote)
     in_hand: tuple[str, ...] = ()  # "Bring Edric Voss the goldsmith's strongbox."
     words_given: tuple[Word, ...] = ()  # who promised the hero coin in the story, and hasn't paid
     # Work on the board, not taken yet: (who offers it, title, what the GM should know of it).
@@ -203,6 +211,7 @@ class AdventureSnapshot:
         ""  # a chapter of ours that the hero hasn't come to yet: the first words of it
     )
     doorstep: str = ""  # and the move that leads there
+    papers: tuple[Handout, ...] = ()  # what this chapter has in writing, and the hero hasn't read
 
 
 @dataclass(frozen=True, slots=True)

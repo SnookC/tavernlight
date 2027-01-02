@@ -88,3 +88,20 @@ test("stuck for a world? Try another idea fills in a fresh title, tone and setti
   expect((screen.getByLabelText("Campaign title") as HTMLInputElement).value).not.toBe(title);
   expect(SETTING_IDEAS.length).toBeGreaterThanOrEqual(10);
 });
+
+test("the ten beginnings that are ready lie there to be picked", async () => {
+  const { OPEN_IDEAS } = await import("../../lib/settingIdeas");
+  expect(OPEN_IDEAS).toHaveLength(10);
+  render(<Harness />);
+  const shelf = screen.getByRole("group", { name: "Ten beginnings that are ready" });
+  expect(shelf.querySelectorAll("button")).toHaveLength(10);
+  expect(screen.getByText(/the GM works out what's really going on/)).toBeInTheDocument();
+  const pick = screen.getByRole("button", { name: "Low Tide" });
+  await userEvent.click(pick);
+  expect(pick).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByLabelText("Campaign title")).toHaveValue("Low Tide");
+  expect(screen.getByLabelText("Setting brief")).toHaveValue(OPEN_IDEAS[3]!.setting);
+  expect(screen.getByText(/only the GM knows/)).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Setting brief"), " And it rains.");
+  expect(pick).toHaveAttribute("aria-pressed", "false");
+});

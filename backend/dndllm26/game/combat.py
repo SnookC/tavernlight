@@ -458,7 +458,7 @@ class CombatAssessment:
 
 _COMMITTED_ACTION_RE = re.compile(
     r"\b(?:attack|engage(?![^.]{0,40}\b(?:conversation|chat|talk|dialogue|discussion|banter))"
-    r"(?!\s+with\b)|strike|stab|slash|shoot|fire\s+(?:at|on)|kill|ambush|"
+    r"(?!\s+with\b)|strike|stab|slash|shoot|fire\s+(?:at|on)|kill|(?<!\ban )(?<!\bof )(?<!\bfor )(?<!\bthe )ambush(?=\s+(?:the|him|her|them|it|his|their|a|an|[A-Z]\w+)\b)|"
     r"grapple|tackle|punch|kick|charge|lunge|"
     r"fight(?:s|ing)?(?!\s+(?:for|alongside|beside|through|on|to|back\s+tears|off\s+(?:sleep|fatigue|exhaustion|the\s+cold)|"
     r"(?:the\s+|an?\s+)?(?:urge|temptation|tears|sleep|fatigue|exhaustion|feeling)))|"
@@ -861,6 +861,19 @@ def npc_attacks(narration: str, known_npcs: Sequence[str] = ()) -> bool:
     return False
 
 
+_THANKS = re.compile(
+    r"\b(?:thank\w*|relie[fv]\w*|grateful\w*|gratitude|need (?:a hand|your help|help|somebody|someone)|please|help me|bless you|smiles? (?:at you|warmly)|welcome)\b", re.I,
+)  # fmt: skip
+
+
+def _is_thankful(npc: str, told: str) -> bool:
+    """Whether the last scene has this one glad of the hero."""
+    from dndllm26.game.jobs import is_called
+
+    name = normalise_npc_identity(npc)
+    return any(is_called(name, one) and _THANKS.search(one) for one in told.split("\n\n"))
+
+
 def assess_combat(
     action: str,
     narration: str = "",
@@ -896,7 +909,9 @@ def assess_combat(
     if target and target.casefold() in role_target.casefold():
         target = role_target  # "the winter wolf" is not the plain Wolf from an earlier fight
     if not target:
-        target = _mentioned_npc(combined_text, known_npcs)
+        # Nobody strikes whoever has just thanked them: a man with a scar stepped forward, and the sergeant who had asked for help was killed.
+        strangers = [one for one in known_npcs if not _is_thankful(one, context_text)]
+        target = _mentioned_npc(combined_text, strangers)
     cleaned_model_names = tuple(
         name for raw in model_names if (name := normalise_npc_identity(raw))
     )

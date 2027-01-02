@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 
 from dndllm26.core.errors import ModelResponseError
 from dndllm26.db.models import Campaign, GameEvent, Quest, Turn
-from dndllm26.game.behind import behind, story_behind
+from dndllm26.game.behind import NOT_YET, behind, story_behind
 from dndllm26.game.mysteries import mysteries
 from dndllm26.game.spine import GAVE_UP, SPINE, SpineOutput, needs_one, work_it_out
 from tests.game.test_jobs import _town
@@ -68,8 +68,8 @@ def test_it_is_worked_out_once(engine) -> None:
         story = story_behind(session, cid)
         assert story is not None and story.riddle.who == "Osbert" and len(story.happens) == 5
         told = behind(session, cid)
-        assert "Osbert the miller let the dam fail" in told
-        assert "Osbert (a man) - the miller, who counts his sacks and avoids his brother; talks like this: “It's a dry sort of flood.”" in told  # fmt: skip
+        assert "Osbert the miller let the dam fail" not in told and NOT_YET in told
+        assert "Osbert (a man) - the miller, and has something they'd rather not speak of; talks like this: “It's a dry sort of flood.”" in told  # fmt: skip
         assert "“I don't gossip. I mention.”" in told
         quest = session.exec(select(Quest).where(Quest.campaign_id == cid, Quest.title == "The Open Sluice")).one()  # fmt: skip
         assert quest.objective == "Find out who opened the sluice."

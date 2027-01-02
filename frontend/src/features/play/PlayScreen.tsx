@@ -38,7 +38,7 @@ import { RumoursPanel } from "./RumoursPanel";
 import { DiceTray } from "../../components/DiceTray";
 import { FallenPanel } from "../../components/FallenPanel";
 import { RollResultCard } from "../../components/RollResultCard";
-import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, WorldMove, NemesisMove } from "../../types";
+import type { BenchApi, HeroPath, CampaignDetail, PlotPull, Character, Combatant, Encounter, FallenHero, FeatChoices, Hero, PendingRoll, SpellCard, StoryHit, Turn, ShipMove, CrimeMove, JourneyMove, HuntMove, RealmMove, WorldMove, NemesisMove, Sheet } from "../../types";
 import type { PlayState } from "./state";
 import { checkTitle, isAutomaticRoll } from "../../lib/dice";
 import { isForTheGm } from "../../lib/forTheGm";
@@ -109,6 +109,11 @@ import { AdventureRow } from "./AdventureRow";
 import { BusinessPanel, type BusinessAct } from "./BusinessPanel";
 import { FortunePanel } from "./FortunePanel";
 import { LetterCard } from "./LetterCard";
+import { PapersPanel } from "./PapersPanel";
+import { NewsPanel } from "./NewsSheet";
+import { PostCard, PostPanel, type PostHandlers } from "./PostPanel";
+import { StoryParagraph } from "../../components/Written";
+import type { WrittenThing } from "../../lib/papers";
 import { EndingPanel } from "./EndingPanel";
 import { HiredHands } from "./HiredHands";
 import { JobsPanel } from "./JobsPanel";
@@ -182,6 +187,8 @@ export function PlayScreen({
   onTakeFind,
   onPutIn,
   riches,
+  post,
+  onBuyNews,
   evening,
   onDevice,
   onDig,
@@ -309,6 +316,10 @@ export function PlayScreen({
   onRule?: (move: RealmMove) => Promise<string>;
   onDoor?: (move: WorldMove) => Promise<string>;
   onTalk?: (words: string) => Promise<string>;
+  /** Letters to people the hero has met, and what they write back. */
+  post?: PostHandlers;
+  /** The town's own sheet, for two coppers. */
+  onBuyNews?: () => Promise<Sheet>;
   riches?: { business: (what: BusinessAct, holding: string, name?: string) => Promise<string>; writeBack: (name: string, answer: string) => Promise<string>; payBack?: (debt: number) => Promise<string> };
   market?: MarketHandlers;
   magic?: MagicHandlers;
@@ -493,8 +504,8 @@ export function PlayScreen({
   );
   const any = (many?: unknown[] | null) => (many?.length ?? 0) > 0;
   const nothing = [ // parts of the Journal with nothing in them just now
-    ...(onListenRumours || detail.evening || detail.crime || detail.jobs || detail.town ? [] : ["journal-town"]),
-    ...(any(detail.bonds) || detail.nemesis || detail.spirit ? [] : ["journal-people"]),
+    ...(onListenRumours || detail.news || detail.evening || detail.crime || detail.jobs || detail.town ? [] : ["journal-town"]),
+    ...(any(detail.bonds) || detail.nemesis || detail.spirit || any(detail.post?.letters) || any(detail.post?.on_the_way) || any(detail.post?.people) ? [] : ["journal-people"]),
     ...(detail.fortune || detail.ship || detail.bastion ? [] : ["journal-money"]),
     ...(detail.realm ? [] : ["journal-land"]),
     ...(any(detail.charts) || any(detail.delve?.places) || any(detail.journey?.places) || detail.hunt || detail.worlds || (detail.map?.places?.length ?? 0) > 1 ? [] : ["journal-places"]),
@@ -515,6 +526,7 @@ export function PlayScreen({
           {!nothing.includes("journal-town") && <h3 id="journal-town" className="journal-group">In town</h3>}
           {detail.town && <TownPanel town={detail.town} onName={onNameTown} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {onBuyNews && <NewsPanel news={detail.news} onBuy={onBuyNews} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
           {onListenRumours && <RumoursPanel rumours={detail.rumours ?? []} onListen={onListenRumours}
             alone={Boolean(detail.in_the_wild) && !detail.shop}
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
@@ -533,6 +545,7 @@ export function PlayScreen({
           {onBond && <BondsPanel bonds={detail.bonds ?? []} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onGo={async (who, way) => { const said = await onBond(who, way); onCloseUtilityDrawer(); return said; }}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
+          {post && <PostPanel post={detail.post} handlers={post} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)} />}
           {onNemesis && detail.nemesis && <NemesisPanel nemesis={detail.nemesis} disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry) || Boolean(activeEncounter)}
             onDo={async (what) => { const said = await onNemesis(what); if (what !== "ask") onCloseUtilityDrawer(); return said; }}
             onSay={(words) => { onCloseUtilityDrawer(); void onSubmitAction(words); }} />}
@@ -578,6 +591,7 @@ export function PlayScreen({
             disabled={Boolean(activeEncounter) || state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />)}
           <h3 id="journal-story" className="journal-group">Story</h3>
           <ChroniclePanel entries={detail.chronicle} />
+          <PapersPanel papers={detail.papers} />
           <StorySearch onSearch={onSearchStory} />
           <TallyPanel tally={detail.tally} />
           <DeedsPanel deeds={detail.deeds} />
@@ -668,11 +682,12 @@ export function PlayScreen({
           ) : (
             <>
             {way === "storybook" && !activeEncounter ? <Storybook title={detail.campaign.title} place={detail.world_state.current_location ?? ""}
-              when={detail.clock ? `Day ${detail.clock.day}, ${detail.clock.time}` : ""} turns={view.turns} draft={state.streaming ? view.draft : ""} asTold={asTold}
+              when={detail.clock ? `Day ${detail.clock.day}, ${detail.clock.time}` : ""} turns={view.turns} draft={state.streaming ? view.draft : ""} asTold={asTold} papers={detail.papers}
               waiting={state.pendingRoll ? "Somewhere behind the screen, dice are rolling." : state.streaming && !view.draft ? "The Game Master turns the page…" : ""}
               onOlder={detail.turn_page?.has_more ? () => void onLoadOlderTurns() : undefined} /> :
             <SceneViewport
               asTold={asTold}
+              papers={detail.papers}
               recap={<RecapCard campaignId={detail.campaign.id} title={detail.campaign.title} />}
               draft={view.draft}
               phase={state.phase}
@@ -766,6 +781,8 @@ export function PlayScreen({
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {innerVoices && <InnerWhisper now={detail.inner?.now ?? null} busy={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)}
               onAnswer={giveIn} />}
+            {post && <PostCard post={detail.post} handlers={post}
+              disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {riches && <LetterCard letter={detail.fortune?.letter} onAnswer={riches.writeBack}
               disabled={state.streaming || Boolean(state.pendingRoll) || Boolean(state.retry)} />}
             {evening && detail.evening && <EveningNudge evening={detail.evening} handlers={evening}
@@ -994,9 +1011,12 @@ function SceneViewport({
   onTakeBack,
   onNewOpening,
   recap,
-  asTold = asItIs
+  asTold = asItIs,
+  papers
 }: {
   asTold?: (text: string) => string;
+  /** What's written down in the story, so that it can be laid out as what it is. */
+  papers?: WrittenThing[];
   recap?: ReactNode;
   draft: string;
   phase: PlayState["phase"];
@@ -1071,7 +1091,7 @@ function SceneViewport({
         {recap}
         {featured ? (
           formatSceneText(featured.speaker === "DM" ? asTold(featured.content) : featured.content).map((paragraph, index) => (
-            <p key={`${paragraph.slice(0, 24)}-${index}`}>{paragraph}</p>
+            <StoryParagraph key={`${paragraph.slice(0, 24)}-${index}`} text={paragraph} papers={streaming ? undefined : papers} />
           ))
         ) : (
           <p>Describe what your character does to begin.</p>

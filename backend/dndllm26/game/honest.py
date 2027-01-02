@@ -53,7 +53,7 @@ def honest_dc(skill: str, action: str, scene: str, dc: int) -> int:
 
 _GOES = re.compile(
     r"\b(?:press (?:on|ahead)|go (?:on|down|up|in|inside|deeper|further|through|to|back|along)|carry on|continue|walk|head|stroll|wander|enter|approach|descend|ascend|step (?:in|into|through|inside|out|over|closer|forward)|"
-    r"move (?:on|forward|along|closer|deeper)|make (?:my|our) way|follow (?:the|this|that) (?:[\w-]+ )?(?:path|road|trail|street|lane|stairs?|steps|corridor|passage|tunnel|river|stream|track)|"
+    r"move (?:on|forward|along|closer|deeper)|make (?:my|our) way|follow (?:the |my |his |her |this |that )?(?:[\w-]+ )?(?:map|directions|instructions)|follow (?:the|this|that) (?:[\w-]+ )?(?:path|road|trail|street|lane|stairs?|steps|corridor|passage|tunnel|river|stream|track)|"
     r"climb (?:up |down )?(?:the )?(?:[\w-]+ )?(?:stairs?|steps|ladder))\b",
     re.I,
 )
@@ -192,6 +192,91 @@ def wants_nothing(skill: str, action: str) -> bool:
         and bool(_MEANS_WELL.search(said))
         and not _WANTS_MORE.search(said)
     )
+
+
+_THINGS = (
+    r"bed|cot|bunk|mattress|pillow|blanket|table|desk|drawers?|counter|bench|chair|stool|rug|carpet|curtains?|tapestry|painting|mirror|door|window|shutters?|cupboard|wardrobe|closet|cabinet|"
+    r"shel(?:f|ves)|bookshel(?:f|ves)|box|crates?|chest|trunk|barrels?|casks?|baskets?|bags?|sacks?|pots?|jars?|urn|hearth|fireplace|stove|oven|cart|wagon|boat|stairs|stairwell|well|trough|log|rock|boulder|"
+    r"bush|tree|wall|corner|hatch|cellar|room|alcove|statue|altar|bar|stall|boots?|coat|cloak|hat|glove|pockets?|plate|cup|tankard"
+)
+# “Look under the bed”: whoever looks in the right place sees what's there. The dice are for those who don't know where.
+_RIGHT_THERE = re.compile(
+    r"^\W*(?:i |we )?(?:(?:carefully|quickly|quietly|slowly|just|then|kneel(?: down)? and|bend(?: down)? and|go and|crouch and|lean (?:down|over) and) )*"
+    r"(?:look|peek|peer|glance|check|reach|feel|see (?:who|what)(?:'s| is))(?: (?:down|up|over|quickly|carefully|inside))?"
+    rf" (?:under|underneath|beneath|behind|inside|into|in|through|on top of|on) (?:the |my |his |her |their |that |this |one of the |its )?(?:[\w'’-]+ ){{0,2}}(?:{_THINGS})\b"
+    r"(?P<rest>[^.!?;]{0,40})[.!?\s]*$", re.I,
+)  # fmt: skip
+_ONLY_LOOKS = re.compile(r"^\W*(?:i |we )?(?:look|glance|turn) (?:at|to|toward|towards|up at|back at) (?:the |my )?(?:[\w'’-]+ ?){1,4}[.!?\s]*$", re.I)  # fmt: skip
+_IN_SECRET = re.compile(
+    r"\b(?:without|unseen|secret\w*|trap\w*|clues?|hidden|sneak\w*|lie|lying|hint|sign of|for )\b",
+    re.I,
+)
+
+
+def looks_right_there(skill: str, action: str) -> bool:
+    """“Look at Tilly Marrow”, and the dice said that she took it badly. A look costs nothing, and whoever looks under the bed sees what's under it."""
+    if skill.casefold() not in {"investigation", "perception", "insight", "persuasion", ""}:
+        return False
+    if found := _RIGHT_THERE.match(action.replace("’", "'")):
+        return not _IN_SECRET.search(found["rest"])
+    return bool(_ONLY_LOOKS.match(action)) and not _IN_SECRET.search(action)
+
+
+def right_there_line(action: str) -> str:
+    """For the storyteller, who'd rather keep it for later."""
+    if not _RIGHT_THERE.match(action.replace("’", "'")):
+        return ""
+    return (
+        "The hero looks exactly there, so they see what's there: say it plainly in the first two sentences. Whoever or whatever the story has put there is found now, and has something to say "
+        "for itself. If nothing was ever there, say what an ordinary place like that has in it. No trap, no sting and no hidden mechanism that wasn't told of before."
+    )
+
+
+_HARMLESS = re.compile(
+    r"^(?:i |we |then |finally |just |simply )*(?:\w+ly )?(?:nod|bow|smile|grin|glance|shrug|sigh|wait|pause|wave|blink|frown|wince|chuckle|laugh|swallow|stretch|yawn|sit|stand|kneel|lean (?:back|against)|turn (?:to|back|toward|away)|look (?:at|back|up|down|over|away|toward|from)|"
+    r"meet|hold|tuck|pocket|put (?:away|down|on)|adjust|straighten|square|take (?:a|another) (?:\w+ )?(?:breath|sip|seat|step back|bow)|step (?:back|aside|forward)|exit|leave|thank|raise|lower|tip|fold|cross|clear|scratch|rub|stay|remain|keep)\b", re.I,
+)  # fmt: skip
+_TAIL = re.compile(
+    r"^(?:(?:\w+ly )?(?:wondering|planning|thinking|feeling|considering|weighing|pondering|appreciating|acknowledging|asking for strength|holding|keeping|letting|leaving|ready)\b|my (?:eyes|gaze|expression|heart|face|voice|hands?|shoulders|jaw|head|chin|back|grip|next)\b|with (?:a|an|my)\b|without\b|a (?:small|faint|wry|slight)\b|eyes\b)", re.I,
+)  # fmt: skip
+_AFTER_SOMETHING = re.compile(
+    r"\b(?:for any|sign of|signs|clues?|search\w*|listen\w*|scan\w*|watch (?:for|out)|look(?:ing)? for|study\w*|examin\w*|inspect\w*|notice|spot|find|hid(?:e|ing|den)|sneak\w*|steal\w*|unseen|unnoticed|quietly|silently (?:slip|move|creep)\w*|"
+    r"convinc\w*|persuad\w*|charm\w*|threat\w*|intimidat\w*|lie|lying|pretend\w*|bluff\w*|trick\w*|calm\w*|sooth\w*|beg\w*|plead\w*|demand\w*|whether (?:he|she|they)|if (?:he|she|they)|hilt|sword|blade|dagger|axe|bow\b(?! my)|weapon|potion|lock)\b", re.I,
+)  # fmt: skip
+
+
+_ONLY_TALKS = re.compile(
+    r"^\W*(?:i |we )?(?:go and |go over and )?(?:(?:talk|speak|chat) (?:some more |again |a bit |a little )?(?:to|with)|have a (?:word|chat|talk) with|greet|say hello to|ask(?= [\w.' -]+ (?:some )?more\b)) "
+    r"(?:the |my |our |old |this |that )?(?:(?:(?:Mrs|Mr|Dr)\. )?[\w'-]+ ?){1,4}?(?: (?:more|some more|again|a bit more|how (?:he|she|they|it)(?:'s| is| are)(?: doing)?))?[.!\s]*$", re.I,
+)  # fmt: skip
+
+
+def only_talks(skill: str, action: str) -> bool:
+    """“Talk to Mrs. Amory”, and a 9 on the die. A conversation that has only begun can't have failed yet."""
+    said = action.replace("’", "'")
+    return (
+        skill.casefold() in {"persuasion", "insight", "investigation", "perception", ""}
+        and bool(_ONLY_TALKS.match(said))
+        and not _WANTS_MORE.search(said)
+        and not re.search(
+            r"\b(?:into|for|about (?:a|the) (?:discount|price|favor)|to (?!the\b|my\b|our\b|old\b|[A-Z]))\b",
+            re.sub(r"^\W*(?:I |We )?(?:\w+ ){1,4}?(?:to|with) ", "", said),
+        )
+    )
+
+
+def means_nothing_by_it(skill: str, action: str) -> bool:
+    """“I nod to Doctor Cole, then glance back at the library door, wondering if I should check inside”: and the dice said that the
+    librarian didn't like it. Whoever nods, sighs and looks over a shoulder hasn't tried anything yet."""
+    if skill.casefold() not in {"perception", "insight", "investigation", "persuasion", "performance", "deception", "intimidation", ""}:  # fmt: skip
+        return False
+    said = action.replace("’", "'").strip()
+    said = re.split(r",?\s+(?:wondering|considering|planning|thinking)\b", said)[0]
+    if _QUOTED.search(said) or _SPEAKS.search(said) or _AFTER_SOMETHING.search(said):
+        return False
+    parts = [one.strip(" .!") for one in re.split(r",\s*(?:and |then |but )*|\s+(?:and|then)\s+(?:then )?|;\s*|\.\s+", said)]  # fmt: skip
+    parts = [one for one in parts if one]
+    return bool(parts) and bool(_HARMLESS.match(parts[0])) and all(_HARMLESS.match(one) or _TAIL.match(one) for one in parts)  # fmt: skip
 
 
 def only_walks_up(skill: str, action: str) -> bool:

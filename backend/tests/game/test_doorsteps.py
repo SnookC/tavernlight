@@ -70,7 +70,7 @@ def test_the_first_idea_leads_there(engine) -> None:
         move_story_on(session, cid)
         state = session.exec(select(WorldState).where(WorldState.campaign_id == cid)).one()
         ideas = json.loads(state.choices_json)
-        assert ideas[0] == DOORSTEPS[2, 1] and len(ideas) <= 4
+        assert ideas[0] == DOORSTEPS[2, 1] and len(ideas) <= 3
         at_the_doorstep(session, cid)
         assert json.loads(state.choices_json).count(DOORSTEPS[2, 1]) == 1
         assert adventure_detail(session, cid)["onward"] == DOORSTEPS[2, 1]

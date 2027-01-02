@@ -162,9 +162,8 @@ def _board(session: Session, campaign_id: int, ago: int = 0) -> list[dict[str, A
     dice = random.Random(
         f"jobs:{campaign_id}:{current_time(session, campaign_id)[0] // LASTS - ago}"
     )
-    order = [
-        job for job in dice.sample(JOBS, len(JOBS)) if _fits(job, _where(session, campaign_id))
-    ]
+    where = _where(session, campaign_id)
+    order = [job for job in dice.sample(JOBS, len(JOBS)) if _fits(job, where)]
     had = {one["key"] for one in _events(session, campaign_id, TAKEN)}
     met = frozenset(one["who"] for one in _events(session, campaign_id, TAKEN))
     met |= {one.name for one in party}  # the priest who walks beside you isn't also the fishwife
@@ -305,7 +304,7 @@ def _about(said: str, offers: Sequence[tuple[str, str, str]]) -> list[tuple[str,
     return [one for one in offers if words & set(re.findall(r"[a-z]{5,}", one[1].casefold()))]
 
 
-def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
+def work_line(action: str, offers: Sequence[tuple[str, str, str]], last_scene: str = "") -> str:
     """For the GM, when the player asks for work or speaks to somebody who offers some."""
     about_work = bool(_ABOUT_WORK.search(action))
     chosen = meant(action, offers) or (_about(action, offers) if about_work else [])
@@ -313,15 +312,19 @@ def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
     if not chosen:
         return ""
     asked = meant(action, offers)
-    in_person = (
-        f"{asked[0][0]} is a few steps away. The hero leaves what they're doing for now and goes there: the scene opens with {asked[0][0]}, who "
-        "says in person what the work is. Nobody else answers for them, and nobody holds the hero back. "
-        if asked
-        else ""
-    )
+    in_person = ""
+    if asked and is_called(asked[0][0], last_scene):
+        in_person = f"{asked[0][0]} is right here, and says in person what the work is. Nobody else answers for them. "
+    elif asked:
+        # “You enter the manor, and the servant guides you to the playhouse”: two places had become one.
+        in_person = (
+            f"{asked[0][0]} isn't here. The hero leaves this place for now and walks through the streets, in half a sentence, to where {asked[0][0]} is at home or at work: the scene opens "
+            f"there, in a place of its own, with one thing that belongs to that trade. {asked[0][0]} says in person what the work is. Nobody and nothing from the last scene is there, nobody "
+            "else answers for them, and nobody holds the hero back. "
+        )
     return (
         f"{in_person}Work on offer here, for the hero to take or leave: {' '.join(one[2] for one in chosen)} Keep "
-        "to these people, sums and facts. The money comes when the work is done, and not a coin before. Whoever offers it is easy to find and glad to explain it, and "
+        "to these people, sums and facts. The money comes when the work is done, and not a coin before. Ask around for work and the one who offers it steps up and explains it, and "
         "nothing is agreed until the hero says yes."
     )
 
@@ -441,6 +444,37 @@ def give(session: Session, campaign_id: int, offer: dict[str, Any], *, milestone
         note += f" In your pack: the {thing}."
     session.add(Turn(campaign_id=campaign_id, speaker="System", content=note))
     return note
+
+
+LONG_ENOUGH = 4
+
+
+def under_way(session: Session, campaign_id: int, title: str, place: str) -> bool:
+    """“We leave at first light,” said the tax collector, and paid for the day that hadn't been. A job isn't done in the scene that it's taken in, and not
+    before the hero has been where it is, unless the story has gone on for a while and may have its own name for the place."""
+    from dndllm26.game.places import at_the_spot
+
+    taken = next(
+        (
+            one for one in session.exec(
+                select(GameEvent).where(GameEvent.campaign_id == campaign_id, GameEvent.event_type == TAKEN)
+                .order_by(GameEvent.id.desc())  # type: ignore[union-attr]
+            ).all()
+            if json.loads(one.payload_json or "{}").get("title") == title
+        ), None,
+    )  # fmt: skip
+    if taken is None:
+        return True
+    spot = str(json.loads(taken.payload_json).get("spot") or "")
+    scenes = session.exec(
+        select(GameEvent.payload_json).where(
+            GameEvent.campaign_id == campaign_id, GameEvent.event_type == "choices_updated", GameEvent.id > taken.id,  # type: ignore[operator]
+        )
+    ).all()  # fmt: skip
+    if not scenes:
+        return False
+    been = [place, *(str(json.loads(one or "{}").get("location") or "") for one in scenes)]
+    return not spot or len(scenes) >= LONG_ENOUGH or any(at_the_spot(spot, one) for one in been)
 
 
 def _carry(session: Session, campaign_id: int, into: list[str], out: list[str]) -> None:

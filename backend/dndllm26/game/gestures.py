@@ -327,7 +327,70 @@ def without_old_words(text: str, told: Sequence[str], action: str = "") -> str:
     return new
 
 
+_SMALL_WORDS = frozenset("the and but you your his her their its with from into that this there here then than for not are was were has have had she him they them all one out off over some any who what when where which while just only still more very down through back onto toward about around before after behind".split())  # fmt: skip
+
+
+# What comes of a move, even for the second time.
+_HAPPENS = re.compile(
+    r"\b(?:this time|now|finally|at last|reveal\w*|open(?:s|ing)?|slid(?:e|es|ing)|fall(?:s|ing)?|break(?:s|ing)?|appears?|hands? (?:you|over)|gives? you|offers?|nestl\w+|as you|you)\b",
+    re.I,
+)
+
+
+def _gist(sentence: str) -> frozenset[str]:
+    return frozenset(
+        _ROOT.sub("", one) for one in _words(sentence) if len(one) > 2 and one not in _SMALL_WORDS
+    )
+
+
+def without_the_running_gag(text: str, told: Sequence[str], action: str = "") -> str:
+    """“Under the bed, the boot shifts again”, for the eighth time. What has been shown in two of the last scenes needs no third, unless the
+    player has just asked for it."""
+    before = [
+        [_gist(one) for one in _SENTENCE.split(_QUOTED.sub(" ", scene.replace("\n", " ")))]
+        for scene in told[:LATELY]
+    ]
+    wanted = _gist(action)
+    known = frozenset(word for scene in before for one in scene for word in one)
+
+    def again(sentence: str) -> bool:
+        if (
+            re.search(r"[“”\"]", sentence)
+            or re.match(r"(?:You|As you|When you)\b", sentence.strip())
+            or _HAPPENS.search(sentence)
+        ):
+            return False
+        mine = _gist(sentence)
+        # Something new in it, or somebody who isn't named again in the scene: then it stays.
+        if len(mine) < 4 or len(mine & wanted) >= 2 or len(mine - known) > 2:
+            return False
+        rest = text.replace(sentence, " ")
+        if any(
+            name not in rest
+            for name in re.findall(
+                r"(?<!^)\b[A-Z][a-z]{2,}|^(?!The\b|With\b|His\b|Her\b|He\b|She\b)[A-Z][a-z]{2,}",
+                sentence.strip(),
+            )
+        ):
+            return False
+        seen = 0
+        for scene in before:
+            seen += any(
+                len(mine & one) >= 3 and len(mine & one) >= 0.6 * min(len(mine), len(one)) for one in scene if len(one) >= 4
+            )  # fmt: skip
+        return seen >= 2
+
+    kept = []
+    for paragraph in text.split("\n\n"):
+        left = [one for one in _SENTENCE.split(paragraph) if not again(one)]
+        if left:
+            kept.append(" ".join(one.strip() for one in left if one.strip()))
+    shorter = "\n\n".join(one for one in kept if one)
+    return shorter if len(shorter.split()) >= _ENOUGH_LEFT else text
+
+
 def nothing_twice(text: str, told: Sequence[str], action: str = "") -> str:
+    text = without_the_running_gag(text, told, action)
     told_once = without_the_same_mood(without_old_descriptions(without_old_gestures(text, told), told), told)  # fmt: skip
     return without_old_words(told_once, told[:4], action)
 
