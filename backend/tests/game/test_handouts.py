@@ -202,3 +202,27 @@ def test_an_open_story_has_its_own(engine) -> None:
         session.commit()
         titles = [one.title for one in build_campaign_context(session, cid, turn_limit=6).world.on_paper]  # fmt: skip
         assert titles == ["The writing over the chapel door"]
+
+
+def test_a_poster_stays_on_its_chimney(engine) -> None:
+    """She picked up a scrap beside a dead centipede, and read the poster from the inn that she had left three scenes before."""
+    from dataclasses import replace
+
+    inn, market = (
+        "A paper hangs on the chimney of the Sheep's Head.",
+        "The centipede lies still on the market's wet stones. A small paper lies beside it.",
+    )
+    with Session(engine) as session:
+        cid = _at(session, 29, 0, inn, market)
+        context = build_campaign_context(session, cid, turn_limit=6)
+    context = replace(context, world=replace(context.world, current_location="The Market"))
+    assert (
+        now_read(
+            context,
+            "I pick up the small paper near the giant centipede's corpse.",
+            "Sable",
+            [market, inn],
+        )
+        == ""
+    )
+    assert "FIFTY GOLD" in now_read(context, "I read the paper on the chimney.", "Sable", [inn])

@@ -66,7 +66,8 @@ def now_read(context: CampaignContext, action: str, hero: str, lately: Sequence[
     if not papers or context.world.delve or _SPOILS.search(action):
         return ""
     scenes = " ".join(lately)
-    around = f"{action} {context.world.current_location} {scenes}"
+    # Only where the hero is now. A scrap beside a dead centipede was the poster from the inn they had left three scenes ago.
+    around = f"{action} {context.world.current_location} {next(iter(lately), '')}"
     for one in papers:
         whole = _plain_title(one.title) in _plain_title(action)
         if _READS.search(action) and _in(one.named, action) and (whole or _in(one.named, scenes) and _in(one.where, around)):  # fmt: skip

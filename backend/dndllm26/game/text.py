@@ -976,7 +976,14 @@ def _mend(paragraph: str, *, goes_on: bool) -> str:
             told = paragraph[since:at]
             starts = [0] if not since else []
             starts += [gap.end() for gap in _SENTENCE.finditer(told)]
-            first = next((one for one in starts if not _TOLD.match(told[one:])), None)
+            first = next(
+                (
+                    one
+                    for one in starts
+                    if not (_TOLD.match(told[one:]) or _STAGE.match(told[one:]))
+                ),
+                None,
+            )
             if first is not None:
                 put.append((since + first, "“" if mark == "”" else '"'))
         opened, since = None, at + 1

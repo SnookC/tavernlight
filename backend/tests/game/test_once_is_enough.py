@@ -81,3 +81,13 @@ def test_a_line_and_whoever_says_it_are_one_sentence() -> None:
         mend_quotes(told)
         == '"I saw you earlier," he warns. "Stay out of it." The watchman spits. “Go home,” the woman whispers.'
     )
+
+
+def test_a_missing_mark_goes_where_the_speech_begins() -> None:
+    from dndllm26.game.text import mend_quotes
+
+    told = "Edric Voss’s eyes widen with relief. This means a great deal to me,” he says."
+    assert (
+        mend_quotes(told)
+        == "Edric Voss’s eyes widen with relief. “This means a great deal to me,” he says."
+    )

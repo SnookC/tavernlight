@@ -3,6 +3,14 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.80.0",
+    title: "Where It Lies",
+    items: [
+      "Fixed: a scrap of paper picked up in the market turned out to be the poster from the inn's chimney. What's in writing is read where it lies now, and nowhere else.",
+      "Fixed: a missing quotation mark was put in front of the narration, so that the reading voice had somebody describe their own eyes. It goes where the speech begins."
+    ]
+  },
+  {
     version: "1.79.0",
     title: "An End in Sight",
     items: [
