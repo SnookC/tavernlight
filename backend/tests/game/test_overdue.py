@@ -42,9 +42,10 @@ def test_nothing_is_coming() -> None:
 
 def test_and_then_there_is_a_fight() -> None:
     for told in ("The skeleton breaks free and swings its rusty blade at you.", "With a shriek the skeleton claws at you.", "The skeleton leaps at you.",
-                 "It attacks you, and bites you in the arm."):  # fmt: skip
+                 "It attacks you, and bites you in the arm.",
+                 "The snake suddenly lunges, fangs bared and ready to strike.", "You narrowly avoid the venomous bite."):  # fmt: skip
         assert assess_combat("I wait.", told, context_text=CRACK[0]).starts, told
-    for told in ("The skeleton swings on its rope.", "Mira grabs your favorite pie from the shelf.", "The goat goes for your hat, and misses."):  # fmt: skip
+    for told in ("The skeleton swings on its rope.", "Mira grabs your favorite pie from the shelf.", "The goat goes for your hat, and misses.", "You narrowly avoid a puddle.", "The snake is coiled and ready to strike."):  # fmt: skip
         assert not assess_combat("I wait.", told).starts, told
 
 

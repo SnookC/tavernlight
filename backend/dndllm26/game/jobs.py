@@ -258,7 +258,8 @@ def work_line(action: str, offers: Sequence[tuple[str, str, str]]) -> str:
         return ""
     asked = meant(action, offers)
     in_person = (
-        f"{asked[0][0]} is a few steps away: the scene goes to them, and they answer in person. Nobody else answers for them. "
+        f"{asked[0][0]} is a few steps away. The hero leaves what they're doing for now and goes there: the scene opens with {asked[0][0]}, who "
+        "says in person what the work is. Nobody else answers for them, and nobody holds the hero back. "
         if asked
         else ""
     )

@@ -14,6 +14,7 @@ from dndllm26.game.prompts import (
 from dndllm26.game.schemas import ComeTrueOutput, WorldUpdateOutput
 from dndllm26.game.coins import without_coins
 from dndllm26.game.combat import normalise_npc_identity
+from dndllm26.game.jobs import is_called
 from dndllm26.game.sensible import sensible
 from dndllm26.game.text import (
     clean_choice_list,
@@ -391,7 +392,16 @@ def _errands(current: WorldSnapshot, *, hurt: bool = False) -> list[str]:
                 if who.split()[0] in current.scene_summary
                 else f"Look for {who} and ask about “{title}”."
             )
-    moves += [f"Ask {who} about “{title}”." for who, title, _line in current.work_on_offer[:2]]
+    moves += [
+        f"Ask {one.who} for the {one.pay} you were promised."
+        for one in current.words_given
+        if one.earned and is_called(one.who, current.scene_summary)
+    ][:1]
+    # Whoever isn't here can't be asked: that used to be answered by somebody else, who knew nothing of it.
+    moves += [
+        f"{'Ask' if who in current.scene_summary else 'Go and see'} {who} about “{title}”."
+        for who, title, _line in current.work_on_offer[:2]
+    ]
     moves += [f"See what is wrong at {place}." for place in current.troubled[:1]]
     if re.search(r"\b(?:evening|night)\b", current.clock) and current.work_on_offer:
         last.insert(0, "Find a bed for the night.")

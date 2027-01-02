@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from dndllm26.game.coins import _WILL_PAY, _numbers_in
+from dndllm26.game.coins import _WILL_PAY, numbers_in
 from dndllm26.game.inventory import COIN_VALUES
 from dndllm26.game.types import CampaignContext
 
@@ -46,7 +46,7 @@ def _named(action: str, near: int) -> int:
 
     if sums := _sums(action):
         return max([one for one in sums if one != near] or sums)
-    bare = [one * GOLD for one in _numbers_in(action) if near / 5 <= one * GOLD <= near * 5]
+    bare = [one * GOLD for one in numbers_in(action) if near / 5 <= one * GOLD <= near * 5]
     return max([one for one in bare if one != near] or bare, default=0)
 
 

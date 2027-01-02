@@ -214,10 +214,31 @@ async def _with_an_answer(
     return again if words > len(leave_to_player(draft, action).split()) else draft
 
 
+_GAINS = re.compile(
+    r"\b(?:f[io]nd|found|notic|spot|discover|reveal|uncover|sees?\b|saw|learn|recogni|remember|reali[sz]|hears?\b|heard|open|giv|hand|agree|fall|stop|calm|come|appear|"
+    r"stand|lie|point|show|lead|tell|explain|nod|smil|relax|yield|give|break|slip|reach|there (?:is|are)|make out|catch|lift|turn|pull|free|safe)\w*",
+    re.I,
+)
+_IT_WORKED = (
+    "\n\nThe check succeeded, and your first draft stopped before anything came of it. Write the scene again: the hero has what this "
+    "move was after by the second sentence, and it has a name, a place or a shape."
+)
+
+
+def came_to_nothing(draft: str) -> bool:
+    """ "Your eyes scan the streets, searching for another bridge." And that was a 21."""
+    lines = [one for one in re.split(r"(?<=[.!?])\s+", draft.strip()) if one]
+    return (
+        bool(lines) and len(draft.split()) < 60 and not re.search(r"[\"“]", draft)
+        and bool(re.search(r"\b(?:search|look|scan|seek|hunt|comb)\w*\b", lines[-1], re.I))
+        and not _GAINS.search(re.sub(r"\bmake your way\b", " ", lines[-1]))
+    )  # fmt: skip
+
+
 async def told_afresh(
     models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
     *, narration_style: str, action: str = "", dead: Sequence[str] = (),
-    inside: str = "",
+    inside: str = "", won: bool = False,
 ) -> str:  # fmt: skip
     """A scene that is mostly a copy of the last one gets written once more, and so does one that broke
     off after a few words, or that is over when the player's own lines are taken out of it, or that has
@@ -246,6 +267,15 @@ async def told_afresh(
         return lid_up(draft, inside) if stays_shut(draft) else draft
     if not broke_off and _no_answer(draft, action):
         return await _with_an_answer(models, system, prompt, draft, action, narration_style)
+    if won and not broke_off and came_to_nothing(draft):
+        logger.info("The check succeeded and nothing came of it; asking for another scene.")
+        try:
+            again = await collect_dm_narration(
+                models, system, prompt + _IT_WORKED, narration_style=narration_style
+            )
+        except (ModelUnavailableError, ModelResponseError):
+            return draft
+        return again if len(again.split()) >= SHORTEST and not came_to_nothing(again) else draft
     if not (broke_off or mostly_told_before(draft, told)):
         return draft
     logger.info("The scene broke off or mostly repeated the last one; asking for another.")

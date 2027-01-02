@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from dndllm26.game.schemas import RollDecisionOutput
-from dndllm26.game.rules import just_talks, means_well, what_was_tried
+from dndllm26.game.rules import _a_customer, _without_a_word, just_talks, means_well, what_was_tried
 from dndllm26.game.text import in_paragraphs, leave_to_player, mend_quotes, trim_dm_text
 
 
@@ -13,7 +13,7 @@ from dndllm26.game.text import in_paragraphs, leave_to_player, mend_quotes, trim
     "Talk to the harbormaster", "Talk to Mira.", "I go and speak with Captain Redbeard at the docks", "Approach the gaunt man.", "Greet the miller",
     "I introduce myself to the priest", "I knock on the door again and call out, 'Anyone home? I need to speak with Margit.'", "Visit the temple",
     "Talk some more with Gil.", "Talk again to Kellen",
-    "Talk to Gorm about the dangers inside", "Talk to Pip further", "I speak with Hobb about what he saw",
+    "Go and see Wat Pickering about “The Highest Kite”.", "Ask Greta Moss about “Wanted: The Widow Skane”.", "Talk to Gorm about the dangers inside", "Talk to Pip further", "I speak with Hobb about what he saw",
 ])  # fmt: skip
 def test_a_word_is_free(move) -> None:
     assert just_talks(move)
@@ -21,7 +21,7 @@ def test_a_word_is_free(move) -> None:
 
 @pytest.mark.parametrize("move", [
     "Talk to Garret about letting me in", "Talk to Jorun about a better price", "Speak to her about the reward", "Talk my way past the guard", "Talk to the guard to get in for free", "Approach the camp quietly",
-    "I knock on the door and pretend to be the postman", "Persuade the harbormaster", "Talk the price down", "I talk to her and steal the key",
+    "I knock on the door and pretend to be the postman", "Persuade the harbormaster", "Ask the guard to let me pass", "See if the door is locked", "Ask again.", "Talk the price down", "I talk to her and steal the key",
     "Speak with the baron so that he frees them",
 ])  # fmt: skip
 def test_what_has_to_be_won_isnt(move) -> None:
@@ -108,3 +108,31 @@ def test_peering_into_the_shadows_is_no_sneaking() -> None:
     )
     assert tried["skill"] == "Perception"
     assert what_was_tried(decision, "I keep to the shadows and go on.") == {}
+
+
+def test_asking_the_price_is_free() -> None:
+    decision = RollDecisionOutput(
+        requires_roll=True, ability="Charisma", skill="Persuasion", dc=15, reason="x"
+    )
+    for move in (
+        'I eye the amulet. "Tell me more about this amulet and its price."',
+        '"What are your prices?"',
+    ):
+        assert _a_customer(decision, move), move
+    assert not _a_customer(decision, '"Tell me about this amulet, and give me a better price."')
+
+
+@pytest.mark.parametrize(
+    ("move", "wordless"),
+    [
+        ('"I trace the faint footprints with my finger, then turn to Odile Crake with a determined look."', True),
+        ("I climb onto the table and look around.", True),
+        ("I turn to Odile and ask for more time.", False),
+        ('I lean on the bar. "Let us through," I say.', False),
+        ("Persuade the harbormaster", False),
+        ('"Let us through, or nobody gets out of here."', False),
+        ("I drop a coin on the bar and offer her my arm.", False),
+    ],
+)  # fmt: skip
+def test_nobody_is_won_over_without_a_word(move, wordless) -> None:
+    assert _without_a_word(move) is wordless

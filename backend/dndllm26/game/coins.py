@@ -58,7 +58,7 @@ _FEW = re.compile(
 )  # fmt: skip
 
 
-def _numbers_in(text: str) -> set[int]:
+def numbers_in(text: str) -> set[int]:
     """Every number a text gives, in figures or in words."""
     found = {int(figure.replace(",", "")) for figure in re.findall(r"\d[\d,]*", text)}
     running: int | None = None
@@ -87,7 +87,7 @@ def in_figures(text: str) -> str:
     """ "Five thousand gold pieces" as "5000 gold pieces"; numbers of anything else stay as they are."""
 
     def figure(words: re.Match[str]) -> str:
-        found = _numbers_in(
+        found = numbers_in(
             re.sub(r"\ban? (?=hundred|thousand|dozen)", "one ", words[0], flags=re.I)
         )
         return f"{max(found)} " if found and len(found) == 1 else words[0]
@@ -174,8 +174,8 @@ def count_coins(
 
     `text` is the story's own words; `said` holds the player's, good for the price of a deal but
     not for a fortune. Without `recount`, money nobody put a number on is an old find retold."""
-    stated = _numbers_in(text)
-    agreed = _numbers_in(said)
+    stated = numbers_in(text)
+    agreed = numbers_in(said)
     most = _tier(max(1, level))[2] * COIN_VALUES["gp"]
     kept: list[str] = []
     counted = ""
@@ -331,7 +331,7 @@ def only_promised(text: str) -> set[int]:
     others: set[int] = set()
     for sentence in re.split(r"(?<=[.!?,])[\"”]?\s+", text):
         into = promised if _WILL_PAY.search(sentence) else others
-        into |= _numbers_in(sentence)
+        into |= numbers_in(sentence)
     told = re.sub(r"[\"“][^\"”]*[\"”]", " ", text)
     return set() if _PAID_OVER.search(told) else promised - others
 
@@ -476,7 +476,7 @@ def right_way_round(
             or not coin[1]
             or moved
             or coin[1] in paying
-            or not any(coin[1] in _numbers_in(part) for part in told)
+            or not any(coin[1] in numbers_in(part) for part in told)
         ):
             kept.append(item)
         elif not any(_coin(one) == coin for one in gained):
@@ -513,7 +513,7 @@ def paid_in_words(gained: Sequence[str], text: str, said: str = "") -> list[str]
     needs no "to you"."""
     if any(_coin(item) for item in gained):
         return []
-    asked = _numbers_in(said) if _GIVE_ME.search(said.replace("’", "'")) else set()
+    asked = numbers_in(said) if _GIVE_ME.search(said.replace("’", "'")) else set()
     for sentence in re.split(r"(?<=[.!?])\s+", _quiet(in_figures(text))):
         if _BY_THE_HERO.search(sentence) or _ONLY_IF.search(sentence):
             continue
@@ -571,7 +571,7 @@ def hired_in_words(said: str, told: str, lost: Sequence[str], purse: int) -> str
     whom = re.split(r"\b(?:from|with|at|in|to)\b", found["whom"].casefold())[0]
     who = {word.rstrip("s") for word in re.findall(r"[a-z]{3,}", whom)}
     there = {word.rstrip("s") for word in re.findall(r"[a-z]{3,}", told.casefold())}
-    amount = max(_numbers_in(found["sum"]), default=0)
+    amount = max(numbers_in(found["sum"]), default=0)
     coin = {"g": "gp", "s": "sp", "c": "cp"}[found["coin"][0].casefold()]
     if not (who - {"the", "and", "with", "from", "some", "for"}) & there:
         return ""
@@ -583,7 +583,7 @@ def settle_payments(lost: Sequence[str], text: str, said: str, purse: int) -> tu
     coins" empties the whole purse (`purse`, in copper); then a share is half of it, and otherwise
     nothing goes until somebody names a sum. A price above the purse costs nothing. Returns the
     losses and what the player is told."""
-    stated = _numbers_in(f"{text} {said}")
+    stated = numbers_in(f"{text} {said}")
     told = f"{said} {text}"
     kept: list[str] = []
     paid = ""
@@ -645,10 +645,10 @@ def is_tall_tale(action: str, story: str) -> bool:
     told = re.sub(r"[\"“][^\"”]*[\"”]", " ", action)
     if "?" in told:
         return False
-    known = _numbers_in(story)
+    known = numbers_in(story)
     return any(
         _MONEY.search(found["rest"])
         and not _OWN.search(found["rest"])
-        and any(n >= A_FORTUNE and n not in known for n in _numbers_in(found["rest"]))
+        and any(n >= A_FORTUNE and n not in known for n in numbers_in(found["rest"]))
         for found in _GETS.finditer(told)
     )

@@ -371,6 +371,7 @@ async def stream_action(
                     nothing_twice(
                         without_your_move(plainly_noticed(corrected), preparation.action_text),
                         last_scenes(preparation.context, LATELY),
+                        preparation.action_text,
                     )
                 )
                 if corrected != dm_text:
@@ -622,7 +623,7 @@ async def resolve_roll_stream(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
                     action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
-                    inside=inside,
+                    inside=inside, won="success" in preparation.dice_roll.outcome,
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
@@ -640,6 +641,7 @@ async def resolve_roll_stream(
                             plainly_noticed(corrected), preparation.pending_roll.action_text
                         ),
                         last_scenes(preparation.context, LATELY),
+                        preparation.pending_roll.action_text,
                     )
                 )
             identity_changed = corrected != written

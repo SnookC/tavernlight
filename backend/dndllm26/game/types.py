@@ -52,6 +52,16 @@ class Mystery:
 
 
 @dataclass(frozen=True, slots=True)
+class Word:
+    """Coin that somebody in the story has promised the hero, and not paid yet."""
+
+    who: str
+    pay: str  # "ten gold pieces"
+    said: str  # in their own words
+    earned: bool = False  # something has gone well for the hero since
+
+
+@dataclass(frozen=True, slots=True)
 class WorldSnapshot:
     current_location: str
     active_objective: str
@@ -144,6 +154,7 @@ class WorldSnapshot:
     said_before: tuple[
         tuple[str, tuple[str, ...]], ...
     ] = ()  # who has told the hero what, in their words
+    words_given: tuple[Word, ...] = ()  # who promised the hero coin in the story, and hasn't paid
     # Work on the board, not taken yet: (who offers it, title, what the GM should know of it).
     work_on_offer: tuple[tuple[str, str, str], ...] = ()
 

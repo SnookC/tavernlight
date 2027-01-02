@@ -50,8 +50,15 @@ You play {hero}. Type ONE move as a player types it: at most 25 words, starting 
 marks. No explanation, no dice, no outcome."""
 
 
+_ANOTHER_SCRIPT = re.compile(r"[\u0400-\u04ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+
+
 def _plain(text: str) -> str:
     text = re.sub(r"^\s*(?:player|move|action)\s*:\s*", "", text.strip().splitlines()[0] if text.strip() else "", flags=re.I)  # fmt: skip
+    # A model that reads eight languages sometimes ends a move in another one.
+    here, *other = _ANOTHER_SCRIPT.split(text, maxsplit=1)
+    if other:
+        text = re.sub(r"[\s,;]+(?:to|and|in|at|for|the|a|of|with)?\s*$", "", here) + "."
     return " ".join(text.split())[:240]
 
 

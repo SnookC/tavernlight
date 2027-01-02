@@ -20,6 +20,7 @@ export function RehearsalShelf({ stories }: { stories: RehearsalStory[] }) {
       <button type="button" className="secondary" aria-expanded={open?.number === one.number} onClick={() => void read(one.number)}>
         <BookOpen size={15} aria-hidden="true" /><span><strong>{one.title}</strong> {one.hero}, played by {one.by}. {one.moves} {one.moves === 1 ? "move" : "moves"}.</span></button>
       {open?.number === one.number && <div className="rehearsal-story" role="region" aria-label={`The story: ${one.title}`} tabIndex={0}>
-        {open.lines.map((line, index) => <div key={index} className={line.who}>{line.text.split(/\n+/).filter(Boolean).map((part, at) => <p key={at}>{part}</p>)}</div>)}</div>}
+        {open.lines.map((line, index) => <div key={index} className={line.who}>{line.text.split(/\n+/).filter(Boolean).map((part, at) => <p key={at}>{part}</p>)}</div>)}
+        {open.end && <p className="note">At the end: {open.end}</p>}</div>}
     </li>)}</ul></div>;
 }

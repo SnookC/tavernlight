@@ -33,7 +33,7 @@ from dndllm26.game.story_magic import least_on, party_stealth
 from dndllm26.game.harm import apply_harm
 from dndllm26.game.coins import (
     _coin,
-    _numbers_in,
+    numbers_in,
     count_coins,
     only_shown,
     gave_in_words,
@@ -976,7 +976,7 @@ def _paid_already(
 
     def payers(scene: str, amount: int) -> set[str]:
         sentences = re.split(r"(?<=[.!?])[\"”]?\s+", scene)
-        if not any(amount in _numbers_in(one) and _PAYS_OUT.search(one) for one in sentences):
+        if not any(amount in numbers_in(one) and _PAYS_OUT.search(one) for one in sentences):
             return set()
         return set(re.findall(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b", scene))
 

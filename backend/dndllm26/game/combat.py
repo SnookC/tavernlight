@@ -515,7 +515,8 @@ _DUEL_RE = re.compile(
 )
 _NPC_ATTACK_RE = re.compile(
     r"\b(?:attacks?|strikes?|stabs?|slashes?|shoots?|grapples?|tackles?|"
-    r"(?:charges?|lunges?)\s+(?:at|toward|forward|in|with)\b|"
+    r"(?:charges?|lunges?)\s+(?:at|toward|forward|in|with|for)\b|lunges?(?=\s*[,;.])|"
+    r"you\s+(?:barely|narrowly|just|only\s+just)\s+(?:manage\s+to\s+)?(?:avoid|dodge|escape|evade|duck)\b[^.!?]{0,30}\b(?:bite|fangs|claws?|blow|blade|strike|jaws|teeth|sting|swing|axe|sword)\b|"
     r"swings?\s+(?:at|a\s+weapon|(?:his|her|their|its)\s+(?:\w+\s+){1,2}?at)\b|"
     r"(?:swings?|brings?\s+down)\s+(?:his|her|their|its)\s+weapon\b|claws?\s+at\s+you\b|(?:goes|springs?|leaps?|throws\s+itself|hurls\s+itself)\s+(?:for|at)\s+you\b|"
     r"bites?\s+you\b|sinks\s+its\s+\w+\s+into\b|"

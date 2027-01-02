@@ -43,6 +43,44 @@ def _coming(scene: str) -> str:
     return ""
 
 
+# A tide that "is rising fast" for six scenes, and the deck is as dry as in the first.
+_RISES = {
+    "tide": (r"tide|flood|water(?:s|line)?", r"ris(?:es|ing)|com(?:es|ing) in|creep(?:s|ing)|climb(?:s|ing)|lap(?:s|ping)|swell(?:s|ing)|returning"),
+    "fire": (r"fires?|flames?|blaze|smoke", r"spread(?:s|ing)?|ris(?:es|ing)|creep(?:s|ing)|grow(?:s|ing)|climb(?:s|ing)|lick(?:s|ing)"),
+    "storm": (r"storm|thunder(?:heads?|clouds?)?|blizzard", r"approach(?:es|ing)|gather(?:s|ing)|com(?:es|ing)|clos(?:es|ing) in|brew(?:s|ing)|roll(?:s|ing) in"),
+}  # fmt: skip
+_HERE_NOW = {
+    "tide": "the water is here: over the planks or the stones, around the hero's boots, and it moves, lifts or carries off something that stood there",
+    "fire": "the fire is here: it takes something that was still standing, and it cuts off one way",
+    "storm": "the storm is here: it breaks over everybody, and something gives way under it",
+}
+
+
+def _rises(scene: str) -> set[str]:
+    return {
+        what
+        for what, (names, does) in _RISES.items()
+        if re.search(
+            rf"\b(?:{names})\b(?:['’]s|[’']re)?[^.!?,]{{0,25}}?\b(?:{does})\b|\brising (?:{names})\b",
+            scene,
+            re.I,
+        )
+    }
+
+
+def rises_line(scenes: Sequence[str]) -> str:
+    """The fourth scene in which the water is rising is the one in which it's there."""
+    if len(scenes) < 3:
+        return ""
+    for what in _RISES:
+        if all(what in _rises(one) for one in scenes[:3]):
+            return (
+                f"Everybody has been saying for {sum(what in _rises(one) for one in scenes)} scenes that the {what} is coming. In this scene {_HERE_NOW[what]}. "
+                "Nobody warns of it again: they act. The hero isn't swept away or hurt by it, and nothing that they still need to find out is lost."
+            )
+    return ""
+
+
 def overdue_line(action: str, scenes: Sequence[str]) -> str:
     """For the storyteller. `scenes` are the last ones, the newest first."""
     if not scenes or not (what := _coming(scenes[0])):

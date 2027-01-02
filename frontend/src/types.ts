@@ -339,7 +339,7 @@ export type RehearsalView = {
   revealed?: { number: number; changed: "a" | "b"; way: string; taken: string[] };
 };
 export type RehearsalStory = { number: number; title: string; hero: string; by: string; moves: number };
-export type PlayedEvening = RehearsalStory & { lines: { who: "gm" | "player" | "roll" | "note"; text: string }[] };
+export type PlayedEvening = RehearsalStory & { lines: { who: "gm" | "player" | "roll" | "note"; text: string }[]; end?: string };
 export type ScenePair = { number: number; action: string; a: string; b: string };
 export type StorytellerChoice = {
   key: string; name: string; model: string; told: string; best: boolean; here: boolean;

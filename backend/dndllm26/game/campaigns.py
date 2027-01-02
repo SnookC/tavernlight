@@ -86,6 +86,7 @@ from dndllm26.game.types import (
     PendingRollSnapshot,
     TurnSnapshot,
     WorldSnapshot,
+    Word,
 )
 from dndllm26.rag.store import LoreReference
 
@@ -430,6 +431,7 @@ def _context(
             mysteries=_mysteries(session, campaign_id),
             stalled=_stalled(session, campaign_id),
             said_before=_said_before(session, campaign_id, json.loads(state.npcs_json), characters),
+            words_given=_words_given(session, campaign_id, json.loads(state.npcs_json), characters),
             trade_talk=_trade_talk(session, campaign_id),
             talk_worth=_talk_worth(session, campaign_id),
             credit=_credit(session, campaign_id),
@@ -1290,13 +1292,40 @@ def _stalled(session: Session, campaign_id: int) -> int:
 def _said_before(
     session: Session, campaign_id: int, here: list[str], party: Sequence[Character]
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    from dndllm26.game.npc_memory import _remembered
     from dndllm26.game.said_before import from_earlier
+
+    return from_earlier(session, campaign_id, _everybody_known(session, campaign_id, here, party))
+
+
+def _everybody_known(
+    session: Session, campaign_id: int, here: list[str], party: Sequence[Character]
+) -> list[str]:
+    from dndllm26.game.npc_memory import _remembered
 
     own = {one.name.casefold() for one in party}
     known = [*here, *(one.name for one in _remembered(session, campaign_id)[:30])]
-    names = [one for one in dict.fromkeys(map(str, known)) if one.casefold() not in own]
-    return from_earlier(session, campaign_id, names)
+    return [one for one in dict.fromkeys(map(str, known)) if one.casefold() not in own]
+
+
+def _words_given(
+    session: Session, campaign_id: int, here: list[str], party: Sequence[Character]
+) -> tuple[Word, ...]:
+    """Whoever has work on the board isn't among them: what that pays, the game counts itself."""
+    from dndllm26.game.jobs import is_called, on_offer, open_jobs
+    from dndllm26.game.their_word import from_the_story, hero_level
+
+    board = " ".join(
+        [
+            *(str(one["who"]) for one in open_jobs(session, campaign_id)),
+            *(who for who, *_rest in on_offer(session, campaign_id)),
+        ]
+    )
+    names = _everybody_known(session, campaign_id, here, party)
+    return tuple(
+        one
+        for one in from_the_story(session, campaign_id, names, hero_level(party))
+        if not is_called(one.who, board)
+    )
 
 
 def _offers(session: Session, campaign_id: int) -> list[dict[str, object]]:

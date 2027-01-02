@@ -72,7 +72,13 @@ def plainly_noticed(text: str) -> str:
         does = found["does"]
         return f"{'Y' if found['your'] == 'Y' else 'y'}ou {'notice' if does in ('detect', 'sense') else does}"
 
-    return _KEEN.sub(said, text)
+    return once_is_enough(_KEEN.sub(said, text))
+
+
+# 'Nessa Underhill: "Good timing."' is how a play is written down.
+_LIKE_A_PLAY = re.compile(
+    r"(?:(?<=\n)|(?<=[.!?”\"] )|^)(?P<who>[A-Z][\w'’-]+(?: [A-Z][\w'’-]+){0,2}): (?=[\"“])"
+)
 
 
 def trim_dm_text(text: str) -> str:
@@ -80,6 +86,7 @@ def trim_dm_text(text: str) -> str:
     clean = re.sub(r"(?m)^(?:-{3,}|\*{3,}|_{3,}|(?:\* ){2,}\*)$", "", clean)
     clean = re.sub(r"\n{3,}", "\n\n", clean).strip()
     clean = strip_dm_meta_output(clean)
+    clean = _LIKE_A_PLAY.sub(r"\g<who> says, ", clean)
     clean = re.split(
         r"\n\s*(?:(?:you have )?the following options|choices|options|what do you do)(?:\s+are)?\s*:.*",
         clean,
@@ -371,6 +378,9 @@ _STOCK_END = re.compile(
     r"\bas you continue your (?:investigation|search|journey|quest|work|exploration)\b|"
     r"\b(?:might|may|could) (?:still )?hold (?:more |further |some )?(?:clues?|answers?|secrets?)\b|"
     r"\byou(?: now)? have (?:the|a|an) (?:\w+ )?(?:chance|opportunity) to\b|"
+    r"\b(?:secrets?|truth|answers?|clues?) (?:\w+ )?(?:remains?|stays?) (?:\w+ )?(?:hidden|elusive|buried|unknown|out of reach|a mystery)\b|"
+    r"\byou have no (?:more|further|other|new) (?:clues|leads)\b|\bmystery (?:still )?(?:remains|is) (?:still )?unsolved\b|\b(?:more|new) questions than answers\b|\b(?:offers?|yields?|gives?|provides?|reveals?|holds?) (?:you )?(?:no|nothing) (?:further|more|new|additional)\b|"
+    r"^the (?:tension|atmosphere|mood|air|silence)\b[^.!?,]{0,50}\b(?:palpable|tense|thick|heavy|charged|unsettling|electric|oppressive)\b(?! (?:with|from|of)\b)[^.!?,]{0,40}[.!?]$|"
     r"\b(?:step|steps) closer to\b|\ba clearer path\b|\bwhat (?:your|the) next \w+ (?:might|may|will) bring\b", re.I,
 )  # fmt: skip
 _LEFT_TO_WONDER = re.compile(
@@ -378,6 +388,19 @@ _LEFT_TO_WONDER = re.compile(
     r"with (?:a sense|more questions|no answers|nothing but|an? (?:uneasy|unsettling|strange|lingering|newfound)))"
     r"[^.!?\"“”]*(?=[.!?])", re.I,
 )  # fmt: skip
+
+
+# "She shakes her head, her concern evident": shaking her head said it.
+_SAYS_IT_TWICE = re.compile(
+    r",(?: and)? (?:the|his|her|their|its) (?:[\w'’-]+ ){1,5}?(?:(?:is|are|now|still|almost|quite|all too) )?(?:palpable|evident|clear|plain|obvious|apparent|unmistakable)"
+    r"(?: (?:in|on) (?:his|her|their|the) [\w'’-]+(?: [\w'’-]+)?)?(?=[.!?])", re.I,
+)  # fmt: skip
+
+
+def once_is_enough(text: str) -> str:
+    """The scene without the tags that only name what the sentence has just shown. Nothing that is said aloud is touched."""
+    parts = re.split(r"([\"“][^\"“”]*[\"”])", text)
+    return "".join(one if at % 2 else _SAYS_IT_TWICE.sub("", one) for at, one in enumerate(parts))
 
 
 def without_stock_endings(text: str) -> str:
@@ -529,7 +552,9 @@ def stop_where_the_hero_speaks(text: str, action: str) -> str:
     """Some scenes run on into a whole conversation, the hero's half included. What the hero says is
     the player's, so the scene ends where they would answer."""
     text = _before_the_heros_answer(text, action)
-    paragraphs = [one for one in text.split("\n") if one.strip()]
+    # “No one knows where she is.” “Do they know more?” “Probably,” Maris says: three lines, and the second is the hero's.
+    apart = re.sub(r"(?<=”) +(?=“)|(?<=[.!?,]\") +(?=\"[A-Z])", "\n\n", text)
+    paragraphs = [one for one in apart.split("\n") if one.strip()]
     if paragraphs and _promised_for_the_hero(paragraphs, action):
         paragraphs = paragraphs[:-1]
         text = "\n\n".join(paragraphs)
@@ -796,12 +821,12 @@ def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -
         asked = quote.rstrip("\"”’' ").endswith("?")
         return after if asked and not after.rstrip('"” ').endswith("?") else ""
 
-    from dndllm26.game.coins import _numbers_in
+    from dndllm26.game.coins import numbers_in
 
-    named = {sum_ for sum_ in _numbers_in(action) if sum_ > 12}
+    named = {sum_ for sum_ in numbers_in(action) if sum_ > 12}
 
     def decided(sentence: str) -> bool:
-        if named & _numbers_in(sentence):
+        if named & numbers_in(sentence):
             return False  # "you agree on twenty thousand": the player's own price
         told = re.sub(r"[\"“][^\"“”]*[\"”]", " ", sentence)
         found = next(
@@ -828,7 +853,12 @@ def leave_to_player(text: str, action: str, *, whatever_is_left: bool = False) -
             mine = re.split(r",? (?:and |as |while )(?=[A-Z])|, (?=[A-Z])", told[found.start() :])[
                 0
             ]
-            return not _was_chosen(mine, action, verb.casefold() == "nod")
+            nods = verb.casefold() == "nod"
+            if (
+                nods
+            ):  # "You nod, understanding her, and you start towards the hold": the nod by itself
+                mine = re.split(r",? and you\b", mine)[0]
+            return not _was_chosen(mine, action, nods)
         # Only when nobody answers in the same breath.
         return bool(_RETELLS.search(sentence)) and not re.search(r"[\"“,;]", sentence)
 

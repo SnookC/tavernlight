@@ -212,8 +212,65 @@ def without_old_descriptions(text: str, told: Sequence[str]) -> str:
     return out if len(out.split()) >= max(_ENOUGH_LEFT, 0.5 * len(text.split())) else text
 
 
-def nothing_twice(text: str, told: Sequence[str]) -> str:
-    return without_old_descriptions(without_old_gestures(text, told), told)
+_LITTLE = frozenset(
+    "the and but for you your she her his him their our are was were can could may might would should those these this that they them with from have has had "
+    "will what who how when where why not now here there just all any some its it's i'm i'll we'll we're you're don't get got let about into out someone anyone somebody anybody something anything around".split()
+)
+
+
+def _means(sentence: str) -> frozenset[str]:
+    return frozenset(
+        one for one in re.findall(r"[a-z']{3,}", sentence.casefold().replace("’", "'")) if one not in _LITTLE
+    )  # fmt: skip
+
+
+_A_SUM = re.compile(r"\b(?:gold|silver|coppers?|gp|sp|cp|coins?)\b", re.I)
+
+
+def _is_old(sentence: str, said: Sequence[frozenset[str]], asked: frozenset[str] = frozenset()) -> bool:  # fmt: skip
+    mine = _means(sentence)
+    if _A_SUM.search(sentence) or len(mine & asked) >= 2:
+        return False  # a price is a price, and whoever is asked again says it again
+    if len(mine) < 3:
+        return len(mine) == 2 and len(sentence.split()) >= 6 and any(mine <= one for one in said)
+    return any(len(mine & one) >= 0.8 * len(mine) for one in said)
+
+
+def without_old_words(text: str, told: Sequence[str], action: str = "") -> str:
+    """ "We need to secure this area," for the fourth time. A speech keeps what's new in it; when nothing is, it stays,
+    because somebody has to say something, unless it's the last thing in the scene."""
+    said = [
+        _means(line) for scene in told for quote in _QUOTED.findall(scene)
+        for line in re.split(r"(?<=[.!?])\s+", quote.strip("“”\""))
+    ]  # fmt: skip
+    asked = _means(action)
+    if not said:
+        return text
+
+    def newer(found: re.Match[str]) -> str:
+        quote = found.group(0)
+        lines = re.split(r"(?<=[.!?])\s+", quote[1:-1].strip())
+        kept = [one for one in lines if not _is_old(one, said, asked)]
+        if len(kept) == len(lines) or len(" ".join(kept).split()) < 3:
+            return quote
+        left = " ".join(kept)
+        if quote[-2:-1] == "," and left[-1:] == ".":
+            left = f"{left[:-1]},"
+        return f"{quote[0]}{left}{quote[-1]}"
+
+    new = _QUOTED.sub(newer, text)
+    lines = _SENTENCE.split(new)
+    last = _QUOTED.findall(lines[-1]) if len(lines) > 2 else []
+    if (
+        last and lines[-1][:1] in "“\"" and len(new.split()) - len(lines[-1].split()) >= 45
+        and all(_is_old(one, said, asked) for one in last)
+    ):  # fmt: skip
+        new = new[: new.rstrip().rfind(lines[-1])].rstrip()
+    return new
+
+
+def nothing_twice(text: str, told: Sequence[str], action: str = "") -> str:
+    return without_old_words(without_old_descriptions(without_old_gestures(text, told), told), told[:4], action)  # fmt: skip
 
 
 def _words(text: str) -> list[str]:

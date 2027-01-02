@@ -3,6 +3,23 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.68.0",
+    title: "They Keep Their Word",
+    items: [
+      "People keep their word. “Keep him calm till morning and I'll pay you ten gold” is written down now: once something has gone well, whoever promised pays up in full when you meet, and “Ask Elara for the ten gold pieces you were promised” turns up among your ideas. Asking for what's yours needs no roll.",
+      "Nobody says the same thing four times. When a speech has something new in it, the part that was said in the last few scenes is left out. Prices stay, and so does the answer when you ask again.",
+      "You can't hand over what you don't have. Pull out a royal warrant that was never in your pack and the storyteller says so, kindly, instead of letting it open every door. What's inside your explorer's pack counts as yours.",
+      "What is coming, comes. A tide that has been “rising fast” for three scenes reaches the deck in the fourth, a fire spreads and a storm breaks, without hurting you or taking a clue away.",
+      "Somebody with work who isn't in the room is somebody to go and see: the idea says “Go and see Wat Pickering” and the story goes to them, so nobody else answers in their place.",
+      "No more dice for asking the way, asking the news, asking a merchant's price, saying “I'll talk to him and see what I can do”, or turning to somebody with a determined look.",
+      "A check that succeeds gives you something. If the scene ends with you still looking, it's written again with what you found.",
+      "An animal that lunges with bared fangs, or a bite that barely misses you, starts a fight, as it should.",
+      "Scenes end on something that happens: “the secrets remain hidden” and “the tension is palpable” are gone, and so are little tags that only name what a look has just shown.",
+      "Your hero doesn't nod, agree and set off on their own in the middle of somebody else's speech, and a question that only you could have asked is left for you to ask.",
+      "Rehearsals: each evening on the shelf now shows how the hero was at the end, with health, purse and pack, so you can see whether the story and the books agree."
+    ]
+  },
+  {
     version: "1.67.0",
     title: "The Night Shift",
     items: [

@@ -478,10 +478,12 @@ def test_ideas_know_where_the_hero_is_and_how_they_are() -> None:
     ]
     assert _errands(town) == [
         "Go to the charcoal burners' camp.",
-        "Ask Mirabel Finch about “A Tooth in the Pie”.",
+        "Go and see Mirabel Finch about “A Tooth in the Pie”.",
         "Talk the job over with Marta Quill.",
         "Ask what is cheap and what is dear today.",
     ]
+    here = replace(town, scene_summary="Mirabel Finch waves a pie at you.")
+    assert "Ask Mirabel Finch about “A Tooth in the Pie”." in _errands(here)
     ship = replace(
         town,
         current_location="The Patient Margit",

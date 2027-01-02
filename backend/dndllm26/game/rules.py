@@ -18,6 +18,7 @@ from dndllm26.game.schemas import (
     fallback_roll_decision,
     normalise_roll_decision,
 )
+from dndllm26.game.their_word import asks_for_it
 from dndllm26.game.traders import moves_on
 from dndllm26.game.types import CampaignContext
 from dndllm26.llm.client import ModelService
@@ -126,6 +127,25 @@ _FOR_TRAPS = re.compile(
 _WITH_THE_BODY = {"stealth", "athletics", "acrobatics", "sleight of hand", "survival"}
 
 
+_A_WORD = re.compile(
+    r"\b(?:ask|say|tell|talk|speak|spoke|convinc|persua|offer|plead|beg|request|urg|suggest|explain|argu|promis|assur|reassur|invit|propos|bargain|haggl|"
+    r"negotiat|appeal|apolog|calm|sooth|comfort|beckon|signal|wav|flirt|wink|charm|smil|bow|whisper|call|shout|show|giv|hand|present|try|trying|attempt|seduc|"
+    r"flatter|compliment|thank|greet|encourag|motivat|inspir|rally|order|command|lead|pray|sell|sway|win|coax|lur|vouch|introduc|help|support|befriend|gain|earn|"
+    r"get|make|let|mediat|settl|defus|stop|read|toast|answer|repl|respond|insist|demand|point|mention|confess|admit|join|share|buy|pay|impress|entertain)\w*\b",
+    re.I,
+)
+
+
+def _without_a_word(action: str) -> bool:
+    """Something the hero only does: nobody is being won over by it."""
+    deed = action.strip().strip('"“” ')
+    return (
+        bool(re.match(r"(?:i|we)\b(?!['’])", deed, re.I))
+        and not re.search(r"[\"“”]|(?<!\w)['‘]\w", deed)
+        and not _A_WORD.search(deed)
+    )
+
+
 def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, object]:
     """The check is for what the player does, not for what went wrong a moment ago: somebody who
     looks for a loose stone isn't sneaking, however noisy the climb was."""
@@ -146,6 +166,7 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
         "acrobatics",
         "perception",
         "investigation",
+        "persuasion",
     } and _TRACKING.search(action):
         return {"ability": "Wisdom", "skill": "Survival",
                 "reason": "You follow a trail, one sign at a time."}  # fmt: skip
@@ -168,6 +189,11 @@ def what_was_tried(decision: RollDecisionOutput, action: str) -> dict[str, objec
             return {"ability": "Charisma", "skill": "Persuasion"}  # a promise is no lie
         if skill == "intimidation" and not _THREATENS.search(action):
             return {"ability": "Charisma", "skill": "Persuasion"}  # hard news isn't a threat
+        if skill == "persuasion" and _without_a_word(action):
+            return {
+                "requires_roll": False,
+                "narration": "",
+            }  # "I turn to Odile with a determined look."
         return {}
     if skill != "stealth" or _QUIETLY.search(_SOFT_WORDS.sub(" ", action)):
         return {}
@@ -412,6 +438,7 @@ _KIND_DEED = re.compile(
 
 
 _SMALL_FAVOUR = re.compile(
+    r"\bask\w*\b[^.!?]{0,40}\bfor (?:directions|the way|(?:some )?advice|(?:the |any |some )?(?:latest )?(?:news|gossip|rumou?rs?|stories)|(?:a )?recommendations?|(?:a )?suggestions?|the time)\b|"
     r"\bask(?:s|ing)? (?:[\w']+ ){1,4}?to (?:show (?:me|us) (?:around|round|the way|how|the place|(?:his|her|their) \w+)|"
     r"explain|describe|introduce|sit|have a (?:drink|seat|bite)|join (?:me|us) for|say (?:it|that) again)\b", re.I,
 )  # fmt: skip
@@ -495,7 +522,7 @@ def _invited(decision: RollDecisionOutput, action: str, context: CampaignContext
 # comes with what they say.
 _JUST_TALKS = re.compile(
     r"^\W*(?:i |we |let'?s )?(?:(?:go|walk|head|step|turn|come) (?:\w+ ){0,2}?(?:to|and) |try to |want to |would like to |'d like to )?"
-    r"(?:(?:talk|speak|chat|have a word|catch up)(?: (?:some more|once more|again|further|a (?:bit|little)(?: more)?))? (?:to|with)|greet|approach|visit|meet(?: with)?|call (?:on|out to)|introduce (?:myself|ourselves|yourself) to|"
+    r"(?:(?:talk|speak|chat|have a word|catch up)(?: (?:some more|once more|again|further|a (?:bit|little)(?: more)?))? (?:to|with)|greet|approach|visit|see(?! (?:if|whether|what|how|that|where)\b)|ask(?= (?!again)[^.!?]* about)|look in on|meet(?: with)?|call (?:on|out to)|introduce (?:myself|ourselves|yourself) to|"
     r"say (?:hello|hi|good \w+) to|knock (?:on|at))\b(?P<whom>[^.!?,;:\"“]{0,60})[.!]*\W*$",
     re.I,
 )
@@ -538,6 +565,9 @@ _ONCE_MORE = re.compile(r"\s(?:some|once|a (?:bit|little)|any|no) more\b", re.I)
 
 def just_talks(action: str) -> bool:
     said = _ONCE_MORE.sub("", action.replace("’", "'")).strip()
+    # "Go and see Wat Pickering about “The Highest Kite”": what the title says isn't what the hero does.
+    if re.fullmatch(r"(?:ask|go and see|look for) [^.!?“\"]+ about “[^”]+”\.?", said.strip(), re.I):
+        return True
     found = _JUST_TALKS.match(said)
     if found:
         return not (_WANTS_SOMETHING.search(said) or _AGAINST_THEM.search(said) or _UNSEEN.search(said) or _ABOUT_A_WANT.search(found["whom"]) or re.search(r"\b(?:into|out of|past|for|so that|to (?!the|a|an|my|his|her|their|our|that|this|[A-Z]))\b", found["whom"]))  # fmt: skip
@@ -546,10 +576,36 @@ def just_talks(action: str) -> bool:
     )
 
 
+def _their_due(decision: RollDecisionOutput, action: str, context: CampaignContext) -> bool:
+    """Money that was promised is asked for, and nobody has to be won over for it. Whether it's earned, the story knows."""
+    return (
+        (decision.skill or "").casefold() in _OF_WORDS
+        and not _AGAINST_THEM.search(action)
+        and asks_for_it(action, context.world.words_given)
+    )
+
+
+_ILL_DO_IT = re.compile(
+    r"\b(?:i|we)(?:['’]ll| will) (?:speak|talk|have a word) (?:with|to)\b|\bsee what (?:i|we) can do\b|"
+    r"\b(?:i|we)(?:['’]ll| will) (?:gladly |happily |certainly )?(?:help|handle (?:it|this|that)|look into (?:it|this|that)|take care of|find (?:him|her|them|it|out)|do it|see to (?:it|this|that)|go (?:there|and))\b",
+    re.I,
+)
+
+
+def _takes_it_on(action: str) -> bool:
+    """ "I'll speak with the bridge-warden and see what I can do": a yes, and nobody has to be talked into hearing it."""
+    return bool(_ILL_DO_IT.search(action)) and not (
+        _AGAINST_THEM.search(action) or _IN_EXCHANGE.search(action) or "?" in action
+        or re.search(r"\b(?:convinc|persuad|but only|for a price|gold|coins?|pay)\w*", action, re.I)
+    )  # fmt: skip
+
+
 def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
     """A plain question to somebody, or a kind or honest deed: no dice for those."""
     skill = (decision.skill or "").casefold()
     if skill in _OF_WORDS and (just_talks(action) or means_well(action)):
+        return True
+    if skill == "persuasion" and _takes_it_on(action):
         return True
     if skill == "persuasion" and _SMALL_FAVOUR.search(action) and not _AGAINST_THEM.search(action):
         return True  # nobody needs winning over to show a visitor around
@@ -574,7 +630,7 @@ def _only_asks(decision: RollDecisionOutput, action: str) -> bool:
 
 # "What else is in that case, and what does it cost?", "Who in town sells magic things?"
 _SHOPS = re.compile(
-    r"\b(?:show me|let me see|let's see|i(?:'d like| want|'ll| would like)(?: to)? (?:buy|see|look at|get)|"
+    r"\b(?:show me|let me see|let's see|tell me (?:more )?about (?:this|that|these|those|your|the) |(?:its|their|the|your) prices?\b|i(?:'d like| want|'ll| would like)(?: to)? (?:buy|see|look at|get)|"
     r"what (?:else )?(?:have you|do you|does (?:it|that|this|one)|do (?:they|these|those)|would (?:it|that))|"
     r"what(?:'s| is| are) (?:it|that|the best|the price|for sale|in (?:the|that|your))|what it costs?|"
     r"how much (?:is|are|for|does|do|would)|who (?:\w+ ){0,3}sells?|where (?:can|could|do) i (?:buy|find|get)|"
@@ -871,6 +927,8 @@ async def decide_roll(
     if normalised.requires_roll and _no_call_for_it(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _only_asks(normalised, action):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and _their_due(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _invited(normalised, action, context):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})

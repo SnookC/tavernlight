@@ -19,7 +19,7 @@ from dndllm26.game.coins import (
     _TENS,
     _WILL_PAY,
     _coin,
-    _numbers_in,
+    numbers_in,
     _tier,
 )
 from dndllm26.game.dice import RandomSource
@@ -131,7 +131,7 @@ def _price(sentence: str) -> int:
     found = list(_SUM.finditer(sentence))
     if not found:
         return 0
-    amount = max(_numbers_in(found[-1]["count"]), default=0)
+    amount = max(numbers_in(found[-1]["count"]), default=0)
     coin = {"g": "gp", "s": "sp", "c": "cp", "p": "pp"}[found[-1]["coin"][0].casefold()]
     return amount * COIN_VALUES[coin]
 
@@ -518,7 +518,7 @@ def closed_in_scene(session: Session, campaign_id: int, text: str, action: str) 
 def _all_sums(text: str) -> list[int]:
     coins = {"g": "gp", "s": "sp", "c": "cp", "p": "pp"}
     found = [
-        max(_numbers_in(one["count"]), default=0) * COIN_VALUES[coins[one["coin"][0].casefold()]]
+        max(numbers_in(one["count"]), default=0) * COIN_VALUES[coins[one["coin"][0].casefold()]]
         for one in _SUM.finditer(text)
     ]
     # "Could you make it 1,000?": a buyer and a seller both know it's gold.

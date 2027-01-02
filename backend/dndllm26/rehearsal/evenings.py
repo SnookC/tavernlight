@@ -23,6 +23,7 @@ class Evening:
     by: str  # what kind of player it was
     moves: int
     lines: list[dict[str, str]] = field(default_factory=list)  # who, and what
+    end: str = ""  # what the hero had and was at the end
 
 
 class Evenings:
@@ -32,11 +33,16 @@ class Evenings:
         if file is not None and file.is_file():
             try:
                 told = json.loads(file.read_text(encoding="utf-8"))
-                self.all = [Evening(**{key: one[key] for key in Evening.__slots__}) for one in told]
+                self.all = [
+                    Evening(**{key: one[key] for key in Evening.__slots__ if key in one})
+                    for one in told
+                ]
             except (OSError, ValueError, TypeError, KeyError):
                 logger.warning("The evenings can't be read, so the shelf is empty")
 
-    def add(self, title: str, hero: str, by: str, turns: Iterable[dict[str, Any]]) -> None:
+    def add(
+        self, title: str, hero: str, by: str, turns: Iterable[dict[str, Any]], end: str = ""
+    ) -> None:
         """What was said at the table, in order. An evening without a single move isn't one."""
         lines = [
             {"who": WHO[str(turn["speaker"])], "text": str(turn["content"]).strip()}
@@ -49,7 +55,7 @@ class Evenings:
         if not moves:
             return
         number = max((one.number for one in self.all), default=0) + 1
-        self.all = [*self.all, Evening(number, title, hero, by, moves, lines)][-SHELF:]
+        self.all = [*self.all, Evening(number, title, hero, by, moves, lines, end)][-SHELF:]
         if self._file is None:
             return
         try:
@@ -58,6 +64,19 @@ class Evenings:
             self._file.write_text(told, encoding="utf-8")
         except OSError:
             logger.warning("The evening couldn't be kept", exc_info=True)
+
+    @staticmethod
+    def how_they_are(detail: dict[str, Any]) -> str:
+        """ "Level 1, 7 of 9 HP. In the pack: dagger, 15 gp." """
+        hero = next(
+            (one for one in detail.get("characters") or [] if one.get("role") == "protagonist"),
+            None,
+        )
+        if hero is None:
+            return ""
+        states = ", ".join(map(str, json.loads(hero.get("conditions_json") or "[]")))
+        pack = ", ".join(map(str, json.loads(hero.get("inventory_json") or "[]"))) or "nothing"
+        return f"Level {hero.get('level')}, {hero.get('current_hp')} of {hero.get('max_hp')} HP{f' ({states})' if states else ''}. In the pack: {pack}."
 
     def shelf(self) -> list[dict[str, Any]]:
         return [

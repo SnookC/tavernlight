@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from dndllm26.game.coins import _PAID_OVER, _WILL_PAY, _coin, _numbers_in, _quiet
+from dndllm26.game.coins import _PAID_OVER, _WILL_PAY, _coin, numbers_in, _quiet
 from dndllm26.game.inventory import COIN_VALUES, parse_entry
 from dndllm26.game.offers import _NO, _SUM
 from dndllm26.game.types import CampaignContext
@@ -25,8 +25,7 @@ def _sums(text: str) -> list[int]:
     """The prices a text names, in copper."""
     coins = {"g": "gp", "s": "sp", "c": "cp", "p": "pp"}
     return [
-        max(_numbers_in(found["count"]), default=0)
-        * COIN_VALUES[coins[found["coin"][0].casefold()]]
+        max(numbers_in(found["count"]), default=0) * COIN_VALUES[coins[found["coin"][0].casefold()]]
         for found in _SUM.finditer(text)
     ]
 

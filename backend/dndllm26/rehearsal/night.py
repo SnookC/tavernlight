@@ -119,6 +119,7 @@ class Rehearsals:
         self._read: set[int] = set()  # and which have been told both ways for the player
         self.pairs = Pairs(home / "pairs.json", self._chance)
         self.evenings = Evenings(home / "evenings.json")
+        self._end = ""  # how the hero of this evening is doing
         self._pause = PAUSE
 
     # --- Beginning and ending ---------------------------------------------------------------------------
@@ -236,11 +237,14 @@ class Rehearsals:
         )
         began = await stage.begin(name, folk, klass, chance)
         said: dict[int, dict[str, Any]] = {}
+        self._end = ""
         try:
             await self._play(stage, began, player, f"{klass}, {persona.key}, {began.story}", said)
         finally:
             told = [said[one] for one in sorted(said)]
-            self.evenings.add(began.title, f"{name}, {folk} {klass}", persona.called, told)
+            self.evenings.add(
+                began.title, f"{name}, {folk} {klass}", persona.called, told, self._end
+            )
 
     async def _play(
         self,
@@ -268,6 +272,7 @@ class Rehearsals:
                 return
             detail = await stage.look(began.campaign)
             said.update((turn["id"], turn) for turn in detail.get("turns") or [])
+            self._end = self.evenings.how_they_are(detail)
             self._count(stage.notebook)
             place = json.dumps([stage.place(detail), stage.choices(detail)])
             same = same + 1 if place == last_place else 0
