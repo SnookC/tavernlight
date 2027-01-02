@@ -25,6 +25,7 @@ class Job:
     gives: str = ""  # handed to the hero when they take it: what has to be carried
     foe_is: str = "f"  # "herself" or "himself"
     alive: bool = False  # the notice pays half as much again for them alive
+    by_force: bool = False  # done when what waits there is beaten: nothing else has to be found out or brought (what_waits.py)
     wants: str = ""  # the thing it's all about, which lies at the place and has to be brought back (wanted.py)
 
 
@@ -47,13 +48,13 @@ JOBS: tuple[Job, ...] = (
             "They come through a hole behind the racks, which leads to an old smugglers' tunnel with a "
             "locked iron door at its end.",
             "The innkeeper's own son drinks most of the ale and blames the vermin; he begs the hero to "
-            "keep quiet."), "vermin"),
+            "keep quiet."), "vermin", by_force=True),
     Job("fold", "Wolves at the Fold", "a shepherd",
         "Eleven sheep in nine nights. The dogs are dead too. Come before the moon is full.",
         "the pack is dead or driven off for good", ("the high pasture an hour north",
         "the stone fold on the moor road"), (
             "The pack was driven out of its woods by something worse, and is starving.",
-            "One of the wolves wears a leather collar with a nobleman's crest."), "wolves"),
+            "One of the wolves wears a leather collar with a nobleman's crest."), "wolves", by_force=True),
     Job("warehouse", "One Night at the Warehouse", "a cloth merchant",
         "Somebody has been measuring my locks. Sit among the bales for one night and see who comes.",
         "the night is over and the goods are still there", ("a warehouse by the river stairs",
@@ -86,13 +87,13 @@ JOBS: tuple[Job, ...] = (
         "the graves lie quiet again", ("the churchyard of Saint Ode", "the paupers' field"), (
             "A student of medicine has been waking them by accident with a book he can't quite read.",
             "They're all looking for the same thing: a ring the sexton took from one of them."),
-        "bones"),
+        "bones", by_force=True),
     Job("house", "Nobody Sleeps There", "a landlord",
         "Good roof, dry walls, and four tenants gone in a month. Stay one night and tell me why.",
         "the house can be slept in", ("the narrow house on Candle Row", "a tall house with one "
         "bricked-up window"), (
             "What walks there only wants its bones moved from under the hearth.",
-            "The landlord knows exactly who is buried there."), "haunted"),
+            "The landlord knows exactly who is buried there."), "haunted", by_force=True),
     Job("debt", "Forty and Interest", "a moneylender",
         "Jem Tully owes me forty, and has since spring. Bring it back without breaking him.",
         "the debt is paid or settled so that the moneylender agrees", ("a cooper's yard",
@@ -110,7 +111,7 @@ JOBS: tuple[Job, ...] = (
         "carts can cross the bridge for nothing", ("the mossy bridge", "the ford by the split oak"), (
             "They hold the bridge for somebody bigger, who wants to know who comes to complain.",
             "They mended that bridge themselves and feel it's theirs; they can be bargained with."),
-        "goblins"),
+        "goblins", by_force=True),
     Job("bride", "To the Church on Time", "a nervous groom",
         "My bride, Elsbeth, rides in from her father's farm tomorrow, and the farm has enemies.",
         "Elsbeth has reached the church", ("the hollow road", "the forest road"), (
@@ -138,14 +139,14 @@ JOBS: tuple[Job, ...] = (
         "Every tenth coin is lead with a silver coat. Find the mint, and I'll pay you in good ones.",
         "the coiners are found and stopped", ("a bell foundry", "a mill that never grinds"), (
             "The coins are made by order of somebody in the town hall.",
-            "The coiner is a brilliant old engraver, held there against her will."), "raiders"),
+            "The coiner is a brilliant old engraver, held there against her will."), "raiders", by_force=True),
     Job("second", "A Second at Dawn", "a young gentleman",
         "I have been challenged. I have a cough. Would you be so good as to stand in my place?",
         "the duel has been fought or honorably called off", ("a meadow outside the walls",
         "the old tiltyard"), (
             "He gave the insult on purpose and never meant to turn up.",
             "The other side has sent a stand-in as well, and theirs is better than anyone said."),
-        "soldiers", who="m"),
+        "soldiers", who="m", by_force=True),
     Job("wreck", "What the Tide Left", "a salvager",
         "She broke on the reef last night. Two hours at low water, and then the sea wants her back.",
         "the salvager has the ship's chest", ("the wreck of the Amity", "the wreck of the Gray "
@@ -162,12 +163,12 @@ JOBS: tuple[Job, ...] = (
         "the thing in the yard has stopped", ("a walled yard behind the bathhouse",
         "the courtyard of a shut-up college"), (
             "It's guarding something that fell down the well, by the last order it was given.",
-            "One word stops it, and the wizard has forgotten it; it's in his old diary."), "clockwork"),
+            "One word stops it, and the wizard has forgotten it; it's in his old diary."), "clockwork", by_force=True),
     Job("leaflets", "A Kinder World to Come", "a priest",
         "My flock is going somewhere else on Thursday nights and coming back with shaved heads.",
         "the Thursday meetings are at an end", ("a tannery loft", "the crypt under a wine shop"), (
             "Most of them only come for the soup.",
-            "The priest's own sister speaks there, and speaks well."), "cult"),
+            "The priest's own sister speaks there, and speaks well."), "cult", by_force=True),
     Job("cave", "Blank on the Map", "a mapmaker",
         "Everything within ten miles is on my map but one cave. I've paid two men already. Paid them "
         "both in advance, too.",
@@ -204,7 +205,7 @@ JOBS: tuple[Job, ...] = (
         "the beast is dead or gone from here", ("the beech woods", "the gravel hills"), (
             "It has young, and hunts for them.",
             "It escaped from a traveling show, and the owner wants it back alive and pays as well."),
-        "beasts", 2),
+        "beasts", 2, by_force=True),
     Job("taxes", "Nobody Likes a Tax Collector", "a tax collector",
         "One village, one day, one bag. You come with me, stand behind me and look tall.",
         "the collector is back in town with the bag", ("the village of Nether Wallop",
@@ -227,7 +228,7 @@ JOBS: tuple[Job, ...] = (
         "the north well is clean", ("the north well", "the cistern under the market"), (
             "They all dream of a door, and one of them has begun to build it.",
             "A tanner upstream has been dumping his vats at night, on top of something asleep."),
-        "swamp"),
+        "swamp", by_force=True),
     Job("portrait", "Hold Still, Please", "a celebrated painter",
         "I paint from life. My next subject is large, wild and doesn't take direction. You will stand "
         "between us.",
@@ -247,7 +248,7 @@ JOBS: tuple[Job, ...] = (
         "We broke through a wall and there's another bathhouse. The water's warm. Nobody lit the fire.",
         "the old baths are safe or sealed", ("the sunken baths", "a tiled hall under the street"), (
             "The bathers are still there, and have been waiting for fresh towels for six hundred years.",
-            "The fire is a creature, bound to the boiler, and would like to be asked nicely."), "bones"),
+            "The fire is a creature, bound to the boiler, and would like to be asked nicely."), "bones", by_force=True),
     Job("recipe", "Grandmother's Ginger Cake", "a baker",
         "Dorcas Plum stole my grandmother's recipe. I only want to read it once. Through a window. At night.",
         "the baker has the recipe", ("a bakery across the square", "a pastry shop with a very good "
@@ -277,20 +278,20 @@ JOBS: tuple[Job, ...] = (
         "Every cart that uses the pass gets a rock through the roof. Somebody up there is bored.",
         "the pass is safe to travel", ("Hammer Pass", "the road under the Shelves"), (
             "Nobody up there means harm: it's a game, and they'd stop for a better one.",
-            "Somebody pays them by the cart, to send trade round by his own bridge."), "giants", 2),
+            "Somebody pays them by the cart, to send trade round by his own bridge."), "giants", 2, by_force=True),
     Job("inkwell", "The Clerk's New Friend", "a head clerk",
         "One of my clerks, Silas Nib, does the work of nine since Tuesday. He's thin, he smiles, and he smells of "
         "matches.",
         "Silas Nib is free of whatever helps him", ("the counting house", "the town archive"), (
             "Silas signed something. The clause that frees him is on the last page, in his own hand.",
             "The little helper hates the work, and would trade the contract for a good joke."),
-        "fiends"),
+        "fiends", by_force=True),
     Job("rats", "Tails, a Copper Each", "a rat catcher",
         "I've done this for thirty years, and I'm not going down there again. Take the good lantern.",
         "the nest under the granary is cleared", ("the drains under the granary",
         "the undercroft of the corn exchange"), (
             "They've been trained: they carry off coins, and leave the grain.",
-            "The rat catcher feeds them, or he'd be out of work."), "vermin"),
+            "The rat catcher feeds them, or he'd be out of work."), "vermin", by_force=True),
     Job("song", "A Song for a Hard Man", "a retired mercenary",
         "They say I ran at Harrow Bridge. Find me somebody who was there and will say it out loud.",
         "somebody who was there has told the truth in public", ("a veterans' tavern",
@@ -320,7 +321,7 @@ JOBS: tuple[Job, ...] = (
         "the ice house is quiet and the ice is still ice", ("the ice house on the north slope", "a lake cave the "
         "merchant rents"), (
             "It was frozen into a block cut from a lake far up north, and it only wants to go home.",
-            "The merchant's rival put it there, and is watching from the trees."), "wolves"),
+            "The merchant's rival put it there, and is watching from the trees."), "wolves", by_force=True),
     Job("scales", "Weights and Measures", "a grain dealer",
         "Every sack I buy at the mill weighs less when it gets here. Ride with the cart and tell me where it shrinks.",
         "the dealer knows where the grain goes", ("the mill road and its three gates", "the river barge from the upper "
@@ -369,7 +370,7 @@ JOBS: tuple[Job, ...] = (
         "Three days running: a boot, a crown, and a hand that waved. I want herring. See to it.",
         "there are herring in the nets again", ("the bank off Gull Point", "the drowned village at low tide"), (
             "The drowned village is holding its yearly market, and throws its rubbish upwards.",
-            "A wreck has shifted, and what was in its hold is climbing out."), "drowned", who="f"),
+            "A wreck has shifted, and what was in its hold is climbing out."), "drowned", who="f", by_force=True),
     Job("twins", "Which One of You", "a lawyer",
         "Twin brothers, one will, one honest man. The will says that the elder gets the farm. Both say that they are.",
         "the farm goes to the right one", ("a farmhouse divided by a chalk line", "the midwife's cottage on the hill"), (
@@ -385,7 +386,7 @@ JOBS: tuple[Job, ...] = (
         "They've built a door. My bees have built a door, and there's somebody behind it, knocking.",
         "the beekeeper can go back to the hives", ("the orchard behind the abbey", "a hollow oak as wide as a cottage"), (
             "A tiny fey knight is on the other side, bringing a formal complaint about the clover.",
-            "Something bigger has found the smell of honey, and is using the door to get in."), "fey"),
+            "Something bigger has found the smell of honey, and is using the door to get in."), "fey", by_force=True),
     Job("tontine", "The Last of Nine", "an old soldier",
         "Nine of us put gold in a pot, last one alive to have it. We were eight at Harvest. We're two now. I don't like it.",
         "the old soldier has lived through the week", ("a hut full of old banners", "the veterans' table at the Lame "
@@ -422,7 +423,7 @@ JOBS: tuple[Job, ...] = (
         "They used to be this big. Now they're that big, and yesterday one said good morning.",
         "the farmer can go into the cellar again", ("the tunnels under the brewery", "an old salt mine"), (
             "They're a colony of gentle folk, new to talking, and terrified of soup.",
-            "Something dead lies under the beds, and is waking up along with them."), "vermin"),
+            "Something dead lies under the beds, and is waking up along with them."), "vermin", by_force=True),
     Job("pilgrim", "Barefoot to the Shrine", "a penitent knight",
         "I swore to walk there barefoot, unarmed, and in silence. I didn't swear that nobody would walk beside me.",
         "the knight has reached the shrine", ("the white road over the downs", "the forest way with nine chapels"), (

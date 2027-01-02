@@ -7,12 +7,14 @@ import re
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game.fresh_names import FreshNames
+from dndllm26.game.arrivals import gone_hint, stayed_behind
 from dndllm26.game.prompts import (
     build_identity_retry_messages,
     needs_rewriting,
     protagonist_identity_violations,
     safe_second_person_narration,
 )
+from dndllm26.game.story_people import alive_hint, found_dead
 from dndllm26.game.telling import (
     AS_ALWAYS,
     TAKES,
@@ -265,7 +267,7 @@ def came_to_nothing(draft: str) -> bool:
 async def told_afresh(
     models: ModelService, system: str, prompt: str, draft: str, told: Sequence[str],
     *, narration_style: str, action: str = "", dead: Sequence[str] = (),
-    inside: str = "", won: bool = False, named: str = "",
+    inside: str = "", won: bool = False, named: str = "", alive: Sequence[str] = (),
 ) -> str:  # fmt: skip
     """A scene that is mostly a copy of the last one gets written once more, and so does one that broke
     off after a few words, or that is over when the player's own lines are taken out of it, or that has
@@ -282,6 +284,19 @@ async def told_afresh(
         draft = again if len(again.split()) >= SHORTEST else draft
         draft = let_them_lie(draft, dead) if up_and_about(draft, dead, action) else draft
         return lid_up(draft, inside) if inside and stays_shut(draft) else draft
+    if not broke_off and (name := found_dead(draft, alive)):
+        logger.info("Somebody whom the adventure needs was found dead; asking for another scene.")
+        try:
+            again = await collect_dm_narration(
+                models,
+                system,
+                prompt + alive_hint(name),
+                narration_style=narration_style,
+                named=named,
+            )
+        except (ModelUnavailableError, ModelResponseError):
+            return draft
+        return again if len(again.split()) >= SHORTEST and not found_dead(again, alive) else draft
     if inside and not broke_off and stays_shut(draft):
         logger.info("The chest is open and the scene says that it isn't; asking for another.")
         try:
@@ -298,6 +313,21 @@ async def told_afresh(
         return lid_up(draft, inside) if stays_shut(draft) else draft
     if not broke_off and _no_answer(draft, action):
         return await _with_an_answer(models, system, prompt, draft, action, narration_style, named)
+    if not broke_off and (where := stayed_behind(draft, action)):
+        logger.info("The hero has gone somewhere else, and the scene hasn't; asking for another.")
+        try:
+            again = await collect_dm_narration(
+                models,
+                system,
+                prompt + gone_hint(where),
+                narration_style=narration_style,
+                named=named,
+            )
+        except (ModelUnavailableError, ModelResponseError):
+            return draft
+        return (
+            again if len(again.split()) >= SHORTEST and not stayed_behind(again, action) else draft
+        )
     if won and not broke_off and came_to_nothing(draft):
         logger.info("The check succeeded and nothing came of it; asking for another scene.")
         try:

@@ -18,6 +18,7 @@ from dndllm26.core.resources import AppResources
 from dndllm26.db.models import DiceRoll
 from dndllm26.game.gestures import LATELY, nothing_twice
 from dndllm26.game.combat import (
+    CombatAssessment,
     apply_combat_roll,
     assess_combat,
     active_encounter,
@@ -43,6 +44,7 @@ from dndllm26.game.narration import (
     ensure_second_person,
     told_afresh,
 )
+from dndllm26.game.arrivals import in_period
 from dndllm26.game.up_front import only_shown
 from dndllm26.game.prompts import (
     build_dm_prompt,
@@ -144,6 +146,14 @@ def _ancestry(context: CampaignContext) -> str:
     """The hero's folk, for whoever calls them by it; '' when there's company of another kind."""
     folk = {one.ancestry for one in context.characters}
     return folk.pop() if len(folk) == 1 else ""
+
+
+def _still_alive(context: CampaignContext) -> tuple[str, ...]:
+    """Whom the adventure needs: nobody finds them dead, unless they've fallen in a fight."""
+    if context.adventure is None:
+        return ()
+    fallen = " ".join(context.world.fallen_foes)
+    return tuple(one for one in context.adventure.alive if one.split()[-1] not in fallen)
 
 
 def _under_the_lid(context: CampaignContext, action: str) -> str:
@@ -355,7 +365,7 @@ async def stream_action(
                         resources.models, system, prompt, corrected,
                         last_scenes(preparation.context), narration_style=resources.narration_style,
                         action=preparation.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
-                        inside=_under_the_lid(preparation.context, preparation.action_text), named=preparation.context.named,
+                        inside=_under_the_lid(preparation.context, preparation.action_text), named=preparation.context.named, alive=_still_alive(preparation.context),
                     )  # fmt: skip
                 corrected = await ensure_second_person(resources.models, corrected, hero_name)
                 corrected = leave_to_player(corrected, preparation.action_text)
@@ -367,7 +377,7 @@ async def stream_action(
                 corrected = nobody_changed(corrected, preparation.context.world.just_played)
                 corrected = called_rightly(corrected, _ancestry(preparation.context))
                 corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
-                corrected = only_shown(corrected, preparation.context.world)
+                corrected = in_period(only_shown(corrected, preparation.context.world))
                 corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
                 corrected = in_paragraphs(
                     nothing_twice(
@@ -625,7 +635,7 @@ async def resolve_roll_stream(
                     resources.models, system, prompt, dm_text,
                     last_scenes(preparation.context), narration_style=style,
                     action=preparation.pending_roll.action_text, dead=names_of(preparation.context.world.fallen_foes, preparation.context.world.lying_here),
-                    inside=inside, won="success" in preparation.dice_roll.outcome, named=preparation.context.named,
+                    inside=inside, won="success" in preparation.dice_roll.outcome, named=preparation.context.named, alive=_still_alive(preparation.context),
                 )  # fmt: skip
             corrected = await ensure_second_person(resources.models, dm_text, hero_name)
             corrected = leave_to_player(corrected, preparation.pending_roll.action_text)
@@ -635,7 +645,7 @@ async def resolve_roll_stream(
             corrected = true_to_the_room(corrected, preparation.context.world.delve_room)
             corrected = called_rightly(corrected, _ancestry(preparation.context))
             corrected = addressed_rightly(corrected, _spoken_of(preparation.context))
-            corrected = only_shown(corrected, preparation.context.world)
+            corrected = in_period(only_shown(corrected, preparation.context.world))
             corrected = mend_quotes(without_echoes(corrected, last_scenes(preparation.context)))
             if not combat_events:
                 corrected = in_paragraphs(
@@ -647,6 +657,14 @@ async def resolve_roll_stream(
                         preparation.pending_roll.action_text,
                     )
                 )
+            strikes = CombatAssessment(starts=False)
+            if not combat_events and not fighting and not preparation.context.world.delve:
+                strikes = assess_combat(
+                    "", corrected, known_npcs=preparation.context.world.npcs,
+                    context_text=next(iter(last_scenes(preparation.context)), ""),
+                )  # fmt: skip
+                if strikes.starts:  # how the first blow goes, the dice say
+                    corrected = before_the_first_blow(corrected) or corrected
             identity_changed = corrected != written
             dm_text = corrected
             if combat_events:
@@ -685,7 +703,17 @@ async def resolve_roll_stream(
                     dm_text=dm_text,
                     world_update=world_update,
                 )
-                ambushed = not combat_events and _set_upon(session, campaign_id, [])
+                if strikes.starts and not active_encounter(session, campaign_id):
+                    start_encounter(session, campaign_id, strikes.enemy_keys, strikes.display_names, [])  # fmt: skip
+                    add_event(
+                        session, campaign_id, "combat_classified",
+                        {"trigger": strikes.trigger, "evidence": strikes.evidence, "enemy_templates": list(strikes.enemy_keys),
+                         "display_names": list(strikes.display_names), "duel": False},
+                        action_request_id=preparation.request_id,
+                    )  # fmt: skip
+                ambushed = not combat_events and (
+                    strikes.starts or _set_upon(session, campaign_id, [])
+                )
                 if not combat_events and not ambushed:
                     inner.listen(session, campaign_id)
                 session.commit()

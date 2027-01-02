@@ -6,6 +6,15 @@ import logging
 
 from dndllm26.core.errors import ModelResponseError, ModelUnavailableError
 from dndllm26.game import style
+from dndllm26.game.what_waits import goes_at_them
+from dndllm26.game.honest import (
+    asks_a_thing,
+    asks_around,
+    hands_it_over,
+    honest_dc,
+    is_talk,
+    just_goes,
+)
 from dndllm26.game.downtime import long_move
 from dndllm26.game.jobs import meant
 from dndllm26.game.paying import _sums, price_paid, short_of_money
@@ -248,9 +257,13 @@ def book_dc(decision: RollDecisionOutput, action: str) -> int:
     return decision.dc
 
 
+def _last_told(context: CampaignContext) -> str:
+    return next((one.content for one in reversed(context.turns) if one.speaker == "DM"), "")
+
+
 def dc_here(decision: RollDecisionOutput, action: str, context: CampaignContext) -> int:
     """At the place of a dangerous job nothing is ordinary, except what the book has a number for."""
-    dc = book_dc(decision, action)
+    dc = honest_dc(decision.skill or "", action, _last_told(context), book_dc(decision, action))
     if (decision.skill or "").casefold() in {"stealth", "medicine"}:
         return dc
     return max(dc, context.world.least_dc)
@@ -969,7 +982,7 @@ async def decide_roll(
     claims = (
         normalised.claims_too_much and says_they_get(action) and not _SAID_TO_SOMEONE.search(action)
     )
-    if claims or is_tall_tale(action, story) or not_taken_after_all(action, context):
+    if claims or is_tall_tale(action, story) or asks_a_thing(action, _last_told(context)) or not_taken_after_all(action, context):  # fmt: skip
         normalised = normalised.model_copy(
             update={"claims_too_much": True, "requires_roll": False, "narration": ""}
         )
@@ -981,6 +994,18 @@ async def decide_roll(
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and (
         _lid_is_up(normalised, action, context) or _in_plain_sight(normalised, action, context)
+    ):
+        normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
+    if normalised.requires_roll and goes_at_them(action, context.world.foes_wait[0]):
+        normalised = normalised.model_copy(
+            update={"requires_roll": False, "narration": ""}
+        )  # they come, and then there are dice enough
+    if normalised.requires_roll and is_talk(normalised.skill or "", action):
+        normalised = normalised.model_copy(update={"ability": "Charisma", "skill": "Persuasion"})
+    if normalised.requires_roll and (
+        just_goes(normalised.skill or "", action, _last_told(context))
+        or hands_it_over(normalised.skill or "", action)
+        or asks_around(normalised.skill or "", action)
     ):
         normalised = normalised.model_copy(update={"requires_roll": False, "narration": ""})
     if normalised.requires_roll and _no_call_for_it(normalised, action, context):

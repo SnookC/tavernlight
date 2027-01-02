@@ -1,0 +1,56 @@
+"""“I go to the undercroft of the corn exchange”, said the monk at the market, and the merchant went on about lantern oil. And a rat catcher came out of
+a cellar with a flashlight. Two things that a scene can't get wrong without anybody noticing."""
+
+from __future__ import annotations
+
+import re
+
+_ONLY_GOES = re.compile(
+    r"^\W*(?:i |we )?(?:go|head|walk|return|travel|set out|make my way|go back|head back|walk back|hurry|ride)(?: back| over| on| out| straight)? (?:to|for) "
+    r"(?P<where>(?:the |a |an |my |our )?[\w'’ -]{3,60}?)\W*$",
+    re.I,
+)
+_NO_PLACE = re.compile(
+    r"\b(?:sleep|bed|work|him|her|them|it|talk|see|ask|find|look|help|fight|and|then|meet|check|get|sea|war|town|north|south|east|west)\b",
+    re.I,
+)
+_SMALL = frozenset("the and with over under from near into that this your their his her old new great little last first back street road".split())  # fmt: skip
+
+
+def _place(action: str) -> str:
+    found = _ONLY_GOES.match(action)
+    where = found["where"].strip() if found else ""
+    return "" if _NO_PLACE.search(where) else where
+
+
+def stayed_behind(draft: str, action: str) -> str:
+    """The place that the hero has gone to, when the scene doesn't say a word of it; else ''."""
+    where = _place(action)
+    words = {one.casefold().rstrip("s") for one in re.findall(r"[^\W\d_]{4,}", where)} - _SMALL
+    told = re.sub(r"[\"“][^\"“”]*[\"”]", " ", draft).casefold()
+    return where if words and not any(one in told for one in words) else ""
+
+
+def gone_hint(where: str) -> str:
+    return (
+        f"\n\nThe hero has left and is at {where} now. Write the scene that opens there: what the place is like, and who or what is in it. Nobody from the last scene "
+        "speaks any more, and nobody holds the hero back."
+    )
+
+
+_NOT_YET_INVENTED = (
+    (re.compile(r"\bflash ?light(s?)\b", re.I), r"lantern\1"),
+    (re.compile(r"\belectric (?=light|lamp|lantern)", re.I), ""),
+    (re.compile(r"\bcan(s?) of (?=stew|beans|soup|food|meat|fish|fruit)", re.I), r"jar\1 of "),
+    (re.compile(r"\bcell ?phones?\b", re.I), "pocket watch"),
+    (re.compile(r"\bplastic (?=\w)", re.I), "wooden "),
+    (re.compile(r"\bball-?point pen\b", re.I), "quill"),
+    (re.compile(r"\bpolice officers?\b", re.I), "watchmen"),
+    (re.compile(r"\bthe police\b", re.I), "the watch"),
+)  # fmt: skip
+
+
+def in_period(told: str) -> str:
+    for what, instead in _NOT_YET_INVENTED:
+        told = what.sub(instead, told)
+    return told

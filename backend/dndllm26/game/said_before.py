@@ -33,6 +33,12 @@ def _parts(name: str) -> list[str]:
 _TITLES = {"The", "Old", "Young", "Captain", "Mister", "Lady", "Lord", "Sir", "Mother", "Father", "Sister", "Brother", "Harbormaster", "Doctor"}  # fmt: skip
 
 
+def _somebody_elses(before: str, name: str) -> bool:
+    """ "Edmund Tallow says": his wife is called Tallow as well, and says nothing."""
+    first = re.search(r"([A-Z][\w’'-]+) $", before)
+    return bool(first) and first[1] not in _TITLES and first[1] not in name.split()
+
+
 def _named(text: str, names: Sequence[str], *, first: bool = False) -> str:
     """Whoever is named last in it, or first."""
     found = [
@@ -40,6 +46,7 @@ def _named(text: str, names: Sequence[str], *, first: bool = False) -> str:
         for name in names
         for part in _parts(name)
         for one in re.finditer(rf"\b{re.escape(part)}\b", text)
+        if part == name or not _somebody_elses(text[: one.start()], name)
     ]
     return (min(found) if first else max(found))[1] if found else ""
 
@@ -68,6 +75,8 @@ def who_says_what(scene: str, names: Sequence[str]) -> list[tuple[str, str]]:
             named = "" if goes_on else _subject(between, names) or _named(between, names)
             last = named or last
             tag = _AFTER.match(paragraph[quote.end() :])
+            if tag and quote["said"].rstrip().endswith(".") and tag["who"][:1].isupper():
+                tag = None  # “Come in.” Agnes sighs: that's what Agnes does while somebody else speaks
             if tag and tag["who"].casefold().split()[0] == "you" or re.search(rf"\byou (?:\w+ly )?{_SAYS}\b[^.]*$", between, re.I):  # fmt: skip
                 speaker = ""
                 continue

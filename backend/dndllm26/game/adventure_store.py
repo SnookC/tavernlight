@@ -23,6 +23,7 @@ from dndllm26.db.models import (
     Turn,
     now_utc,
 )
+from dndllm26.game.story_people import cast, people_lines
 from dndllm26.game.stories import BY_NUMBER, STORIES, moods_of, story_of
 from dndllm26.game.stories.shape import Foe, Story, muster
 from dndllm26.game.types import AdventureSnapshot
@@ -81,7 +82,8 @@ def _story_snapshot(
         outline_here=index,
         current_title=part.title,
         summary=part.summary,
-        npcs=part.people,
+        npcs=people_lines(story.number, part),
+        alive=tuple(name for name, _word, alive in cast(story.number) if alive),
         places=part.places,
         hooks=part.leads,
         secrets=part.secrets,

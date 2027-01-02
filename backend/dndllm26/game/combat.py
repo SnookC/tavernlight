@@ -521,6 +521,7 @@ _NPC_ATTACK_RE = re.compile(
     r"(?:swings?|brings?\s+down)\s+(?:his|her|their|its)\s+weapon\b|claws?\s+at\s+you\b|(?:goes|springs?|leaps?|throws\s+itself|hurls\s+itself)\s+(?:for|at)\s+you\b|"
     r"(?:springs?|leaps?|pounces)\s+(?:towards?|on(?:to)?)\s+you\b|"
     r"bites?\s+you\b|sinks\s+its\s+\w+\s+into\b|"
+    r"(?:the|its|his|her|their|an?|one)\s+(?:\w+\s+)?(?:blade|sword|axe|claws?|teeth|fangs|arrow|bolt|spear|knife|dagger|club|mace|tusks?|jaws)\s+(?:\w+ly\s+)?(?:grazes?|cuts?|slices?|bites?|rakes?|catch(?:es)?|nicks?|opens?|misses|whistles?\s+past|scrapes?)\s+(?:into\s+|past\s+|across\s+)?(?:you|your)\b|"
     r"fires?\s+(?:at|upon)\b|casts?\s+(?:fire|bolt|missile|blast|ray))\b",
     re.IGNORECASE,
 )
@@ -1492,6 +1493,7 @@ def start_encounter(
     from dndllm26.game.jobs import foe_names, foes_of_the_job
 
     from dndllm26.game.lairs import grown
+    from dndllm26.game.what_waits import whole_muster
 
     if there := delves.dwellers(session, campaign_id):
         enemy_keys, display_names = there  # whoever lives in this room, and nobody else
@@ -1499,6 +1501,7 @@ def start_encounter(
         enemy_keys, display_names = prey
     else:
         enemy_keys = foes_of_the_job(session, campaign_id, enemy_keys, display_names)
+        enemy_keys, display_names = whole_muster(session, campaign_id, enemy_keys, display_names)
         enemy_keys = grown(session, campaign_id, enemy_keys, display_names)
         display_names = foe_names(session, campaign_id, enemy_keys, display_names)
         enemy_keys, display_names, themselves = nemesis.musters(

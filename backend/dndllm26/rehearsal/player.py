@@ -59,7 +59,19 @@ def _plain(text: str) -> str:
     here, *other = _ANOTHER_SCRIPT.split(text, maxsplit=1)
     if other:
         text = re.sub(r"[\s,;]+(?:to|and|in|at|for|the|a|of|with)?\s*$", "", here) + "."
-    return " ".join(text.split())[:240]
+    return _unwrapped(" ".join(text.split()))[:240]
+
+
+def _unwrapped(text: str) -> str:
+    """ "I nod. 'Follow me,' I say." all between quotation marks: a deed isn't spoken, and what's spoken inside it is."""
+    whole = re.fullmatch(r"[\"“](I(?:['’]\w+)? [^\"“”]*)[\"”]?", text)
+    if not whole:
+        return text
+    inner = re.sub(r"(?<![\w])['‘]([^'‘]{3,}?(?:['’]\w[^'‘]*?)*)['’](?!\w)", r'"\1"', whole[1])
+    if inner != whole[1]:
+        return inner.strip()
+    # "I accept your offer, Edmund." is said to somebody.
+    return text if re.search(r"\b(?:you|your|yours)\b|\?", whole[1], re.I) else whole[1].strip()
 
 
 class Player:

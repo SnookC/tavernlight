@@ -1340,6 +1340,15 @@ def _same_subject(first: str, second: str) -> bool:
     )
 
 
+def _much_alike(first: str, second: str) -> bool:
+    """ "Night Work: take a passenger over the river without a lamp" is the ferryman's job, whatever it's called."""
+    both = [{one.rstrip("s") for one in re.findall(r"[a-z]{4,}", text.casefold())} - _JOB_WORDS for text in (first, second)]  # fmt: skip
+    return len(both[0] & both[1]) >= 2
+
+
+_JOB_WORDS = set("offer offers job jobs pays when where with from that this they them their have help find will what after before into over about work need someone somebody hero gold piece".split())  # fmt: skip
+
+
 def _full_names(title: str) -> set[str]:
     words = re.findall(r"[\w'’-]+[^\w\s]?", title)
     return {
@@ -1579,6 +1588,7 @@ def _track_quests(
     active = [quest for quest in active if re.search(r"[^\W\d_]", quest.title)]
     active = _without_solved(session, campaign, active, dm_text)
     rich_now = bool(dm_text) and _just_counted(session, campaign_id, within=1)
+    by_force = ""
     if not (world_update.quest_completed or world_update.quest_not_yet) and dm_text:
         rich = _just_counted(session, campaign_id, within=1)
         hour = current_time(session, campaign_id)[1]
@@ -1598,6 +1608,9 @@ def _track_quests(
         from dndllm26.game.wanted import brought_back
 
         met = met or brought_back(session, campaign_id, world_update.said, dm_text)
+        from dndllm26.game.what_waits import beaten
+
+        met = met or (by_force := beaten(session, campaign_id))
         world_update = replace(world_update, quest_completed=met) if met else world_update
     if world_update.quest_completed:
         done = next(
@@ -1607,7 +1620,12 @@ def _track_quests(
         if done is not None and is_story_quest(session, campaign_id, done.title):
             done = None
         found_it = done is not None and _dug_up(done.title, dm_text)
-        if done and not found_it and not _is_about(done, f"{world_update.said} {dm_text}"):
+        if (
+            done
+            and not found_it
+            and done.title != by_force
+            and not _is_about(done, f"{world_update.said} {dm_text}")
+        ):
             done = None
         # What was dug up is dug up, also when the hunt was only written down a move ago.
         if done is not None and (
@@ -1658,11 +1676,19 @@ def _track_quests(
             twin.objective = world_update.quest_objective[:500]
             session.add(twin)
         title = ""
-    from dndllm26.game.jobs import open_jobs
+    from dndllm26.game.jobs import is_called, on_offer, open_jobs
     from dndllm26.game.places import same_place
 
     working = open_jobs(session, campaign_id)
     jobs = {str(job["title"]) for job in working}
+    if title and any(
+        _same_subject(title, one[1]) or is_called(one[0], f"{world_update.said} {world_update.quest_objective}")
+        or is_called(one[0], dm_text) and _much_alike(f"{title} {world_update.quest_objective}", one[2])
+        for one in on_offer(session, campaign_id)
+    ):  # fmt: skip
+        title = (
+            ""  # heard of, and not taken: it's on the board, with its pay, until somebody says yes
+        )
     if any(same_place(job["spot"], world_update.location) for job in working):
         title = (
             ""  # "Confront Ral", heard from the kitchen boy in the guild kitchen: that's the job

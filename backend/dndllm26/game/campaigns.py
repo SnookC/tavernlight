@@ -433,6 +433,8 @@ def _context(
             bastion=_bastion_for_the_gm(session, campaign_id),
             jobs=_jobs_for_the_gm(session, campaign_id),
             in_hand=_in_hand(session, campaign_id),
+            foes_wait=_foes_wait(session, campaign_id),
+            agreed=_agreed(session, campaign_id, json.loads(state.npcs_json), characters),
             least_dc=_least_dc(session, campaign_id),
             work_on_offer=_work_on_offer(session, campaign_id),
             on_the_table=_on_the_table(session, campaign_id),
@@ -1381,6 +1383,20 @@ def _least_dc(session: Session, campaign_id: int) -> int:
     from dndllm26.game.jobs import least_dc
 
     return least_dc(session, campaign_id)
+
+
+def _agreed(
+    session: Session, campaign_id: int, here: list[str], party: Sequence[Character]
+) -> tuple[tuple[str, str], ...]:
+    from dndllm26.game.agreed import from_the_story
+
+    return from_the_story(session, campaign_id, _everybody_known(session, campaign_id, here, party))
+
+
+def _foes_wait(session: Session, campaign_id: int) -> tuple[str, int]:
+    from dndllm26.game.what_waits import foes_here
+
+    return foes_here(session, campaign_id)
 
 
 def _in_hand(session: Session, campaign_id: int) -> tuple[str, ...]:

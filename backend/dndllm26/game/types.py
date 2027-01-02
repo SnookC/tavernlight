@@ -154,6 +154,11 @@ class WorldSnapshot:
     said_before: tuple[
         tuple[str, tuple[str, ...]], ...
     ] = ()  # who has told the hero what, in their words
+    foes_wait: tuple[str, int] = (
+        "",
+        0,
+    )  # what makes this place dangerous, and the moves that the hero has been here
+    agreed: tuple[tuple[str, str], ...] = ()  # (who, what they asked for): the hero has said yes
     in_hand: tuple[str, ...] = ()  # "Bring Edric Voss the goldsmith's strongbox."
     words_given: tuple[Word, ...] = ()  # who promised the hero coin in the story, and hasn't paid
     # Work on the board, not taken yet: (who offers it, title, what the GM should know of it).
@@ -170,6 +175,7 @@ class AdventureSnapshot:
     current_title: str
     summary: str = ""
     npcs: tuple[str, ...] = ()
+    alive: tuple[str, ...] = ()  # everybody in a story of ours who can't be found dead
     places: tuple[str, ...] = ()
     hooks: tuple[str, ...] = ()
     secrets: tuple[str, ...] = ()

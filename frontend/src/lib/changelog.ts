@@ -3,6 +3,24 @@ export type ChangelogEntry = { version: string; title: string; items: string[] }
 /** Newest first. Plain words: this is what players read after an update. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.72.0",
+    title: "An Honest Table",
+    items: [
+      "A job with teeth. Twenty-odd jobs are about something that has to be beaten: rats, wolves, a toll gang, a clockwork sweeper. When it's beaten, the job is done, there and then. A rehearsing monk had killed the giant rat in the third move, got no pay for it, and was still clearing the same cellar thirty moves later.",
+      "And what makes a place dangerous shows itself. Go at it (“I clear out the nest”) and it comes at once, without a roll for clearing. Only look around, and it comes after a while. Talk it round or slip past it, and it waits.",
+      "When somebody strikes at you after a check that went wrong, it's a fight, with initiative and dice. In the story a skeleton's blade once grazed a bard's arm after a failed step, nobody had rolled for it, and she couldn't hit back.",
+      "How hard is it, honestly? The referee said 15 to almost everything, whether you looked for a master's secret panel or at a note on a desk, and more than half of all checks failed. A closer look at one thing that lies in plain view is easy now (10), a search of a whole place stays 15, and what has been expertly hidden is 20. Where the 2024 rules have a number of their own, they keep it.",
+      "You can walk. “Press on down the path and see where it leads” is no check any more, unless the stairs are broken, the ledge is narrow, or you're looking out for something on the way. Handing a letter to the one it's for takes no lie, and explaining something takes no nimble fingers.",
+      "What you look at is shown to you. “Examine the note on her desk” used to end with her snatching it back. Now you read it: its words, or what's drawn on the map.",
+      "What's agreed is agreed. When you've said yes to somebody, they don't ask you again three scenes later, offer the same pay and hand you the same key.",
+      "An adventure knows its people. Josune Hale is a woman, stubborn and alive, and a storyteller who finds her dead beside a mill in the first chapter is asked for another scene. This goes for everybody in the twenty-five adventures who isn't dead or a ghost in them, and whoever is only spoken of in a chapter stays out of it until their time comes.",
+      "Families. When Edmund Tallow spoke, his wife Agnes Tallow was remembered as having said it.",
+      "Whoever goes to the undercroft is in the undercroft. When a scene stays at the market although you've left, it's told once more, where you are.",
+      "Small things: asking around needs no roll. A job that you've only heard about isn't a quest until you take it. And the rat catcher carries a lantern, not a flashlight.",
+      "A padlock doesn't open because you ask it nicely, unless it's that sort of padlock."
+    ]
+  },
+  {
     version: "1.71.0",
     title: "The Audition",
     items: [
